@@ -5,6 +5,7 @@ export type SpeciesName =
   | 'almond'
   | 'apple'
   | 'ash'
+  | 'baobab'
   | 'beech'
   | 'birch'
   | 'cedar'
@@ -36,6 +37,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'almond': () => import('./data/almond.json'),
   'apple': () => import('./data/apple.json'),
   'ash': () => import('./data/ash.json'),
+  'baobab': () => import('./data/baobab.json'),
   'beech': () => import('./data/beech.json'),
   'birch': () => import('./data/birch.json'),
   'cedar': () => import('./data/cedar.json'),

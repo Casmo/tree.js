@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 28 Species (`oak`, `douglasFir`, ...), `loadSpecies`, `SPECIES_NAMES`; JSON files |
+| `@casmo/tree.js/species` | the 29 Species (`oak`, `douglasFir`, ...), `loadSpecies`, `SPECIES_NAMES`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -265,12 +265,12 @@ glTF ([Fantasy Baked Trees](#fantasy-baked-trees)). Every Species in both is in 
 
 ## Species
 
-[![All 28 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](docs/species/contact-sheet.jpg)](docs/species/README.md)
+[![All 29 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](docs/species/contact-sheet.jpg)](docs/species/README.md)
 
 *Every Species in `low-poly`, `stylized`, `realistic`, `painterly`, `whimsical` and `enchanted`; the [Species gallery](docs/species/README.md) has larger
 images (with Fruit or in autumn), a code example and the JSON of each.*
 
-28 real trees ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
+29 real trees ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
 Type, Fruit, colours and Season Profile, and drawn in any Style:
 
 ```ts
@@ -279,7 +279,7 @@ import { oak } from '@casmo/tree.js/species';
 scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 ```
 
-- **Broadleaf**: `almond`, `apple`, `ash`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
+- **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
 
 `style.apply(species, overrides?)` returns an ordinary, complete Tree Definition, so it works everywhere a
@@ -304,7 +304,7 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 28).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 29).
 Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/species/<id>.json` (for example
 `https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/douglas-fir.json`). In React:
 `<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).

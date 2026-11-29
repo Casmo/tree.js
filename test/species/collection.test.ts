@@ -60,7 +60,7 @@ describe('the Species collection', () => {
     strong: { range: [0.6, 1], ids: ['oak', 'white-oak', 'red-oak', 'chestnut', 'mahogany', 'teak', 'redwood', 'sequoia'] },
     light: {
       range: [0.25, 0.55],
-      ids: ['apple', 'pear', 'cherry', 'plum', 'peach', 'almond', 'olive', 'walnut', 'hickory', 'beech', 'elm', 'ash', 'maple'],
+      ids: ['apple', 'baobab', 'pear', 'cherry', 'plum', 'peach', 'almond', 'olive', 'walnut', 'hickory', 'beech', 'elm', 'ash', 'maple'],
     },
     minimal: { range: [0.05, 0.25], ids: ['birch', 'cedar', 'douglas-fir', 'hemlock', 'juniper', 'pine', 'spruce'] },
   } as const;
@@ -112,7 +112,7 @@ describe('the Species collection', () => {
   });
 
   it('loadSpecies rejects an unknown id, listing the known ones', async () => {
-    await expect(loadSpecies('baobab' as never)).rejects.toThrow(/Unknown tree\.js Species "baobab".*oak/);
+    await expect(loadSpecies('kapok' as never)).rejects.toThrow(/Unknown tree\.js Species "kapok".*oak/);
     await expect(loadSpecies('Oak' as never)).rejects.toThrow(/Unknown/);
   });
 });
