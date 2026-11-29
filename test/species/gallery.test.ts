@@ -27,8 +27,8 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 28 Species', () => {
-    expect(SPECIES_NAMES).toHaveLength(28);
+  it('lists all 29 Species', () => {
+    expect(SPECIES_NAMES).toHaveLength(29);
     for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
 
@@ -46,8 +46,8 @@ describe('the Species gallery page', () => {
   }
 
   it('shows the Species with seasonal Fruit with ripe Fruit and the deciduous broadleaves in autumn, in every Style', () => {
-    const fruitTrees = ['almond', 'apple', 'cherry', 'chestnut', 'hickory', 'mahogany', 'oak', 'olive', 'peach', 'pear', 'plum', 'red-oak', 'walnut', 'white-oak'];
-    const autumn = ['almond', 'apple', 'ash', 'beech', 'birch', 'cherry', 'chestnut', 'elm', 'hickory', 'maple', 'oak', 'peach', 'pear', 'plum', 'red-oak', 'teak', 'walnut', 'white-oak'];
+    const fruitTrees = ['almond', 'apple', 'baobab', 'cherry', 'chestnut', 'hickory', 'mahogany', 'oak', 'olive', 'peach', 'pear', 'plum', 'red-oak', 'walnut', 'white-oak'];
+    const autumn = ['almond', 'apple', 'ash', 'baobab', 'beech', 'birch', 'cherry', 'chestnut', 'elm', 'hickory', 'maple', 'oak', 'peach', 'pear', 'plum', 'red-oak', 'teak', 'walnut', 'white-oak'];
     for (const [ids, extra] of [[fruitTrees, 'fruit'], [autumn, 'autumn']] as const) {
       for (const id of ids) {
         const files = targets(section(gallery, speciesOf(id).name));
@@ -83,7 +83,7 @@ describe("the README's Species section", () => {
     expect(text).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 28 Species', () => {
+  it('lists all 29 Species', () => {
     for (const id of SPECIES_NAMES) expect(text, id).toContain(`\`${camelCase(id)}\``);
   });
 

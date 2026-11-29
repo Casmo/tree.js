@@ -5,6 +5,7 @@ import type { SpeciesDefinition } from './types';
 import almondData from './data/almond.json';
 import appleData from './data/apple.json';
 import ashData from './data/ash.json';
+import baobabData from './data/baobab.json';
 import beechData from './data/beech.json';
 import birchData from './data/birch.json';
 import cedarData from './data/cedar.json';
@@ -39,6 +40,9 @@ export const apple = appleData as SpeciesDefinition;
 
 /** Ash (broadleaf). */
 export const ash = ashData as SpeciesDefinition;
+
+/** Baobab (broadleaf). */
+export const baobab = baobabData as SpeciesDefinition;
 
 /** Beech (broadleaf). */
 export const beech = beechData as SpeciesDefinition;
@@ -120,6 +124,7 @@ export const SPECIES_BY_NAME: Readonly<Record<SpeciesName, SpeciesDefinition>> =
   'almond': almond,
   'apple': apple,
   'ash': ash,
+  'baobab': baobab,
   'beech': beech,
   'birch': birch,
   'cedar': cedar,
