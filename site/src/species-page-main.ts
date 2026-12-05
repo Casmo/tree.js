@@ -1,9 +1,10 @@
-// A Species Page (/trees/<species-id>/), prerendered in the default Style: shows the image and the
-// code snippet in the remembered Style (or ?style=) and wires the snippet's copy button. The Viewer
-// (#174) mounts in #species-stage and calls `showSpecies()` whenever its Style or Seed changes.
+// A Species Page (/trees/<species-id>/), prerendered in the default Style: starts the Viewer in
+// #species-stage (state from the URL, else the remembered Style), shows the snippet (and the fallback
+// image) for the Viewer's Style and Seed and wires the snippet's copy button.
 import { styleLabel, type StyleName } from '@casmo/tree.js';
 import { startPage, type TreeSiteHandle } from './page';
 import { SPECIES_PAGE_SEED, speciesImagePath, speciesSnippet, type SpeciesShown } from './species-page';
+import { startSpeciesViewer } from './species-viewer';
 
 export interface SpeciesPageHandle extends TreeSiteHandle {
   /** The Species id, e.g. 'oak'. */
@@ -46,4 +47,12 @@ copy.addEventListener('click', async () => {
   reset = setTimeout(() => (copyStatus.textContent = ''), 2500);
 });
 
-showSpecies({ style: handle.style, seed: handle.seed });
+const stage = document.getElementById('species-stage')!;
+void startSpeciesViewer({
+  species,
+  style: handle.style,
+  stage,
+  controlsParent: stage.parentElement!,
+  handle,
+  onShow: showSpecies,
+});
