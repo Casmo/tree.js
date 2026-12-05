@@ -1,6 +1,7 @@
 // The Viewer on a Species Page, wired up: owns the Viewer state (from the URL), keeps the 3D view,
 // the controls, the URL, the remembered Style and the test handle (`window.treeSite.viewer`) in step.
-// Without WebGPU or WebGL2 the pre-rendered image stays, with a "needs a modern browser" note.
+// Without WebGPU or WebGL2 the pre-rendered image stays, with a "needs a modern browser" note; if the
+// Viewer fails later (a tree cannot be loaded or generated) the image comes back, with a note saying so.
 import { browserStorage, linkStyle } from './page';
 import { rememberStyle } from './remembered-style';
 import { createViewerControls } from './viewer-controls';
@@ -110,11 +111,14 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
 
   if (!supports3D()) return unsupported(stage, viewerHandle);
 
+  /** Set once the Viewer has failed: the image is back and nothing else changes. */
+  let failed = false;
   stage.classList.add('viewer-loading');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const viewer = new Viewer(stage, {
     autoRotate: !reducedMotion,
     onStatus: (status, error) => {
+      if (failed) return;
       viewerHandle.status = status;
       stage.setAttribute('aria-busy', String(status === 'loading'));
       if (status === 'ready') stage.classList.replace('viewer-loading', 'viewer-live');
@@ -122,8 +126,20 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
         viewerHandle.error = error.message;
         console.error(error);
       }
+      if (status === 'error') {
+        // A tree could not be loaded or generated: back to the pre-rendered image instead of a broken canvas.
+        failed = true;
+        viewer.dispose();
+        controls?.element.remove();
+        stage.classList.remove('viewer-loading', 'viewer-live');
+        stage.removeAttribute('aria-busy');
+        delete viewerHandle.viewer;
+        live.viewer = undefined;
+        fallBackNote(stage, 'The live 3D Viewer stopped working, so here is a picture instead.');
+      }
     },
   });
+  let controls: ReturnType<typeof createViewerControls> | undefined;
   const canvas = viewer.renderer.domElement;
   canvas.classList.add('viewer-canvas');
   canvas.tabIndex = 0;
@@ -152,7 +168,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     state = { ...state, ...(patch === 'new-seed' ? { seed: newSeed(state.seed) } : patch) };
     viewerHandle.state = state;
     viewer.show(state);
-    controls.update(state);
+    controls?.update(state);
     if (state.style !== previous.style) {
       rememberStyle(state.style, browserStorage());
       linkStyle(document, state.style);
@@ -161,7 +177,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     clearTimeout(urlTimer);
     urlTimer = setTimeout(writeUrl, URL_DELAY);
   };
-  const controls = createViewerControls(state, change, { fruit: options.fruit });
+  controls = createViewerControls(state, change, { fruit: options.fruit });
   options.controlsParent.append(controls.element);
   viewer.show(state);
   // The URL now says exactly what is on show (the Style included), ready to share.
@@ -170,10 +186,15 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
 }
 
 function unsupported(stage: HTMLElement, viewerHandle: ViewerHandle): ViewerHandle {
-  const note = document.createElement('p');
-  note.className = 'viewer-note';
-  note.textContent = 'The live 3D Viewer needs a modern browser with WebGPU or WebGL2, so here is a picture instead.';
-  stage.after(note);
+  fallBackNote(stage, 'The live 3D Viewer needs a modern browser with WebGPU or WebGL2, so here is a picture instead.');
   viewerHandle.status = 'unsupported';
   return viewerHandle;
+}
+
+/** The note under the stage saying why the pre-rendered image shows instead of the 3D view. */
+function fallBackNote(stage: HTMLElement, text: string): void {
+  const note = document.createElement('p');
+  note.className = 'viewer-note';
+  note.textContent = text;
+  stage.after(note);
 }

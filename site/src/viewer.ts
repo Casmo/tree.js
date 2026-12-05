@@ -113,6 +113,18 @@ export class Viewer {
     return (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
   }
 
+  /** Stops drawing for good and frees the GPU resources; the canvas leaves the page. */
+  dispose(): void {
+    this.started = false;
+    this.generation++;
+    this.renderer.setAnimationLoop(null);
+    this.controls.dispose();
+    this.tree?.dispose();
+    this.tree = null;
+    this.renderer.domElement.remove();
+    this.renderer.dispose();
+  }
+
   /** Brings the Viewer up to date with `state`: regenerates for a new Species, Style or Seed, else only sets live properties. */
   show(state: ViewerState): void {
     const previous = this.shown;
