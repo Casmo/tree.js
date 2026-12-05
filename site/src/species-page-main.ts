@@ -17,8 +17,8 @@ const species = main.dataset.species!;
 const name = main.querySelector('h1')!.textContent!;
 const image = main.querySelector<HTMLImageElement>('.species-image')!;
 const code = main.querySelector<HTMLElement>('.species-snippet code')!;
-const copy = main.querySelector<HTMLButtonElement>('.copy-button')!;
-const copyStatus = main.querySelector<HTMLElement>('.copy-status')!;
+const copy = main.querySelector<HTMLButtonElement>('.snippet-copy')!;
+const copyStatus = main.querySelector<HTMLElement>('.snippet-status')!;
 
 const site = startPage('trees');
 const handle = Object.assign(site, { species, seed: SPECIES_PAGE_SEED }) as SpeciesPageHandle;

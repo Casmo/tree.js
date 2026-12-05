@@ -43,7 +43,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     `<dl class="species-facts">${facts}</dl>`,
     '<section class="species-snippet" aria-labelledby="species-snippet-heading">',
     '<div class="snippet-head"><h2 id="species-snippet-heading">Grow it in your scene</h2>',
-    '<span class="copy-status" role="status"></span><button class="copy-button" type="button">Copy code</button></div>',
+    '<span class="snippet-status" role="status"></span><button class="snippet-copy" type="button">Copy code</button></div>',
     `<pre><code>${escape(speciesSnippet({ species: id, style, seed: SPECIES_PAGE_SEED }))}</code></pre>`,
     '</section>',
     '</div>',

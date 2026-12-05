@@ -4,8 +4,9 @@
 // Every page's `<!-- site-nav -->` placeholder becomes the sticky nav (src/nav.ts), with links
 // relative to that page. Textures are copied to dist/textures/ like the Tree Editor's build, for
 // the live Viewer and Showcase. The Catalogue (trees/index.html) is prerendered from the Species data
-// and its thumbnails (the gallery's summer shots) are copied to trees/thumbnails/. Every Species gets
-// a prerendered Species Page at trees/<species-id>/index.html, made from src/species-page.html.
+// and its thumbnails (the gallery's summer shots) are copied to trees/thumbnails/. The Styles and Getting
+// started pages are prerendered too (src/content-build.ts). Every Species gets a prerendered Species
+// Page at trees/<species-id>/index.html, made from src/species-page.html.
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
@@ -24,6 +25,7 @@ export async function loadSiteModule<T>(path: string): Promise<T> {
 }
 
 type CatalogueBuild = typeof import('./src/catalogue-build');
+type ContentBuild = typeof import('./src/content-build');
 type SpeciesPageBuild = typeof import('./src/species-page-build');
 
 /** The site's pages (HTML files, relative to site/). A new page is added here and gets the nav automatically. */
@@ -37,6 +39,11 @@ function siteNav(): Plugin {
       return html.replace('<!-- site-nav -->', renderNav(ctx.path));
     },
   };
+}
+
+/** Prerenders the content pages: the Styles sections and the Getting started example. */
+function content(build: ContentBuild): Plugin {
+  return { name: 'tree-site-content', transformIndexHtml: (html, ctx) => build.prerenderContent(ctx.path, html) };
 }
 
 /** Prerenders the Catalogue page and serves (dev) or copies (build) the thumbnails of every Species in every Style. */
@@ -111,7 +118,12 @@ export default defineConfig(async ({ command }) => ({
   publicDir: '../assets',
   define: command === 'build' ? { __TREE_TEXTURES_DIR__: JSON.stringify('../textures/') } : textureDefine(command),
   resolve: { alias: packageAliases },
-  plugins: [siteNav(), catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')), speciesPages(speciesPageBuild)],
+  plugins: [
+    siteNav(),
+    catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')),
+    content(await loadSiteModule<ContentBuild>('src/content-build.ts')),
+    speciesPages(speciesPageBuild),
+  ],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
