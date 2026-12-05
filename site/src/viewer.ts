@@ -6,22 +6,13 @@
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createTree, loadStyle, Wind, type Tree } from '@casmo/tree.js';
-import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
+import { loadSpecies } from '@casmo/tree.js/species';
 import { Snow, snowCoverHooks } from '@casmo/tree.js/weather';
+import { gpuBackend, type GpuBackend } from './browser';
 import { timeOfDay } from './time-of-day';
 import type { ViewerState } from './viewer-state';
 
 export type ViewerStatus = 'loading' | 'ready' | 'error';
-
-/** Whether this browser can draw the Viewer at all: WebGPU, or WebGL2 for WebGPURenderer's fallback. */
-export function supports3D(): boolean {
-  if ('gpu' in navigator && navigator.gpu) return true;
-  try {
-    return document.createElement('canvas').getContext('webgl2') !== null;
-  } catch {
-    return false;
-  }
-}
 
 /** The Wind's strength while the Wind toggle is on: a light breeze. */
 export const VIEWER_WIND_STRENGTH = 0.5;
@@ -105,12 +96,24 @@ export class Viewer {
   }
 
   /** Initialises the GPU backend and starts drawing. Returns 'webgpu' or 'webgl2'. */
-  async init(): Promise<'webgpu' | 'webgl2'> {
+  async init(): Promise<GpuBackend> {
     await this.renderer.init();
     this.resize();
     this.started = true;
     this.renderer.setAnimationLoop(() => this.tick());
-    return (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
+    return gpuBackend(this.renderer);
+  }
+
+  /** Stops drawing for good and frees the GPU resources; the canvas leaves the page. */
+  dispose(): void {
+    this.started = false;
+    this.generation++;
+    this.renderer.setAnimationLoop(null);
+    this.controls.dispose();
+    this.tree?.dispose();
+    this.tree = null;
+    this.renderer.domElement.remove();
+    this.renderer.dispose();
   }
 
   /** Brings the Viewer up to date with `state`: regenerates for a new Species, Style or Seed, else only sets live properties. */
@@ -153,7 +156,7 @@ export class Viewer {
     const generation = ++this.generation;
     this.setLoading(true);
     try {
-      const [style, species] = await Promise.all([loadStyle(state.style), loadSpecies(state.species as SpeciesName)]);
+      const [style, species] = await Promise.all([loadStyle(state.style), loadSpecies(state.species)]);
       if (generation !== this.generation) return;
       // Growth and Season as they are now: the visitor may have moved a slider while the Style loaded.
       const now = this.shown!;

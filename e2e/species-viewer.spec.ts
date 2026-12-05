@@ -209,6 +209,19 @@ test('without WebGPU or WebGL2 the page keeps the image and says it needs a mode
   await expect(page.getByRole('slider')).toHaveCount(0);
 });
 
+test('when the Viewer fails after it started, the page shows the image and says so', async ({ page }) => {
+  await openViewer(page, 'oak/?style=low-poly');
+  // The Painterly Style's code fails to download: the next tree cannot be generated.
+  await page.route(/\/assets\/painterly-[^/]*\.js$/, (route) => route.fulfill({ status: 404, body: '' }));
+  await page.getByRole('combobox', { name: 'Style' }).selectOption('painterly');
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'error', undefined, { timeout: 30_000 });
+  await expect(page.locator('.species-image')).toBeVisible();
+  await expect(page.locator('.species-image')).toHaveAttribute('src', '../thumbnails/oak-painterly.jpg');
+  await expect(page.getByText(/live 3D Viewer stopped working/)).toBeVisible();
+  await expect(page.locator('#species-stage canvas')).toHaveCount(0);
+  await expect(page.getByRole('slider')).toHaveCount(0);
+});
+
 test('without WebGPU the Viewer falls back to WebGL2', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined }));
   await openViewer(page, 'oak/?style=low-poly');

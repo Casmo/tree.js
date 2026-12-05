@@ -9,6 +9,7 @@ import { createForest, loadStyle, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatu
 import { SUGGESTED_TREE_EFFECTS } from '@casmo/tree.js/effects';
 import { createScenePipeline, type ScenePipeline } from '@casmo/tree.js/scene';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
+import { gpuBackend, type GpuBackend } from './browser';
 import { SHOWCASE_SEED, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, type ShowcaseSpot, type ShowcaseTier } from './showcase-plan';
 
 export interface ShowcaseOptions {
@@ -17,16 +18,16 @@ export interface ShowcaseOptions {
   /** Force WebGPURenderer's WebGL2 fallback. */
   forceWebGL?: boolean;
   /** A tree was clicked (not dragged): open its Species. */
-  onOpen?: (species: string) => void;
+  onOpen?: (species: SpeciesName) => void;
 }
 
 export interface Showcase {
   readonly canvas: HTMLCanvasElement;
-  readonly backend: 'webgpu' | 'webgl2';
+  readonly backend: GpuBackend;
   /** The Style on show. */
   readonly style: StyleName;
-  /** The Species of the Highlighted (hovered) tree, null when none. */
-  readonly hovered: string | null;
+  /** The Species of the Highlighted tree (under the mouse), null when none. */
+  readonly highlighted: SpeciesName | null;
   /** Number of trees on show. */
   readonly trees: number;
   /** Whether the camera still drifts (auto-rotates). */
@@ -36,9 +37,9 @@ export interface Showcase {
   /** Shows the forest in `style`; resolves once it is drawn. The last call wins. */
   setStyle(style: StyleName): Promise<void>;
   /** The Species of the tree at a point (CSS pixels from the canvas's top left), null for none. */
-  speciesAt(x: number, y: number): Promise<string | null>;
+  speciesAt(x: number, y: number): Promise<SpeciesName | null>;
   /** A point (CSS pixels from the canvas's top left, not covered by the page) where a tree is picked, with its Species; null when no tree is found. */
-  findTree(): Promise<{ x: number; y: number; species: string } | null>;
+  findTree(): Promise<{ x: number; y: number; species: SpeciesName } | null>;
   dispose(): void;
 }
 
@@ -69,7 +70,7 @@ function crownTop(forest: Forest): number {
 }
 
 async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () => boolean): Promise<Grove | null> {
-  const [loaded, species] = await Promise.all([loadStyle(style), Promise.all(SHOWCASE_SPECIES.map((id) => loadSpecies(id as SpeciesName)))]);
+  const [loaded, species] = await Promise.all([loadStyle(style), Promise.all(SHOWCASE_SPECIES.map((id) => loadSpecies(id)))]);
   const layout = showcaseLayout({ trees: tier.trees });
   const forests: Forest[] = [];
   const dispose = () => forests.forEach((forest) => forest.dispose());
@@ -112,7 +113,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
   canvas.className = 'showcase-canvas';
   host.append(canvas);
   await renderer.init();
-  const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
+  const backend = gpuBackend(renderer);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color();
@@ -166,7 +167,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
 
   let grove: Grove | null = null;
   let wanted: StyleName = options.style;
-  let hovered: string | null = null;
+  let highlightedSpecies: SpeciesName | null = null;
 
   /** Puts a freshly built grove on show: scene, lights, camera scale and Scene Effects for its Style. */
   const show = (next: Grove) => {
@@ -197,7 +198,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     scene.add(next.group);
     pipeline.set({ treeEffects: { ...SUGGESTED_TREE_EFFECTS[style], highlight: {} }, sceneEffects: showcaseSceneEffects(style, tier, height) });
     setHighlight(null);
-    hovered = null;
+    highlightedSpecies = null;
     grove = next;
     dirty = true;
     // The Impostors are baked a moment later: draw the far trees again with them.
@@ -230,7 +231,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     }
   };
 
-  const pickTree = async (x: number, y: number): Promise<{ tree: ForestTree; species: string } | null> => {
+  const pickTree = async (x: number, y: number): Promise<{ tree: ForestTree; species: SpeciesName } | null> => {
     if (!grove) return null;
     const found = await pipeline.pick(x, y);
     if (!found || !('key' in found)) return null;
@@ -249,7 +250,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
       hoverAt = null;
       const hit = await pickTree(x, y).catch(() => null);
       setHighlight(hit?.tree ?? null);
-      hovered = hit?.species ?? null;
+      highlightedSpecies = hit?.species ?? null;
       canvas.style.cursor = hit ? 'pointer' : '';
     }
     picking = false;
@@ -266,7 +267,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
   canvas.addEventListener('pointerleave', () => {
     hoverAt = null;
     setHighlight(null);
-    hovered = null;
+    highlightedSpecies = null;
     canvas.style.cursor = '';
   });
   let down: { x: number; y: number } | null = null;
@@ -292,8 +293,8 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     get style() {
       return grove?.style ?? options.style;
     },
-    get hovered() {
-      return hovered;
+    get highlighted() {
+      return highlightedSpecies;
     },
     get trees() {
       return grove?.spots.size ?? 0;

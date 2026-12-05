@@ -4,6 +4,8 @@
 // How much it draws depends on the device (showcaseTier: a lighter tier on phones and weak devices,
 // no auto-cycling or drift with reduced motion); without WebGPU or WebGL2 the promo video plays instead.
 import type { StyleName } from '@casmo/tree.js';
+import type { SpeciesName } from '@casmo/tree.js/species';
+import { prefersReducedMotion, supports3D } from './browser';
 import { editorForward } from './editor-forward';
 import { featuredThumbnail } from './home-content';
 import { browserStorage, linkStyle, startPage, type TreeSiteHandle } from './page';
@@ -31,11 +33,11 @@ export interface ShowcaseHandle {
   readonly drifting: boolean;
   /** Trees on show. */
   readonly trees: number;
-  /** The Species of the Highlighted (hovered) tree, or null. */
-  readonly hovered: string | null;
+  /** The Species of the Highlighted tree (under the mouse), or null. */
+  readonly highlighted: SpeciesName | null;
   error?: string;
   /** A point in the viewport (client CSS pixels) where a click hits a tree, with that tree's Species; null when none is found. */
-  findTree(): Promise<{ x: number; y: number; species: string } | null>;
+  findTree(): Promise<{ x: number; y: number; species: SpeciesName } | null>;
 }
 
 export interface HomeHandle extends TreeSiteHandle {
@@ -48,16 +50,6 @@ function afterLoad(): Promise<void> {
   return loaded.then(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))));
 }
 
-/** Whether the browser can draw the Showcase at all (WebGPU, or WebGPURenderer's WebGL2 fallback). */
-function supports3D(): boolean {
-  if ('gpu' in navigator && navigator.gpu) return true;
-  try {
-    return document.createElement('canvas').getContext('webgl2') !== null;
-  } catch {
-    return false;
-  }
-}
-
 /** The tier for this device and the visitor's motion preference. */
 function deviceTier(): ShowcaseTier {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
@@ -67,7 +59,7 @@ function deviceTier(): ShowcaseTier {
     cores: nav.hardwareConcurrency || undefined,
     memory: nav.deviceMemory,
     saveData: nav.connection?.saveData,
-    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    reducedMotion: prefersReducedMotion(),
   });
 }
 
@@ -120,8 +112,8 @@ function startHome(tier: ShowcaseTier): void {
     get trees() {
       return showcase?.trees ?? 0;
     },
-    get hovered() {
-      return showcase?.hovered ?? null;
+    get highlighted() {
+      return showcase?.highlighted ?? null;
     },
     async findTree() {
       const found = (await showcase?.findTree()) ?? null;

@@ -51,13 +51,13 @@ async function main(): Promise<void> {
   // An explicit ?start= begins anew, unless it would replace edited work and the user keeps it;
   // otherwise continue the autosaved work (if any). Kept work ignores the link's Seed, Growth and Season.
   const start = params.get('start');
-  const { init, from } = await openingWork({ start, saved: loadAutosave(localStorage), confirm: confirmReplaceDialog });
-  const fromUrl = start === null || from === 'start';
+  const { initialState, openedFrom } = await openingWork({ start, saved: loadAutosave(localStorage), confirm: confirmReplaceDialog });
+  const fromUrl = start === null || openedFrom === 'start';
   const store = createEditorStore({
-    ...init,
-    seed: (fromUrl ? optionalNumber('seed') : undefined) ?? init.seed,
-    growth: (fromUrl ? optionalNumber('growth') : undefined) ?? init.growth,
-    season: (fromUrl ? optionalNumber('season') : undefined) ?? init.season,
+    ...initialState,
+    seed: (fromUrl ? optionalNumber('seed') : undefined) ?? initialState.seed,
+    growth: (fromUrl ? optionalNumber('growth') : undefined) ?? initialState.growth,
+    season: (fromUrl ? optionalNumber('season') : undefined) ?? initialState.season,
   });
   startAutosave(store, localStorage);
   // The URL's starting point is now in the autosave: drop it so a reload continues the work.

@@ -8,7 +8,7 @@ import { renderFilters, renderGroups } from './catalogue-view';
 import { DEFAULT_STYLE } from './remembered-style';
 
 /** Every Species, as the Catalogue sees it. */
-export const CATALOGUE_SPECIES: CatalogueSpecies[] = SPECIES_NAMES.map((id) => catalogueSpecies(SPECIES_BY_NAME[id]));
+export const CATALOGUE_SPECIES: CatalogueSpecies[] = SPECIES_NAMES.map((id) => catalogueSpecies(id, SPECIES_BY_NAME[id]));
 
 /** Id of the inline JSON script holding `CATALOGUE_SPECIES` for the page script. */
 export const CATALOGUE_DATA_ID = 'catalogue-species';

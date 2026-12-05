@@ -3,6 +3,7 @@
 // down (showcaseTier picks one for the device; site/src/showcase.ts draws whatever tier it is given).
 import { createRandom, type StyleName } from '@casmo/tree.js';
 import { SUGGESTED_SCENE_EFFECTS, type SceneEffectsSettings, type SceneFogOptions } from '@casmo/tree.js/scene';
+import type { SpeciesName } from '@casmo/tree.js/species';
 import { linkWithStyle } from './remembered-style';
 
 /**
@@ -83,7 +84,7 @@ export function showcaseTier(device: ShowcaseDevice): ShowcaseTier {
 }
 
 /** The Species the Showcase mixes (ids): broadleaf and conifer, blossom and Fruit. */
-export const SHOWCASE_SPECIES: readonly string[] = ['oak', 'birch', 'maple', 'cherry', 'apple', 'douglas-fir', 'spruce', 'pine'];
+export const SHOWCASE_SPECIES: readonly SpeciesName[] = ['oak', 'birch', 'maple', 'cherry', 'apple', 'douglas-fir', 'spruce', 'pine'];
 
 /** The forest seed (every tree's look comes from it and the tree's id). */
 export const SHOWCASE_SEED = 7;
@@ -91,7 +92,7 @@ export const SHOWCASE_SEED = 7;
 /** A tree's spot, in tree heights (multiply by the Style's typical tree height for metres). */
 export interface ShowcaseSpot {
   id: string;
-  species: string;
+  species: SpeciesName;
   x: number;
   z: number;
   /** Radians about the vertical axis. */
@@ -107,7 +108,7 @@ const JITTER = 0.08;
  * The grove: `trees` spots on a jittered hexagonal grid around the origin (nearest first), the
  * Showcase Species dealt out evenly and shuffled. Always the same for the same number of trees.
  */
-export function showcaseLayout({ trees, species = SHOWCASE_SPECIES, seed = SHOWCASE_SEED }: { trees: number; species?: readonly string[]; seed?: number }): ShowcaseSpot[] {
+export function showcaseLayout({ trees, species = SHOWCASE_SPECIES, seed = SHOWCASE_SEED }: { trees: number; species?: readonly SpeciesName[]; seed?: number }): ShowcaseSpot[] {
   const random = createRandom(seed);
   const rows = Math.ceil(Math.sqrt(trees)) + 2;
   const grid: { x: number; z: number }[] = [];
@@ -206,6 +207,6 @@ export function showcaseBackdrop(style: StyleName): ShowcaseBackdrop {
 }
 
 /** The Species Page a tree in the Showcase opens, in the current Style (relative to the home page). */
-export function showcaseTreeHref(species: string, style: StyleName): string {
+export function showcaseTreeHref(species: SpeciesName, style: StyleName): string {
   return linkWithStyle(`trees/${species}/`, style);
 }

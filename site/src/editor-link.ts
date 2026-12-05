@@ -2,13 +2,11 @@
 // Style, Seed, Growth and Season; Time of Day, Wind, Fruit and Snow Cover stay behind because the
 // Tree Editor has no such parameters. Pure: used by the Species Page (button and E key) and the
 // Catalogue cards.
+import { decimal } from './query-values';
 import type { ViewerState } from './viewer-state';
 
 /** What the Tree Editor can start from. */
 export type EditorStart = Pick<ViewerState, 'species' | 'style' | 'seed' | 'growth' | 'season'>;
-
-/** A slider value for the URL: at most 3 decimals, no trailing zeros. */
-const decimal = (value: number) => String(Math.round(value * 1000) / 1000);
 
 /** `editor/?start=<species>/<style>&seed=&growth=&season=`, relative to the page via `root` (the site root, e.g. '../../'). */
 export function editorLink(start: EditorStart, root: string): string {

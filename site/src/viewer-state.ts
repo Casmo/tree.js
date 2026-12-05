@@ -1,12 +1,14 @@
 // The Viewer's state on a Species Page: what the visitor looks at (Style, Seed, Growth, Season, Time
 // of Day, Wind, Fruit, Snow Cover). Pure: parsed from and serialised to the query string, so a shared
 // link shows exactly what the visitor saw. Values are clamped and defaulted like the library does.
-import { STYLE_NAMES, wrapSeason, type StyleName } from '@casmo/tree.js';
+import { wrapSeason, type StyleName } from '@casmo/tree.js';
+import type { SpeciesName } from '@casmo/tree.js/species';
+import { decimal, isStyle } from './query-values';
 import { SPECIES_PAGE_SEED } from './species-page';
 
 export interface ViewerState {
   /** The Species id (from the page, not the query string), e.g. 'oak'. */
-  species: string;
+  species: SpeciesName;
   style: StyleName;
   seed: number;
   /** 0 (sapling) .. 1 (fully grown). */
@@ -41,10 +43,9 @@ function flagParam(params: URLSearchParams, name: string): boolean | undefined {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-const isStyle = (value: string | null): value is StyleName => value !== null && (STYLE_NAMES as string[]).includes(value);
 
 /** The Viewer state in `search`; `style` is the fallback Style (the remembered Style). */
-export function parseViewerState(search: string, page: { species: string; style: StyleName }): ViewerState {
+export function parseViewerState(search: string, page: { species: SpeciesName; style: StyleName }): ViewerState {
   const params = new URLSearchParams(search);
   const style = params.get('style');
   const seed = numberParam(params, 'seed');
@@ -64,9 +65,6 @@ export function parseViewerState(search: string, page: { species: string; style:
     snow: snow === undefined ? VIEWER_DEFAULTS.snow : clamp(snow, 0, 1),
   };
 }
-
-/** A slider value for the query string: at most 3 decimals, no trailing zeros. */
-const decimal = (value: number) => String(Math.round(value * 1000) / 1000);
 
 /**
  * The query string (with '?') that restores `state` on its Species Page: the Style always (so the

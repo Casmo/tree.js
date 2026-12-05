@@ -8,9 +8,9 @@ import { DEFAULT_START, loadStart, parseStartId } from './starts';
 import type { EditorStoreInit } from './store';
 
 export interface OpeningWork {
-  init: EditorStoreInit;
+  initialState: EditorStoreInit;
   /** 'start': a starting point (the URL's, else the default); 'autosave': the saved work. */
-  from: 'start' | 'autosave';
+  openedFrom: 'start' | 'autosave';
 }
 
 export interface OpeningWorkOptions {
@@ -47,9 +47,9 @@ async function isEdited(saved: EditorStoreInit): Promise<boolean> {
 }
 
 export async function openingWork({ start, saved, confirm }: OpeningWorkOptions): Promise<OpeningWork> {
-  if (start === null && saved) return { init: saved, from: 'autosave' };
+  if (start === null && saved) return { initialState: saved, openedFrom: 'autosave' };
   const id = start ?? DEFAULT_START;
   const definition = await loadStart(id); // throws for an unknown start, before asking
-  if (start !== null && saved && (await isEdited(saved)) && !(await confirm(startLabel(id)))) return { init: saved, from: 'autosave' };
-  return { init: { definition, source: parseStartId(id)?.id ?? id }, from: 'start' };
+  if (start !== null && saved && (await isEdited(saved)) && !(await confirm(startLabel(id)))) return { initialState: saved, openedFrom: 'autosave' };
+  return { initialState: { definition, source: parseStartId(id)?.id ?? id }, openedFrom: 'start' };
 }

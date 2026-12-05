@@ -86,6 +86,7 @@ test('"Back to trees" leads to the Catalogue under the Pages sub-path', async ({
   await serveStatic(page, { [SITE]: dist });
   await page.goto(`${SITE}editor/`);
   await page.getByRole('link', { name: 'Back to trees' }).click();
-  await expect(page).toHaveURL(`${SITE}trees/`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trees');
+  // The Catalogue writes its Style to the URL (?style=), so only the path is checked.
+  expect(page.url().split('?')[0]).toBe(`${SITE}trees/`);
 });
