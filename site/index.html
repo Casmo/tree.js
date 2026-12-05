@@ -9,11 +9,34 @@
   </head>
   <body>
     <!-- site-nav -->
-    <main id="main" tabindex="-1">
-      <section class="hero">
-        <h1>Procedural trees for three.js</h1>
-        <p class="lead">29 Species, 7 Styles, grown live in your browser. The Showcase is coming soon.</p>
+    <main id="main" class="home" tabindex="-1">
+      <section class="showcase" aria-labelledby="home-title">
+        <div class="showcase-stage" id="showcase-stage"></div>
+        <div class="showcase-overlay">
+          <div class="showcase-intro">
+            <h1 id="home-title">Procedural trees for three.js</h1>
+            <p class="lead">29 Species, 7 Styles, grown live in your browser. Drag to look around, click a tree to meet its Species.</p>
+          </div>
+          <div class="style-strip showcase-strip" role="group" aria-label="Showcase Style"><!-- showcase-strip --></div>
+        </div>
+        <p class="showcase-status" role="status"></p>
       </section>
+      <div class="home-body">
+        <section class="home-ctas" aria-label="Get started">
+          <a class="cta cta-primary" href="trees/" data-site-link>Browse trees</a>
+          <a class="cta" href="editor/">Open Editor</a>
+        </section>
+        <section class="home-section" aria-labelledby="home-styles">
+          <h2 id="home-styles">Seven Styles, one tree</h2>
+          <p class="home-section-lead">Every Species can be drawn in any Style: from crisp low-poly facets to hand-painted crowns and glowing fantasy trees.</p>
+          <ul class="style-links"><!-- style-links --></ul>
+        </section>
+        <section class="home-section" aria-labelledby="home-featured">
+          <h2 id="home-featured">Featured Species</h2>
+          <ul class="card-grid featured-species"><!-- featured-species --></ul>
+          <p class="home-more"><a href="trees/" data-site-link>All 29 Species</a></p>
+        </section>
+      </div>
     </main>
     <script type="module" src="./src/home.ts"></script>
   </body>

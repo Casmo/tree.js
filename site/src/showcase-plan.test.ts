@@ -1,0 +1,88 @@
+import { STYLE_NAMES } from '@casmo/tree.js';
+import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
+import { describe, expect, it } from 'vitest';
+import { FULL_TIER, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, showcaseTreeHref } from './showcase-plan';
+
+const SPECIES_IDS = SPECIES_NAMES.map((name) => SPECIES_BY_NAME[name].id);
+
+describe('the Showcase layout', () => {
+  it('mixes broadleaf and conifer Species that all exist', () => {
+    expect(SHOWCASE_SPECIES.length).toBeGreaterThanOrEqual(6);
+    for (const id of SHOWCASE_SPECIES) expect(SPECIES_IDS).toContain(id);
+    const forms = new Set(SHOWCASE_SPECIES.map((id) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)!.form));
+    expect(forms).toEqual(new Set(['broadleaf', 'conifer']));
+  });
+
+  it('places the tier’s number of trees, every Showcase Species among them, with unique ids', () => {
+    const layout = showcaseLayout({ trees: 48 });
+    expect(layout).toHaveLength(48);
+    expect(new Set(layout.map((spot) => spot.species))).toEqual(new Set(SHOWCASE_SPECIES));
+    expect(new Set(layout.map((spot) => spot.id)).size).toBe(48);
+  });
+
+  it('keeps the trees apart, in a grove around the origin (in tree heights)', () => {
+    const layout = showcaseLayout({ trees: 48 });
+    for (const [i, a] of layout.entries()) {
+      expect(Math.hypot(a.x, a.z)).toBeLessThan(3);
+      for (const b of layout.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('is the same every time, and a smaller tier is a smaller grove', () => {
+    expect(showcaseLayout({ trees: 48 })).toEqual(showcaseLayout({ trees: 48 }));
+    const radius = (trees: number) => Math.max(...showcaseLayout({ trees }).map((spot) => Math.hypot(spot.x, spot.z)));
+    expect(radius(16)).toBeLessThan(radius(48));
+    expect(showcaseLayout({ trees: 16 })).toHaveLength(16);
+  });
+});
+
+describe('the Showcase Scene Effects', () => {
+  it('on the full tier: the Style’s suggestion with fog, AO and bloom, plus god rays for every Style', () => {
+    const effects = showcaseSceneEffects('realistic', FULL_TIER, 4);
+    expect(effects.ao).toBeDefined();
+    expect(effects.bloom).toBeDefined();
+    expect(effects.godrays).toBeDefined();
+    expect(effects.fog).toMatchObject({ near: 15, far: 140 });
+    for (const style of STYLE_NAMES) {
+      const all = showcaseSceneEffects(style, FULL_TIER, 10);
+      expect(all.fog, style).toBeDefined();
+      expect(all.ao, style).toBeDefined();
+      expect(all.godrays, style).toBeDefined();
+      expect(all.bloom, style).toBeDefined();
+    }
+  });
+
+  it('scales the fog distances with the trees (a quarter of the tree height per suggested metre)', () => {
+    const effects = showcaseSceneEffects('realistic', FULL_TIER, 4);
+    expect(effects.fog).toMatchObject({ near: 15, far: 140, mist: { height: 2, near: 10, far: 60, farLayer: { near: 40, far: 200 } } });
+    const small = showcaseSceneEffects('realistic', FULL_TIER, 2);
+    expect(small.fog).toMatchObject({ near: 7.5, far: 70, mist: { height: 1, near: 5, far: 30, farLayer: { near: 20, far: 100 } } });
+  });
+
+  it('gives a coloured fog the sky colour, so the ground melts into the sky', () => {
+    expect(showcaseSceneEffects('enchanted', FULL_TIER, 4).fog!.color).toBe(showcaseBackdrop('enchanted').sky);
+    expect(showcaseSceneEffects('whimsical', FULL_TIER, 4).fog!.color).toBe(showcaseBackdrop('whimsical').sky);
+    expect(showcaseSceneEffects('realistic', FULL_TIER, 4).fog!.color).toBeUndefined();
+  });
+
+  it('leaves out what the tier switches off', () => {
+    const light = showcaseSceneEffects('realistic', { ...FULL_TIER, ao: false, godrays: false }, 10);
+    expect(light.ao).toBeUndefined();
+    expect(light.godrays).toBeUndefined();
+    expect(light.fog).toBeDefined();
+  });
+});
+
+describe('the Showcase backdrop', () => {
+  it('is dark for Enchanted (made for night scenes) and a day sky otherwise', () => {
+    const lum = (hex: string) => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+    expect(lum(showcaseBackdrop('enchanted').sky)).toBeLessThan(200);
+    expect(lum(showcaseBackdrop('realistic').sky)).toBeGreaterThan(400);
+  });
+});
+
+describe('a tree’s link', () => {
+  it('is its Species Page in the current Style, relative to the home page', () => {
+    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('trees/douglas-fir/?style=whimsical');
+  });
+});
