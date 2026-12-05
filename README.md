@@ -305,6 +305,8 @@ scene.add(tallFir, orchard, birch);
 ```
 
 `SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 29).
+Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
+your app; `Style.apply` keeps both on the Definition, and they never change the tree.
 Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/species/<id>.json` (for example
 `https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/douglas-fir.json`). In React:
 `<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).

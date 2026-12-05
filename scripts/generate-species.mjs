@@ -2,6 +2,7 @@
 // Writes src/species/catalog.ts (one named camelCase export per Species) and src/species/loaders.ts
 // (SpeciesName and the dynamic imports behind `loadSpecies` / `SPECIES_NAMES`) from the Species JSON
 // files in src/species/data/ (one file per Species, named by its kebab-case id), sorted by id.
+// Every Species file needs a non-empty `scientificName` and `description` (written into the catalog's docs).
 //
 //   node scripts/generate-species.mjs          (npm run species) rewrite the catalog
 //   node scripts/generate-species.mjs --check  exit 1 when the catalog is out of date
@@ -35,7 +36,12 @@ export function speciesSources(dir = DATA_DIR) {
     if (!/^[a-z]+(-[a-z]+)*$/.test(id)) throw new Error(`Species file "${id}.json": the name must be a kebab-case id.`);
     const data = JSON.parse(readFileSync(resolve(dir, `${id}.json`), 'utf8'));
     if (data.id !== id) throw new Error(`Species file "${id}.json" has id "${data.id}"; they must match.`);
-    return { id, name: exportName(id), label: `${data.name} (${data.form})` };
+    for (const field of ['scientificName', 'description']) {
+      const value = data[field];
+      if (typeof value !== 'string' || value.trim() === '') throw new Error(`Species file "${id}.json" needs a non-empty "${field}".`);
+      if (value.includes('*/')) throw new Error(`Species file "${id}.json": "${field}" must not contain "*/".`);
+    }
+    return { id, name: exportName(id), label: `${data.name}, ${data.scientificName} (${data.form}). ${data.description}` };
   });
   const catalog = [
     HEADER,
@@ -43,7 +49,7 @@ export function speciesSources(dir = DATA_DIR) {
     "import type { SpeciesName } from './loaders';",
     "import type { SpeciesDefinition } from './types';",
     ...species.map(({ id, name }) => `import ${name}Data from './data/${id}.json';`),
-    ...species.flatMap(({ name, label }) => ['', `/** ${label}. */`, `export const ${name} = ${name}Data as SpeciesDefinition;`]),
+    ...species.flatMap(({ name, label }) => ['', `/** ${label} */`, `export const ${name} = ${name}Data as SpeciesDefinition;`]),
     '',
     '/** Every Species by id (for pickers that list them all; importing one Species by name bundles only that one). */',
     'export const SPECIES_BY_NAME: Readonly<Record<SpeciesName, SpeciesDefinition>> = {',

@@ -1,6 +1,8 @@
 {
   "id": "cherry",
   "name": "Cherry",
+  "scientificName": "Prunus avium",
+  "description": "A wild cherry with clouds of white blossom in spring and glossy dark red cherries in early summer. Its leaves turn orange and red in autumn.",
   "form": "broadleaf",
   "trunk": {
     "length": 5,
