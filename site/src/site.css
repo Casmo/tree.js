@@ -110,3 +110,31 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
   .filters-sheet-head { display: flex; align-items: center; justify-content: space-between; }
   .filters-sheet-head h2 { margin: 0; font-size: 18px; }
 }
+
+/* Styles (/styles/): an index of the Styles, then a section per Style with a few example Species (Catalogue cards). */
+.style-index ul { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.style-index a { display: block; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none; }
+.style-index a:hover { border-color: var(--accent); }
+.style-section { margin-top: 56px; }
+.style-section h2 { font-size: 28px; margin: 0 0 8px; }
+.style-summary { color: var(--muted); max-width: 46em; margin: 0 0 20px; }
+
+/* Getting started (/getting-started/): numbered steps with copyable code. */
+.guide-step { margin-top: 48px; max-width: 52em; }
+.guide-step h2 { font-size: 26px; margin: 0 0 12px; }
+code { font: 14px/1.5 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+:not(pre) > code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.code-block { position: relative; }
+.code-block pre { margin: 0; padding: 16px; padding-right: 88px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); }
+.copy-button { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+.copy-button:hover { border-color: var(--accent); }
+.copy-status { min-height: 1.55em; color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.next-steps { padding-left: 20px; }
+.next-steps li + li { margin-top: 8px; }
+
+@media (max-width: 600px) {
+  .style-section { margin-top: 40px; }
+  .code-block pre { padding: 12px; padding-top: 44px; }
+}

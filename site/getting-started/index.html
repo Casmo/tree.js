@@ -12,7 +12,36 @@
     <main id="main" tabindex="-1">
       <section class="hero">
         <h1>Getting started</h1>
-        <p class="lead">Install tree.js and grow your first tree. Coming soon.</p>
+        <p class="lead">Install tree.js and grow your first tree in a few lines of three.js.</p>
+      </section>
+      <section class="guide-step" aria-labelledby="install">
+        <h2 id="install">1. Install</h2>
+        <p>tree.js is on npm. <code>three</code> (r187 or newer) is a peer dependency.</p>
+        <div class="code-block">
+          <pre><code id="install-command">npm install @casmo/tree.js three</code></pre>
+          <button class="copy-button" type="button" data-copy="install-command" hidden>Copy</button>
+        </div>
+      </section>
+      <section class="guide-step" aria-labelledby="first-tree">
+        <h2 id="first-tree">2. Grow your first tree</h2>
+        <p>
+          Pick a Species, draw it in a Style with <code>style.apply(species)</code> and grow it with <code>createTree</code>. The Seed picks one individual
+          tree: the same Seed always grows the same tree. Tree materials need <code>WebGPURenderer</code> from <code>three/webgpu</code>, which falls back to
+          WebGL2 by itself.
+        </p>
+        <div class="code-block">
+          <pre tabindex="0" aria-label="First tree example"><code id="first-tree-code" class="language-ts"><!-- first-tree --></code></pre>
+          <button class="copy-button" type="button" data-copy="first-tree-code" hidden>Copy</button>
+        </div>
+        <p class="copy-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="guide-step" aria-labelledby="next">
+        <h2 id="next">3. Next steps</h2>
+        <ul class="next-steps">
+          <li>Browse the <a href="../trees/" data-site-link>Trees</a> and swap <code>oak</code> for any of them, or <code>realistic</code> for another of the <a href="../styles/" data-site-link>Styles</a>.</li>
+          <li>Design your own Tree Definition in the <a href="../editor/">Tree Editor</a> and export it as JSON for <code>createTree(definition)</code>.</li>
+          <li>Read the <a href="https://github.com/Casmo/tree.js#readme" rel="noopener">README</a> for the full docs: Growth and Season, Wind, Forests, Tree Effects, React Three Fiber and more.</li>
+        </ul>
       </section>
     </main>
     <script type="module" src="../src/getting-started-page.ts"></script>
