@@ -125,3 +125,72 @@ test('the CTAs, the Style links and the featured Species below the Showcase lead
   await cards.first().click();
   await page.waitForURL(`${SITE}trees/oak/?style=painterly`);
 });
+
+// Tiers (#179): what the Showcase draws depends on the device and the visitor's preferences.
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+
+  test('the Showcase picks the lighter tier, and a vertical drag on it still scrolls the page', async ({ page }) => {
+    const showcase = await openShowcase(page);
+    expect(showcase).toMatchObject({ status: 'ready', tier: 'light', autoCycling: true });
+    expect(showcase.trees).toBeLessThan(48);
+    expect(showcase.trees).toBeGreaterThan(0);
+    await expect(page.locator('.showcase canvas')).toBeVisible();
+    // Horizontal drags orbit; vertical ones belong to the page (the canvas fills the first screen).
+    await expect(page.locator('.showcase canvas')).toHaveCSS('touch-action', 'pan-y');
+  });
+});
+
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the Showcase neither auto-cycles nor drifts, from the start', async ({ page }) => {
+    await serveStatic(page, { [SITE]: dist });
+    await page.goto(SITE);
+    await page.waitForFunction(() => (window.treeSite as HomeHandle | undefined)?.showcase !== undefined);
+    expect(await page.evaluate(() => (window.treeSite as HomeHandle).showcase.autoCycling)).toBe(false);
+    await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.status !== 'loading', null, { timeout: 120_000 });
+    const showcase = await page.evaluate(() => ({ ...(window.treeSite as HomeHandle).showcase }));
+    expect(showcase).toMatchObject({ status: 'ready', tier: 'full', autoCycling: false, drifting: false, style: 'realistic' });
+    // Well past a cycle interval, untouched: still the same Style.
+    await page.waitForTimeout(9_000);
+    expect(await showcaseState(page)).toMatchObject({ autoCycling: false, style: 'realistic' });
+  });
+});
+
+test('without WebGPU or WebGL2 the promo video and its poster show instead of the Showcase, and the rest of the home page works', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type === 'webgl2' || type === 'webgl' || type === 'webgpu' ? null : getContext.call(this, type as '2d', ...(rest as []));
+    } as typeof getContext;
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const requested = await serveStatic(page, { [SITE]: dist });
+  await page.goto(`${SITE}?style=whimsical`);
+  await page.waitForFunction(() => (window.treeSite as HomeHandle | undefined)?.showcase?.status === 'unsupported');
+  expect(errors).toEqual([]);
+  // No broken canvas, and the 3D module is never fetched.
+  await expect(page.locator('.showcase canvas')).toHaveCount(0);
+  expect(requested.filter((url) => /\/assets\/showcase-[^/]*\.js$/.test(url))).toEqual([]);
+  const video = page.locator('.showcase video');
+  await expect(video).toBeVisible();
+  const sources = await video.evaluate((v: HTMLVideoElement) => ({
+    poster: v.poster,
+    sources: [...v.querySelectorAll('source')].map((s) => s.src),
+    muted: v.muted,
+    loop: v.loop,
+  }));
+  expect(sources).toMatchObject({ muted: true, loop: true });
+  expect(sources.sources.length).toBeGreaterThan(0);
+  for (const url of [sources.poster, ...sources.sources]) expect(await page.evaluate((u) => fetch(u).then((r) => r.status), url), url).toBe(200);
+  await expect(page.locator('.showcase-status')).toContainText('WebGPU or WebGL2');
+  // No promise of orbiting or clicking trees in a video.
+  await expect(page.getByText(/Drag to look around/)).toBeHidden();
+  // The rest of the home page: the remembered Style, the CTAs and the featured Species.
+  await expect(page.getByRole('link', { name: 'Browse trees' })).toHaveAttribute('href', 'trees/?style=whimsical');
+  await page.locator('.featured-species .card-link').first().click();
+  await page.waitForURL(`${SITE}trees/oak/?style=whimsical`);
+});
