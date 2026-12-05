@@ -1,6 +1,8 @@
 {
   "id": "red-oak",
   "name": "Red Oak",
+  "scientificName": "Quercus rubra",
+  "description": "A fast-growing North American oak with pointed, bristle-tipped lobed leaves. It is named for its brilliant red autumn foliage.",
   "form": "broadleaf",
   "trunk": {
     "length": 7.2,

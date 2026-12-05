@@ -1,6 +1,8 @@
 {
   "id": "maple",
   "name": "Maple",
+  "scientificName": "Acer saccharum",
+  "description": "The sugar maple, with a dense, rounded crown of hand-shaped leaves. It is famous for its blazing autumn colours and for maple syrup.",
   "form": "broadleaf",
   "trunk": {
     "length": 4.2,

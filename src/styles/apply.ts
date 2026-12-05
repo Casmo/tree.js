@@ -212,12 +212,14 @@ interface Neutral {
 }
 
 function fromSpecies(species: SpeciesDefinition): Neutral {
-  const { id, name, trunk, branches, season, wind, variation, fruit, roots, foliage, bark } = species;
+  const { id, name, scientificName, description, trunk, branches, season, wind, variation, fruit, roots, foliage, bark } = species;
   return {
     base: {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       name,
       species: id,
+      ...present('scientificName', scientificName),
+      ...present('description', description),
       trunk,
       branches,
       season,

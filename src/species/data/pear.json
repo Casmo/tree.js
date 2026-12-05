@@ -1,6 +1,8 @@
 {
   "id": "pear",
   "name": "Pear",
+  "scientificName": "Pyrus communis",
+  "description": "A fruit tree with an upright, rounded crown and white blossom in spring. Its pears ripen from green to golden yellow in late summer.",
   "form": "broadleaf",
   "trunk": {
     "length": 6,

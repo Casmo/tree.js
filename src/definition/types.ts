@@ -531,6 +531,10 @@ export interface TreeDefinition {
   name: string;
   /** Id of the Species this Definition was made from by `Style.apply` (e.g. `'oak'`). Optional; never changes geometry. */
   species?: string;
+  /** Scientific Name of that Species (e.g. `'Quercus robur'`), copied by `Style.apply`. Optional; never changes geometry. */
+  scientificName?: string;
+  /** Short description of that Species (1-2 sentences), copied by `Style.apply`. Optional; never changes geometry. */
+  description?: string;
   /**
    * The uniform scale a Style gave this tree's real size (> 0), set by Painterly (ADR 0013; 1 on its own
    * hand-sized Definitions). The lengths here are already scaled, so it never changes geometry: it only

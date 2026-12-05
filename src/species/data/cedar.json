@@ -1,6 +1,8 @@
 {
   "id": "cedar",
   "name": "Cedar",
+  "scientificName": "Cedrus libani",
+  "description": "The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches.",
   "form": "conifer",
   "trunk": {
     "length": 7,

@@ -1,6 +1,8 @@
 {
   "id": "spruce",
   "name": "Spruce",
+  "scientificName": "Picea abies",
+  "description": "The Norway spruce, a tall evergreen conifer with a neat, pointed crown and drooping branchlets. It is the classic Christmas tree, and its long cones hang down.",
   "form": "conifer",
   "trunk": {
     "length": 8,

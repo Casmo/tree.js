@@ -1,6 +1,8 @@
 {
   "id": "birch",
   "name": "Birch",
+  "scientificName": "Betula pendula",
+  "description": "A slender, graceful tree with papery white bark and small leaves on drooping twigs. It is one of the first trees to colonise open ground.",
   "form": "broadleaf",
   "trunk": {
     "length": 8,
