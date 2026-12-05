@@ -2,9 +2,11 @@
 // #species-stage (state from the URL, else the remembered Style), shows the snippet (and the fallback
 // image) for the Viewer's Style and Seed and wires the snippet's copy button.
 import { styleLabel, type StyleName } from '@casmo/tree.js';
+import { editorLink, isEditorShortcut } from './editor-link';
 import { startPage, type TreeSiteHandle } from './page';
 import { SPECIES_PAGE_SEED, speciesImagePath, speciesSnippet, type SpeciesShown } from './species-page';
 import { startSpeciesViewer } from './species-viewer';
+import { VIEWER_DEFAULTS } from './viewer-state';
 
 export interface SpeciesPageHandle extends TreeSiteHandle {
   /** The Species id, e.g. 'oak'. */
@@ -20,6 +22,7 @@ const image = main.querySelector<HTMLImageElement>('.species-image')!;
 const code = main.querySelector<HTMLElement>('.species-snippet code')!;
 const copy = main.querySelector<HTMLButtonElement>('.snippet-copy')!;
 const copyStatus = main.querySelector<HTMLElement>('.snippet-status')!;
+const editorButton = main.querySelector<HTMLAnchorElement>('.species-editor')!;
 
 const site = startPage('trees');
 const handle = Object.assign(site, { species, seed: SPECIES_PAGE_SEED }) as SpeciesPageHandle;
@@ -45,6 +48,17 @@ copy.addEventListener('click', async () => {
   }
   clearTimeout(reset);
   reset = setTimeout(() => (copyStatus.textContent = ''), 2500);
+});
+
+// "Open in Editor" (the button and the E key): the Tree Editor, same tab, with what the Viewer shows now.
+const editorHref = () => editorLink(handle.viewer?.state ?? { ...VIEWER_DEFAULTS, species, style: handle.style, seed: handle.seed }, '../../');
+const refreshEditorButton = () => editorButton.setAttribute('href', editorHref());
+// Growth and Season change without telling the page, so the link catches up whenever it is about to be used.
+for (const type of ['pointerenter', 'focus', 'click']) editorButton.addEventListener(type, refreshEditorButton);
+document.addEventListener('keydown', (event) => {
+  if (!isEditorShortcut(event)) return;
+  event.preventDefault();
+  location.assign(editorHref());
 });
 
 const stage = document.getElementById('species-stage')!;

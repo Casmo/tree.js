@@ -87,6 +87,8 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
 .card-actions { margin-top: auto; padding: 8px 12px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .card-tags { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .card-tags li { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.card-editor { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.card-editor:hover, .card-editor:focus-visible { border-color: var(--accent); }
 
 .catalogue-empty { grid-area: results; text-align: center; padding: 64px 20px; border: 1px dashed var(--line); border-radius: var(--radius); }
 .catalogue-empty h2 { margin: 0 0 8px; }
@@ -115,6 +117,12 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
 .species-back { margin: 0 0 16px; }
 .species-back a { color: var(--muted); text-decoration: none; }
 .species-back a:hover { color: var(--text); }
+.species-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.species-editor { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--accent-ink); background: var(--accent); border-radius: 999px;
+  padding: 8px 16px; text-decoration: none; }
+.species-editor:hover { filter: brightness(1.1); }
+.species-editor:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.species-editor kbd { font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 3px 6px; border-radius: 4px; background: rgb(0 0 0 / 18%); }
 .species-head h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 0; }
 .species-scientific { margin: 4px 0 0; font-style: italic; font-size: 20px; color: var(--muted); }
 .species-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
