@@ -5,7 +5,8 @@
 // relative to that page. Textures are copied to dist/textures/ like the Tree Editor's build, for
 // the live Viewer and Showcase. The Catalogue (trees/index.html) is prerendered from the Species data
 // and its thumbnails (the gallery's summer shots) are copied to trees/thumbnails/. The Styles and Getting
-// started pages are prerendered too (src/content-build.ts).
+// started pages are prerendered too (src/content-build.ts). Every Species gets a prerendered Species
+// Page at trees/<species-id>/index.html, made from src/species-page.html.
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
@@ -25,6 +26,7 @@ export async function loadSiteModule<T>(path: string): Promise<T> {
 
 type CatalogueBuild = typeof import('./src/catalogue-build');
 type ContentBuild = typeof import('./src/content-build');
+type SpeciesPageBuild = typeof import('./src/species-page-build');
 
 /** The site's pages (HTML files, relative to site/). A new page is added here and gets the nav automatically. */
 export const SITE_PAGES = ['index.html', 'trees/index.html', 'styles/index.html', 'getting-started/index.html'];
@@ -71,13 +73,57 @@ function catalogue(build: CatalogueBuild): Plugin {
   };
 }
 
+/**
+ * The Species Pages: one per Species, no HTML file on disk. Each `trees/<species-id>/index.html` is
+ * a virtual page (the template, prerendered for that Species), built like any other page and served
+ * by the dev server.
+ */
+function speciesPages(build: SpeciesPageBuild): Plugin {
+  const template = resolve(import.meta.dirname, 'src/species-page.html');
+  const pageOf = (id: string) => (id.startsWith(import.meta.dirname) ? build.speciesOfPage(id.slice(import.meta.dirname.length)) : undefined);
+  const render = (species: NonNullable<ReturnType<typeof pageOf>>) => build.prerenderSpeciesPage(readFileSync(template, 'utf8'), species);
+  return {
+    name: 'tree-site-species-pages',
+    resolveId(id) {
+      return pageOf(id) ? id : undefined;
+    },
+    load(id) {
+      const species = pageOf(id);
+      if (!species) return undefined;
+      this.addWatchFile(template);
+      return render(species);
+    },
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const url = (req.url ?? '').split('?')[0]!;
+        const species = build.speciesOfPage(url.endsWith('/') ? `${url}index.html` : url);
+        if (!species) return next();
+        try {
+          const html = await server.transformIndexHtml(url, render(species), req.originalUrl);
+          res.setHeader('Content-Type', 'text/html');
+          res.end(html);
+        } catch (error) {
+          next(error);
+        }
+      });
+    },
+  };
+}
+
+const speciesPageBuild = await loadSiteModule<SpeciesPageBuild>('src/species-page-build.ts');
+
 export default defineConfig(async ({ command }) => ({
   root: import.meta.dirname,
   base: './',
   publicDir: '../assets',
   define: command === 'build' ? { __TREE_TEXTURES_DIR__: JSON.stringify('../textures/') } : textureDefine(command),
   resolve: { alias: packageAliases },
-  plugins: [siteNav(), catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')), content(await loadSiteModule<ContentBuild>('src/content-build.ts'))],
+  plugins: [
+    siteNav(),
+    catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')),
+    content(await loadSiteModule<ContentBuild>('src/content-build.ts')),
+    speciesPages(speciesPageBuild),
+  ],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -85,7 +131,7 @@ export default defineConfig(async ({ command }) => ({
     sourcemap: true,
     chunkSizeWarningLimit: 1500,
     rollupOptions: {
-      input: Object.fromEntries(SITE_PAGES.map((page) => [page.replace(/\/?index\.html$/, '') || 'home', resolve(import.meta.dirname, page)])),
+      input: Object.fromEntries([...SITE_PAGES, ...speciesPageBuild.SPECIES_PAGES].map((page) => [page.replace(/\/?index\.html$/, '') || 'home', resolve(import.meta.dirname, page)])),
     },
   },
 }));

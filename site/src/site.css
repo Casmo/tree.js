@@ -111,6 +111,36 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
   .filters-sheet-head h2 { margin: 0; font-size: 18px; }
 }
 
+/* Species Page (/trees/<species-id>/): the stage (image now, the Viewer later) beside the names, facts and snippet; stacked on small screens. */
+.species-back { margin: 0 0 16px; }
+.species-back a { color: var(--muted); text-decoration: none; }
+.species-back a:hover { color: var(--text); }
+.species-head h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 0; }
+.species-scientific { margin: 4px 0 0; font-style: italic; font-size: 20px; color: var(--muted); }
+.species-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
+.species-stage { position: relative; aspect-ratio: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.species-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.species-info { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.species-description { margin: 0; font-size: 18px; }
+.species-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.species-facts div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.species-facts dt { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.species-facts dd { margin: 2px 0 0; font-weight: 600; }
+.snippet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.snippet-head h2 { font-size: 18px; margin: 0 auto 0 0; }
+.snippet-status { font-size: 14px; color: var(--accent); }
+.snippet-copy { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer; }
+.snippet-copy:hover { border-color: var(--muted); }
+html:not(.js) .snippet-copy { display: none; }
+.species-snippet pre { margin: 0; padding: 16px; overflow-x: auto; background: #070a08; border: 1px solid var(--line); border-radius: var(--radius);
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+
+@media (max-width: 800px) {
+  .species-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .species-stage { max-width: 560px; width: 100%; }
+}
+
 /* Styles (/styles/): an index of the Styles, then a section per Style with a few example Species (Catalogue cards). */
 .style-index ul { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .style-index a { display: block; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none; }
