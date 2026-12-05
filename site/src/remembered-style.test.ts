@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_STYLE, linkWithStyle, rememberedStyle, STYLE_STORAGE_KEY } from './remembered-style';
+import { DEFAULT_STYLE, linkWithStyle, rememberedStyle, rememberStyle, STYLE_STORAGE_KEY } from './remembered-style';
 
 /** In-memory stand-in for localStorage. */
 function memoryStorage(initial: Record<string, string> = {}): Pick<Storage, 'getItem' | 'setItem'> & { items: Map<string, string> } {
@@ -18,6 +18,15 @@ describe('remembered Style', () => {
     expect(rememberedStyle('?style=low-poly', storage)).toBe('low-poly');
     expect(storage.items.get(STYLE_STORAGE_KEY)).toBe('low-poly');
     expect(rememberedStyle('', storage)).toBe('low-poly');
+  });
+
+  it('remembers a Style the visitor picks on the page, ignoring storage that throws', () => {
+    const storage = memoryStorage();
+    rememberStyle('whimsical', storage);
+    expect(rememberedStyle('', storage)).toBe('whimsical');
+    const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+    expect(() => rememberStyle('whimsical', broken)).not.toThrow();
+    expect(() => rememberStyle('whimsical', null)).not.toThrow();
   });
 
   it('keeps the remembered Style on a page without ?style=', () => {

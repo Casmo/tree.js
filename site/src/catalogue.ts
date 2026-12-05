@@ -2,7 +2,9 @@
 // thumbnail and link of each card in the chosen Style. Pure: used at build time to prerender the
 // cards (site/vite.config.ts) and in the browser to filter them (trees-page.ts).
 import { LEAF_TYPES, STYLE_NAMES, type LeafType, type SpeciesDefinition, type StyleName, type TreeForm } from '@casmo/tree.js';
+import { editorLink } from './editor-link';
 import { linkWithStyle } from './remembered-style';
+import { VIEWER_DEFAULTS } from './viewer-state';
 
 /** What the Catalogue needs to know about a Species. */
 export interface CatalogueSpecies {
@@ -23,10 +25,12 @@ export interface CatalogueFilters {
   style: StyleName;
 }
 
-/** One card: a Species with its thumbnail and Species Page link, both relative to the Catalogue page. */
+/** One card: a Species with its thumbnail, Species Page link and Tree Editor link, all relative to the Catalogue page. */
 export interface CatalogueCard extends CatalogueSpecies {
   thumbnail: string;
   href: string;
+  /** "Open in Editor": the Species in the chosen Style, with the Viewer's default Seed, Growth and Season. */
+  editorHref: string;
 }
 
 /** The visible cards of one Form. */
@@ -76,7 +80,12 @@ export function catalogue(list: readonly CatalogueSpecies[], filters: CatalogueF
     cards: list
       .filter((species) => species.form === form && matches(species, filters))
       .sort((a, b) => a.name.localeCompare(b.name, 'en'))
-      .map((species) => ({ ...species, thumbnail: thumbnailPath(species.id, filters.style), href: linkWithStyle(`${species.id}/`, filters.style) })),
+      .map((species) => ({
+        ...species,
+        thumbnail: thumbnailPath(species.id, filters.style),
+        href: linkWithStyle(`${species.id}/`, filters.style),
+        editorHref: editorLink({ ...VIEWER_DEFAULTS, species: species.id, style: filters.style }, '../'),
+      })),
   })).filter((group) => group.cards.length > 0);
 }
 

@@ -22,7 +22,7 @@ const EAGER_CARDS = 8;
 
 /**
  * One card: `li.card[data-species]` holding the link to the Species Page (thumbnail, English and
- * Scientific Name) and its tags. Extra actions (e.g. "Open in Editor") go in `.card-actions`.
+ * Scientific Name) its tags and an "Open in Editor" link (`.card-editor`, outside the Species Page link) in `.card-actions`.
  */
 export function renderCard(card: CatalogueCard, index = 0): string {
   const tags = [`${leafTypeLabel(card.leafType)} leaves`, card.fruit ? 'Fruit' : ''].filter(Boolean);
@@ -33,7 +33,10 @@ export function renderCard(card: CatalogueCard, index = 0): string {
     `<span class="card-name">${escape(card.name)}</span>`,
     `<span class="card-scientific">${escape(card.scientificName)}</span>`,
     '</a>',
-    `<div class="card-actions"><ul class="card-tags">${tags.map((tag) => `<li>${tag}</li>`).join('')}</ul></div>`,
+    '<div class="card-actions">',
+    `<ul class="card-tags">${tags.map((tag) => `<li>${tag}</li>`).join('')}</ul>`,
+    `<a class="card-editor" href="${escape(card.editorHref)}" aria-label="Open in Editor: ${escape(card.name)}">Open in Editor</a>`,
+    '</div>',
     '</li>',
   ].join('');
 }

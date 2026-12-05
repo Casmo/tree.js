@@ -44,6 +44,11 @@ describe('the Catalogue', () => {
     const [oak] = catalogue(ALL, { ...NONE, query: 'quercus robur', style: 'low-poly' })[0]!.cards;
     expect(oak).toMatchObject({ id: 'oak', name: 'Oak', scientificName: 'Quercus robur', thumbnail: 'thumbnails/oak-low-poly.jpg', href: 'oak/?style=low-poly' });
   });
+
+  it('gives each card an Open in Editor link with its Species in the chosen Style, as on its Species Page by default', () => {
+    const [oak] = catalogue(ALL, { ...NONE, query: 'oak', style: 'painterly' })[0]!.cards;
+    expect(oak!.editorHref).toBe('../editor/?start=oak/painterly&seed=1&growth=1&season=0.37');
+  });
 });
 
 describe('the Catalogue filters in the URL', () => {
