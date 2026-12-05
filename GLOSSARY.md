@@ -235,7 +235,7 @@ The public website of tree.js that shows every Species, lets a visitor try them 
 _Avoid_: Docs site, landing page, demo
 
 **Catalogue**:
-The Tree Site's browsable list of every Species, grouped by Form and narrowed by Leaf Type and Fruit, with every card drawn in the chosen Style.
+The Tree Site's browsable list of every Species, grouped by Form and narrowed by Leaf Type and Fruit, with every card drawn in the chosen Style (Realistic until the visitor picks one).
 _Avoid_: Gallery (that is the generated README image page), index, library
 
 **Species Page**:
