@@ -67,6 +67,7 @@ void startSpeciesViewer({
   style: handle.style,
   stage,
   controlsParent: stage.parentElement!,
+  fruit: stage.parentElement!.dataset.fruit === 'true',
   handle,
   onShow: showSpecies,
 });

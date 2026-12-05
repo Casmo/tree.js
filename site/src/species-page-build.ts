@@ -41,7 +41,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     '</header>',
     '<div class="species-layout">',
     // The Viewer mounts in the stage, its controls under it; until it is ready (or without 3D) the image fills it.
-    '<div class="species-viewer">',
+    `<div class="species-viewer" data-fruit="${species.fruit !== undefined}">`,
     '<div id="species-stage" class="species-stage">',
     `<img class="species-image" src="${speciesImagePath(id, style)}" alt="${escape(`${species.name} in the ${styleLabel(style)} Style`)}" width="400" height="400" decoding="async" />`,
     '</div>',

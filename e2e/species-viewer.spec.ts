@@ -22,6 +22,10 @@ const viewer = (page: Page) => page.evaluate(() => window.treeSite!.viewer!);
 const query = (page: Page) => new URL(page.url()).search;
 const growth = (page: Page) => page.getByRole('slider', { name: 'Growth' });
 const season = (page: Page) => page.getByRole('slider', { name: 'Season' });
+const timeOfDay = (page: Page) => page.getByRole('slider', { name: 'Time of Day' });
+const snow = (page: Page) => page.getByRole('slider', { name: 'Snow Cover' });
+const wind = (page: Page) => page.getByRole('switch', { name: 'Wind' });
+const fruit = (page: Page) => page.getByRole('switch', { name: 'Fruit' });
 
 test('the Viewer draws the Species in the remembered Style, turning slowly until touched', async ({ page }) => {
   await openViewer(page, 'oak/');
@@ -83,8 +87,78 @@ test('a shared URL restores the same Viewer state', async ({ page }) => {
   await expect(growth(page)).toHaveValue('0.5');
   await expect(season(page)).toHaveValue('0.62');
   await expect(page.locator('.species-snippet code')).toContainText('createTree(painterly.apply(birch), { seed: 4242 });');
-  // The URL keeps everything (even the values without controls yet).
+  await expect(timeOfDay(page)).toHaveValue('7');
+  await expect(wind(page)).not.toBeChecked();
+  // Birch bears no Fruit: no Fruit toggle.
+  await expect(fruit(page)).toHaveCount(0);
   await expect.poll(() => query(page)).toBe('?style=painterly&seed=4242&growth=0.5&season=0.62&time=7&wind=0');
+});
+
+test('Time of Day moves the light from the midday sun to a dim moon in a dark sky, in the URL', async ({ page }) => {
+  await openViewer(page, 'oak/?style=enchanted');
+  const midday = await viewer(page);
+  expect(midday.light).toEqual({ color: '#fff6e8', intensity: 2.6, height: expect.closeTo(0.81, 1) });
+  expect(midday.background).toBe('#bcd3e2');
+  await expect(page.getByText('12:00')).toBeVisible();
+
+  await timeOfDay(page).fill('22');
+  await expect.poll(async () => (await viewer(page)).state.timeOfDay).toBe(22);
+  await expect.poll(() => query(page)).toBe('?style=enchanted&time=22');
+  await expect(page.getByText('22:00')).toBeVisible();
+  const night = await viewer(page);
+  expect(night.light!.intensity).toBeLessThan(0.5);
+  expect(night.light!.height).toBeGreaterThan(0);
+  expect(night.background).not.toBe(midday.background);
+  expect(night.generations).toBe(midday.generations);
+  await expect.poll(async () => (await viewer(page)).status).toBe('ready');
+
+  // Keyboard: a quarter of an hour per arrow key.
+  await timeOfDay(page).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => query(page)).toBe('?style=enchanted&time=21.75');
+});
+
+test('the Wind toggle, the Snow Cover slider and the Fruit toggle update the tree and the URL', async ({ page }) => {
+  await openViewer(page, 'apple/?style=low-poly');
+  const before = await viewer(page);
+  expect(before).toMatchObject({ fruitVisible: true, snowAmount: 0 });
+  expect(before.windStrength).toBeGreaterThan(0);
+  await expect(wind(page)).toBeChecked();
+  await expect(fruit(page)).toBeChecked();
+
+  await wind(page).uncheck();
+  await expect.poll(async () => (await viewer(page)).windStrength).toBe(0);
+  await expect.poll(() => query(page)).toBe('?style=low-poly&wind=0');
+
+  await snow(page).fill('0.6');
+  await expect.poll(async () => (await viewer(page)).snowAmount).toBeCloseTo(0.6);
+  await expect(page.getByText('60% snow')).toBeVisible();
+  await expect.poll(() => query(page)).toBe('?style=low-poly&wind=0&snow=0.6');
+
+  await fruit(page).uncheck();
+  await expect.poll(async () => (await viewer(page)).fruitVisible).toBe(false);
+  await expect.poll(() => query(page)).toBe('?style=low-poly&wind=0&fruit=0&snow=0.6');
+  const after = await viewer(page);
+  expect(after.state).toMatchObject({ wind: false, fruit: false, snow: 0.6 });
+  expect(after.generations).toBe(before.generations);
+
+  // Toggles work from the keyboard (Space) too.
+  await wind(page).focus();
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await viewer(page)).state.wind).toBe(true);
+  await expect.poll(() => query(page)).toBe('?style=low-poly&fruit=0&snow=0.6');
+
+  // The URL restores them, even across a Style change (a new tree keeps Fruit hidden).
+  await openViewer(page, 'apple/?style=low-poly&time=6.5&wind=0&fruit=0&snow=0.4');
+  const restored = await viewer(page);
+  expect(restored).toMatchObject({ fruitVisible: false, windStrength: 0, snowAmount: 0.4 });
+  await expect(timeOfDay(page)).toHaveValue('6.5');
+  await expect(snow(page)).toHaveValue('0.4');
+  await expect(wind(page)).not.toBeChecked();
+  await expect(fruit(page)).not.toBeChecked();
+  await page.getByRole('combobox', { name: 'Style' }).selectOption('painterly');
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready' && window.treeSite.viewer.state.style === 'painterly', null, { timeout: 60_000 });
+  expect((await viewer(page)).fruitVisible).toBe(false);
 });
 
 test('New Seed grows another tree and puts its Seed in the URL and the snippet', async ({ page }) => {
@@ -150,5 +224,7 @@ test('on a phone the controls stack under the canvas', async ({ page }) => {
   const controls = (await page.getByRole('group', { name: 'Viewer' }).boundingBox())!;
   expect(controls.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
   expect(canvas.width).toBeGreaterThan(300);
-  for (const slider of [growth(page), season(page)]) expect((await slider.boundingBox())!.width).toBeGreaterThan(200);
+  for (const slider of [growth(page), season(page), timeOfDay(page), snow(page)]) expect((await slider.boundingBox())!.width).toBeGreaterThan(200);
+  // The toggles are big enough to tap (their whole label is the target).
+  for (const toggle of [page.locator('.viewer-wind'), page.locator('.viewer-fruit')]) expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(32);
 });

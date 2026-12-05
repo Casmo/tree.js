@@ -103,6 +103,12 @@ export function growthLabel(growth: number): string {
   return percent <= 0 ? 'Sapling' : percent >= 100 ? 'Fully grown' : `${percent}% grown`;
 }
 
+/** How much snow lies on the tree, for the Snow Cover slider: 'No snow', '60% snow', 'Full snow'. */
+export function snowLabel(snow: number): string {
+  const percent = Math.round(snow * 100);
+  return percent <= 0 ? 'No snow' : percent >= 100 ? 'Full snow' : `${percent}% snow`;
+}
+
 const SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
 
 /** The Season's name, for the Season slider: each quarter of the year from the first day of spring. */
