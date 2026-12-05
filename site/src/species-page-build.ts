@@ -3,8 +3,10 @@
 // with that Species' title, names, description, facts, image and snippet in the default Style.
 import { styleLabel } from '@casmo/tree.js';
 import { SPECIES_BY_NAME, SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
+import { editorLink } from './editor-link';
 import { DEFAULT_STYLE } from './remembered-style';
 import { SPECIES_PAGE_SEED, speciesFacts, speciesImagePath, speciesSnippet, speciesTitle } from './species-page';
+import { VIEWER_DEFAULTS } from './viewer-state';
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -30,8 +32,12 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
   const content = [
     `<p class="species-back"><a href="../" data-site-link><span aria-hidden="true">← </span>All trees</a></p>`,
     '<header class="species-head">',
+    '<div class="species-names">',
     `<h1>${escape(species.name)}</h1>`,
     `<p class="species-scientific">${escape(species.scientificName ?? '')}</p>`,
+    '</div>',
+    // Kept in step with the Viewer by species-page-main.ts (which also wires the E key).
+    `<a class="species-editor" href="${escape(editorLink({ ...VIEWER_DEFAULTS, species: id, style }, '../../'))}" aria-keyshortcuts="E">Open in Editor <kbd aria-hidden="true">E</kbd></a>`,
     '</header>',
     '<div class="species-layout">',
     // The Viewer mounts in the stage, its controls under it; until it is ready (or without 3D) the image fills it.
