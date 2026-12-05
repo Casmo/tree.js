@@ -3,6 +3,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 body { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; }
 #sidebar { display: flex; flex-direction: column; background: #f4f6f1; border-right: 1px solid #d5dccd; overflow-y: auto; }
 #sidebar header { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 12px 4px; }
+#site-link { padding: 8px 12px 0; font-size: 12px; }
+#site-link a { color: #3f5c2b; }
 #sidebar h1 { font-size: 15px; margin: 0; }
 #sidebar header a { color: #557; font-size: 12px; }
 #panels { flex: 1; }
@@ -60,3 +62,6 @@ ul.sculpts li { display: flex; justify-content: space-between; align-items: cent
 .crown-shapes button { font-size: 11px; padding: 1px 6px; }
 fieldset.leaf-palette { border: 1px solid #d5dccd; border-radius: 4px; margin: 6px 0; padding: 2px 8px 6px; }
 fieldset.leaf-palette legend { font-weight: 600; font-size: 12px; display: flex; gap: 8px; align-items: center; }
+#replace-work { max-width: 24em; border: 1px solid #c4ccbb; border-radius: 6px; }
+#replace-work h2 { font-size: 14px; margin: 0 0 10px; }
+#replace-work form { display: flex; justify-content: flex-end; gap: 6px; }

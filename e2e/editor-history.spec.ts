@@ -72,7 +72,8 @@ test('after a reload the last state is restored', async ({ page }) => {
   await expect(page.getByLabel('Name')).toHaveValue('My oak');
   await expect(page.getByLabel('Seed', { exact: true })).toHaveValue('7');
 
-  // An explicit starting point in the URL begins anew.
+  // An explicit starting point in the URL begins anew (after confirming it replaces the edited work).
   await page.goto('/editor/?start=low-poly/conifer');
+  await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click();
   expect((await state(page)).definition.name).not.toBe('My oak');
 });
