@@ -1,6 +1,6 @@
 // What the Showcase draws, as plain data (no three.js, no DOM): which Species, where the trees stand,
 // which Scene Effects and backdrop each Style gets, and the tier knobs that a lighter device turns
-// down (#179 picks the tier; site/src/showcase.ts draws whatever tier it is given).
+// down (showcaseTier picks one for the device; site/src/showcase.ts draws whatever tier it is given).
 import { createRandom, type StyleName } from '@casmo/tree.js';
 import { SUGGESTED_SCENE_EFFECTS, type SceneEffectsSettings, type SceneFogOptions } from '@casmo/tree.js/scene';
 import { linkWithStyle } from './remembered-style';
@@ -39,6 +39,48 @@ export const FULL_TIER: ShowcaseTier = {
   autoCycle: true,
   drift: true,
 };
+
+/** Phones and weak devices: a smaller grove (still with Detail Levels), no AO or god rays, a lower pixel ratio. */
+export const LIGHT_TIER: ShowcaseTier = {
+  name: 'light',
+  trees: 18,
+  ao: false,
+  godrays: false,
+  detailLevels: true,
+  maxPixelRatio: 1.25,
+  autoCycle: true,
+  drift: true,
+};
+
+/** What the page knows about the visitor's device and preferences. */
+export interface ShowcaseDevice {
+  /** Viewport size, CSS pixels. */
+  width: number;
+  height: number;
+  /** navigator.hardwareConcurrency, when known. */
+  cores?: number;
+  /** navigator.deviceMemory (GB, Chromium only), when known. */
+  memory?: number;
+  /** The visitor asked to save data (navigator.connection.saveData). */
+  saveData?: boolean;
+  /** prefers-reduced-motion: reduce. */
+  reducedMotion: boolean;
+}
+
+/** A viewport this narrow (or this low: a phone held sideways) is a phone. */
+const SMALL_WIDTH = 760;
+const SMALL_HEIGHT = 480;
+
+/**
+ * The tier for a device: the light tier on a small screen, a weak device (two cores or fewer, under
+ * 4 GB) or with Save-Data, else the full one; reduced motion turns auto-cycling and drift off in either.
+ */
+export function showcaseTier(device: ShowcaseDevice): ShowcaseTier {
+  const small = device.width <= SMALL_WIDTH || device.height <= SMALL_HEIGHT;
+  const weak = (device.cores !== undefined && device.cores <= 2) || (device.memory !== undefined && device.memory < 4) || device.saveData === true;
+  const tier = small || weak ? LIGHT_TIER : FULL_TIER;
+  return device.reducedMotion ? { ...tier, autoCycle: false, drift: false } : tier;
+}
 
 /** The Species the Showcase mixes (ids): broadleaf and conifer, blossom and Fruit. */
 export const SHOWCASE_SPECIES: readonly string[] = ['oak', 'birch', 'maple', 'cherry', 'apple', 'douglas-fir', 'spruce', 'pine'];

@@ -29,6 +29,8 @@ export interface Showcase {
   readonly hovered: string | null;
   /** Number of trees on show. */
   readonly trees: number;
+  /** Whether the camera still drifts (auto-rotates). */
+  readonly drifting: boolean;
   /** Stops the slow camera drift for good (the visitor has taken over). */
   stopDrift(): void;
   /** Shows the forest in `style`; resolves once it is drawn. The last call wins. */
@@ -135,6 +137,9 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     autoRotateSpeed: 0.35,
   });
   controls.addEventListener('start', () => (controls.autoRotate = false));
+  // OrbitControls claims every touch gesture (touch-action: none), but the canvas fills the first screen:
+  // let vertical drags scroll the page on phones; horizontal ones still orbit.
+  canvas.style.touchAction = 'pan-y';
 
   const highlighted: (Tree | ForestTree)[] = [];
   /** Something changed that the camera does not know about (a Style, the Highlight, the size): draw the next frame. */
@@ -292,6 +297,9 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     },
     get trees() {
       return grove?.spots.size ?? 0;
+    },
+    get drifting() {
+      return controls.autoRotate;
     },
     setStyle,
     stopDrift: () => void (controls.autoRotate = false),

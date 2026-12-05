@@ -1,7 +1,7 @@
 import { STYLE_NAMES } from '@casmo/tree.js';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
-import { FULL_TIER, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, showcaseTreeHref } from './showcase-plan';
+import { FULL_TIER, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, showcaseTier, showcaseTreeHref } from './showcase-plan';
 
 const SPECIES_IDS = SPECIES_NAMES.map((name) => SPECIES_BY_NAME[name].id);
 
@@ -84,5 +84,44 @@ describe('the Showcase backdrop', () => {
 describe('a tree’s link', () => {
   it('is its Species Page in the current Style, relative to the home page', () => {
     expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('trees/douglas-fir/?style=whimsical');
+  });
+});
+
+describe('the Showcase tier for a device', () => {
+  const desktop = { width: 1440, height: 900, cores: 8, memory: 8, saveData: false, reducedMotion: false };
+
+  it('draws the full Showcase on a desktop', () => {
+    expect(showcaseTier(desktop)).toEqual(FULL_TIER);
+    expect(showcaseTier({ width: 1024, height: 700, reducedMotion: false })).toMatchObject({ name: 'full', trees: 48 });
+  });
+
+  it('picks the lighter tier on a phone, portrait or landscape: fewer trees, Detail Levels, no AO or god rays', () => {
+    for (const phone of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+      { width: 360, height: 640 },
+    ]) {
+      const tier = showcaseTier({ ...desktop, ...phone });
+      expect(tier).toMatchObject({ name: 'light', ao: false, godrays: false, detailLevels: true, autoCycle: true, drift: true });
+      expect(tier.trees).toBeGreaterThanOrEqual(12);
+      expect(tier.trees).toBeLessThanOrEqual(FULL_TIER.trees / 2);
+      expect(tier.maxPixelRatio).toBeLessThan(FULL_TIER.maxPixelRatio);
+    }
+  });
+
+  it('keeps the full tier on a tablet-sized screen', () => {
+    expect(showcaseTier({ ...desktop, width: 820, height: 1180 }).name).toBe('full');
+  });
+
+  it('picks the lighter tier on a weak device or when the visitor saves data, whatever the screen', () => {
+    expect(showcaseTier({ ...desktop, cores: 2 }).name).toBe('light');
+    expect(showcaseTier({ ...desktop, memory: 2 }).name).toBe('light');
+    expect(showcaseTier({ ...desktop, saveData: true }).name).toBe('light');
+    expect(showcaseTier({ ...desktop, cores: 4, memory: 4 }).name).toBe('full');
+  });
+
+  it('turns auto-cycling and camera drift off for reduced motion, in either tier', () => {
+    expect(showcaseTier({ ...desktop, reducedMotion: true })).toEqual({ ...FULL_TIER, autoCycle: false, drift: false });
+    expect(showcaseTier({ ...desktop, width: 390, height: 844, reducedMotion: true })).toMatchObject({ name: 'light', autoCycle: false, drift: false });
   });
 });
