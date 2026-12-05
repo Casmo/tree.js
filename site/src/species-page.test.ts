@@ -1,0 +1,47 @@
+import { SPECIES_BY_NAME } from '@casmo/tree.js/species';
+import { describe, expect, it } from 'vitest';
+import { speciesFacts, speciesImagePath, speciesSnippet, speciesTitle } from './species-page';
+
+describe('the Species Page', () => {
+  it('is titled with the English and Scientific Name', () => {
+    expect(speciesTitle(SPECIES_BY_NAME.oak)).toBe('Oak (Quercus robur) - tree.js');
+  });
+
+  it('lists Form, Leaf Type, Bark Type and Fruit Type', () => {
+    expect(speciesFacts(SPECIES_BY_NAME.oak)).toEqual([
+      { label: 'Form', value: 'Broadleaf' },
+      { label: 'Leaf Type', value: 'Lobed' },
+      { label: 'Bark Type', value: 'Furrowed' },
+      { label: 'Fruit Type', value: 'Nut' },
+    ]);
+    expect(speciesFacts(SPECIES_BY_NAME['douglas-fir']).map((fact) => fact.value)).toEqual(['Conifer', 'Needle', 'Furrowed', 'Cone']);
+  });
+
+  it('says a Species without Fruit bears none', () => {
+    expect(speciesFacts(SPECIES_BY_NAME.birch)).toContainEqual({ label: 'Fruit Type', value: 'None' });
+  });
+
+  it('shows the pre-rendered image of the Species in the Style, next to the Catalogue thumbnails', () => {
+    expect(speciesImagePath('douglas-fir', 'low-poly')).toBe('../thumbnails/douglas-fir-low-poly.jpg');
+  });
+
+  it('gives a snippet that creates the Species in the Style and Seed through the public entry points', () => {
+    expect(speciesSnippet({ species: 'oak', style: 'realistic', seed: 1 })).toBe(
+      [
+        "import { createTree } from '@casmo/tree.js';",
+        "import { oak } from '@casmo/tree.js/species';",
+        "import realistic from '@casmo/tree.js/styles/realistic';",
+        '',
+        'const tree = createTree(realistic.apply(oak), { seed: 1 });',
+        'scene.add(tree);',
+      ].join('\n'),
+    );
+  });
+
+  it('names multi-word Species and Styles like their exports', () => {
+    const snippet = speciesSnippet({ species: 'douglas-fir', style: 'stylized-painterly', seed: 42 });
+    expect(snippet).toContain("import { douglasFir } from '@casmo/tree.js/species';");
+    expect(snippet).toContain("import stylizedPainterly from '@casmo/tree.js/styles/stylized-painterly';");
+    expect(snippet).toContain('createTree(stylizedPainterly.apply(douglasFir), { seed: 42 });');
+  });
+});
