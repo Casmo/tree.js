@@ -17,6 +17,12 @@ describe('prerendered content pages', () => {
     expect(html).not.toContain('<!-- first-tree -->');
   });
 
+  it('fills the home page’s Style strip and featured Species', () => {
+    const html = prerenderContent('/index.html', '<div><!-- showcase-strip --></div><ul><!-- featured-species --></ul>');
+    expect(html.match(/<button[^>]*class="strip-style"/g)).toHaveLength(7);
+    expect(html).toContain('href="trees/oak/"');
+  });
+
   it('leaves other pages alone', () => {
     expect(prerenderContent('trees/index.html', '<!-- style-sections --><!-- first-tree -->')).toBe('<!-- style-sections --><!-- first-tree -->');
   });
