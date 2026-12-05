@@ -28,8 +28,8 @@ async function openShowcase(page: Page, query = '') {
 
 const showcaseState = (page: Page) =>
   page.evaluate(() => {
-    const { status, style, autoCycling, hovered } = (window.treeSite as HomeHandle).showcase;
-    return { status, style, autoCycling, hovered };
+    const { status, style, autoCycling, highlighted } = (window.treeSite as HomeHandle).showcase;
+    return { status, style, autoCycling, highlighted };
   });
 const strip = (page: Page) => page.getByRole('group', { name: 'Showcase Style' });
 
@@ -93,7 +93,7 @@ test('hovering a tree Highlights it, and clicking it opens its Species Page in t
   const tree = await page.evaluate(() => (window.treeSite as HomeHandle).showcase.findTree());
   expect(tree, 'a tree to click').not.toBeNull();
   await page.mouse.move(tree!.x, tree!.y);
-  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.hovered === species, tree!.species, { timeout: 30_000 });
+  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, tree!.species, { timeout: 30_000 });
   await page.mouse.click(tree!.x, tree!.y);
   await page.waitForURL(`${SITE}trees/${tree!.species}/?style=low-poly`, { timeout: 30_000 });
   await expect(page.locator('main.species')).toHaveAttribute('data-species', tree!.species);

@@ -2,21 +2,22 @@
 // #species-stage (state from the URL, else the remembered Style), shows the snippet (and the fallback
 // image) for the Viewer's Style and Seed and wires the snippet's copy button.
 import { styleLabel, type StyleName } from '@casmo/tree.js';
+import type { SpeciesName } from '@casmo/tree.js/species';
 import { editorLink, isEditorShortcut } from './editor-link';
 import { startPage, type TreeSiteHandle } from './page';
-import { SPECIES_PAGE_SEED, speciesImagePath, speciesSnippet, type SpeciesShown } from './species-page';
+import { parseSpeciesName, SPECIES_PAGE_SEED, speciesImagePath, speciesSnippet, type SpeciesShown } from './species-page';
 import { startSpeciesViewer } from './species-viewer';
 import { VIEWER_DEFAULTS } from './viewer-state';
 
 export interface SpeciesPageHandle extends TreeSiteHandle {
   /** The Species id, e.g. 'oak'. */
-  species: string;
+  species: SpeciesName;
   /** The Seed the snippet creates. */
   seed: number;
 }
 
 const main = document.getElementById('main')!;
-const species = main.dataset.species!;
+const species = parseSpeciesName(main.dataset.species);
 const name = main.querySelector('h1')!.textContent!;
 const image = main.querySelector<HTMLImageElement>('.species-image')!;
 const code = main.querySelector<HTMLElement>('.species-snippet code')!;

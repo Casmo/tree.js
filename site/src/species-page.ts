@@ -2,6 +2,7 @@
 // Pure: used at build time to prerender every Species Page (species-page-build.ts) and in the
 // browser to show the page in the current Style and Seed (species-page-main.ts, later the Viewer).
 import type { BarkType, FruitType, SpeciesDefinition, StyleName, TreeForm } from '@casmo/tree.js';
+import { SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
 import { leafTypeLabel } from './catalogue-view';
 
 /** The Seed a Species Page starts with: the one its pre-rendered images were made with (`npm run gallery`). */
@@ -9,9 +10,17 @@ export const SPECIES_PAGE_SEED = 1;
 
 /** What a Species Page shows in a given Style and Seed. */
 export interface SpeciesShown {
-  species: string;
+  species: SpeciesName;
   style: StyleName;
   seed: number;
+}
+
+const isSpeciesName = (value: string | undefined): value is SpeciesName => value !== undefined && (SPECIES_NAMES as readonly string[]).includes(value);
+
+/** `value` (a page's data-species) as a Species id; throws for anything else. */
+export function parseSpeciesName(value: string | undefined): SpeciesName {
+  if (isSpeciesName(value)) return value;
+  throw new Error(`Unknown Species "${value}"`);
 }
 
 /** One fact about a Species, e.g. `{ label: 'Leaf Type', value: 'Lobed' }`. */
@@ -41,7 +50,7 @@ export function speciesFacts(species: SpeciesDefinition): SpeciesFact[] {
 }
 
 /** Path of the Species' pre-rendered image in a Style, relative to its Species Page (the Catalogue's thumbnails). */
-export function speciesImagePath(id: string, style: StyleName): string {
+export function speciesImagePath(id: SpeciesName, style: StyleName): string {
   return `../thumbnails/${id}-${style}.jpg`;
 }
 

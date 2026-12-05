@@ -2,11 +2,13 @@
 // the controls, the URL, the remembered Style and the test handle (`window.treeSite.viewer`) in step.
 // Without WebGPU or WebGL2 the pre-rendered image stays, with a "needs a modern browser" note; if the
 // Viewer fails later (a tree cannot be loaded or generated) the image comes back, with a note saying so.
+import type { SpeciesName } from '@casmo/tree.js/species';
+import { prefersReducedMotion, supports3D } from './browser';
 import { browserStorage, linkStyle } from './page';
 import { rememberStyle } from './remembered-style';
 import { createViewerControls } from './viewer-controls';
 import { newSeed, parseViewerState, viewerSearch, type ViewerState } from './viewer-state';
-import { supports3D, Viewer } from './viewer';
+import { Viewer } from './viewer';
 
 export type ViewerHandleStatus = 'loading' | 'ready' | 'unsupported' | 'error';
 
@@ -48,7 +50,7 @@ declare module './page' {
 
 export interface SpeciesViewerOptions {
   /** The Species id of the page. */
-  species: string;
+  species: SpeciesName;
   /** The remembered Style (the Viewer's Style when the URL names none). */
   style: ViewerState['style'];
   /** `#species-stage`: the canvas goes in here, over the pre-rendered image. */
@@ -114,9 +116,8 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
   /** Set once the Viewer has failed: the image is back and nothing else changes. */
   let failed = false;
   stage.classList.add('viewer-loading');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const viewer = new Viewer(stage, {
-    autoRotate: !reducedMotion,
+    autoRotate: !prefersReducedMotion(),
     onStatus: (status, error) => {
       if (failed) return;
       viewerHandle.status = status;
@@ -130,7 +131,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
         // A tree could not be loaded or generated: back to the pre-rendered image instead of a broken canvas.
         failed = true;
         viewer.dispose();
-        controls?.element.remove();
+        controls.element.remove();
         stage.classList.remove('viewer-loading', 'viewer-live');
         stage.removeAttribute('aria-busy');
         delete viewerHandle.viewer;
@@ -139,7 +140,6 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
       }
     },
   });
-  let controls: ReturnType<typeof createViewerControls> | undefined;
   const canvas = viewer.renderer.domElement;
   canvas.classList.add('viewer-canvas');
   canvas.tabIndex = 0;
@@ -168,7 +168,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     state = { ...state, ...(patch === 'new-seed' ? { seed: newSeed(state.seed) } : patch) };
     viewerHandle.state = state;
     viewer.show(state);
-    controls?.update(state);
+    controls.update(state);
     if (state.style !== previous.style) {
       rememberStyle(state.style, browserStorage());
       linkStyle(document, state.style);
@@ -177,7 +177,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     clearTimeout(urlTimer);
     urlTimer = setTimeout(writeUrl, URL_DELAY);
   };
-  controls = createViewerControls(state, change, { fruit: options.fruit });
+  const controls = createViewerControls(state, change, { fruit: options.fruit });
   options.controlsParent.append(controls.element);
   viewer.show(state);
   // The URL now says exactly what is on show (the Style included), ready to share.

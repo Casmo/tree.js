@@ -9,31 +9,31 @@ describe('opening work', () => {
   it('without ?start= continues the autosave', async () => {
     const saved = { definition: extendDefinition(DEFAULT_DEFINITION, { name: 'Mine' }), seed: 4, source: 'my.tree.json' };
     const opened = await openingWork({ start: null, saved, confirm: never });
-    expect(opened).toEqual({ init: saved, from: 'autosave' });
+    expect(opened).toEqual({ initialState: saved, openedFrom: 'autosave' });
   });
 
   it('without ?start= or autosave starts from the default start', async () => {
     const opened = await openingWork({ start: null, saved: null, confirm: never });
-    expect(opened.from).toBe('start');
-    expect(opened.init.source).toBe('broadleaf/low-poly');
-    expect(opened.init.definition).toEqual(await loadStart('broadleaf/low-poly'));
+    expect(opened.openedFrom).toBe('start');
+    expect(opened.initialState.source).toBe('broadleaf/low-poly');
+    expect(opened.initialState.definition).toEqual(await loadStart('broadleaf/low-poly'));
   });
 
   it('?start= with no autosave loads the start without asking', async () => {
     const opened = await openingWork({ start: 'oak/realistic', saved: null, confirm: never });
-    expect(opened).toEqual({ init: { definition: await loadStart('oak/realistic'), source: 'oak/realistic' }, from: 'start' });
+    expect(opened).toEqual({ initialState: { definition: await loadStart('oak/realistic'), source: 'oak/realistic' }, openedFrom: 'start' });
   });
 
   it('?start= over an unedited autosave (other Seed, Growth or Season too) loads the start without asking', async () => {
     const saved = { definition: await loadStart('pine/low-poly'), seed: 9, growth: 0.3, season: 0.8, source: 'pine/low-poly' };
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm: never });
-    expect(opened.from).toBe('start');
-    expect(opened.init.source).toBe('oak/realistic');
+    expect(opened.openedFrom).toBe('start');
+    expect(opened.initialState.source).toBe('oak/realistic');
   });
 
   it('?start= over an unedited autosave of an old "<style>/<form>" id loads without asking', async () => {
     const saved = { definition: await loadStart('broadleaf/stylized'), source: 'stylized/broadleaf' };
-    expect((await openingWork({ start: 'oak/realistic', saved, confirm: never })).from).toBe('start');
+    expect((await openingWork({ start: 'oak/realistic', saved, confirm: never })).openedFrom).toBe('start');
   });
 
   it('?start= over edited work asks "<Species> / <Style>" and Replace loads the start', async () => {
@@ -41,14 +41,14 @@ describe('opening work', () => {
     const confirm = vi.fn(async () => true);
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm });
     expect(confirm).toHaveBeenCalledWith('Oak / Realistic');
-    expect(opened.from).toBe('start');
-    expect(opened.init.definition).toEqual(await loadStart('oak/realistic'));
+    expect(opened.openedFrom).toBe('start');
+    expect(opened.initialState.definition).toEqual(await loadStart('oak/realistic'));
   });
 
   it('?start= over edited work, Keep my work continues the autosave', async () => {
     const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { trunk: { length: 4.2 } }), seed: 3, source: 'pine/low-poly' };
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm: async () => false });
-    expect(opened).toEqual({ init: saved, from: 'autosave' });
+    expect(opened).toEqual({ initialState: saved, openedFrom: 'autosave' });
   });
 
   it('an imported file in the autosave counts as edited work', async () => {

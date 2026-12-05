@@ -1,7 +1,8 @@
 // The remembered Style: the Style the visitor last chose, kept in browser storage so the whole Tree
 // Site stays in that look. Links between Tree Site pages carry it as ?style=; an explicit ?style=
 // always wins and becomes the remembered Style. A first-time visitor gets Realistic.
-import { STYLE_NAMES, type StyleName } from '@casmo/tree.js';
+import type { StyleName } from '@casmo/tree.js';
+import { isStyle } from './query-values';
 
 /** Browser storage key of the remembered Style. */
 export const STYLE_STORAGE_KEY = 'tree-site:style';
@@ -11,10 +12,6 @@ export const DEFAULT_STYLE: StyleName = 'realistic';
 
 /** The part of `localStorage` the remembered Style uses (null when there is no storage at all). */
 export type StyleStorage = Pick<Storage, 'getItem' | 'setItem'> | null;
-
-function isStyle(value: string | null): value is StyleName {
-  return value !== null && (STYLE_NAMES as string[]).includes(value);
-}
 
 /**
  * The Style a page shows, given its query string: a valid `?style=` (then stored), else the stored

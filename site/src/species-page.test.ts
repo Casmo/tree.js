@@ -1,8 +1,14 @@
 import { SPECIES_BY_NAME } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
-import { speciesFacts, speciesImagePath, speciesSnippet, speciesTitle } from './species-page';
+import { parseSpeciesName, speciesFacts, speciesImagePath, speciesSnippet, speciesTitle } from './species-page';
 
 describe('the Species Page', () => {
+  it('reads its Species id from the page and rejects anything that is not a Species', () => {
+    expect(parseSpeciesName('douglas-fir')).toBe('douglas-fir');
+    expect(() => parseSpeciesName('oak-tree')).toThrow('Unknown Species "oak-tree"');
+    expect(() => parseSpeciesName(undefined)).toThrow();
+  });
+
   it('is titled with the English and Scientific Name', () => {
     expect(speciesTitle(SPECIES_BY_NAME.oak)).toBe('Oak (Quercus robur) - tree.js');
   });
