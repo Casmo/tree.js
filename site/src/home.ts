@@ -34,6 +34,12 @@ export interface HomeHandle extends TreeSiteHandle {
   showcase: ShowcaseHandle;
 }
 
+/** Resolves after the page's load event and the next frame. */
+function afterLoad(): Promise<void> {
+  const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise<void>((resolve) => addEventListener('load', () => resolve(), { once: true }));
+  return loaded.then(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))));
+}
+
 function startHome(tier: ShowcaseTier): void {
   const site = startPage('') as HomeHandle;
   const stage = document.getElementById('showcase-stage')!;
@@ -101,7 +107,9 @@ function startHome(tier: ShowcaseTier): void {
   press(site.style);
 
   status.textContent = 'Growing the forest…';
-  import('./showcase')
+  // The forest grows on the main thread: start once the page has loaded and painted.
+  afterLoad()
+    .then(() => import('./showcase'))
     .then(({ createShowcase }) =>
       createShowcase(stage, {
         style: target,
