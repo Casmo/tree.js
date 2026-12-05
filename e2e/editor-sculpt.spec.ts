@@ -128,6 +128,7 @@ test('paint leaves away with the brush, export JSON and import it again', async 
   expect(hashTreeData(createTree(exported, { seed: 1 }).data)).not.toBe(hashTreeData(createTree(before.state.definition, { seed: 1 }).data));
 
   await page.goto(start);
+  await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click(); // the sculpted work
   await waitForEditor(page);
   await page.locator('#import-json').setInputFiles({ name: 'painted.json', mimeType: 'application/json', buffer: Buffer.from(json) });
   await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('painted.json');
