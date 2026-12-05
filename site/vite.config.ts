@@ -3,11 +3,26 @@
 // so one artefact holds both. Relative base: everything works under any Pages path (/tree.js/).
 // Every page's `<!-- site-nav -->` placeholder becomes the sticky nav (src/nav.ts), with links
 // relative to that page. Textures are copied to dist/textures/ like the Tree Editor's build, for
-// the live Viewer and Showcase.
+// the live Viewer and Showcase. The Catalogue (trees/index.html) is prerendered from the Species data
+// and its thumbnails (the gallery's summer shots) are copied to trees/thumbnails/.
+import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, runnerImport, type Plugin } from 'vite';
 import { packageAliases, textureDefine } from '../vite.config';
 import { renderNav } from './src/nav';
+
+const repoRoot = resolve(import.meta.dirname, '..');
+
+/**
+ * Loads a site module in Node with the library aliased to its sources (like the site itself), for
+ * build-time rendering: the config bundle cannot import '@casmo/tree.js' directly.
+ */
+export async function loadSiteModule<T>(path: string): Promise<T> {
+  const { module } = await runnerImport<T>(resolve(import.meta.dirname, path), { configFile: false, root: import.meta.dirname, resolve: { alias: packageAliases } });
+  return module;
+}
+
+type CatalogueBuild = typeof import('./src/catalogue-build');
 
 /** The site's pages (HTML files, relative to site/). A new page is added here and gets the nav automatically. */
 export const SITE_PAGES = ['index.html', 'trees/index.html', 'styles/index.html', 'getting-started/index.html'];
@@ -22,13 +37,40 @@ function siteNav(): Plugin {
   };
 }
 
-export default defineConfig(({ command }) => ({
+/** Prerenders the Catalogue page and serves (dev) or copies (build) the thumbnails of every Species in every Style. */
+function catalogue(build: CatalogueBuild): Plugin {
+  const thumbnails = build.catalogueThumbnails();
+  return {
+    name: 'tree-site-catalogue',
+    transformIndexHtml(html, ctx) {
+      return ctx.path.replace(/^\/+/, '') === 'trees/index.html' ? build.prerenderCatalogue(html) : html;
+    },
+    configureServer(server) {
+      const byUrl = new Map(thumbnails.map(({ source, file }) => [`/${file}`, resolve(repoRoot, source)]));
+      server.middlewares.use((req, res, next) => {
+        const source = byUrl.get((req.url ?? '').split('?')[0]!);
+        if (!source || !existsSync(source)) return next();
+        res.setHeader('Content-Type', 'image/jpeg');
+        createReadStream(source).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const { source, file } of thumbnails) {
+        const path = resolve(repoRoot, source);
+        if (!existsSync(path)) this.error(`Catalogue thumbnail ${source} is missing: run \`npm run gallery\`.`);
+        this.emitFile({ type: 'asset', fileName: file, source: readFileSync(path) });
+      }
+    },
+  };
+}
+
+export default defineConfig(async ({ command }) => ({
   root: import.meta.dirname,
   base: './',
   publicDir: '../assets',
   define: command === 'build' ? { __TREE_TEXTURES_DIR__: JSON.stringify('../textures/') } : textureDefine(command),
   resolve: { alias: packageAliases },
-  plugins: [siteNav()],
+  plugins: [siteNav(), catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts'))],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

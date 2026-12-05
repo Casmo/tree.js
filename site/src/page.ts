@@ -18,7 +18,8 @@ declare global {
   }
 }
 
-function browserStorage(): Storage | null {
+/** The browser's localStorage, or null when it is unavailable (private mode, blocked). */
+export function browserStorage(): Storage | null {
   try {
     return window.localStorage;
   } catch {
