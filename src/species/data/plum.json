@@ -1,6 +1,8 @@
 {
   "id": "plum",
   "name": "Plum",
+  "scientificName": "Prunus domestica",
+  "description": "A small orchard tree covered in white blossom in early spring. Its plums ripen from green to deep purple in late summer.",
   "form": "broadleaf",
   "trunk": {
     "length": 2.8,

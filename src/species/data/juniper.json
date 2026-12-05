@@ -1,6 +1,8 @@
 {
   "id": "juniper",
   "name": "Juniper",
+  "scientificName": "Juniperus communis",
+  "description": "A low, often multi-stemmed evergreen with scale-like and prickly foliage. Its blue-black berry-like cones are used to flavour gin.",
   "form": "conifer",
   "trunk": {
     "length": 3.4,

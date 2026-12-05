@@ -1,6 +1,8 @@
 {
   "id": "douglas-fir",
   "name": "Douglas Fir",
+  "scientificName": "Pseudotsuga menziesii",
+  "description": "A towering conifer of western North America with soft needles and a narrow, conical crown. Its hanging cones have distinctive three-pointed bracts.",
   "form": "conifer",
   "trunk": {
     "length": 10,

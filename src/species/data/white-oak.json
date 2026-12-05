@@ -1,6 +1,8 @@
 {
   "id": "white-oak",
   "name": "White Oak",
+  "scientificName": "Quercus alba",
+  "description": "A majestic North American oak with pale, scaly bark and rounded leaf lobes. It grows wide and long-lived, and its leaves turn purple-red in autumn.",
   "form": "broadleaf",
   "trunk": {
     "length": 2.8,

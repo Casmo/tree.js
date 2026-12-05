@@ -1,6 +1,8 @@
 {
   "id": "apple",
   "name": "Apple",
+  "scientificName": "Malus domestica",
+  "description": "The familiar orchard tree, with a rounded, spreading crown and white-pink blossom in spring. Its apples ripen from green to red by autumn.",
   "form": "broadleaf",
   "trunk": {
     "length": 2,

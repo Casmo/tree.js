@@ -1,6 +1,8 @@
 {
   "id": "peach",
   "name": "Peach",
+  "scientificName": "Prunus persica",
+  "description": "A small fruit tree with narrow leaves and bright pink blossom in early spring. Its velvety peaches ripen in summer.",
   "form": "broadleaf",
   "trunk": {
     "length": 1.6,

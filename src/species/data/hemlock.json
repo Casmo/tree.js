@@ -1,6 +1,8 @@
 {
   "id": "hemlock",
   "name": "Hemlock",
+  "scientificName": "Tsuga canadensis",
+  "description": "A shade-loving evergreen conifer with short, flat needles and a gracefully nodding leader. Tiny cones hang from the tips of its drooping branches.",
   "form": "conifer",
   "trunk": {
     "length": 8,
