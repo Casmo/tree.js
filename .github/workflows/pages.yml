@@ -1,6 +1,7 @@
-name: Deploy Tree Editor to GitHub Pages
+name: Deploy Tree Site to GitHub Pages
 
-# The Tree Editor (editor/) is a static site, rebuilt from the library sources on every push to main.
+# One artefact (ADR 0022): the Tree Site (site/) at the root and the Tree Editor (editor/) at /editor/,
+# both static, rebuilt from the library sources on every push to main (`npm run build:pages` -> site/dist).
 # One-time repo setting: Settings -> Pages -> Source: "GitHub Actions".
 on:
   push:
@@ -26,11 +27,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:editor
+      - run: npm run build:pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: editor/dist
+          path: site/dist
 
   deploy:
     needs: build
