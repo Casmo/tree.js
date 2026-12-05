@@ -25,6 +25,15 @@ export interface ViewerHandle {
   /** The live tree's own Growth and Season (undefined before the first tree). */
   readonly treeGrowth: number | undefined;
   readonly treeSeason: number | undefined;
+  /** Whether the live tree's Fruit part is shown (undefined before the first tree). */
+  readonly fruitVisible: boolean | undefined;
+  /** The Viewer's Wind strength (0 = the Wind toggle is off) and Snow Cover amount. */
+  readonly windStrength: number;
+  readonly snowAmount: number;
+  /** The direct light now: the sun by day, the moon at night (Time of Day). */
+  readonly light: { color: string; intensity: number; height: number } | undefined;
+  /** The scene background colour ('#rrggbb', Time of Day). */
+  readonly background: string | undefined;
   /** The Viewer itself (renderer, scene, camera, tree) for later controls and debugging. */
   viewer?: Viewer;
 }
@@ -45,6 +54,8 @@ export interface SpeciesViewerOptions {
   stage: HTMLElement;
   /** Where the controls go (under the stage). */
   controlsParent: HTMLElement;
+  /** Whether the Species bears Fruit (the Fruit toggle is only shown then). */
+  fruit: boolean;
   /** The page's handle, which gains `viewer`. */
   handle: { viewer?: ViewerHandle };
   /** Called with the state whenever the Style or Seed changes (and once at the start): the page shows the snippet. */
@@ -73,6 +84,25 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     },
     get treeSeason() {
       return live.viewer?.tree?.season;
+    },
+    get fruitVisible() {
+      return live.viewer?.tree?.fruit.visible;
+    },
+    get windStrength() {
+      return live.viewer?.wind.strength ?? 0;
+    },
+    get snowAmount() {
+      return live.viewer?.snow.amount ?? 0;
+    },
+    get light() {
+      const viewer = live.viewer;
+      if (!viewer) return undefined;
+      const height = viewer.sun.position.clone().sub(viewer.sun.target.position).normalize().y;
+      return { color: `#${viewer.sun.color.getHexString()}`, intensity: viewer.sun.intensity, height };
+    },
+    get background() {
+      const background = live.viewer?.scene.background;
+      return background && 'getHexString' in background ? `#${background.getHexString()}` : undefined;
     },
   };
   handle.viewer = viewerHandle;
@@ -131,7 +161,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     clearTimeout(urlTimer);
     urlTimer = setTimeout(writeUrl, URL_DELAY);
   };
-  const controls = createViewerControls(state, change);
+  const controls = createViewerControls(state, change, { fruit: options.fruit });
   options.controlsParent.append(controls.element);
   viewer.show(state);
   // The URL now says exactly what is on show (the Style included), ready to share.

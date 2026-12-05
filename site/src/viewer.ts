@@ -1,11 +1,14 @@
 // The Viewer on a Species Page: one live tree on WebGPURenderer (WebGL2 fallback built in), orbit
 // and zoom, a slow auto-rotate until the visitor first touches it. `show(state)` brings it up to date:
-// a new Style or Seed regenerates the tree, Growth and Season only write its live properties.
-// Drawn on demand (one frame per change) except while it auto-rotates or the camera glides.
+// a new Style or Seed regenerates the tree; Growth, Season, Time of Day, Wind, Fruit and Snow Cover
+// only write live properties and uniforms. Drawn on demand (one frame per change) except while it
+// auto-rotates, the camera glides or the tree sways in the Wind.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createTree, loadStyle, type Tree } from '@casmo/tree.js';
+import { createTree, loadStyle, Wind, type Tree } from '@casmo/tree.js';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
+import { Snow, snowCoverHooks } from '@casmo/tree.js/weather';
+import { timeOfDay } from './time-of-day';
 import type { ViewerState } from './viewer-state';
 
 export type ViewerStatus = 'loading' | 'ready' | 'error';
@@ -19,6 +22,9 @@ export function supports3D(): boolean {
     return false;
   }
 }
+
+/** The Wind's strength while the Wind toggle is on: a light breeze. */
+export const VIEWER_WIND_STRENGTH = 0.5;
 
 /** The box a camera frames a tree by: its bounding box cut off at the ground (Roots stay out of view). */
 function framingBox(object: THREE.Object3D): THREE.Box3 {
@@ -43,6 +49,10 @@ export class Viewer {
   readonly sun = new THREE.DirectionalLight('#fff6e8', 2.6);
   /** The sky light (Time of Day tints it). */
   readonly sky = new THREE.HemisphereLight('#dceaf5', '#4a5a34', 1.4);
+  /** The Wind the tree sways with (the Wind toggle sets its strength). */
+  readonly wind = new Wind({ direction: [1, 0, 0.4], strength: 0 });
+  /** The Snow Cover amount (the Snow slider), followed by the tree's Snow Cover hooks. */
+  readonly snow = new Snow();
   /** The tree on show (replaced when the Style or Seed changes). */
   tree: Tree | null = null;
   /** Trees generated so far: Growth and Season never add one, a Style or Seed change does. */
@@ -52,6 +62,10 @@ export class Viewer {
 
   private readonly options: ViewerOptions;
   private readonly ground: THREE.Mesh;
+  private readonly snowCover = snowCoverHooks({ snow: this.snow });
+  /** Unit vectors to the light (sun or moon) and the tree's centre and distance, to place the light. */
+  private readonly lightDirection = new THREE.Vector3(5, 8, 3).normalize();
+  private readonly focus = { centre: new THREE.Vector3(), distance: 10 };
   /** What is on show (or being loaded): the last state passed to {@link show}. */
   private shown: ViewerState | null = null;
   /** Bumped by every regeneration, so a slow Style download never replaces a newer tree. */
@@ -67,7 +81,6 @@ export class Viewer {
     container.appendChild(this.renderer.domElement);
 
     this.scene.background = new THREE.Color('#bcd3e2');
-    this.sun.position.set(5, 8, 3);
     this.scene.add(this.sky, this.sun, this.sun.target);
     this.ground = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#5f7d43' }));
     this.ground.name = 'ground';
@@ -104,13 +117,36 @@ export class Viewer {
   show(state: ViewerState): void {
     const previous = this.shown;
     this.shown = state;
+    this.setEnvironment(state);
     if (!previous || state.species !== previous.species || state.style !== previous.style || state.seed !== previous.seed) {
       void this.regenerate(state);
     } else if (this.tree) {
       this.tree.growth = state.growth;
       this.tree.season = state.season;
-      this.dirty = true;
+      this.tree.fruit.visible = state.fruit;
     }
+  }
+
+  /** Time of Day (sun or moon, sky, background), Wind and Snow Cover: scene-wide, kept across trees. */
+  private setEnvironment(state: ViewerState): void {
+    const look = timeOfDay(state.timeOfDay);
+    this.lightDirection.fromArray(look.light.direction);
+    this.sun.color.set(look.light.color);
+    this.sun.intensity = look.light.intensity;
+    this.sky.color.set(look.sky.color);
+    this.sky.groundColor.set(look.sky.ground);
+    this.sky.intensity = look.sky.intensity;
+    (this.scene.background as THREE.Color).set(look.background);
+    this.placeLight();
+    this.wind.strength = state.wind ? VIEWER_WIND_STRENGTH : 0;
+    this.snow.amount = state.snow;
+    this.dirty = true;
+  }
+
+  /** Puts the direct light on the tree's side its direction says, far enough to light all of it. */
+  private placeLight(): void {
+    this.sun.position.copy(this.focus.centre).addScaledVector(this.lightDirection, this.focus.distance);
+    this.sun.target.position.copy(this.focus.centre);
   }
 
   private async regenerate(state: ViewerState): Promise<void> {
@@ -121,7 +157,14 @@ export class Viewer {
       if (generation !== this.generation) return;
       // Growth and Season as they are now: the visitor may have moved a slider while the Style loaded.
       const now = this.shown!;
-      const tree = createTree(style.apply(species), { seed: state.seed, growth: now.growth, season: now.season });
+      const tree = createTree(style.apply(species), {
+        seed: state.seed,
+        growth: now.growth,
+        season: now.season,
+        wind: this.wind,
+        shaderHooks: this.snowCover,
+      });
+      tree.fruit.visible = now.fruit;
       const first = !this.tree;
       this.tree?.dispose();
       this.tree = tree;
@@ -161,7 +204,9 @@ export class Viewer {
     this.controls.update();
     const radius = Math.max(size.x, size.z) * 0.75 + 1;
     this.ground.scale.setScalar(radius);
-    this.sun.position.copy(centre).add(new THREE.Vector3(5, 8, 3).normalize().multiplyScalar(distance));
+    this.focus.centre.copy(centre);
+    this.focus.distance = distance;
+    this.placeLight();
     this.dirty = true;
   }
 
@@ -180,6 +225,8 @@ export class Viewer {
   private tick(): void {
     if (!this.started) return;
     this.controls.update();
+    // Swaying in the Wind (and an Inner Glow's pulse, on the Wind clock) needs every frame.
+    if (this.wind.strength > 0) this.dirty = true;
     if (!this.dirty || !this.tree) return;
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);

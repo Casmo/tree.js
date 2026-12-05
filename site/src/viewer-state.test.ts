@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { growthLabel, newSeed, parseViewerState, seasonLabel, viewerSearch } from './viewer-state';
+import { growthLabel, newSeed, parseViewerState, seasonLabel, snowLabel, viewerSearch } from './viewer-state';
 
 describe('Viewer state', () => {
   it('defaults to the remembered Style, Seed 1, fully grown, summer, midday, with Wind and Fruit and no snow', () => {
@@ -79,5 +79,9 @@ describe('Viewer state', () => {
   it('names the Growth and Season the sliders show', () => {
     expect([0, 0.004, 0.4, 0.996, 1].map(growthLabel)).toEqual(['Sapling', 'Sapling', '40% grown', 'Fully grown', 'Fully grown']);
     expect([0, 0.2, 0.25, 0.37, 0.5, 0.74, 0.75, 1].map(seasonLabel)).toEqual(['Spring', 'Spring', 'Summer', 'Summer', 'Autumn', 'Autumn', 'Winter', 'Winter']);
+  });
+
+  it('names the Snow Cover amount for its slider', () => {
+    expect([0, 0.004, 0.25, 0.6, 0.996, 1].map(snowLabel)).toEqual(['No snow', 'No snow', '25% snow', '60% snow', 'Full snow', 'Full snow']);
   });
 });

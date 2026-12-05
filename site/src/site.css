@@ -137,6 +137,9 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
 .viewer-slider-head label { font-weight: 600; }
 .viewer-slider-head output { color: var(--muted); }
 .viewer-slider input { width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
+.viewer-toggles { gap: 8px 20px; }
+.viewer-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.viewer-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .viewer-controls :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .species-info { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .species-description { margin: 0; font-size: 18px; }
