@@ -1,0 +1,149 @@
+// The Viewer on a Species Page, wired up: owns the Viewer state (from the URL), keeps the 3D view,
+// the controls, the URL, the remembered Style and the test handle (`window.treeSite.viewer`) in step.
+// Without WebGPU or WebGL2 the pre-rendered image stays, with a "needs a modern browser" note.
+import { browserStorage, linkStyle } from './page';
+import { rememberStyle } from './remembered-style';
+import { createViewerControls } from './viewer-controls';
+import { newSeed, parseViewerState, viewerSearch, type ViewerState } from './viewer-state';
+import { supports3D, Viewer } from './viewer';
+
+export type ViewerHandleStatus = 'loading' | 'ready' | 'unsupported' | 'error';
+
+/** `window.treeSite.viewer`: the Viewer's test handle. */
+export interface ViewerHandle {
+  /** 'ready' = the current state's tree is drawn; 'unsupported' = no WebGPU or WebGL2 (image shown). */
+  status: ViewerHandleStatus;
+  /** The GPU backend in use, 'webgpu' or 'webgl2' (WebGPURenderer's fallback). */
+  backend?: string;
+  error?: string;
+  /** What the Viewer shows (also in the URL). */
+  state: ViewerState;
+  /** Whether the camera still turns by itself (until the first touch). */
+  readonly autoRotating: boolean;
+  /** Trees generated so far (a Style or Seed change adds one, Growth and Season never do). */
+  readonly generations: number;
+  /** The live tree's own Growth and Season (undefined before the first tree). */
+  readonly treeGrowth: number | undefined;
+  readonly treeSeason: number | undefined;
+  /** The Viewer itself (renderer, scene, camera, tree) for later controls and debugging. */
+  viewer?: Viewer;
+}
+
+declare module './page' {
+  interface TreeSiteHandle {
+    /** Species Pages: the Viewer's handle. */
+    viewer?: ViewerHandle;
+  }
+}
+
+export interface SpeciesViewerOptions {
+  /** The Species id of the page. */
+  species: string;
+  /** The remembered Style (the Viewer's Style when the URL names none). */
+  style: ViewerState['style'];
+  /** `#species-stage`: the canvas goes in here, over the pre-rendered image. */
+  stage: HTMLElement;
+  /** Where the controls go (under the stage). */
+  controlsParent: HTMLElement;
+  /** The page's handle, which gains `viewer`. */
+  handle: { viewer?: ViewerHandle };
+  /** Called with the state whenever the Style or Seed changes (and once at the start): the page shows the snippet. */
+  onShow: (state: ViewerState) => void;
+}
+
+/** How long the URL waits for the visitor to stop dragging a slider (browsers limit history updates). */
+const URL_DELAY = 150;
+
+/** Starts the Viewer on a Species Page; resolves once it has a GPU backend (or knows it has none). */
+export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise<ViewerHandle> {
+  const { stage, handle } = options;
+  let state = parseViewerState(location.search, { species: options.species, style: options.style });
+  const live: { viewer?: Viewer } = {};
+  const viewerHandle: ViewerHandle = {
+    status: 'loading',
+    state,
+    get autoRotating() {
+      return live.viewer?.autoRotating ?? false;
+    },
+    get generations() {
+      return live.viewer?.generations ?? 0;
+    },
+    get treeGrowth() {
+      return live.viewer?.tree?.growth;
+    },
+    get treeSeason() {
+      return live.viewer?.tree?.season;
+    },
+  };
+  handle.viewer = viewerHandle;
+  options.onShow(state);
+
+  if (!supports3D()) return unsupported(stage, viewerHandle);
+
+  stage.classList.add('viewer-loading');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const viewer = new Viewer(stage, {
+    autoRotate: !reducedMotion,
+    onStatus: (status, error) => {
+      viewerHandle.status = status;
+      stage.setAttribute('aria-busy', String(status === 'loading'));
+      if (status === 'ready') stage.classList.replace('viewer-loading', 'viewer-live');
+      if (error) {
+        viewerHandle.error = error.message;
+        console.error(error);
+      }
+    },
+  });
+  const canvas = viewer.renderer.domElement;
+  canvas.classList.add('viewer-canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `${stage.closest('main')?.querySelector('h1')?.textContent ?? 'Tree'} in 3D: drag or use the arrow keys to turn it, scroll or pinch to zoom`);
+  try {
+    viewerHandle.backend = await viewer.init();
+  } catch (error) {
+    console.error(error);
+    canvas.remove();
+    stage.classList.remove('viewer-loading');
+    return unsupported(stage, viewerHandle);
+  }
+  viewerHandle.viewer = live.viewer = viewer;
+
+  let urlTimer: ReturnType<typeof setTimeout> | undefined;
+  const writeUrl = () => {
+    clearTimeout(urlTimer);
+    urlTimer = undefined;
+    history.replaceState(history.state, '', `${location.pathname}${viewerSearch(state)}${location.hash}`);
+  };
+  addEventListener('pagehide', () => urlTimer !== undefined && writeUrl());
+
+  const change = (patch: Partial<ViewerState> | 'new-seed') => {
+    const previous = state;
+    state = { ...state, ...(patch === 'new-seed' ? { seed: newSeed(state.seed) } : patch) };
+    viewerHandle.state = state;
+    viewer.show(state);
+    controls.update(state);
+    if (state.style !== previous.style) {
+      rememberStyle(state.style, browserStorage());
+      linkStyle(document, state.style);
+    }
+    if (state.style !== previous.style || state.seed !== previous.seed) options.onShow(state);
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(writeUrl, URL_DELAY);
+  };
+  const controls = createViewerControls(state, change);
+  options.controlsParent.append(controls.element);
+  viewer.show(state);
+  // The URL now says exactly what is on show (the Style included), ready to share.
+  writeUrl();
+  return viewerHandle;
+}
+
+function unsupported(stage: HTMLElement, viewerHandle: ViewerHandle): ViewerHandle {
+  const note = document.createElement('p');
+  note.className = 'viewer-note';
+  note.textContent = 'The live 3D Viewer needs a modern browser with WebGPU or WebGL2, so here is a picture instead.';
+  stage.after(note);
+  viewerHandle.status = 'unsupported';
+  return viewerHandle;
+}

@@ -23,11 +23,7 @@ function isStyle(value: string | null): value is StyleName {
 export function rememberedStyle(search: string, storage: StyleStorage): StyleName {
   const explicit = new URLSearchParams(search).get('style');
   if (isStyle(explicit)) {
-    try {
-      storage?.setItem(STYLE_STORAGE_KEY, explicit);
-    } catch {
-      // Not remembered, but this page still shows it.
-    }
+    rememberStyle(explicit, storage);
     return explicit;
   }
   let stored: string | null;
@@ -37,6 +33,15 @@ export function rememberedStyle(search: string, storage: StyleStorage): StyleNam
     stored = null;
   }
   return isStyle(stored) ? stored : DEFAULT_STYLE;
+}
+
+/** Makes `style` the remembered Style (a Style the visitor picked). Storage that is missing or throws is ignored. */
+export function rememberStyle(style: StyleName, storage: StyleStorage): void {
+  try {
+    storage?.setItem(STYLE_STORAGE_KEY, style);
+  } catch {
+    // Not remembered, but this page still shows it.
+  }
 }
 
 /** `href` (a link to another Tree Site page, usually relative) with `?style=<style>`, other parameters and hash kept. */

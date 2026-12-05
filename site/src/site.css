@@ -111,7 +111,7 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
   .filters-sheet-head h2 { margin: 0; font-size: 18px; }
 }
 
-/* Species Page (/trees/<species-id>/): the stage (image now, the Viewer later) beside the names, facts and snippet; stacked on small screens. */
+/* Species Page (/trees/<species-id>/): the stage (the Viewer over its pre-rendered image) and its controls beside the names, facts and snippet; stacked on small screens. */
 .species-back { margin: 0 0 16px; }
 .species-back a { color: var(--muted); text-decoration: none; }
 .species-back a:hover { color: var(--text); }
@@ -120,6 +120,24 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
 .species-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
 .species-stage { position: relative; aspect-ratio: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .species-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.species-viewer { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* The Viewer: its canvas covers the image once the first tree is drawn; the image stays as the no-3D fallback. */
+.viewer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.4s; touch-action: none; }
+.viewer-live .viewer-canvas { opacity: 1; }
+.viewer-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.viewer-note { margin: 0; padding: 10px 14px; font-size: 14px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.viewer-controls { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.viewer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.viewer-style { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 600; }
+.viewer-style select, .viewer-new-seed { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.viewer-new-seed { cursor: pointer; }
+.viewer-new-seed:hover, .viewer-style select:hover { border-color: var(--muted); }
+.viewer-seed { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 6.5em; }
+.viewer-slider-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.viewer-slider-head label { font-weight: 600; }
+.viewer-slider-head output { color: var(--muted); }
+.viewer-slider input { width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
+.viewer-controls :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .species-info { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .species-description { margin: 0; font-size: 18px; }
 .species-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
@@ -138,7 +156,7 @@ html:not(.js) .snippet-copy { display: none; }
 
 @media (max-width: 800px) {
   .species-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .species-stage { max-width: 560px; width: 100%; }
+  .species-viewer { max-width: 560px; width: 100%; }
 }
 
 /* Styles (/styles/): an index of the Styles, then a section per Style with a few example Species (Catalogue cards). */
