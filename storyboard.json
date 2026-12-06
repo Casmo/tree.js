@@ -1,0 +1,15 @@
+{ "title": "From the live Showcase to a Species and into the Editor", "kicker": "New · Tree Site", "url": "http://localhost:45543/", "app": "tree-site",
+  "setup": [ {"wait": 5000}, {"wait": 5000} ],
+  "chapters": [
+    { "title": "The Showcase forest cycles through the Styles", "steps": [
+      {"waitFor": ".showcase-live .showcase-strip"}, {"wait": 5000}, {"wait": 5000} ] },
+    { "title": "Click a tree to meet its Species", "steps": [
+      {"click": "#showcase-stage canvas"}, {"waitFor": ".viewer-live"}, {"wait": 2000} ] },
+    { "title": "Move the Growth and Season sliders", "steps": [
+      {"scroll": "[aria-label=Viewer]"},
+      {"type": "0.45", "into": "input[name=growth]", "zoom": true},
+      {"type": "0.65", "into": "input[name=season]", "zoom": true},
+      {"wait": 1500} ] },
+    { "title": "Press E: the Editor opens with the same tree", "steps": [
+      {"click": "h1"}, {"press": "e"}, {"waitFor": "#site-link"}, {"wait": 3000},
+      {"hover": "#site-link a", "zoom": true} ] } ] }
