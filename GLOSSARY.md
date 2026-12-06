@@ -227,3 +227,33 @@ _Avoid_: Billboard, sprite, card
 **Tree Editor**:
 The web app in which a person designs a Tree Definition and exports it.
 _Avoid_: Designer, builder, playground
+
+## Website
+
+**Tree Site**:
+The public website of tree.js that shows every Species, lets a visitor try them live and leads into the Tree Editor, which is part of it.
+_Avoid_: Docs site, landing page, demo
+
+**Catalogue**:
+The Tree Site's browsable list of every Species, grouped by Form and narrowed by Leaf Type and Fruit, with every card drawn in the chosen Style (Realistic until the visitor picks one).
+_Avoid_: Gallery (that is the generated README image page), index, library
+
+**Species Page**:
+The Catalogue's page for one Species: its names, description and facts, a Viewer, and a way into the Tree Editor.
+_Avoid_: Detail page, tree page, product page
+
+**Viewer**:
+The simple live 3D look at one tree on a Species Page, where the visitor changes its Style, Seed, Growth, Season, Time of Day, Wind, Fruit and Snow Cover but never its Tree Definition.
+_Avoid_: Preview (that is the Tree Editor's canvas), player, sandbox
+
+**Time of Day**:
+The hour that sets where the sun stands and the colour of the sky and light around a tree; it never changes the tree itself, unlike Season.
+_Avoid_: Time, daylight, lighting preset
+
+**Showcase**:
+The interactive Forest of many Species on the Tree Site's home page, drawn in one Style at a time, where clicking a tree opens its Species Page.
+_Avoid_: Hero, promo scene, demo scene
+
+**Scientific Name**:
+The Latin botanical name of a Species, such as Quercus robur for Oak.
+_Avoid_: Latin name, botanical name

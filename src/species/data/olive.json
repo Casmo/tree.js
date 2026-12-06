@@ -1,6 +1,8 @@
 {
   "id": "olive",
   "name": "Olive",
+  "scientificName": "Olea europaea",
+  "description": "An evergreen Mediterranean tree with silvery-green leaves and a gnarled, often multi-stemmed trunk. It can live for centuries and bears small olives in autumn.",
   "form": "broadleaf",
   "trunk": {
     "length": 2.6,

@@ -32,91 +32,91 @@ import teakData from './data/teak.json';
 import walnutData from './data/walnut.json';
 import whiteOakData from './data/white-oak.json';
 
-/** Almond (broadleaf). */
+/** Almond, Prunus dulcis (broadleaf). A small Mediterranean tree that blooms pale pink before its leaves appear. Its fuzzy green fruits split open in late summer to reveal the almond nut. */
 export const almond = almondData as SpeciesDefinition;
 
-/** Apple (broadleaf). */
+/** Apple, Malus domestica (broadleaf). The familiar orchard tree, with a rounded, spreading crown and white-pink blossom in spring. Its apples ripen from green to red by autumn. */
 export const apple = appleData as SpeciesDefinition;
 
-/** Ash (broadleaf). */
+/** Ash, Fraxinus excelsior (broadleaf). A tall, airy broadleaf of European woodland with long compound leaves made of paired leaflets. Its light crown lets plenty of sunlight through. */
 export const ash = ashData as SpeciesDefinition;
 
-/** Baobab (broadleaf). */
+/** Baobab, Adansonia grandidieri (broadleaf). The giant baobab of Madagascar, with a smooth, column-like trunk crowned by a flat tuft of branches. It stores water in its swollen trunk to survive the dry season. */
 export const baobab = baobabData as SpeciesDefinition;
 
-/** Beech (broadleaf). */
+/** Beech, Fagus sylvatica (broadleaf). A stately European broadleaf with smooth silver-grey bark and a dense, domed crown. Its glossy leaves turn copper in autumn and often cling on through winter. */
 export const beech = beechData as SpeciesDefinition;
 
-/** Birch (broadleaf). */
+/** Birch, Betula pendula (broadleaf). A slender, graceful tree with papery white bark and small leaves on drooping twigs. It is one of the first trees to colonise open ground. */
 export const birch = birchData as SpeciesDefinition;
 
-/** Cedar (conifer). */
+/** Cedar, Cedrus libani (conifer). The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches. */
 export const cedar = cedarData as SpeciesDefinition;
 
-/** Cherry (broadleaf). */
+/** Cherry, Prunus avium (broadleaf). A wild cherry with clouds of white blossom in spring and glossy dark red cherries in early summer. Its leaves turn orange and red in autumn. */
 export const cherry = cherryData as SpeciesDefinition;
 
-/** Chestnut (broadleaf). */
+/** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
 export const chestnut = chestnutData as SpeciesDefinition;
 
-/** Douglas Fir (conifer). */
+/** Douglas Fir, Pseudotsuga menziesii (conifer). A towering conifer of western North America with soft needles and a narrow, conical crown. Its hanging cones have distinctive three-pointed bracts. */
 export const douglasFir = douglasFirData as SpeciesDefinition;
 
-/** Elm (broadleaf). */
+/** Elm, Ulmus americana (broadleaf). The American elm, famous for its tall, vase-shaped crown that once arched over city streets. Its leaves are lopsided at the base and turn yellow in autumn. */
 export const elm = elmData as SpeciesDefinition;
 
-/** Hemlock (conifer). */
+/** Hemlock, Tsuga canadensis (conifer). A shade-loving evergreen conifer with short, flat needles and a gracefully nodding leader. Tiny cones hang from the tips of its drooping branches. */
 export const hemlock = hemlockData as SpeciesDefinition;
 
-/** Hickory (broadleaf). */
+/** Hickory, Carya ovata (broadleaf). The shagbark hickory, a tall North American broadleaf whose bark peels away in long strips. Its compound leaves turn golden in autumn, and it bears hard-shelled nuts. */
 export const hickory = hickoryData as SpeciesDefinition;
 
-/** Juniper (conifer). */
+/** Juniper, Juniperus communis (conifer). A low, often multi-stemmed evergreen with scale-like and prickly foliage. Its blue-black berry-like cones are used to flavour gin. */
 export const juniper = juniperData as SpeciesDefinition;
 
-/** Mahogany (broadleaf). */
+/** Mahogany, Swietenia macrophylla (broadleaf). A tropical hardwood of Central and South America with a tall, straight trunk and a broad crown of compound leaves. Its woody, pear-shaped seed capsules split open to release winged seeds. */
 export const mahogany = mahoganyData as SpeciesDefinition;
 
-/** Maple (broadleaf). */
+/** Maple, Acer saccharum (broadleaf). The sugar maple, with a dense, rounded crown of hand-shaped leaves. It is famous for its blazing autumn colours and for maple syrup. */
 export const maple = mapleData as SpeciesDefinition;
 
-/** Oak (broadleaf). */
+/** Oak, Quercus robur (broadleaf). The English oak, a broad, long-lived tree with a rugged trunk and wide, spreading limbs. Its lobed leaves and acorns are classic woodland symbols. */
 export const oak = oakData as SpeciesDefinition;
 
-/** Olive (broadleaf). */
+/** Olive, Olea europaea (broadleaf). An evergreen Mediterranean tree with silvery-green leaves and a gnarled, often multi-stemmed trunk. It can live for centuries and bears small olives in autumn. */
 export const olive = oliveData as SpeciesDefinition;
 
-/** Peach (broadleaf). */
+/** Peach, Prunus persica (broadleaf). A small fruit tree with narrow leaves and bright pink blossom in early spring. Its velvety peaches ripen in summer. */
 export const peach = peachData as SpeciesDefinition;
 
-/** Pear (broadleaf). */
+/** Pear, Pyrus communis (broadleaf). A fruit tree with an upright, rounded crown and white blossom in spring. Its pears ripen from green to golden yellow in late summer. */
 export const pear = pearData as SpeciesDefinition;
 
-/** Pine (conifer). */
+/** Pine, Pinus sylvestris (conifer). The Scots pine, an evergreen conifer with long needles in pairs and orange-tinted, flaking upper bark. Mature trees lose their lower branches and carry a flat-topped crown. */
 export const pine = pineData as SpeciesDefinition;
 
-/** Plum (broadleaf). */
+/** Plum, Prunus domestica (broadleaf). A small orchard tree covered in white blossom in early spring. Its plums ripen from green to deep purple in late summer. */
 export const plum = plumData as SpeciesDefinition;
 
-/** Red Oak (broadleaf). */
+/** Red Oak, Quercus rubra (broadleaf). A fast-growing North American oak with pointed, bristle-tipped lobed leaves. It is named for its brilliant red autumn foliage. */
 export const redOak = redOakData as SpeciesDefinition;
 
-/** Redwood (conifer). */
+/** Redwood, Sequoia sempervirens (conifer). The coast redwood of California, the tallest tree on Earth, with a slender, soaring trunk and thick fibrous red bark. It thrives in the fog of the Pacific coast. */
 export const redwood = redwoodData as SpeciesDefinition;
 
-/** Sequoia (conifer). */
+/** Sequoia, Sequoiadendron giganteum (conifer). The giant sequoia of the Sierra Nevada, the most massive tree on Earth, with a huge trunk and spongy, cinnamon-red bark. It can live for more than 3,000 years. */
 export const sequoia = sequoiaData as SpeciesDefinition;
 
-/** Spruce (conifer). */
+/** Spruce, Picea abies (conifer). The Norway spruce, a tall evergreen conifer with a neat, pointed crown and drooping branchlets. It is the classic Christmas tree, and its long cones hang down. */
 export const spruce = spruceData as SpeciesDefinition;
 
-/** Teak (broadleaf). */
+/** Teak, Tectona grandis (broadleaf). A tropical hardwood from South and Southeast Asia with a tall trunk and very large, broad leaves. Its durable, golden-brown timber is prized for ships and furniture. */
 export const teak = teakData as SpeciesDefinition;
 
-/** Walnut (broadleaf). */
+/** Walnut, Juglans regia (broadleaf). The common walnut, a broad, spreading tree with aromatic compound leaves. Its green husks hold the familiar walnut in autumn. */
 export const walnut = walnutData as SpeciesDefinition;
 
-/** White Oak (broadleaf). */
+/** White Oak, Quercus alba (broadleaf). A majestic North American oak with pale, scaly bark and rounded leaf lobes. It grows wide and long-lived, and its leaves turn purple-red in autumn. */
 export const whiteOak = whiteOakData as SpeciesDefinition;
 
 /** Every Species by id (for pickers that list them all; importing one Species by name bundles only that one). */

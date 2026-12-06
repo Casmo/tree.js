@@ -1,7 +1,8 @@
 // Tree Editor app: wires the store, the preview and the sidebar panels together.
 // Built only on the library's public API (`@casmo/tree.js` and its Style subpaths).
 // Query parameters: ?start=<species>/<style>, e.g. oak/realistic or conifer/low-poly (old <style>/<form>
-// ids still work) (default: the autosaved work, else the first Style), ?seed=,
+// ids still work) (default: the autosaved work, else the first Style; asks before replacing edited
+// work), ?seed=,
 // ?growth=, ?season=, ?backend=webgl (WebGPURenderer's WebGL2 fallback).
 import { sceneWind, type Wind } from '@casmo/tree.js';
 import { loadAutosave, startAutosave } from './autosave';
@@ -10,7 +11,8 @@ import { createHistory, type EditorHistory } from './history';
 import { bindHistoryShortcuts, historyButtons } from './history-controls';
 import { PANELS, type PanelContext } from './panels';
 import { Preview, type PreviewStatus } from './preview';
-import { DEFAULT_START, loadStart, parseStartId } from './starts';
+import { openingWork } from './opening-work';
+import { confirmReplaceDialog } from './replace-dialog';
 import { createEditorStore, type EditorStore } from './store';
 
 declare global {
@@ -46,16 +48,16 @@ function optionalNumber(name: string): number | undefined {
 }
 
 async function main(): Promise<void> {
-  // An explicit ?start= begins anew; otherwise continue the autosaved work (if any).
+  // An explicit ?start= begins anew, unless it would replace edited work and the user keeps it;
+  // otherwise continue the autosaved work (if any). Kept work ignores the link's Seed, Growth and Season.
   const start = params.get('start');
-  const saved = start === null ? loadAutosave(localStorage) : null;
-  const startId = start ?? DEFAULT_START;
-  const base = saved ?? { definition: await loadStart(startId), source: parseStartId(startId)?.id ?? startId };
+  const { initialState, openedFrom } = await openingWork({ start, saved: loadAutosave(localStorage), confirm: confirmReplaceDialog });
+  const fromUrl = start === null || openedFrom === 'start';
   const store = createEditorStore({
-    ...base,
-    seed: optionalNumber('seed') ?? base.seed,
-    growth: optionalNumber('growth') ?? base.growth,
-    season: optionalNumber('season') ?? base.season,
+    ...initialState,
+    seed: (fromUrl ? optionalNumber('seed') : undefined) ?? initialState.seed,
+    growth: (fromUrl ? optionalNumber('growth') : undefined) ?? initialState.growth,
+    season: (fromUrl ? optionalNumber('season') : undefined) ?? initialState.season,
   });
   startAutosave(store, localStorage);
   // The URL's starting point is now in the autosave: drop it so a reload continues the work.

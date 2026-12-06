@@ -1,6 +1,8 @@
 {
   "id": "chestnut",
   "name": "Chestnut",
+  "scientificName": "Castanea sativa",
+  "description": "The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn.",
   "form": "broadleaf",
   "trunk": {
     "length": 4.4,

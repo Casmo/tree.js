@@ -1,6 +1,8 @@
 {
   "id": "hickory",
   "name": "Hickory",
+  "scientificName": "Carya ovata",
+  "description": "The shagbark hickory, a tall North American broadleaf whose bark peels away in long strips. Its compound leaves turn golden in autumn, and it bears hard-shelled nuts.",
   "form": "broadleaf",
   "trunk": {
     "length": 7,

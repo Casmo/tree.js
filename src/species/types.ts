@@ -66,6 +66,13 @@ export interface SpeciesDefinition {
   id: string;
   /** English display name, e.g. `'Douglas Fir'`; becomes the Definition's `name`. */
   name: string;
+  /**
+   * Scientific Name: the Latin botanical name, e.g. `'Quercus robur'`; kept as the Definition's `scientificName`.
+   * Descriptive only (every shipped Species has one); never changes geometry.
+   */
+  scientificName?: string;
+  /** A short description (1-2 sentences) to show with the Species; kept as the Definition's `description`. Descriptive only. */
+  description?: string;
   /** Form: a label for grouping Species; it never changes geometry. */
   form: TreeForm;
   trunk: SpeciesTrunkDefinition;

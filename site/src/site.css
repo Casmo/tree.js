@@ -1,0 +1,199 @@
+/* Tree Site theme: dark and immersive; the 3D and the renders carry the colour. */
+:root {
+  --bg: #0b0f0c;
+  --surface: #131a15;
+  --surface-2: #1b241d;
+  --line: #26322a;
+  --text: #e7ede6;
+  --muted: #9aa89b;
+  --accent: #8fd16a;
+  --accent-ink: #0b0f0c;
+  --nav-height: 56px;
+  --radius: 10px;
+  --max: 1200px;
+  color-scheme: dark;
+  font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--nav-height) + 12px); }
+body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 50% -10%, #17241b 0%, var(--bg) 60%); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 100; padding: 8px 12px; background: var(--accent); color: var(--accent-ink);
+  border-radius: 6px; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 8px; }
+
+.site-header { position: sticky; top: 0; z-index: 50; background: rgb(11 15 12 / 80%); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line); }
+.site-nav { max-width: var(--max); margin: 0 auto; min-height: var(--nav-height); padding: 0 20px; display: flex; align-items: center;
+  gap: 16px; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; letter-spacing: 0.01em; margin-right: auto; }
+.nav-links { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+.nav-links a { display: block; padding: 8px 10px; color: var(--muted); text-decoration: none; border-radius: 8px; }
+.nav-links a:hover { color: var(--text); background: var(--surface-2); }
+.nav-links a[aria-current='page'] { color: var(--text); background: var(--surface-2); }
+.nav-toggle { display: none; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer; }
+
+/* Small screens: with JS the links fold behind the Menu button; without JS they simply wrap. */
+@media (max-width: 600px) {
+  .js .nav-toggle { display: block; }
+  .js .nav-links { display: none; flex-basis: 100%; flex-direction: column; padding-bottom: 12px; }
+  .js .nav-toggle[aria-expanded='true'] + .nav-links { display: flex; }
+}
+
+main { max-width: var(--max); margin: 0 auto; padding: 48px 20px 80px; }
+main:focus { outline: none; }
+.hero h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.1; margin: 0 0 12px; }
+.lead { color: var(--muted); font-size: 18px; max-width: 40em; margin: 0; }
+
+/* Catalogue (/trees/): filters beside the card grid; on small screens (<= 600px, like the nav) the filters become a bottom sheet. */
+.catalogue { display: grid; grid-template-columns: 240px 1fr; grid-template-areas: 'filters bar' 'filters results'; gap: 16px 32px;
+  margin-top: 32px; align-items: start; }
+.catalogue-bar { grid-area: bar; display: flex; align-items: center; gap: 12px; }
+.catalogue-count { margin: 0; color: var(--muted); }
+.filters-toggle { display: none; }
+.catalogue-filters { grid-area: filters; position: sticky; top: calc(var(--nav-height) + 16px); display: flex; flex-direction: column; gap: 20px; }
+html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; }
+.filters-sheet-head { display: none; }
+.filter { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.filter legend, .filter label { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--muted); }
+.filter input, .filter select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip, .filters-reset, .empty-reset, .filters-toggle, .filters-done { font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.chip:hover, .filters-reset:hover { border-color: var(--muted); }
+.chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.filters-reset { align-self: flex-start; background: transparent; color: var(--muted); }
+.empty-reset, .filters-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+.catalogue-results { grid-area: results; display: flex; flex-direction: column; gap: 40px; }
+.catalogue-group h2 { font-size: 22px; margin: 0 0 16px; display: flex; align-items: baseline; gap: 10px; }
+.group-count { font-size: 14px; font-weight: 500; color: var(--muted); }
+.card-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+  transition: border-color 0.15s, transform 0.15s; }
+.card:hover, .card:focus-within { border-color: var(--accent); transform: translateY(-2px); }
+.card-link { display: flex; flex-direction: column; color: var(--text); text-decoration: none; }
+.card-link:focus-visible { outline-offset: -2px; border-radius: var(--radius) var(--radius) 0 0; }
+.card-thumb { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: var(--surface-2); }
+.card-name { padding: 10px 12px 0; font-weight: 600; }
+.card-scientific { padding: 0 12px; font-style: italic; font-size: 14px; color: var(--muted); }
+.card-actions { margin-top: auto; padding: 8px 12px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-tags { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.card-tags li { border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.card-editor { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.card-editor:hover, .card-editor:focus-visible { border-color: var(--accent); }
+
+.catalogue-empty { grid-area: results; text-align: center; padding: 64px 20px; border: 1px dashed var(--line); border-radius: var(--radius); }
+.catalogue-empty h2 { margin: 0 0 8px; }
+.catalogue-empty p { color: var(--muted); margin: 0 0 20px; }
+.catalogue [hidden] { display: none; }
+
+@media (max-width: 800px) {
+  .catalogue { grid-template-columns: 190px 1fr; gap: 16px 20px; }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+}
+
+@media (max-width: 600px) {
+  .catalogue { grid-template-columns: 1fr; grid-template-areas: 'bar' 'results'; }
+  .catalogue-bar { justify-content: space-between; }
+  .filters-toggle { display: block; }
+  /* The sheet: hidden until the Filters button opens it. */
+  .catalogue-filters { display: none; position: fixed; z-index: 60; inset: auto 0 0; top: auto; max-height: 85vh; overflow-y: auto;
+    padding: 16px 20px 24px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -12px 40px rgb(0 0 0 / 50%); }
+  .sheet-open .catalogue-filters { display: flex; }
+  .filters-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .filters-sheet-head h2 { margin: 0; font-size: 18px; }
+}
+
+/* Species Page (/trees/<species-id>/): the stage (the Viewer over its pre-rendered image) and its controls beside the names, facts and snippet; stacked on small screens. */
+.species-back { margin: 0 0 16px; }
+.species-back a { color: var(--muted); text-decoration: none; }
+.species-back a:hover { color: var(--text); }
+.species-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.species-editor { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--accent-ink); background: var(--accent); border-radius: 999px;
+  padding: 8px 16px; text-decoration: none; }
+.species-editor:hover { filter: brightness(1.1); }
+.species-editor:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.species-editor kbd { font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 3px 6px; border-radius: 4px; background: rgb(0 0 0 / 18%); }
+.species-head h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 0; }
+.species-scientific { margin: 4px 0 0; font-style: italic; font-size: 20px; color: var(--muted); }
+.species-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; margin-top: 28px; align-items: start; }
+.species-stage { position: relative; aspect-ratio: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.species-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.species-viewer { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* The Viewer: its canvas covers the image once the first tree is drawn; the image stays as the no-3D fallback. */
+.viewer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.4s; touch-action: none; }
+.viewer-live .viewer-canvas { opacity: 1; }
+.viewer-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.viewer-note { margin: 0; padding: 10px 14px; font-size: 14px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.viewer-controls { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.viewer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.viewer-style { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 600; }
+.viewer-style select, .viewer-new-seed { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.viewer-new-seed { cursor: pointer; }
+.viewer-new-seed:hover, .viewer-style select:hover { border-color: var(--muted); }
+.viewer-seed { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 6.5em; }
+.viewer-slider-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.viewer-slider-head label { font-weight: 600; }
+.viewer-slider-head output { color: var(--muted); }
+.viewer-slider input { width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
+.viewer-toggles { gap: 8px 20px; }
+.viewer-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.viewer-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.viewer-controls :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.species-info { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.species-description { margin: 0; font-size: 18px; }
+.species-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.species-facts div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.species-facts dt { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.species-facts dd { margin: 2px 0 0; font-weight: 600; }
+.snippet-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.snippet-head h2 { font-size: 18px; margin: 0 auto 0 0; }
+.snippet-status { font-size: 14px; color: var(--accent); }
+.snippet-copy { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer; }
+.snippet-copy:hover { border-color: var(--muted); }
+html:not(.js) .snippet-copy { display: none; }
+.species-snippet pre { margin: 0; padding: 16px; overflow-x: auto; background: #070a08; border: 1px solid var(--line); border-radius: var(--radius);
+  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+
+@media (max-width: 800px) {
+  .species-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .species-viewer { max-width: 560px; width: 100%; }
+}
+
+/* Styles (/styles/): an index of the Styles, then a section per Style with a few example Species (Catalogue cards). */
+.style-index ul { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.style-index a { display: block; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none; }
+.style-index a:hover { border-color: var(--accent); }
+.style-section { margin-top: 56px; }
+.style-section h2 { font-size: 28px; margin: 0 0 8px; }
+.style-summary { color: var(--muted); max-width: 46em; margin: 0 0 20px; }
+
+/* Getting started (/getting-started/): numbered steps with copyable code. */
+.guide-step { margin-top: 48px; max-width: 52em; }
+.guide-step h2 { font-size: 26px; margin: 0 0 12px; }
+code { font: 14px/1.5 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+:not(pre) > code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.code-block { position: relative; }
+.code-block pre { margin: 0; padding: 16px; padding-right: 88px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); }
+.copy-button { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+.copy-button:hover { border-color: var(--accent); }
+.copy-status { min-height: 1.55em; color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.next-steps { padding-left: 20px; }
+.next-steps li + li { margin-top: 8px; }
+
+@media (max-width: 600px) {
+  .style-section { margin-top: 40px; }
+  .code-block pre { padding: 12px; padding-top: 44px; }
+}

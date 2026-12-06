@@ -10,7 +10,7 @@ const APPROXIMATED_MATH = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist', 'editor/dist', 'examples/dist', 'node_modules', 'playwright-report', 'test-results'] },
+  { ignores: ['dist', 'editor/dist', 'site/dist', 'examples/dist', 'node_modules', 'playwright-report', 'test-results'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

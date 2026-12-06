@@ -89,8 +89,11 @@
   "scripts": {
     "dev": "vite",
     "dev:editor": "vite --config editor/vite.config.ts",
+    "dev:site": "vite --config site/vite.config.ts",
     "build": "vite build && tsc -p tsconfig.build.json",
     "build:editor": "vite build --config editor/vite.config.ts",
+    "build:site": "vite build --config site/vite.config.ts",
+    "build:pages": "npm run build:site && vite build --config editor/vite.config.ts --outDir ../site/dist/editor",
     "build:examples": "vite build --config examples/vite.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",

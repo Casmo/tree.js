@@ -1,6 +1,8 @@
 {
   "id": "redwood",
   "name": "Redwood",
+  "scientificName": "Sequoia sempervirens",
+  "description": "The coast redwood of California, the tallest tree on Earth, with a slender, soaring trunk and thick fibrous red bark. It thrives in the fog of the Pacific coast.",
   "form": "conifer",
   "trunk": {
     "length": 15,

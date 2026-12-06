@@ -1,6 +1,8 @@
 {
   "id": "walnut",
   "name": "Walnut",
+  "scientificName": "Juglans regia",
+  "description": "The common walnut, a broad, spreading tree with aromatic compound leaves. Its green husks hold the familiar walnut in autumn.",
   "form": "broadleaf",
   "trunk": {
     "length": 3.6,

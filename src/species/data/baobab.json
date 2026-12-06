@@ -1,6 +1,8 @@
 {
   "id": "baobab",
   "name": "Baobab",
+  "scientificName": "Adansonia grandidieri",
+  "description": "The giant baobab of Madagascar, with a smooth, column-like trunk crowned by a flat tuft of branches. It stores water in its swollen trunk to survive the dry season.",
   "form": "broadleaf",
   "trunk": {
     "length": 9.5,

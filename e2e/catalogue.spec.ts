@@ -1,0 +1,171 @@
+import { resolve } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { requireBuild, serveStatic } from './static-site';
+
+// The Catalogue (/trees/) in the built Pages artefact (`npm run build:pages` -> site/dist), served
+// statically under a /tree.js/ sub-path like GitHub Pages does.
+const dist = resolve(import.meta.dirname, '../site/dist');
+const SITE = 'https://example.test/tree.js/';
+const CATALOGUE = `${SITE}trees/`;
+
+test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
+
+async function openCatalogue(page: Page, query = '') {
+  const requested = await serveStatic(page, { [SITE]: dist });
+  await page.goto(CATALOGUE + query);
+  await page.waitForFunction(() => window.treeSite?.status === 'ready');
+  return requested;
+}
+
+const cards = (page: Page) => page.locator('.card');
+const names = (page: Page) => page.locator('.card-name').allTextContents();
+const group = (page: Page, name: string) => page.getByRole('region', { name: new RegExp(`^${name}`) });
+const search = (page: Page) => page.getByRole('searchbox', { name: 'Search by name' });
+const chip = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
+
+test('shows all 29 Species as image cards, grouped into broadleaf and conifer', async ({ page }) => {
+  const requested = await openCatalogue(page);
+  await expect(cards(page)).toHaveCount(29);
+  await expect(group(page, 'Broadleaf').locator('.card')).toHaveCount(21);
+  await expect(group(page, 'Conifer').locator('.card-name')).toHaveText(['Cedar', 'Douglas Fir', 'Hemlock', 'Juniper', 'Pine', 'Redwood', 'Sequoia', 'Spruce']);
+  await expect(page.getByRole('status')).toHaveText('29 trees');
+  // Each card is one link to its Species Page carrying the Style, with its English and Scientific Name.
+  const oak = page.getByRole('link', { name: /^Oak Quercus robur/ });
+  await expect(oak).toHaveAttribute('href', 'oak/?style=realistic');
+  // The thumbnails are real images from the artefact, not live 3D.
+  const thumb = oak.locator('img');
+  await expect(thumb).toHaveAttribute('src', 'thumbnails/oak-realistic.jpg');
+  await thumb.scrollIntoViewIfNeeded();
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(400);
+  await expect(page.locator('canvas')).toHaveCount(0);
+  expect(requested.filter((url) => !url.startsWith(SITE))).toEqual([]);
+});
+
+test('Leaf Type chips narrow the cards (any chosen type) and are kept in the URL', async ({ page }) => {
+  await openCatalogue(page);
+  await chip(page, 'Needle').click();
+  await expect(chip(page, 'Needle')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => names(page)).toEqual(['Douglas Fir', 'Hemlock', 'Pine', 'Redwood', 'Spruce']);
+  await expect(group(page, 'Broadleaf')).toHaveCount(0);
+  await chip(page, 'Lobed').click();
+  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak', 'Douglas Fir', 'Hemlock', 'Pine', 'Redwood', 'Spruce']);
+  expect(params(page)).toMatchObject({ leaf: 'lobed,needle' });
+  await chip(page, 'Needle').click();
+  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak']);
+});
+
+test('the Fruit chip shows only Species that bear Fruit', async ({ page }) => {
+  await openCatalogue(page);
+  await chip(page, 'Bears Fruit').click();
+  await expect(cards(page)).toHaveCount(23);
+  const shown = await names(page);
+  for (const bare of ['Ash', 'Beech', 'Birch', 'Elm', 'Maple', 'Teak']) expect(shown).not.toContain(bare);
+  expect(params(page)).toMatchObject({ fruit: '1' });
+});
+
+test('the search narrows by English or Scientific Name', async ({ page }) => {
+  await openCatalogue(page);
+  await search(page).fill('oak');
+  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak']);
+  await expect(page.getByRole('status')).toHaveText('3 trees');
+  await search(page).fill('Prunus');
+  await expect.poll(() => names(page)).toEqual(['Almond', 'Cherry', 'Peach', 'Plum']);
+  expect(params(page)).toMatchObject({ q: 'Prunus' });
+});
+
+test('a filtered URL restores the filters', async ({ page }) => {
+  await openCatalogue(page, '?leaf=compound&fruit=1&q=a&style=painterly');
+  await expect(chip(page, 'Compound')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(page, 'Bears Fruit')).toHaveAttribute('aria-pressed', 'true');
+  await expect(search(page)).toHaveValue('a');
+  await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue('painterly');
+  await expect.poll(() => names(page)).toEqual(['Hickory', 'Mahogany', 'Walnut']);
+  await expect(page.locator('.card-thumb').first()).toHaveAttribute('src', 'thumbnails/hickory-painterly.jpg');
+});
+
+test('when nothing matches, an empty state offers to reset the filters', async ({ page }) => {
+  await openCatalogue(page);
+  await chip(page, 'Scale').click();
+  await search(page).fill('fir');
+  await expect(cards(page)).toHaveCount(0);
+  const empty = page.getByRole('heading', { name: 'No trees match these filters' });
+  await expect(empty).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('0 trees');
+  await page.locator('#catalogue-empty').getByRole('button', { name: 'Reset filters' }).click();
+  await expect(cards(page)).toHaveCount(29);
+  await expect(empty).toBeHidden();
+  await expect(search(page)).toHaveValue('');
+  await expect(chip(page, 'Scale')).toHaveAttribute('aria-pressed', 'false');
+  expect(params(page)).toEqual({ style: 'realistic' });
+});
+
+test('the Style filter swaps every thumbnail, and becomes the remembered Style', async ({ page }) => {
+  await openCatalogue(page);
+  await page.getByRole('combobox', { name: 'Style' }).selectOption('low-poly');
+  const thumbs = page.locator('.card-thumb');
+  await expect(thumbs).toHaveCount(29);
+  const sources = await thumbs.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')));
+  expect(sources.every((src) => /^thumbnails\/[a-z-]+-low-poly\.jpg$/.test(src!)), sources.join()).toBe(true);
+  await expect(page.getByRole('link', { name: /^Pine/ })).toHaveAttribute('href', 'pine/?style=low-poly');
+  expect(params(page)).toMatchObject({ style: 'low-poly' });
+  expect(await page.evaluate(() => window.treeSite?.style)).toBe('low-poly');
+  // The nav links carry it, and another page keeps it.
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Styles' })).toHaveAttribute('href', '../styles/?style=low-poly');
+  await page.goto(`${SITE}styles/`);
+  await page.waitForFunction(() => window.treeSite?.status === 'ready');
+  expect(await page.evaluate(() => window.treeSite?.style)).toBe('low-poly');
+});
+
+test('the Catalogue opens in the remembered Style', async ({ page }) => {
+  await serveStatic(page, { [SITE]: dist });
+  await page.goto(`${SITE}?style=enchanted`);
+  await page.waitForFunction(() => window.treeSite?.status === 'ready');
+  await page.goto(CATALOGUE);
+  await page.waitForFunction(() => window.treeSite?.status === 'ready');
+  await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue('enchanted');
+  await expect(page.locator('.card-thumb').first()).toHaveAttribute('src', 'thumbnails/almond-enchanted.jpg');
+});
+
+test('chips, the search field and cards are reachable by keyboard', async ({ page }) => {
+  await openCatalogue(page);
+  await search(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(chip(page, 'Broad')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(chip(page, 'Broad')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: /^Almond/ }).focus();
+  await expect(page.getByRole('link', { name: /^Almond/ })).toBeFocused();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the filters collapse into a sheet opened by a Filters button', async ({ page }) => {
+    await openCatalogue(page);
+    const toggle = page.getByRole('button', { name: 'Filters', exact: true });
+    await expect(toggle).toBeVisible();
+    await expect(search(page)).toBeHidden();
+    await expect(cards(page).first()).toBeVisible();
+    // Two cards side by side, the grid fits the screen.
+    const [first, second] = await cards(page).evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().top));
+    expect(first).toBe(second);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const sheet = page.getByRole('search', { name: 'Filter trees' });
+    await expect(sheet).toBeVisible();
+    const box = (await sheet.boundingBox())!;
+    expect(box.y + box.height).toBeCloseTo(844, 0);
+    await chip(page, 'Needle').click();
+    await expect(cards(page)).toHaveCount(5);
+    await sheet.getByRole('button', { name: 'Show trees' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeFocused();
+
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+  });
+});

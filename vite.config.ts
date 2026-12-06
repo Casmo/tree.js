@@ -79,7 +79,7 @@ export default defineConfig(({ command }) => ({
     },
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', 'editor/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', 'editor/**/*.test.ts', 'site/**/*.test.ts'],
     environment: 'node',
     // Catalogue-wide tests generate every Species for several Seeds: well past vitest's 5 s default
     // on slow (CI) machines.
