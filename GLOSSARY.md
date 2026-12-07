@@ -21,8 +21,28 @@ A Plant whose Habit is to grow many Stems from the ground with no single trunk a
 _Avoid_: Bush, hedge
 
 **Host**:
-What a Climber grows over: one or more scene objects or a tree, possibly with named points to cling to.
+What a Climber grows over: one or more scene objects or a tree, possibly with Attachment Points, given to each Climber by the app and never part of its Plant Definition (ADR 0024).
 _Avoid_: Support, target, surface
+
+**Attachment Point**:
+A named point of a Host that draws nearby strands of a Climber toward it to cling there, like a nail or a wire on a wall; with only Attachment Points and no surfaces, strands are strung through the air between them.
+_Avoid_: Waypoint, anchor, snap point
+
+**Root**:
+Where a Climber starts: the Plant's own position, settled on the nearest Host surface.
+_Avoid_: Start, origin, base
+
+**Reach**:
+The total length a Climber's strands may grow to when fully grown, picked by the Seed within its Species' range and optionally limited per Climber by the app.
+_Avoid_: Size, length, extent
+
+**Climbing Tendency**:
+How strongly a Climber's strands seek upward along a surface rather than trailing down and across it, set by its Species.
+_Avoid_: Climb factor, upwardness
+
+**Climber Mode**:
+A per-Climber choice by the app to let it climb and then trail as its Species does (auto), only climb and stop at the top (climb), or only hang down and spread across (trail).
+_Avoid_: Growth mode, direction
 
 **Plant Definition**:
 The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus the shape parameters of its Habit.
