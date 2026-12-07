@@ -28,9 +28,9 @@ _Avoid_: Support, target, surface
 A named point of a Host that draws nearby strands of a Climber toward it to cling there, like a nail or a wire on a wall; with only Attachment Points and no surfaces, strands are strung through the air between them.
 _Avoid_: Waypoint, anchor, snap point
 
-**Root**:
+**Rooting Point**:
 Where a Climber starts: the Plant's own position, settled on the nearest Host surface.
-_Avoid_: Start, origin, base
+_Avoid_: Root (a woody tree part), start, origin, base
 
 **Reach**:
 The total length a Climber's strands may grow to when fully grown, picked by the Seed within its Species' range and optionally limited per Climber by the app.
