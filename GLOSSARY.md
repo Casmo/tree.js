@@ -4,16 +4,40 @@ A three.js library that generates trees procedurally in different Styles, plus a
 
 ## Language
 
+**Plant**:
+Anything tree.js grows: a tree, a Climber or a Shrub; every Plant has exactly one Habit (ADR 0023).
+_Avoid_: Vegetation, foliage object, model
+
+**Habit**:
+The growth form of a Plant, which decides how its shape is grown and which shape parameters it has: Tree, Climber or Shrub (more may follow). How a Climber clings, twines or scrambles is part of its Species, not a Habit of its own.
+_Avoid_: Plant kind, plant type, category
+
+**Climber**:
+A Plant whose Habit is to grow over a Host, climbing up it and trailing down and across it, such as ivy, Virginia creeper or a climbing rose.
+_Avoid_: Vine, creeper (as a general term), ivy (that is one Species)
+
+**Shrub**:
+A Plant whose Habit is to grow many Stems from the ground with no single trunk and no Host, such as a rose bush.
+_Avoid_: Bush, hedge
+
+**Host**:
+What a Climber grows over: one or more scene objects or a tree, possibly with named points to cling to.
+_Avoid_: Support, target, surface
+
+**Plant Definition**:
+The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus the shape parameters of its Habit.
+_Avoid_: Config, preset, recipe
+
 **Tree Definition**:
-The full parameter set that describes how a tree is generated (trunk, branches, leaves, materials), independent of any Seed.
+A Plant Definition whose Habit is Tree: its shape is a trunk and branch levels.
 _Avoid_: Config, preset, recipe
 
 **Seed**:
-A number that, combined with a Tree Definition, picks one specific individual tree, varying its shape, colours and how it responds to Growth and Season within the Definition's ranges; the same Definition and Seed always give the same tree.
+A number that, combined with a Plant Definition, picks one specific individual Plant, varying its shape, colours and how it responds to Growth and Season within the Definition's ranges; the same Definition and Seed always give the same Plant (and, for a Climber, the same Host).
 _Avoid_: Random, variation id
 
 **Style**:
-A visual look shipped with the library, such as low-poly, stylized, realistic, painterly, whimsical, enchanted or stylized painterly, that can be applied to any Species: it sets how the tree is drawn (shading, leaf shape, textures, polygon detail) and may set its overall size (painterly scales every tree to 2–4 m, keeping its proportions) or its Twist (a Fantasy Style, or Stylized Painterly), but never anything else about what shape it grows.
+A visual look shipped with the library, such as low-poly, stylized, realistic, painterly, whimsical, enchanted or stylized painterly, that can be applied to any Species whose Habit it supports: it sets how the Plant is drawn (shading, leaf shape, textures, polygon detail) and may set its overall size (painterly scales every tree to 2–4 m, keeping its proportions) or its Twist (a Fantasy Style, or Stylized Painterly), but never anything else about what shape it grows.
 _Avoid_: Theme, type, kind
 
 **Fantasy Style**:
@@ -33,7 +57,7 @@ The Style that draws Enchanted's shapes (its sinuous Snake trunks and boughs, it
 _Avoid_: Enchanted painterly, painted enchanted
 
 **Species**:
-A named kind of real tree shipped with the library, such as Oak, Birch or Douglas Fir, described once by its shape, foliage, colours and Season Profile, and drawn in any Style.
+A named kind of real plant shipped with the library, such as Oak, Birch, Common Ivy or Rugosa Rose, with one Habit, described once by its shape, foliage, colours and Season Profile, and drawn in any Style that supports its Habit.
 _Avoid_: Preset, tree type
 
 **Form**:
@@ -125,11 +149,11 @@ The point in the yearly cycle, a value from 0 (first day of spring) to 1 (last d
 _Avoid_: Weather, time of year
 
 **Leaf Palette**:
-One of several alternative sets of leaf colours across Season in a Tree Definition, with a matching accent colour for the bark; the Seed picks one per tree, so a Forest of one Definition can come in many colours.
+One of several alternative sets of leaf colours across Season in a Plant Definition, with a matching accent colour for the bark; the Seed picks one per tree, so a Forest of one Definition can come in many colours.
 _Avoid_: Colour scheme, theme, colour variant
 
 **Season Profile**:
-The part of a Tree Definition that says how leaf colour, leaf coverage and blossom change across Season, as keyframes from 0 to 1.
+The part of a Plant Definition that says how leaf colour, leaf coverage and blossom change across Season, as keyframes from 0 to 1.
 _Avoid_: Season preset, season style
 
 **Wind**:
