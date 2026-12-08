@@ -2,6 +2,7 @@ import type { ClimberBlock } from '../definition';
 import { cos, pow, sin } from '../math';
 import { randomStream, resumeRandom, seedRandom, type RandomStream } from '../random';
 import { entersZone, GROUND, type ClearZone, type HostPoint, type HostSurface, type SurfaceHit } from './host-surface';
+import { caneEnds, caneHeading, LEAN_HEIGHT, scrambleStep, withGround } from './scrambling';
 import type { ClimberStrand, StrandNode, Vec3 } from './types';
 import { add, cross, dot, length, normalize, perpendicular, rotate, scale, sub } from './vec';
 
@@ -108,6 +109,7 @@ export interface Routing {
  * Side Strands. Each Strand only reads its own random stream (Seed, Strand id) and the Host near it.
  */
 export function routeClimber(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
+  if (rules.block.climbs === 'scramble') return routeScrambler(rules, seed, host);
   const near = host?.closest([0, 0, 0], rules.reach);
   const points = rules.points ?? [];
   // Points and no surface within Reach: strung through the air from the Plant's own position.
@@ -135,6 +137,30 @@ export function routeClimber(rules: StrandRules, seed: number, host: HostSurface
     strands.push(leader, ...sideStrands(leader, rules, seed, surface));
   }
   return { rootingPoint, groundCover: !near && !strung, strands };
+}
+
+/**
+ * Routes a Scrambler: its canes stand up from the ground at the Plant's own position (the Rooting Point),
+ * fanned toward the Host surface nearest them, lean on it and arch over; without a Host they arch over and
+ * sprawl on the ground.
+ */
+function routeScrambler(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
+  const near = host?.closest([0, LEAN_HEIGHT, 0], rules.reach);
+  const points = rules.points ?? [];
+  const nearest = points.length > 0 ? points.reduce((a, b) => (length(b.position) < length(a.position) ? b : a)).position : null;
+  const lean = near?.point ?? nearest;
+  const climb = weightsOf(rules).climb;
+  const surface = host ?? NOTHING;
+  const strands: ClimberStrand[] = [];
+  for (let k = 0; k < rules.block.leaders; k++) {
+    const id = String(k);
+    const random = randomStream(seed, `strand/${id}`);
+    const heading = caneHeading(k, rules.block.leaders, random, lean, climb);
+    const first: StrandNode = { position: [0, 0, 0], heading, normal: null, distance: 0, free: 0, released: false, state: random.state };
+    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: grow(first, rules.reach, rules, surface) };
+    strands.push(leader, ...sideStrands(leader, rules, seed, surface));
+  }
+  return { rootingPoint: [0, 0, 0], groundCover: !near && points.length === 0, strands };
 }
 
 /** A Host with no surfaces at all (Attachment Points only). */
@@ -198,15 +224,24 @@ export function grow(from: StrandNode, reach: number, rules: StrandRules, host: 
   const random = resumeRandom(from.state);
   const weights = weightsOf(rules);
   const clear = rules.clear ?? [];
+  // A Scrambler leans on the Host and lies on the ground under it.
+  const scrambler = rules.block.climbs === 'scramble';
+  const surface = scrambler ? withGround(host) : host;
+  const scramble = { clearance: rules.clearance, weights, surface, host, sag: SAG };
   let node = from;
   while (node.distance + STRAND_STEP <= reach + 1e-9) {
     const toward = pull(node, rules.points);
     let next: StrandNode;
-    if (toward && toward.distance <= STRAND_STEP * 1.5) next = attach(node, toward.point, rules, host, random);
+    if (toward && toward.distance <= STRAND_STEP * 1.5) next = attach(node, toward.point, rules, surface, random);
+    else if (scrambler) next = scrambleStep(node, random, STRAND_STEP, scramble, toward);
     else if (node.normal) next = clingStep(node, random, rules, weights, host, toward);
     else next = freeStep(node, random, rules, host, toward);
-    // A Curtain stops once it has hung its length; a Strand strung toward a point does not give up.
-    if (!next.normal && next.free > weights.curtain && !toward) break;
+    if (scrambler) {
+      if (caneEnds(next, weights)) break;
+    } else if (!next.normal && next.free > weights.curtain && !toward) {
+      // A Curtain stops once it has hung its length; a Strand strung toward a point does not give up.
+      break;
+    }
     // A Clear Zone prunes it where it would enter.
     if (clear.some((zone) => entersZone(zone, node.position, next.position))) break;
     nodes.push(next);
