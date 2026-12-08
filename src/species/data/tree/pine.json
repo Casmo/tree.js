@@ -1,5 +1,7 @@
 {
   "id": "pine",
+  "habit": "tree",
+  "speciesVersion": 1,
   "name": "Pine",
   "scientificName": "Pinus sylvestris",
   "description": "The Scots pine, an evergreen conifer with long needles in pairs and orange-tinted, flaking upper bark. Mature trees lose their lower branches and carry a flat-topped crown.",

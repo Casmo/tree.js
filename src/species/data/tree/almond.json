@@ -1,5 +1,7 @@
 {
   "id": "almond",
+  "habit": "tree",
+  "speciesVersion": 1,
   "name": "Almond",
   "scientificName": "Prunus dulcis",
   "description": "A small Mediterranean tree that blooms pale pink before its leaves appear. Its fuzzy green fruits split open in late summer to reveal the almond nut.",

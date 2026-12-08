@@ -15,7 +15,7 @@ Try them live in [`examples/species`](../../examples/species/main.ts) or start f
 
 ## Almond
 
-`almond` · broadleaf · broad leaves · furrowed bark · Fruit: nut · [almond.json](../../src/species/data/almond.json)
+`almond` · broadleaf · broad leaves · furrowed bark · Fruit: nut · [almond.json](../../src/species/data/tree/almond.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ const tree = createTree(lowPoly.apply(almond), { seed: 1 });
 
 ## Apple
 
-`apple` · broadleaf · broad leaves · furrowed bark · Fruit: round · [apple.json](../../src/species/data/apple.json)
+`apple` · broadleaf · broad leaves · furrowed bark · Fruit: round · [apple.json](../../src/species/data/tree/apple.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ const tree = createTree(lowPoly.apply(apple), { seed: 1 });
 
 ## Ash
 
-`ash` · broadleaf · compound leaves · furrowed bark · [ash.json](../../src/species/data/ash.json)
+`ash` · broadleaf · compound leaves · furrowed bark · [ash.json](../../src/species/data/tree/ash.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ const tree = createTree(lowPoly.apply(ash), { seed: 1 });
 
 ## Baobab
 
-`baobab` · broadleaf · palmate leaves · smooth bark · Fruit: pear · [baobab.json](../../src/species/data/baobab.json)
+`baobab` · broadleaf · palmate leaves · smooth bark · Fruit: pear · [baobab.json](../../src/species/data/tree/baobab.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ const tree = createTree(lowPoly.apply(baobab), { seed: 1 });
 
 ## Beech
 
-`beech` · broadleaf · broad leaves · smooth bark · [beech.json](../../src/species/data/beech.json)
+`beech` · broadleaf · broad leaves · smooth bark · [beech.json](../../src/species/data/tree/beech.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ const tree = createTree(lowPoly.apply(beech), { seed: 1 });
 
 ## Birch
 
-`birch` · broadleaf · broad leaves · papery bark · [birch.json](../../src/species/data/birch.json)
+`birch` · broadleaf · broad leaves · papery bark · [birch.json](../../src/species/data/tree/birch.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ const tree = createTree(lowPoly.apply(birch), { seed: 1 });
 
 ## Cedar
 
-`cedar` · conifer · scale leaves · fibrous bark · Fruit: cone · 2 Stems · [cedar.json](../../src/species/data/cedar.json)
+`cedar` · conifer · scale leaves · fibrous bark · Fruit: cone · 2 Stems · [cedar.json](../../src/species/data/tree/cedar.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -136,7 +136,7 @@ const tree = createTree(lowPoly.apply(cedar), { seed: 1 });
 
 ## Cherry
 
-`cherry` · broadleaf · broad leaves · smooth bark · Fruit: round · [cherry.json](../../src/species/data/cherry.json)
+`cherry` · broadleaf · broad leaves · smooth bark · Fruit: round · [cherry.json](../../src/species/data/tree/cherry.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ const tree = createTree(lowPoly.apply(cherry), { seed: 1 });
 
 ## Chestnut
 
-`chestnut` · broadleaf · broad leaves · furrowed bark · Fruit: nut · Roots · [chestnut.json](../../src/species/data/chestnut.json)
+`chestnut` · broadleaf · broad leaves · furrowed bark · Fruit: nut · Roots · [chestnut.json](../../src/species/data/tree/chestnut.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -172,7 +172,7 @@ const tree = createTree(lowPoly.apply(chestnut), { seed: 1 });
 
 ## Douglas Fir
 
-`douglasFir` · conifer · needle leaves · furrowed bark · Fruit: cone · [douglas-fir.json](../../src/species/data/douglas-fir.json)
+`douglasFir` · conifer · needle leaves · furrowed bark · Fruit: cone · [douglas-fir.json](../../src/species/data/tree/douglas-fir.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -188,7 +188,7 @@ const tree = createTree(lowPoly.apply(douglasFir), { seed: 1 });
 
 ## Elm
 
-`elm` · broadleaf · broad leaves · furrowed bark · [elm.json](../../src/species/data/elm.json)
+`elm` · broadleaf · broad leaves · furrowed bark · [elm.json](../../src/species/data/tree/elm.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ const tree = createTree(lowPoly.apply(elm), { seed: 1 });
 
 ## Hemlock
 
-`hemlock` · conifer · needle leaves · furrowed bark · Fruit: cone · [hemlock.json](../../src/species/data/hemlock.json)
+`hemlock` · conifer · needle leaves · furrowed bark · Fruit: cone · [hemlock.json](../../src/species/data/tree/hemlock.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -221,7 +221,7 @@ const tree = createTree(lowPoly.apply(hemlock), { seed: 1 });
 
 ## Hickory
 
-`hickory` · broadleaf · compound leaves · fibrous bark · Fruit: nut · [hickory.json](../../src/species/data/hickory.json)
+`hickory` · broadleaf · compound leaves · fibrous bark · Fruit: nut · [hickory.json](../../src/species/data/tree/hickory.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -239,7 +239,7 @@ const tree = createTree(lowPoly.apply(hickory), { seed: 1 });
 
 ## Juniper
 
-`juniper` · conifer · scale leaves · fibrous bark · Fruit: berry · 3 Stems · [juniper.json](../../src/species/data/juniper.json)
+`juniper` · conifer · scale leaves · fibrous bark · Fruit: berry · 3 Stems · [juniper.json](../../src/species/data/tree/juniper.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -255,7 +255,7 @@ const tree = createTree(lowPoly.apply(juniper), { seed: 1 });
 
 ## Mahogany
 
-`mahogany` · broadleaf · compound leaves · plated bark · Fruit: pear · Roots · [mahogany.json](../../src/species/data/mahogany.json)
+`mahogany` · broadleaf · compound leaves · plated bark · Fruit: pear · Roots · [mahogany.json](../../src/species/data/tree/mahogany.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -272,7 +272,7 @@ const tree = createTree(lowPoly.apply(mahogany), { seed: 1 });
 
 ## Maple
 
-`maple` · broadleaf · palmate leaves · furrowed bark · [maple.json](../../src/species/data/maple.json)
+`maple` · broadleaf · palmate leaves · furrowed bark · [maple.json](../../src/species/data/tree/maple.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -289,7 +289,7 @@ const tree = createTree(lowPoly.apply(maple), { seed: 1 });
 
 ## Oak
 
-`oak` · broadleaf · lobed leaves · furrowed bark · Fruit: nut · Roots · [oak.json](../../src/species/data/oak.json)
+`oak` · broadleaf · lobed leaves · furrowed bark · Fruit: nut · Roots · [oak.json](../../src/species/data/tree/oak.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -307,7 +307,7 @@ const tree = createTree(lowPoly.apply(oak), { seed: 1 });
 
 ## Olive
 
-`olive` · broadleaf · broad leaves · furrowed bark · Fruit: round · 3 Stems · [olive.json](../../src/species/data/olive.json)
+`olive` · broadleaf · broad leaves · furrowed bark · Fruit: round · 3 Stems · [olive.json](../../src/species/data/tree/olive.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -324,7 +324,7 @@ const tree = createTree(lowPoly.apply(olive), { seed: 1 });
 
 ## Peach
 
-`peach` · broadleaf · broad leaves · smooth bark · Fruit: round · [peach.json](../../src/species/data/peach.json)
+`peach` · broadleaf · broad leaves · smooth bark · Fruit: round · [peach.json](../../src/species/data/tree/peach.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -342,7 +342,7 @@ const tree = createTree(lowPoly.apply(peach), { seed: 1 });
 
 ## Pear
 
-`pear` · broadleaf · broad leaves · plated bark · Fruit: pear · [pear.json](../../src/species/data/pear.json)
+`pear` · broadleaf · broad leaves · plated bark · Fruit: pear · [pear.json](../../src/species/data/tree/pear.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -360,7 +360,7 @@ const tree = createTree(lowPoly.apply(pear), { seed: 1 });
 
 ## Pine
 
-`pine` · conifer · needle leaves · plated bark · Fruit: cone · [pine.json](../../src/species/data/pine.json)
+`pine` · conifer · needle leaves · plated bark · Fruit: cone · [pine.json](../../src/species/data/tree/pine.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -376,7 +376,7 @@ const tree = createTree(lowPoly.apply(pine), { seed: 1 });
 
 ## Plum
 
-`plum` · broadleaf · broad leaves · furrowed bark · Fruit: round · [plum.json](../../src/species/data/plum.json)
+`plum` · broadleaf · broad leaves · furrowed bark · Fruit: round · [plum.json](../../src/species/data/tree/plum.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -394,7 +394,7 @@ const tree = createTree(lowPoly.apply(plum), { seed: 1 });
 
 ## Red Oak
 
-`redOak` · broadleaf · lobed leaves · furrowed bark · Fruit: nut · Roots · [red-oak.json](../../src/species/data/red-oak.json)
+`redOak` · broadleaf · lobed leaves · furrowed bark · Fruit: nut · Roots · [red-oak.json](../../src/species/data/tree/red-oak.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -412,7 +412,7 @@ const tree = createTree(lowPoly.apply(redOak), { seed: 1 });
 
 ## Redwood
 
-`redwood` · conifer · needle leaves · fibrous bark · Fruit: cone · Roots · [redwood.json](../../src/species/data/redwood.json)
+`redwood` · conifer · needle leaves · fibrous bark · Fruit: cone · Roots · [redwood.json](../../src/species/data/tree/redwood.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -428,7 +428,7 @@ const tree = createTree(lowPoly.apply(redwood), { seed: 1 });
 
 ## Sequoia
 
-`sequoia` · conifer · scale leaves · fibrous bark · Fruit: cone · Roots · [sequoia.json](../../src/species/data/sequoia.json)
+`sequoia` · conifer · scale leaves · fibrous bark · Fruit: cone · Roots · [sequoia.json](../../src/species/data/tree/sequoia.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -444,7 +444,7 @@ const tree = createTree(lowPoly.apply(sequoia), { seed: 1 });
 
 ## Spruce
 
-`spruce` · conifer · needle leaves · plated bark · Fruit: cone · [spruce.json](../../src/species/data/spruce.json)
+`spruce` · conifer · needle leaves · plated bark · Fruit: cone · [spruce.json](../../src/species/data/tree/spruce.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -460,7 +460,7 @@ const tree = createTree(lowPoly.apply(spruce), { seed: 1 });
 
 ## Teak
 
-`teak` · broadleaf · broad leaves · fibrous bark · Roots · [teak.json](../../src/species/data/teak.json)
+`teak` · broadleaf · broad leaves · fibrous bark · Roots · [teak.json](../../src/species/data/tree/teak.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -477,7 +477,7 @@ const tree = createTree(lowPoly.apply(teak), { seed: 1 });
 
 ## Walnut
 
-`walnut` · broadleaf · compound leaves · furrowed bark · Fruit: nut · [walnut.json](../../src/species/data/walnut.json)
+`walnut` · broadleaf · compound leaves · furrowed bark · Fruit: nut · [walnut.json](../../src/species/data/tree/walnut.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -495,7 +495,7 @@ const tree = createTree(lowPoly.apply(walnut), { seed: 1 });
 
 ## White Oak
 
-`whiteOak` · broadleaf · lobed leaves · furrowed bark · Fruit: nut · Roots · [white-oak.json](../../src/species/data/white-oak.json)
+`whiteOak` · broadleaf · lobed leaves · furrowed bark · Fruit: nut · Roots · [white-oak.json](../../src/species/data/tree/white-oak.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |

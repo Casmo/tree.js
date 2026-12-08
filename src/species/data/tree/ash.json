@@ -1,5 +1,7 @@
 {
   "id": "ash",
+  "habit": "tree",
+  "speciesVersion": 1,
   "name": "Ash",
   "scientificName": "Fraxinus excelsior",
   "description": "A tall, airy broadleaf of European woodland with long compound leaves made of paired leaflets. Its light crown lets plenty of sunlight through.",

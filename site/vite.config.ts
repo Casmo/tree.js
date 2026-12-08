@@ -6,11 +6,12 @@
 // the live Viewer and Showcase. The Catalogue (trees/index.html) is prerendered from the Species data
 // and its thumbnails (the gallery's summer shots) are copied to trees/thumbnails/. The Styles and Getting
 // started pages are prerendered too (src/content-build.ts). Every Species gets a prerendered Species
-// Page at trees/<species-id>/index.html, made from src/species-page.html.
+// Page at trees/<species-id>/index.html, made from src/species-page.html. Every Species' data is published
+// at species/<habit>/<id>.json (ADR 0035), the same public URL as in the library's dist/.
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
-import { packageAliases, textureDefine } from '../vite.config';
+import { packageAliases, speciesJson, textureDefine } from '../vite.config';
 import { renderNav } from './src/nav';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -123,6 +124,7 @@ export default defineConfig(async ({ command }) => ({
     catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')),
     content(await loadSiteModule<ContentBuild>('src/content-build.ts')),
     speciesPages(speciesPageBuild),
+    speciesJson(),
   ],
   build: {
     outDir: 'dist',

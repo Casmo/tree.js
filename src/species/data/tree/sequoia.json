@@ -1,5 +1,7 @@
 {
   "id": "sequoia",
+  "habit": "tree",
+  "speciesVersion": 1,
   "name": "Sequoia",
   "scientificName": "Sequoiadendron giganteum",
   "description": "The giant sequoia of the Sierra Nevada, the most massive tree on Earth, with a huge trunk and spongy, cinnamon-red bark. It can live for more than 3,000 years.",

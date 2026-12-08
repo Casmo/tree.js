@@ -1,5 +1,7 @@
 {
   "id": "oak",
+  "habit": "tree",
+  "speciesVersion": 1,
   "name": "Oak",
   "scientificName": "Quercus robur",
   "description": "The English oak, a broad, long-lived tree with a rugged trunk and wide, spreading limbs. Its lobed leaves and acorns are classic woodland symbols.",

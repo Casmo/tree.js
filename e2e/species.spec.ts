@@ -9,7 +9,11 @@ import { requireBuild } from './static-site';
 // The Species collection, `@casmo/tree.js/species`: from the built package (dist/, `npm run build`)
 // as an app or a no-bundler page would use it, and rendered in the examples.
 const root = resolve(import.meta.dirname, '..');
-const ids = readdirSync(resolve(root, 'src/species/data')).map((f) => f.replace(/\.json$/, ''));
+// Species data is in one folder per Habit (ADR 0035): src/species/data/<habit>/<id>.json, shipped as dist/species/<habit>/<id>.json.
+const habitOf = new Map(
+  readdirSync(resolve(root, 'src/species/data')).flatMap((habit) => readdirSync(resolve(root, 'src/species/data', habit)).map((f) => [f.replace(/\.json$/, ''), habit] as const)),
+);
+const ids = [...habitOf.keys()].sort();
 
 /** Runs an ES module snippet with Node from the package root, so `@casmo/tree.js/...` resolves through package.json exports. */
 const runNode = (source: string) => execFileSync('node', ['--input-type=module', '-e', source], { cwd: root, encoding: 'utf8' });
@@ -42,10 +46,10 @@ test.describe('the built @casmo/tree.js/species package', () => {
 
   test('ships every Species as a plain JSON file, equal to its named export', () => {
     for (const id of ids) {
-      const shipped = JSON.parse(readFileSync(resolve(root, `dist/species/${id}.json`), 'utf8'));
-      expect(shipped).toEqual(JSON.parse(readFileSync(resolve(root, `src/species/data/${id}.json`), 'utf8')));
+      const shipped = JSON.parse(readFileSync(resolve(root, `dist/species/${habitOf.get(id)}/${id}.json`), 'utf8'));
+      expect(shipped).toEqual(JSON.parse(readFileSync(resolve(root, `src/species/data/${habitOf.get(id)}/${id}.json`), 'utf8')));
       const viaExport = runNode(`
-        import data from '@casmo/tree.js/species/${id}.json' with { type: 'json' };
+        import data from '@casmo/tree.js/species/${habitOf.get(id)}/${id}.json' with { type: 'json' };
         import * as species from '@casmo/tree.js/species';
         const name = '${id}'.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
         console.log(String(JSON.stringify(data) === JSON.stringify(species[name])));

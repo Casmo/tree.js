@@ -21,14 +21,18 @@ export function textureDefine(command: 'build' | 'serve'): Record<string, string
   return { __TREE_TEXTURES_DIR__: JSON.stringify(command === 'build' ? './textures/' : '../../assets/textures/') };
 }
 
-// Species (src/species/data/<id>.json): each its own chunk dist/species/<id>.js, so importing one
-// Species (or loading it with loadSpecies) never pulls in the others, and shipped verbatim as
-// dist/species/<id>.json for apps without a bundler. A new Species file is picked up automatically.
+// Species (src/species/data/<habit>/<id>.json, ADR 0035): each its own chunk dist/species/<habit>/<id>.js, so
+// importing one Species (or loading it with loadSpecies) never pulls in the others, and shipped verbatim as
+// dist/species/<habit>/<id>.json (the public Species URL) for apps without a bundler. A new Species file is
+// picked up automatically.
 const SPECIES_DIR = resolve(import.meta.dirname, 'src/species/data');
-const speciesFiles = readdirSync(SPECIES_DIR).filter((file) => file.endsWith('.json'));
+/** Every Species file, relative to src/species/data: `<habit>/<id>.json`. */
+export const speciesFiles = readdirSync(SPECIES_DIR, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((habit) => readdirSync(resolve(SPECIES_DIR, habit.name)).filter((file) => file.endsWith('.json')).map((file) => `${habit.name}/${file}`));
 
-/** Emits every Species JSON file as is into dist/species/. */
-function speciesJson(): Plugin {
+/** Emits every Species JSON file as is into species/<habit>/<id>.json of the build (the library's, or the Tree Site's). */
+export function speciesJson(): Plugin {
   return {
     name: 'tree-js-species-json',
     apply: 'build',
@@ -68,7 +72,7 @@ export default defineConfig(({ command }) => ({
         scene: resolve(import.meta.dirname, 'src/scene/index.ts'),
         // Weather: opt-in ready-made Tree Shader Hooks (Snow Cover, Wetness), loaded only by games that import it.
         weather: resolve(import.meta.dirname, 'src/weather/index.ts'),
-        // Species collection: one named export per Species, loadSpecies, SPECIES_NAMES.
+        // Species collection: one named export per Species, loadSpecies, SPECIES_NAMES, speciesNames.
         species: resolve(import.meta.dirname, 'src/species/index.ts'),
         ...Object.fromEntries(speciesFiles.map((file) => [`species/${file.slice(0, -'.json'.length)}`, resolve(SPECIES_DIR, file)])),
       },

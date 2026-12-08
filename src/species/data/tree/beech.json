@@ -1,5 +1,7 @@
 {
   "id": "beech",
+  "habit": "tree",
+  "speciesVersion": 1,
   "name": "Beech",
   "scientificName": "Fagus sylvatica",
   "description": "A stately European broadleaf with smooth silver-grey bark and a dense, domed crown. Its glossy leaves turn copper in autumn and often cling on through winter.",
