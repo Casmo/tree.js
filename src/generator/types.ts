@@ -257,6 +257,39 @@ export interface StrandNode {
   released: boolean;
   /** The Strand's random state after this node: replaying from here continues with it. */
   state: number;
+  /** A Twiner's own state here (ADR 0037); absent for every other Climber. */
+  twining?: TwineState;
+}
+
+/** A Support a Twiner is wound on (ADR 0037), as it measured it where it holds it. */
+export interface TwinedSupport {
+  /** A point on the Support's axis, level with the node. */
+  centre: Vec3;
+  /** Unit axis of the Support, the way the Strand runs along it (up, on anything not level). */
+  axis: Vec3;
+  /** The Support's radius there (half its measured thickness), metres. */
+  radius: number;
+}
+
+/**
+ * Where a Twiner's Strand is in its search and hold (ADR 0037), stored in every node so a Strand replays
+ * from any of them. A node held by a Support has `support`; a free one leans, flops or sprawls and searches.
+ */
+export interface TwineState {
+  /** The Support it is wound on here, or null where it is not on one. */
+  support: TwinedSupport | null;
+  /** True on a Leader: only a Leader lets go of a level Support to look higher. */
+  leader: boolean;
+  /** Metres it has run along a level Support. */
+  along: number;
+  /** It takes hold only of Supports above this height (set when a Leader lets go of a level Support), or null. */
+  above: number | null;
+  /** The point on a Support within Reach it is heading for (its last search's find), or null. */
+  target: Vec3 | null;
+  /** The distance of its last search for a Support, or null before the first. */
+  searched: number | null;
+  /** It takes hold of no Support before this distance (a Side Strand leaving its Leader's Support). */
+  holdFrom: number;
 }
 
 /**

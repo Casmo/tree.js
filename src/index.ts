@@ -16,6 +16,8 @@ export {
   type ClimberSkeleton,
   type ClimberStrand,
   type StrandNode,
+  type TwinedSupport,
+  type TwineState,
   type ShrubSkeleton,
   type SkeletonBranch,
   type SkeletonPoint,

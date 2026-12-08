@@ -2,6 +2,7 @@ import type { ClimberBlock } from '../definition';
 import { cos, pow, sin } from '../math';
 import { randomStream, resumeRandom, seedRandom, type RandomStream } from '../random';
 import { GROUND, type HostSurface, type SurfaceHit } from './host-surface';
+import { twinerEnds, twinerLeader, twinerSide, twineStep, type TwinerRules } from './twining';
 import type { ClimberStrand, StrandNode, Vec3 } from './types';
 import { add, cross, dot, length, normalize, perpendicular, rotate, scale, sub } from './vec';
 
@@ -58,6 +59,7 @@ export interface Routing {
  * Side Strands. Each Strand only reads its own random stream (Seed, Strand id) and the Host near it.
  */
 export function routeClimber(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
+  if (rules.block.climbs === 'twine') return routeTwiner(rules, seed, host);
   const near = host?.closest([0, 0, 0], rules.reach);
   const surface = near ? host! : GROUND;
   const root = near ?? GROUND.closest([0, 0, 0], Infinity)!;
@@ -75,6 +77,29 @@ export function routeClimber(rules: StrandRules, seed: number, host: HostSurface
   return { rootingPoint, groundCover: !near, strands };
 }
 
+/**
+ * Routes a Twiner (ADR 0037): rooted in the ground at the Plant's origin (it never settles on a wall), its
+ * Leaders stand up from there and search for Supports; without any it sprawls over the ground plane.
+ */
+function routeTwiner(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
+  const strands: ClimberStrand[] = [];
+  const { leaders } = rules.block;
+  const twiner = twinerRules(rules);
+  for (let k = 0; k < leaders; k++) {
+    const id = String(k);
+    const random = randomStream(seed, `strand/${id}`);
+    const first = twinerLeader(k, leaders, random, twiner);
+    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: grow(first, rules.reach, rules, host) };
+    strands.push(leader, ...sideStrands(leader, rules, seed, host));
+  }
+  return { rootingPoint: strands[0]!.nodes[0]!.position, groundCover: !host, strands };
+}
+
+/** What the Twiner step reads (a Twiner's Definition always has its `twining` block). */
+function twinerRules({ block, reach, clearance }: StrandRules): TwinerRules {
+  return { twining: block.twining!, radius: block.radius, clearance, hang: block.hang, reach };
+}
+
 /** A Leader's first heading: along the surface, fanned round "up the surface" (or round the ground plane). */
 function leaderHeading(normal: Vec3, k: number, count: number, random: RandomStream, tendency: number): Vec3 {
   const upAlong = sub(UP, scale(normal, dot(UP, normal)));
@@ -90,7 +115,7 @@ function leaderHeading(normal: Vec3, k: number, count: number, random: RandomStr
 }
 
 /** Side Strands off a Leader: one per Side Strand place (every `sideSpacing` metres) that its Density keeps. */
-function sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, host: HostSurface): ClimberStrand[] {
+function sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, host: HostSurface | undefined): ClimberStrand[] {
   const { sideSpacing, density } = rules.block;
   const out: ClimberStrand[] = [];
   let place = 1;
@@ -101,12 +126,16 @@ function sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, ho
     const id = `${leader.id}.${k}`;
     if (seedRandom(seed, `side/${id}`) >= density) return;
     const random = randomStream(seed, `strand/${id}`);
+    const reach = Math.min(rules.reach, node.distance + rules.reach * SIDE_SHARE);
+    if (rules.block.climbs === 'twine') {
+      out.push({ id, parent: leader.id, level: 1, nodes: grow(twinerSide(node, random, twinerRules(rules)), reach, rules, host) });
+      return;
+    }
     const side = random.next() < 0.5 ? -1 : 1;
     const axis = node.normal ?? normalize(cross(node.heading, cross(UP, node.heading)));
     const heading = rotate(node.heading, length(axis) > 0.5 ? axis : perpendicular(node.heading), side * random.range(SIDE_ANGLE[0], SIDE_ANGLE[1]) * DEG);
     const first: StrandNode = { ...node, heading, state: random.state };
-    const reach = Math.min(rules.reach, node.distance + rules.reach * SIDE_SHARE);
-    out.push({ id, parent: leader.id, level: 1, nodes: grow(first, reach, rules, host) });
+    out.push({ id, parent: leader.id, level: 1, nodes: grow(first, reach, rules, host!) });
   });
   return out;
 }
@@ -116,13 +145,26 @@ function sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, ho
  * Curtain has hung its full length. Everything a step reads is in the node it starts from, so replaying
  * from any node gives the same Strand.
  */
-export function grow(from: StrandNode, reach: number, rules: StrandRules, host: HostSurface): StrandNode[] {
+export function grow(from: StrandNode, reach: number, rules: StrandRules, host: HostSurface | undefined): StrandNode[] {
   const nodes = [from];
   const random = resumeRandom(from.state);
+  if (rules.block.climbs === 'twine') {
+    // A Twiner's Host may be absent (it sprawls on the ground plane); its step adds the ground itself.
+    const twiner = twinerRules(rules);
+    let node = from;
+    while (node.distance + STRAND_STEP <= reach + 1e-9) {
+      const next = twineStep(node, random, twiner, host, STRAND_STEP);
+      if (twinerEnds(next, twiner)) break;
+      nodes.push(next);
+      node = next;
+    }
+    return nodes;
+  }
+  const surface = host ?? GROUND;
   const curtain = CURTAIN_MIN + (CURTAIN_MAX - CURTAIN_MIN) * rules.block.hang;
   let node = from;
   while (node.distance + STRAND_STEP <= reach + 1e-9) {
-    const next = node.normal ? clingStep(node, random, rules, host) : freeStep(node, random, rules, host);
+    const next = node.normal ? clingStep(node, random, rules, surface) : freeStep(node, random, rules, surface);
     if (!next.normal && next.free > curtain) break;
     nodes.push(next);
     node = next;
