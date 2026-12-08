@@ -4,7 +4,7 @@ import type { Node } from 'three/webgpu';
 import { isPaintedShading, type PlantDefinition } from '../definition';
 import { flowerTracks, fruitTracks } from '../season/profile';
 import type { TextureOptions } from '../textures';
-import { applyGroundTint } from './ground-tint';
+import { applyGroundTint, groundTintOf } from './ground-tint';
 import { applyBarkMaps, applyLeafMap } from './maps';
 import { PaintedNodeMaterial, paintLeafMasses } from './painted';
 import { createShadedMaterial, isFlatShading } from './shading';
@@ -23,7 +23,7 @@ export { EnchantedNodeMaterial } from './enchanted';
  * load through `textures` (base path / URL overrides, see `TextureOptions`).
  *
  * `growth`: the Growth node the material's `positionNode` grows the tree with (default: fully grown).
- * A Ground Tint (`materials.bark.groundTint`) is measured on that grown position; without one it is unused.
+ * A Ground Tint (`materials.bark.groundTint`, never on a Climber) is measured on that grown position; without one it is unused.
  */
 export function createBarkMaterial(
   definition: PlantDefinition,
@@ -40,7 +40,7 @@ export function createBarkMaterial(
   const shaded = isFlatShading(definition.materials.shading)
     ? base
     : mix(base.mul(0.75), base, uv().y.clamp(0, 1).pow(float(0.5)));
-  const { groundTint } = definition.materials.bark;
+  const groundTint = groundTintOf(definition);
   const tinted = groundTint ? applyGroundTint(shaded, groundTint, growth) : shaded;
   material.colorNode = applyBarkMaps(material, definition.materials.bark, tinted, textures);
   material.roughness = definition.materials.bark.roughness;

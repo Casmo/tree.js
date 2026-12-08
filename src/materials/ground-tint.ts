@@ -1,7 +1,15 @@
 import { color, float, mix, positionGeometry, smoothstep, varying } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import type { GroundTintDefinition } from '../definition';
+import type { GroundTintDefinition, PlantDefinition } from '../definition';
 import { growthPosition } from '../growth';
+
+/**
+ * The Ground Tint a Plant draws with: its `materials.bark.groundTint`, except on a Climber (ADR 0036), whose
+ * height above its Rooting Point says nothing about the ground (a trailing Climber roots at the top of a wall).
+ */
+export function groundTintOf(definition: PlantDefinition): GroundTintDefinition | undefined {
+  return definition.habit === 'climber' ? undefined : definition.materials.bark.groundTint;
+}
 
 /**
  * Ground Tint (GLOSSARY): how far the bark blends towards `tint.color` at tree-space height `y`
