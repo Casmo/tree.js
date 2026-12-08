@@ -1,6 +1,6 @@
 import { parseDefinition, type DefinitionOf, type PlantDefinition, type PlantDefinitionInput, type TreeDefinition } from '../definition';
 import { generatePlant } from '../generator';
-import { hostSurface, type Host } from '../host';
+import { hostSurface, hostTreeMatrix, riddenTree, type Host } from '../host';
 import { Plant, type PlantOptions } from './Plant';
 
 export { Plant, type PlantOptions } from './Plant';
@@ -13,6 +13,10 @@ export interface CreatePlantOptions extends PlantOptions {
    * A Climber's Host (ADR 0024): the three.js objects it grows over, given at runtime and never part of
    * the Definition. The same Definition, Seed and Host always give the same Climber. Without one (or with
    * no surface within its Reach) a Climber spreads as ground cover. Other Habits ignore it.
+   *
+   * A Climber on a tree.js Tree (the first Tree among the objects) Rides it (ADR 0025): it sways with the
+   * Tree's Wind Response, phase and Wind, grows with the Tree's Growth (its own Growth capped by the Tree's,
+   * with no Re-route) and follows the Tree's Season unless `season` is given (see `Plant.followHostSeason`).
    */
   host?: Host;
   /**
@@ -36,14 +40,14 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
   const seed = options.seed ?? 0;
   if (options.reach !== undefined && !(options.reach > 0)) throw new RangeError(`A Climber's reach must be a number > 0, got ${options.reach}`);
   // Only a Climber reads its Host (and so loads the Host queries' acceleration structures).
-  const context = parsed.habit === 'climber' ? { host: hostSurface(options.host), reach: options.reach } : {};
-  return new Plant(parsed, generatePlant(parsed, seed, context), {
-    growth: options.growth,
-    wind: options.wind,
-    season: options.season,
-    textures: options.textures,
-    shaderHooks: options.shaderHooks,
-  }) as unknown as Plant<DefinitionOf<I>>;
+  const climber = parsed.habit === 'climber';
+  const context = climber ? { host: hostSurface(options.host), reach: options.reach } : {};
+  // A Climber on a tree.js Tree Rides it (ADR 0025): routed once on its full-grown wood, then swaying,
+  // growing and changing Season with it on the GPU.
+  const tree = climber ? riddenTree(options.host) : undefined;
+  const ride = tree && { tree: tree as unknown as Plant, toClimber: hostTreeMatrix(tree) };
+  const plantOptions = { growth: options.growth, wind: options.wind, season: options.season, textures: options.textures, shaderHooks: options.shaderHooks };
+  return new Plant(parsed, generatePlant(parsed, seed, context), plantOptions, ride) as unknown as Plant<DefinitionOf<I>>;
 }
 
 /**

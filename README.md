@@ -410,6 +410,34 @@ juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the Style's p
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
 
+### Riding a Tree
+
+A Climber whose Host has a tree.js Tree **Rides** it (ADR 0025; the first Tree among `host.objects`, other Trees
+are climbed as plain wood). It is routed once, on the full-grown Tree's wood: bark and branches, never leaves,
+Fruit or Flowers. Every clinging vertex copies the Tree's Wind and Growth attributes where it clings (Curtains
+copy where they last clung), so on the GPU, with no CPU work per frame:
+
+- **Wind**: the ivy sways exactly with its branch, with the Tree's Wind Response, phase and Wind. Curtains add a
+  looser sway of their own.
+- **Growth**: it thins, sprouts and shrinks with its branch. Its own `growth` is capped by the Tree's
+  (`plant.effectiveGrowth`), and changing the Tree's Growth never re-routes it.
+- **Season**: it follows the Tree's Season unless you override it (the `season` option, or setting
+  `plant.season`; `plant.followHostSeason = true` follows the Tree again). How it looks across Season comes from
+  its own Season Profile, so evergreen ivy stays green on a bare winter Tree.
+
+```ts
+import { createPlant, createTree, loadStyle } from '@casmo/tree.js';
+import { commonIvy, oak } from '@casmo/tree.js/species';
+
+const style = await loadStyle('realistic');
+const tree = createTree(style.apply(oak), { seed: 3 });
+tree.position.set(0, 0, -0.5); // place the Tree first; the ivy roots at its own origin
+const ivy = createPlant(style.apply(commonIvy), { seed: 7, host: { objects: [tree] } });
+scene.add(tree, ivy);
+tree.growth = 0.4; // the ivy shrinks with it, no Re-route
+console.log(ivy.hostTree === tree, ivy.effectiveGrowth); // true 0.4
+```
+
 ## Tree Definitions and Seeds
 
 ![Five birches grown from the same Tree Definition with Seeds 1 to 5](docs/images/seeds.png)
