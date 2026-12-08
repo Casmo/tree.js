@@ -420,9 +420,11 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
   balcony planter. A mode only changes weights, so each mode is stable per Seed.
 
 ```ts
-import { attachmentPointsFrom, createPlant, type ClimberDefinition } from '@casmo/tree.js';
+import { attachmentPointsFrom, createPlant, type PlantDefinition } from '@casmo/tree.js';
 import type { Object3D } from 'three/webgpu';
-declare const wall: Object3D, windowProxy: Object3D, planter: Object3D, gltf: { scene: Object3D }, ivyDefinition: ClimberDefinition;
+
+declare const wall: Object3D, planter: Object3D, windowProxy: Object3D, gltf: { scene: Object3D };
+declare const ivyDefinition: PlantDefinition;
 
 const host = { objects: [wall], points: attachmentPointsFrom(gltf.scene), clear: [windowProxy] };
 const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter] }, mode: 'trail' });
@@ -434,6 +436,14 @@ juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the Style's p
 `plant.data.skeleton` (narrow it on `habit === 'climber'`) has the routed `strands` with their nodes.
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
+
+A Climber on a wall or props stands alone: it is never instanced and has no Impostor. With `lod` (opt-in, WebGPU
+only, like a Forest's) it gets Detail Levels **per Strand**: a Strand whose nearest point is `light` metres or
+more from the camera (default 10) draws Light (the same routing with half the sides, half the leaves made larger,
+about half the Flowers and Fruit), the others Full, so the far end of a long ivy wall thins while the near end
+stays full. The levels switch without a cross-fade. `plant.lod = { light, camera }` changes them live; without
+`lod` nothing changes, and on WebGPURenderer's WebGL2 fallback it is ignored with one console warning. For
+example `createPlant(ivy, { host, lod: { light: 15 } })`.
 
 ## Tree Definitions and Seeds
 

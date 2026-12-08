@@ -1,11 +1,13 @@
 import { parseDefinition, type DefinitionOf, type PlantDefinition, type PlantDefinitionInput, type TreeDefinition } from '../definition';
-import { CLIMBER_MODES, generatePlant, type ClimberMode } from '../generator';
+import { CLIMBER_MODES, generateClimberLevels, generatePlant, type ClimberMode } from '../generator';
 import { hostContext, type Host } from '../host';
 import { Plant, type PlantOptions } from './Plant';
+import { resolveClimberLod, type ClimberLodOptions } from './strand-levels';
 
 export { Plant, type PlantOptions } from './Plant';
 export type { AttachmentPoint, Host } from '../host';
 export type { ClimberMode } from '../generator';
+export { DEFAULT_CLIMBER_LIGHT, type ClimberLodOptions, type ClimberLodSettings } from './strand-levels';
 
 export interface CreatePlantOptions extends PlantOptions {
   /** Picks one individual plant within the Definition's ranges. Default 0. */
@@ -28,6 +30,14 @@ export interface CreatePlantOptions extends PlantOptions {
    * Habits ignore it.
    */
   mode?: ClimberMode;
+  /**
+   * A standalone Climber's Detail Levels (ADR 0032; opt-in, WebGPU only): every Strand draws Full, or
+   * Light (half the sides, half the leaves made larger, about half the Flowers and Fruit) once its nearest
+   * point is `light` metres or more from the camera, so a long ivy wall thins with distance. `true` uses
+   * {@link DEFAULT_CLIMBER_LIGHT}. Without it nothing changes. On WebGPURenderer's WebGL2 fallback it is
+   * ignored (one console warning). There is no Impostor. Other Habits ignore it.
+   */
+  lod?: boolean | ClimberLodOptions;
 }
 
 /**
@@ -48,13 +58,21 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
   }
   // Only a Climber reads its Host (and so loads the Host queries' acceleration structures).
   const context = parsed.habit === 'climber' ? { ...hostContext(options.host), reach: options.reach, mode: options.mode } : {};
-  return new Plant(parsed, generatePlant(parsed, seed, context), {
+  const plantOptions: PlantOptions = {
     growth: options.growth,
     wind: options.wind,
     season: options.season,
     textures: options.textures,
     shaderHooks: options.shaderHooks,
-  }) as unknown as Plant<DefinitionOf<I>>;
+  };
+  const lod = parsed.habit === 'climber' ? resolveClimberLod(options.lod) : null;
+  if (parsed.habit === 'climber' && lod) {
+    const levels = generateClimberLevels(parsed, seed, context);
+    const plant = new Plant(parsed, levels.full.data, plantOptions);
+    plant.useStrandDetailLevels(levels, lod);
+    return plant as unknown as Plant<DefinitionOf<I>>;
+  }
+  return new Plant(parsed, generatePlant(parsed, seed, context), plantOptions) as unknown as Plant<DefinitionOf<I>>;
 }
 
 /**
