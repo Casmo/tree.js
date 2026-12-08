@@ -3,6 +3,7 @@ import { BoxGeometry, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshB
 import { createPlant, createTree, hashPlantData, type ClimberDefinitionInput, type ClimberSkeleton, type GeometryBuffers, type Plant } from '../src/index';
 import { growPositions } from '../src/growth';
 import { commonIvy, parseSpecies, speciesNames } from '../src/species';
+import { evaluateSeason } from '../src/season/profile';
 import { loadStyle, STYLE_NAMES } from '../src/styles/registry';
 
 const ivy: ClimberDefinitionInput = { schemaVersion: 4, habit: 'climber', climber: {} };
@@ -201,6 +202,33 @@ describe('Common Ivy', () => {
     expect(commonIvy.climber.climbs).toBe('cling');
     const coverage = commonIvy.season.leafCoverage;
     expect(coverage.every((k) => k.value === 1)).toBe(true);
+  });
+
+  it('flowers in umbels from September to November and bears black round berries from November to spring', () => {
+    expect(commonIvy.flowers?.type).toBe('umbel');
+    expect(commonIvy.fruit?.type).toBe('round');
+    const at = (month: number) => evaluateSeason(commonIvy.season, month / 12);
+    // Months from March (0): September 6, October 7, November 8, December 9, February 11, May 2, July 4.
+    expect(at(7).flowers).toBe(1);
+    for (const month of [0, 2, 4, 5, 9, 11]) expect(at(month).flowers, `month ${month}`).toBe(0);
+    for (const month of [9.5, 10, 11, 0, 1]) expect(at(month).fruit, `month ${month}`).toBeGreaterThan(0.9);
+    for (const month of [4, 5, 6, 7]) expect(at(month).fruit, `month ${month}`).toBe(0);
+    // Ripe berries are near black.
+    for (const month of [10, 0]) expect(Math.max(...at(month).fruitColor)).toBeLessThan(0.05);
+  });
+
+  it('carries its Flowers and berries on adult Strands only', async () => {
+    const definition = (await loadStyle('realistic')).apply(commonIvy);
+    const plant = createPlant(definition, { seed: 3, host: { objects: [wall()] } });
+    const skeleton = skeletonOf(plant);
+    expect(skeleton.flowers.length).toBeGreaterThan(0);
+    expect(skeleton.fruit.length).toBeGreaterThan(0);
+    const adult = commonIvy.climber.adultFrom * skeleton.reach;
+    for (const part of [...skeleton.flowers, ...skeleton.fruit]) {
+      const strand = skeleton.strands.find((s) => s.id === part.branch)!;
+      const nearest = strand.nodes.reduce((best, n) => (Math.hypot(...n.position.map((c, k) => c - part.position[k]!)) < Math.hypot(...best.position.map((c, k) => c - part.position[k]!)) ? n : best));
+      expect(nearest.distance).toBeGreaterThanOrEqual(adult - 0.06);
+    }
   });
 
   it('is drawn by every Style as a Climber that clings, with leaves counted per metre', async () => {

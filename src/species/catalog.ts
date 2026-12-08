@@ -62,7 +62,7 @@ export const cherry = cherryData as Extract<SpeciesDefinition, { habit: 'tree' }
 /** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
 export const chestnut = chestnutData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. */
+/** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. Its adult shoots, high up, flower in yellow-green umbels in autumn and carry black berries through winter into spring. */
 export const commonIvy = commonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
 /** Douglas Fir, Pseudotsuga menziesii (conifer). A towering conifer of western North America with soft needles and a narrow, conical crown. Its hanging cones have distinctive three-pointed bracts. */
