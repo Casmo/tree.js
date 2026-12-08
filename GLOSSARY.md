@@ -176,6 +176,10 @@ _Avoid_: Fruit shape
 One of the few large, ragged masses a Painterly crown is drawn as: a clump of painted leaf-spray cards whose normals are bent to the clump, so it is lit and painted as one shape, standing in for many leaves (ADR 0014). On a Climber a Leaf Mass is a flattened cushion hugging its Host, bent outward from it, or a narrow drooping one where strands hang free (ADR 0028).
 _Avoid_: Blob, puff
 
+**Leaf Lift**:
+How far a Climber's clinging leaves tilt up and away from the Host instead of lying flat against it, set per Species with a little random spread, so a snowy wall of ivy catches a light dusting (ADR 0036).
+_Avoid_: Leaf tilt, leaf angle
+
 **Stem**:
 One of the trunks a tree grows from the ground; most trees have a single Stem, a juniper or an olive may have several. A Shrub grows many thin Stems from a clump, with no Root Flare or Roots.
 _Avoid_: Trunk copy, multi-trunk, cane
@@ -189,7 +193,7 @@ A woody part growing from the Root Flare of a Stem, outwards and slightly down, 
 _Avoid_: Surface root, root branch
 
 **Ground Tint**:
-A darker or mossy colour of the bark close to the ground, fading out a short way up the Stem.
+A darker or mossy colour of the bark close to the ground, fading out a short way up the Stem; Trees and Shrubs have it, Climbers do not.
 _Avoid_: Moss, dirt, base colour
 
 **Crown Shape**:
@@ -277,7 +281,7 @@ A Tree Effect that marks the trees the app points out, such as the one under the
 _Avoid_: Selection, hover, focus
 
 **Tree ID**:
-A number that tells which single tree (a Tree or one tree of a Forest) drew a pixel, 0 where no tree did; it is only valid for the frame it was drawn in, because a Forest may reorder its trees when one is added or removed.
+A number that tells which single Plant (a Plant or one plant of a Forest) drew a pixel, 0 where none did; a Climber riding a Host Tree shares that Tree's number, so it is picked and highlighted with it (ADR 0036); it is only valid for the frame it was drawn in, because a Forest may reorder its trees when one is added or removed.
 _Avoid_: Object id, instance id, pick id
 
 **Material Feature**:
@@ -285,7 +289,7 @@ An opt-in change to how a tree's own materials are lit or shaded, such as Crown 
 _Avoid_: Shader effect, material effect, post effect
 
 **Tree Shader Hook**:
-A piece of shading the app hands to the library for one tree part (bark, leaves or fruit) that changes the surface colour of every tree it is set on, near or far, without the app touching the tree's materials.
+A piece of shading the app hands to the library for one plant part (bark, leaves, fruit or flowers) that changes the surface colour of every Plant it is set on, near or far, without the app touching the Plant's materials; Strands and Stems count as bark, and the hook is told the Plant's Habit, so it can shade ivy apart from the tree it climbs (ADR 0036).
 _Avoid_: Material patch, onBeforeCompile, custom material
 
 **Snow Cover**:
