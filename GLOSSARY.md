@@ -48,6 +48,10 @@ _Avoid_: Climb factor, upwardness
 A per-Climber choice by the app to let it climb and then trail as its Species does (auto), only climb and stop at the top (climb), or only hang down and spread across (trail).
 _Avoid_: Growth mode, direction
 
+**Strand**:
+One continuous stem of a Climber, growing from its Rooting Point or from another Strand (a side shoot); where it clings it follows its Host's surface, and where it hangs, trails or is strung through the air it is free.
+_Avoid_: Vine, tendril, branch
+
 **Plant Definition**:
 The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus the shape parameters of its Habit.
 _Avoid_: Config, preset, recipe
@@ -61,11 +65,11 @@ A number that, combined with a Plant Definition, picks one specific individual P
 _Avoid_: Random, variation id
 
 **Style**:
-A visual look shipped with the library, such as low-poly, stylized, realistic, painterly, whimsical, enchanted or stylized painterly, that can be applied to any Species whose Habit it supports: it sets how the Plant is drawn (shading, leaf shape, textures, polygon detail) and may set its overall size (painterly scales every tree to 2–4 m, keeping its proportions) or its Twist (a Fantasy Style, or Stylized Painterly), but never anything else about what shape it grows.
+A visual look shipped with the library, such as low-poly, stylized, realistic, painterly, whimsical, enchanted or stylized painterly, that can be applied to any Species whose Habit it supports (every Style supports Tree, Climber and Shrub; a later Habit may fall back to Realistic until a Style supports it): it sets how the Plant is drawn (shading, leaf shape, textures, polygon detail) and may set its Twist (a Fantasy Style, or Stylized Painterly), but never its size or anything else about what shape it grows (ADR 0028).
 _Avoid_: Theme, type, kind
 
 **Fantasy Style**:
-A Style that draws trees as no real tree looks and wrings every tree it draws with its own Twist, keeping the Species' Crown Shape, branches and Fruit: Whimsical or Enchanted.
+A Style that draws Plants as no real plant looks and wrings every Plant it draws with its own Twist (on a Climber only where its strands hang free), keeping the Species' Crown Shape, branches and Fruit: Whimsical or Enchanted.
 _Avoid_: Twisted style, fantasy preset
 
 **Whimsical**:
@@ -77,8 +81,12 @@ The Fantasy Style built on Snake: long, sinuous trunks and branches with deep bl
 _Avoid_: Magic, glowing, bioluminescent style
 
 **Stylized Painterly**:
-The Style that draws Enchanted's shapes (its sinuous Snake trunks and boughs, its Twist recipe and gravity) with Painterly's look (painted shading, painted bark, Leaf Masses, the Species' own colours), at real sizes. Not a Fantasy Style: it sets Twist but brings no colours of its own.
+The Style that draws Enchanted's shapes (its sinuous Snake trunks and boughs, its Twist recipe and gravity) with Painterly's look (painted shading, painted bark, Leaf Masses, the Species' own colours). Not a Fantasy Style: it sets Twist but brings no colours of its own.
 _Avoid_: Enchanted painterly, painted enchanted
+
+**Target Height**:
+An opt-in choice when a Style draws a Species: the height range (or plain scale) the Plant is sized into, keeping its proportions and the order of heights between Species; without it every Style draws Plants at real size (ADR 0028).
+_Avoid_: styleScale, painterly height, compression
 
 **Species**:
 A named kind of real plant shipped with the library, such as Oak, Birch, Common Ivy or Rugosa Rose, with one Habit, described once by its shape, foliage, colours and Season Profile, and drawn in any Style that supports its Habit.
@@ -121,7 +129,7 @@ The kind of Fruit a Species bears: round, pear, nut, cone or berry; each Style d
 _Avoid_: Fruit shape
 
 **Leaf Mass**:
-One of the few large, ragged masses a Painterly crown is drawn as: a clump of painted leaf-spray cards whose normals are bent to the clump, so it is lit and painted as one shape, standing in for many leaves (ADR 0014).
+One of the few large, ragged masses a Painterly crown is drawn as: a clump of painted leaf-spray cards whose normals are bent to the clump, so it is lit and painted as one shape, standing in for many leaves (ADR 0014). On a Climber a Leaf Mass is a flattened cushion hugging its Host, bent outward from it, or a narrow drooping one where strands hang free (ADR 0028).
 _Avoid_: Blob, puff
 
 **Stem**:
