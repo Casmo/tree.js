@@ -319,9 +319,9 @@ export interface ClimberSkeleton {
   strands: ClimberStrand[];
   /** Leaves along the Strands, counted per metre; `branch` is the Strand id. */
   leaves: SkeletonLeaf[];
-  /** Fruit (none yet). */
+  /** Fruit on its adult Strands, counted per metre (`branch` is the Strand id; empty without a `fruit` block). */
   fruit: SkeletonFruit[];
-  /** Flowers (none yet). */
+  /** Flowers on its adult Strands, counted per metre (`branch` is the Strand id; empty without a `flowers` block). */
   flowers: SkeletonFlower[];
   /** A leaf-stalk Twiner's curled leaf stalks hooked round its Supports (ADR 0037); empty for every other Climber. */
   hooks: SkeletonHook[];

@@ -2,6 +2,7 @@ import type { ClimberDefinition } from '../definition';
 import { cos, pow, sin } from '../math';
 import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
+import { placeOnStrands } from './strand-parts';
 import { routeClimber, STRAND_STEP } from './strands';
 import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
@@ -82,15 +83,17 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
     }
   });
 
-  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: [], flowers: [], hooks };
+  const flowers = placeOnStrands('flowers', definition, wood, reach, seed);
+  const fruit = placeOnStrands('fruit', definition, wood, reach, seed);
+  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts, hooks };
   return {
     skeleton,
-    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: [], flowers: [], roots: [] },
+    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: fruit.growth, flowers: flowers.growth, roots: [] },
     wood: [...wood, ...hookWood],
     leafGrowth,
     leafSway,
-    fruitSway: [],
-    flowerSway: [],
+    fruitSway: fruit.sway,
+    flowerSway: flowers.sway,
     levels: 1,
     // Clinging parts ride the Host: no trunk sway; Curtains sway by their distance from the last cling.
     wind: { height: CURTAIN_SWAY, trunk: false },

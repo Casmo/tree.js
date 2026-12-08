@@ -24,6 +24,7 @@ const FLOWER_GROWTH_JITTER = 0.05;
 
 /** How each Flower Type is posed (ADR 0026): blossom, cup and umbel face out or up, raceme hangs, spike and head stand. */
 const POSE: Record<FlowerType, 'face' | 'hang' | 'stand'> = { blossom: 'face', cup: 'face', umbel: 'face', raceme: 'hang', spike: 'stand', head: 'stand' };
+export { POSE as FLOWER_POSE };
 
 /**
  * Places Flowers on the outermost branches, those of level `outermost` (the trunk if there are no branch levels),

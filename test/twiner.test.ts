@@ -247,3 +247,35 @@ describe('Twiners on the Trellis Demo Host', () => {
     expect(hashPlantData(createPlant(wisteria, { seed: 5, host: { objects: [trellis()] } }).data)).not.toBe(hashPlantData(a.data));
   });
 });
+
+describe('Flowers and Fruit on a Climber', () => {
+  it('sit on its adult Strands only, counted per metre: racemes hang, Fruit hangs by its Hang', () => {
+    const flowering: ClimberDefinitionInput = {
+      ...wisteria,
+      climber: { ...wisteria.climber, adultFrom: 0.4 },
+      flowers: { type: 'raceme', count: 3, size: 0.2, sizeVariation: 0.2 },
+      fruit: { type: 'pod', count: 1.5, size: 0.12, sizeVariation: 0.2, hang: 1 },
+    };
+    const plant = createPlant(flowering, { seed: 1, host: { objects: [trellis()] } });
+    const skeleton = skeletonOf(plant);
+    const adultFrom = 0.4 * skeleton.reach;
+    const strands = new Map(skeleton.strands.map((s) => [s.id, s]));
+    const adultLength = skeleton.strands.reduce((sum, s) => sum + s.nodes.filter((n, i) => i > 0 && n.distance > adultFrom).length * 0.05, 0);
+    for (const [parts, perMetre] of [[skeleton.flowers, 3], [skeleton.fruit, 1.5]] as const) {
+      expect(parts.length).toBeGreaterThan(adultLength * perMetre * 0.7);
+      expect(parts.length).toBeLessThan(adultLength * perMetre * 1.3);
+      for (const part of parts) {
+        const strand = strands.get(part.branch)!;
+        const nearest = strand.nodes.reduce((a, b) => (dist(a.position, part.position) < dist(b.position, part.position) ? a : b));
+        expect(dist(nearest.position, part.position)).toBeLessThan(0.05);
+        expect(nearest.distance).toBeGreaterThan(adultFrom - 0.06);
+        expect(part.direction[1]).toBeLessThan(-0.8);
+      }
+    }
+    expect(plant.data.flowers.positions.length).toBeGreaterThan(0);
+    expect(plant.data.fruit.positions.length).toBeGreaterThan(0);
+    expect(hashPlantData(createPlant(flowering, { seed: 1, host: { objects: [trellis()] } }).data)).toBe(hashPlantData(plant.data));
+  });
+});
+
+const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
