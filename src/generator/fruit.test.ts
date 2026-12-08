@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition } from '../definition';
+import { extendDefinition, FRUIT_TYPES, parseDefinition } from '../definition';
 import { growPositions } from '../growth/evaluate';
 import { withoutTipBranches } from '../../test/definitions';
 import { generatePlant, hashGeometry, hashPlantData } from './index';
@@ -120,7 +120,7 @@ describe('Fruit is its own tree part', () => {
   });
 
   it('every Fruit Type grows a closed, well-formed solid', () => {
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry'] as const) {
+    for (const type of FRUIT_TYPES) {
       const { fruit } = generatePlant(extendDefinition(fruiting, { fruit: { type } }), 3);
       const vertexCount = fruit.positions.length / 3;
       expect(vertexCount).toBeGreaterThan(0);
@@ -135,7 +135,7 @@ describe('Fruit is its own tree part', () => {
       const data = generatePlant(extendDefinition(fruiting, { fruit }), 3);
       return data.fruit.indices.length / 3 / data.skeleton.fruit.length;
     };
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry'] as const) {
+    for (const type of FRUIT_TYPES) {
       expect(perFruit({ type, sides: 4 }), type).toBeLessThanOrEqual(24);
       expect(perFruit({ type, sides: 4 }), type).toBeLessThan(perFruit({ type, sides: 6 }));
       expect(perFruit({ type, sides: 6 }), type).toBeLessThanOrEqual(perFruit({ type, sides: 10 }));
