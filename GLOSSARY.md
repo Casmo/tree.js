@@ -96,6 +96,10 @@ _Avoid_: Direction, chirality, handedness
 How far a stem Twiner climbs along its Support per full turn, set by its Species.
 _Avoid_: Twist, turn length
 
+**Scrambler**:
+A Climber whose Species neither clings nor twines but leans on its Host and arches over edges and tops, holding fast only where an Attachment Point ties it in, such as a climbing rose; with nothing to lean on it arches over and sprawls.
+_Avoid_: Rambler, leaner, tied climber
+
 **Re-route**:
 Re-growing the parts of a Climber that a Host change touched, so it follows a Host that moved, changed shape or was regrown; once the Host stops changing, the result is the same Climber a fresh start on that Host would give.
 _Avoid_: Recompute, regrow, rebuild
