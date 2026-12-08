@@ -169,7 +169,7 @@ What a tree bears on its outermost twigs after its Flowers, such as apples, nuts
 _Avoid_: Produce, seeds
 
 **Fruit Type**:
-The kind of Fruit a Species bears: round, pear, nut, cone or berry; each Style decides how to draw it.
+The kind of Fruit a Species bears: round, pear, nut, cone, berry, pod (a long hanging bean pod, as on wisteria) or seedhead (a puff of seeds with curling feathery tails, as on clematis); each Style decides how to draw it.
 _Avoid_: Fruit shape
 
 **Leaf Mass**:
