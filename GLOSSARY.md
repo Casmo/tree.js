@@ -321,15 +321,19 @@ A Sculpt on a Climber whose point along its Strand does not exist on the current
 _Avoid_: Broken Sculpt, orphan, invalid Sculpt
 
 **Forest**:
-Many trees of one Tree Definition placed together, drawn from a few shared Variants; each tree keeps its own look when others are added or removed.
+Many Plants of one Plant Definition of Habit Tree or Shrub placed together, drawn from a few shared Variants; each Plant keeps its own look when others are added or removed. Climbers never form a Forest of their own: they only join one by Dressing its Variants.
 _Avoid_: Group, scatter, instances
 
 **Variant**:
 One Seed's tree shared by many trees in a Forest.
 _Avoid_: Copy, clone
 
+**Dressed Variant**:
+A Variant that carries a Climber, routed once on that Variant alone and shared with it by every Plant of the Forest drawn from it; it grows with each of those Plants and with the Forest's Climber Growth.
+_Avoid_: Ivy variant, decorated tree
+
 **Detail Level**:
-How finely one tree of a Forest is drawn for its distance from the camera: Full, Light (the same Variant with fewer faces and leaves) or Impostor, cross-fading between neighbouring levels; a Forest only has Detail Levels when the app asks for them.
+How finely one Plant of a Forest, or one Strand of a standalone Climber, is drawn for its distance from the camera: Full, Light (the same Variant or routing with fewer faces, leaves and Flowers) or Impostor (Forests only), cross-fading between neighbouring levels; there are only Detail Levels when the app asks for them.
 _Avoid_: LOD, level of detail, quality
 
 **Impostor**:
