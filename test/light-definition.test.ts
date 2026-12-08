@@ -177,6 +177,35 @@ describe('generateLightTree', () => {
     expect(span(light)[1]).toBe(span(full)[1]);
   });
 
+  const cherry = stylized.apply(collection.cherry);
+
+  it('keeps a stable half of the Full Flowers, where they are in Full, drawn coarser', () => {
+    const full = generatePlant(cherry, 9);
+    const light = generateLightTree(cherry, 9);
+    const fullFlowers = full.skeleton.flowers;
+    expect(fullFlowers.length).toBeGreaterThan(100);
+    const share = light.skeleton.flowers.length / fullFlowers.length;
+    expect(share).toBeGreaterThan(0.4);
+    expect(share).toBeLessThan(0.6);
+    // Each kept Flower is the Full one, with its Growth; the pick is the same every time.
+    const byId = new Map(fullFlowers.map((f, i) => [f.id, i]));
+    light.skeleton.flowers.forEach((flower, i) => {
+      const at = byId.get(flower.id)!;
+      expect(flower).toEqual(fullFlowers[at]);
+      expect(light.growth.flowers[i]).toEqual(full.growth.flowers[at]);
+    });
+    expect(generateLightTree(cherry, 9).skeleton.flowers.map((f) => f.id)).toEqual(light.skeleton.flowers.map((f) => f.id));
+    // Coarser: fewer triangles per Flower.
+    expect(triangles(light.flowers) / light.skeleton.flowers.length).toBeLessThan(triangles(full.flowers) / fullFlowers.length);
+    expect(Object.keys(light.flowers.attributes).sort()).toEqual(Object.keys(full.flowers.attributes).sort());
+  });
+
+  it('draws no Flowers for a Plant without them', () => {
+    const light = generateLightTree(oak, 5);
+    expect(light.skeleton.flowers).toEqual([]);
+    expect(triangles(light.flowers)).toBe(0);
+  });
+
   it('respects the lightDefinition override', () => {
     const plain = generateLightTree(oak, 5);
     const finer = generateLightTree(oak, 5, { tree: { trunk: { sides: 12 } }, leaves: { count: 1 } });

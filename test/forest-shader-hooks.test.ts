@@ -15,6 +15,7 @@ const definition: PlantDefinitionInput = {
   },
   leaves: { count: 2 },
   fruit: { type: 'round' },
+  flowers: { type: 'blossom', count: 2 },
 };
 const placements: ForestPlacement[] = Array.from({ length: 12 }, (_, i) => ({ id: i, position: [(i % 4) * 4, 0, Math.floor(i / 4) * 4], rotation: i }));
 const tint: PlantShaderHook = ({ color }) => color.mul(vec3(1, 0, 1));
@@ -37,8 +38,9 @@ async function drawBaked(forest: Forest) {
   return renderer;
 }
 
-const variantMaterials = (forest: Forest, part: 'bark' | 'leaves' | 'fruit') =>
-  forest.variants.map((v) => ({ bark: v.barkMaterial, leaves: v.leafMaterial, fruit: v.fruitMaterial! })[part]);
+const PARTS = ['bark', 'leaves', 'fruit', 'flowers'] as const;
+const variantMaterials = (forest: Forest, part: (typeof PARTS)[number]) =>
+  forest.variants.map((v) => ({ bark: v.barkMaterial, leaves: v.leafMaterial, fruit: v.fruitMaterial!, flowers: v.flowerMaterial! })[part]);
 
 function cards(forest: Forest): MeshStandardNodeMaterial[] {
   return forest.children
@@ -55,9 +57,9 @@ describe('Tree Shader Hooks on a Forest', () => {
     forest.dispose();
   });
 
-  it.each(['bark', 'leaves', 'fruit'] as const)('set on %s change that part of every Variant, never the geometry', (part) => {
+  it.each(PARTS)('set on %s change that part of every Variant, never the geometry', (part) => {
     const forest = createForest(definition, placements, { variants: 2 });
-    const parts = ['bark', 'leaves', 'fruit'] as const;
+    const parts = PARTS;
     const before = Object.fromEntries(parts.map((p) => [p, variantMaterials(forest, p).map(shading)]));
     const geometries = forest.variants.flatMap((v) => v.meshes.map((m) => m.geometry));
     forest.shaderHooks = { [part]: tint };
@@ -111,15 +113,27 @@ describe('Tree Shader Hooks on a Forest', () => {
     for (const f of [forest, plain]) f.dispose();
   });
 
-  it('on an Impostor run the bark hook and the leaves hook, each for its own texels', async () => {
+  it('on an Impostor run the bark, leaves and flowers hooks, each for its own texels', async () => {
     const bark = vi.fn<PlantShaderHook>(({ color }) => color);
     const leaves = vi.fn<PlantShaderHook>(({ color }) => color);
+    const flowers = vi.fn<PlantShaderHook>(({ color }) => color);
     const forest = createForest(definition, placements, { variants: 1, lod: { light: 10, impostor: 40 } });
     await drawBaked(forest);
-    forest.shaderHooks = { bark, leaves, fruit: tint };
-    // Variant materials and the card: one call each per part (the card has no Fruit).
+    forest.shaderHooks = { bark, leaves, fruit: tint, flowers };
+    // Variant materials and the card: one call each per part (the card has no Fruit; Flowers by their flower rank).
     expect(bark.mock.calls.map(([i]) => i.part)).toEqual(['bark', 'bark']);
     expect(leaves.mock.calls.map(([i]) => i.part)).toEqual(['leaves', 'leaves']);
+    expect(flowers.mock.calls.map(([i]) => i.part)).toEqual(['flowers', 'flowers']);
+    forest.dispose();
+  });
+
+  it('on the Impostor of a Plant without Flowers run no flowers hook', async () => {
+    const plain = { ...definition, flowers: undefined };
+    const flowers = vi.fn<PlantShaderHook>(({ color }) => color);
+    const forest = createForest(plain, placements, { variants: 1, lod: { light: 10, impostor: 40 } });
+    await drawBaked(forest);
+    forest.shaderHooks = { flowers };
+    expect(flowers).not.toHaveBeenCalled();
     forest.dispose();
   });
 });

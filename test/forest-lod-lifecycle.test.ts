@@ -217,8 +217,8 @@ describe('Detail Levels through the Forest lifecycle', () => {
       expect(forest.variants.every((v) => v.impostor === null)).toBe(true);
       expect(meshes.every((m) => m.parent === null)).toBe(true);
       expect(forest.variants.every((v) => v.levels === null)).toBe(true);
-      // Light vertex data (3 parts per Variant) is freed besides the level meshes and the Variant's own.
-      const variantGeometries = forest.variants.length * (3 /* Full sources */ + 3 /* Light sources */ + 3 /* instanced */ + 1 /* Impostor card */);
+      // Light vertex data (4 parts per Variant: wood, leaves, Fruit, Flowers) is freed besides the level meshes and the Variant's own.
+      const variantGeometries = forest.variants.length * (3 /* Full sources */ + 4 /* Light sources */ + 3 /* instanced */ + 1 /* Impostor card */);
       expect(allGeometries.mock.calls.length).toBe(meshes.length + variantGeometries);
     } finally {
       allGeometries.mockRestore();

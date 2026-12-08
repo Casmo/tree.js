@@ -431,9 +431,10 @@ export class ForestVariant {
 
     const light = generateLightTree(this.definition, this.seed, settings.lightDefinition ?? undefined);
     const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
-    this.lightSources = [light.wood, light.leaves, light.fruit].map((buffers) => interleavedGeometry(buffers, margin));
-    const [wood, leaves, fruit] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry];
-    levels.setLevel(DetailLevel.Light, parts('light', wood, leaves, this.fruitSource ? fruit : null));
+    this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
+    const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];
+    // About half the Flowers, coarser (ADR 0026); Impostors draw none, they tint by flower rank.
+    levels.setLevel(DetailLevel.Light, parts('light', wood, leaves, this.fruitSource ? fruit : null, this.flowerSource ? flowers : null));
 
     // The Impostor card is set up now (its draw arguments too), but only drawn once baked (`farthest`).
     this.impostor = new VariantImpostor({
@@ -450,7 +451,6 @@ export class ForestVariant {
     levels.setLevel(DetailLevel.Impostor, [this.impostor.part]);
     this.forest.addShaderHookTargets([impostorHookTarget(this.impostor.part.material as MeshStandardNodeMaterial)]);
 
-    // The Light level draws no Flowers yet (ticket #211 keeps a stable half of them).
     // Every level draws only its share of a tree in a cross-fade.
     for (const material of [this.barkMaterial, this.leafMaterial, this.fruitMaterial, this.flowerMaterial]) {
       if (!material) continue;

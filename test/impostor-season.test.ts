@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSeasonTexel, encodeSeasonTexel } from '../src/forest/impostor-season';
-import { leafSeason, leafSeasonAttribute, SEASON_PROFILES } from '../src/index';
+import { leafFlower, leafSeason, leafSeasonAttribute, SEASON_PROFILES, type SeasonProfileDefinition } from '../src/index';
 
 /** What an 8-bit atlas keeps of a texel. */
 const stored = (texel: readonly number[]) => texel.map((c) => Math.round(c * 255) / 255) as [number, number, number, number];
@@ -49,6 +49,26 @@ describe('Impostor Season atlas texels', () => {
     }
     // Only leaves within the 8-bit step of their drop time can differ.
     expect(agree / total).toBeGreaterThan(0.98);
+  });
+
+  it('tint a far Plant by flower rank: a leaf texel takes the flower colour once the flower amount passes its rank', () => {
+    const profile: SeasonProfileDefinition = {
+      ...SEASON_PROFILES.deciduous,
+      flowers: [{ t: 0, value: 0 }, { t: 0.1, value: 1 }, { t: 0.2, value: 0.3 }, { t: 0.3, value: 0 }],
+      flowerColor: [{ t: 0, value: '#ff0000' }],
+    };
+    const parts = Array.from({ length: 400 }, (_, leaf) => leafSeasonAttribute(3, { season: 0 }, `leaf ${leaf}`));
+    const share = (season: number) => parts.filter((part) => leafFlower(profile, season, part).open).length / parts.length;
+    expect(share(0)).toBe(0);
+    expect(share(0.1)).toBe(1);
+    expect(share(0.2)).toBeCloseTo(0.3, 1);
+    expect(share(0.5)).toBe(0);
+    // In rank order: every leaf open at 30 % is open at 100 %.
+    for (const part of parts) if (leafFlower(profile, 0.2, part).open) expect(leafFlower(profile, 0.1, part).open).toBe(true);
+    expect(leafFlower(profile, 0.1, parts[0]!).color).toEqual([1, 0, 0]);
+    // Through the 8-bit atlas, a texel flowers as the leaf it pictures.
+    const agree = parts.filter((part) => leafFlower(profile, 0.2, decodeSeasonTexel(stored(encodeSeasonTexel(part)))).open === leafFlower(profile, 0.2, part).open);
+    expect(agree.length / parts.length).toBeGreaterThan(0.98);
   });
 
   it('are empty for wood', () => {
