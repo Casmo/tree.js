@@ -1,5 +1,6 @@
 import {
   DEFAULT_BRANCH_LEVEL,
+  DEFAULT_CLIMBER_DEFINITION,
   DEFAULT_DEFINITION,
   DEFAULT_SHRUB_DEFINITION,
   DEFAULT_FLOWERS,
@@ -12,6 +13,7 @@ import {
 } from './defaults';
 import {
   BARK_TYPES,
+  CLIMBING_WAYS,
   FLOWER_TYPES,
   FRUIT_TYPES,
   CURRENT_SCHEMA_VERSION,
@@ -24,6 +26,7 @@ import {
   SHADINGS,
   type BarkMaterialDefinition,
   type BranchLevelDefinition,
+  type ClimberBlock,
   type CutSculpt,
   type FlowerPalette,
   type FlowersDefinition,
@@ -261,6 +264,29 @@ const treeBlockFields: { [K in keyof TreeBlock]-?: Schema<TreeBlock[K]> } = {
   sculpts: arr(treeSculpt),
 };
 
+/** The `climber` Habit Block (ADR 0024, ADR 0029): how its Strands grow over a Host. */
+const climberBlockFields: { [K in keyof ClimberBlock]-?: Schema<ClimberBlock[K]> } = {
+  climbs: oneOf(...CLIMBING_WAYS),
+  reach: refine(
+    leaf<[number, number]>('[min, max] numbers > 0', (v) => Array.isArray(v) && v.length === 2 && v.every((x) => isNum(x) && x > 0)),
+    ([min, max]) => (max < min ? ['1', `must be >= the minimum Reach (${min}), got ${max}`] : null),
+  ),
+  leaders: intRange(1, 16),
+  sideSpacing: positive,
+  density: unit,
+  hang: unit,
+  leaderLag: range(0, 0.9),
+  climbingTendency: unit,
+  leafLift: range(0, 90),
+  leafSpacing: positive,
+  adultFrom: unit,
+  radius: positive,
+  sides: intAtLeast(3),
+  sculpts: refine(arr(leaf<never>('a Climber Sculpt', () => true)), (list) =>
+    list.length > 0 ? ['0', 'is a Climber Sculpt, which this version of @casmo/tree.js does not grow yet'] : null,
+  ),
+};
+
 /** Stem count range `[min, max]`: integers, 1 <= min <= max. */
 const countRange = refine(
   leaf<[number, number]>('[min, max] integers >= 1', (v) => Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 1)),
@@ -381,10 +407,11 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
  */
 const HABIT_BLOCKS: { [H in Habit]: { fields: Record<string, Schema<unknown>>; defaults: Extract<PlantDefinition, { habit: H }> } } = {
   tree: { fields: treeBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_DEFINITION },
+  climber: { fields: climberBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_CLIMBER_DEFINITION },
   shrub: { fields: shrubBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_SHRUB_DEFINITION },
 };
-/** Habit Block names of Habits still to come (ADR 0035), refused with a clear message instead of "not a known field". */
-const RESERVED_BLOCKS = ['climber'];
+/** Habit Block names of Habits still to come (ADR 0035), refused with a clear message instead of "not a known field" (none now). */
+const RESERVED_BLOCKS: string[] = [];
 
 /**
  * The whole Plant Definition schema (current version): the shared look plus exactly the one Habit Block named

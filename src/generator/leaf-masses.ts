@@ -8,7 +8,7 @@ import { leafSeasonAttribute } from '../season/profile';
 import { createRandom, seedRandom, type Random } from '../random';
 import { createLeafAttributes, leafPartGrowth, writePart } from './attributes';
 import type { GeometryBuffers, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
-import { leafSway, NO_SWAY, type PartSway } from './wind';
+import { LEAF_FLUTTER, type PartSway } from './wind';
 import { add, cross, dot, normalize, scale, sub } from './vec';
 
 /** One Leaf Mass: an axis-aligned ellipsoid in tree space. */
@@ -183,7 +183,7 @@ export function massLeafGeometry(
   seed: number,
   variation: Pick<VariationDefinition, 'season'> = { season: 0 },
   growth: LeafGrowth[] = [],
-  branchSway: ReadonlyMap<string, PartSway> = new Map(),
+  sway: readonly PartSway[] = [],
 ): GeometryBuffers {
   const n = leaves.length;
   const positions = new Float32Array(n * 4 * 3);
@@ -205,7 +205,7 @@ export function massLeafGeometry(
   const massRandom = masses.map((_, m) => seedRandom(seed, `mass/${m}`));
   // Each mass sways as one (the mean branch sway of its leaves): its cards no longer sit on their own
   // twigs, and different sways inside one clump would pull it apart in Wind and Wind Bursts (#116).
-  const leafSways = leaves.map((leaf) => leafSway(branchSway.get(leaf.branch) ?? NO_SWAY, leaf.attach));
+  const leafSways = leaves.map((_, l) => sway[l] ?? LEAF_FLUTTER);
   const massSway = masses.map((_, m) => {
     const own = leafSways.filter((_, l) => assign[l] === m);
     return { base: own.reduce((sum, sway) => sum + sway.base, 0) / Math.max(own.length, 1), gain: 0, flutter: true };

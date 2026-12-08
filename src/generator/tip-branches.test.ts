@@ -3,13 +3,13 @@ import { extendDefinition, parseDefinition, type DefinitionPatch } from '../defi
 import { oak } from '../species';
 import { loadStyle, STYLE_NAMES } from '../styles/registry';
 import { angleBetween, carried, segments, sideAt, turnAbout, unit, sub } from '../../test/branch-geometry';
-import { generatePlant, hashPlantData, type SkeletonBranch, type PlantData } from './index';
+import { generatePlant, hashPlantData, type SkeletonBranch, type PlantData, type TreeSkeleton } from './index';
 import { length } from './vec';
 
 // Both levels grow Tip Branches by default (ADR 0021); level 2 is the outermost, so its twigs have none.
 const base = parseDefinition({ schemaVersion: 3, branches: [{ count: 4 }, { count: 2 }], leaves: { count: 3 } });
 const grow = (patch: DefinitionPatch = {}, seed = 5) => generatePlant(extendDefinition(base, patch), seed);
-const byPath = (data: PlantData) => new Map(data.skeleton.branches.map((b) => [b.path, b]));
+const byPath = (data: PlantData<TreeSkeleton>) => new Map(data.skeleton.branches.map((b) => [b.path, b]));
 const last = (b: SkeletonBranch) => b.points[b.points.length - 1]!;
 const levels = (...tipBranches: number[]) => base.tree.branches.map((level, i) => ({ ...level, tipBranches: tipBranches[i] ?? 0 }));
 
@@ -86,7 +86,7 @@ describe('Tip Branches', () => {
 
   it("start along the parent's tip tangent, deviating only within the level's angle variation", () => {
     const tipTangent = (b: SkeletonBranch) => segments(b).at(-1)!;
-    const tipsOf = (data: PlantData) => data.skeleton.branches.filter((b) => b.tip);
+    const tipsOf = (data: PlantData<TreeSkeleton>) => data.skeleton.branches.filter((b) => b.tip);
     // Without angle variation: straight on, whatever the level's Angle.
     const straight = grow({ tree: { branches: [{ count: 4, angle: 70, angleVariation: 0 }, { count: 2, angle: 50, angleVariation: 0 }] } });
     const parents = byPath(straight);
@@ -111,7 +111,7 @@ describe('Tip Branches', () => {
       for (const tips of [1, 2, 3, 4]) {
         const tipped = grow({ tree: { branches: levels(tips, tips) } }, seed).skeleton.branches;
         // Every branch of the stump tree is still there, unchanged; the rest are Tip Branches or grow from one.
-        const same = byPath({ skeleton: { branches: tipped } } as PlantData);
+        const same = byPath({ skeleton: { branches: tipped } } as PlantData<TreeSkeleton>);
         for (const b of stumps) expect(same.get(b.path), b.path).toEqual(b);
         const added = tipped.filter((b) => !stumps.some((s) => s.path === b.path));
         for (const b of added) expect(b.path.split('.').some((_, i, parts) => same.get(parts.slice(0, i + 1).join('.'))?.tip), b.path).toBe(true);
@@ -140,7 +140,7 @@ describe('Tip Branches', () => {
   });
 
   it("splay a fork by half the Angle times the angle curve at the tip, its N branches 360°/N apart", () => {
-    const forksOf = (data: PlantData) =>
+    const forksOf = (data: PlantData<TreeSkeleton>) =>
       data.skeleton.branches
         .filter((b) => b.level < 2)
         .map((parent) => ({ tangent: segments(parent).at(-1)!, tips: data.skeleton.branches.filter((b) => b.parent === parent.path && b.tip) }));

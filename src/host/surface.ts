@@ -1,0 +1,264 @@
+// The only module that loads three-mesh-bvh (ADR 0024; research #184): imported by name, never patching
+// three's prototypes, and reached only from a Climber's createPlant. The Generator, Forest, Light level,
+// bake, Styles and Species never import it.
+import { MeshBVH } from 'three-mesh-bvh';
+import {
+  BatchedMesh,
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  InstancedMesh,
+  Matrix3,
+  Matrix4,
+  Mesh,
+  Object3D,
+  Ray,
+  SkinnedMesh,
+  Triangle,
+  Vector3,
+} from 'three/webgpu';
+import type { HostSurface, SurfaceHit, Vec3 } from '../generator';
+
+/**
+ * A Climber's Host (ADR 0024): what the app gives each Climber to grow over, at `createPlant`. It is never
+ * part of the Plant Definition, and the Climber never adds, moves or alters it.
+ */
+export interface Host {
+  /**
+   * Any three.js objects, walked for meshes (Mesh, InstancedMesh, BatchedMesh, SkinnedMesh and groups of
+   * them). Invisible objects count, so a light collision proxy can stand in for a heavy render mesh. A
+   * tree.js Plant is climbed on its wood only; Climbers (other ones and the Climber itself) are ignored.
+   */
+  objects?: readonly Object3D[];
+}
+
+/** One triangle set to query: a BVH and where it sits in the Climber's space. */
+interface Surface {
+  bvh: MeshBVH;
+  /** Surface space → Climber space. */
+  toClimber: Matrix4;
+  /** Climber space → surface space. */
+  toSurface: Matrix4;
+  /** Turns surface normals into Climber space. */
+  normals: Matrix3;
+  /** The smallest scale of `toClimber` along its axes (to bound distances in surface space). */
+  minScale: number;
+}
+
+/** One BVH per BufferGeometry (per geometry and range for a BatchedMesh), built on a private copy of its index. */
+const BVHS = new WeakMap<BufferGeometry, Map<string, MeshBVH>>();
+
+/**
+ * The surfaces of a Host, as a {@link HostSurface} in the space of `climber` (its world matrix as it is
+ * now, from its own and its parents' transforms; nothing is written to any object), or in world space
+ * without one (a Climber at the origin, as at createPlant). `climber` itself is never a surface. Returns undefined
+ * when the Host has no surfaces to climb (no objects, or none with meshes): the Climber then spreads as
+ * ground cover.
+ */
+export function hostSurface(host: Host | undefined, climber?: Object3D): HostSurface | undefined {
+  const toClimberSpace = climber ? worldMatrix(climber).invert() : new Matrix4();
+  const surfaces: Surface[] = [];
+  const add = (bvh: MeshBVH, matrix: Matrix4) => {
+    const toClimber = new Matrix4().multiplyMatrices(toClimberSpace, matrix);
+    const e = toClimber.elements;
+    const scales = [0, 4, 8].map((c) => Math.sqrt(e[c]! * e[c]! + e[c + 1]! * e[c + 1]! + e[c + 2]! * e[c + 2]!));
+    surfaces.push({
+      bvh,
+      toClimber,
+      toSurface: toClimber.clone().invert(),
+      normals: new Matrix3().getNormalMatrix(toClimber),
+      minScale: Math.min(...scales),
+    });
+  };
+  const visit = (object: Object3D, parentWorld: Matrix4) => {
+    if (object === climber) return;
+    const plant = object as Object3D & { isPlant?: boolean; definition?: { habit: string }; wood?: Object3D };
+    const world = new Matrix4().multiplyMatrices(parentWorld, localMatrix(object));
+    if (plant.isPlant) {
+      // A tree.js Plant: climbed on its wood only; a Climber is never a Host (no ivy on ivy).
+      if (plant.definition?.habit === 'climber' || !plant.wood) return;
+      visit(plant.wood, world);
+      return;
+    }
+    if (object instanceof BatchedMesh) addBatched(object, world, add);
+    else if (object instanceof InstancedMesh) {
+      const bvh = bvhOf(object.geometry);
+      const instance = new Matrix4();
+      for (let i = 0; i < object.count; i++) {
+        object.getMatrixAt(i, instance);
+        add(bvh, new Matrix4().multiplyMatrices(world, instance));
+      }
+    } else if (object instanceof SkinnedMesh) add(posedBvh(object), world);
+    else if (object instanceof Mesh) add(bvhOf(object.geometry), world);
+    for (const child of object.children) visit(child, world);
+  };
+  for (const object of host?.objects ?? []) visit(object, object.parent ? worldMatrix(object.parent) : new Matrix4());
+  return surfaces.length > 0 ? surfaceQueries(surfaces) : undefined;
+}
+
+/** An object's local matrix from its transform as it is now (or its own `matrix` when the app manages it). */
+function localMatrix(object: Object3D): Matrix4 {
+  return object.matrixAutoUpdate ? new Matrix4().compose(object.position, object.quaternion, object.scale) : object.matrix.clone();
+}
+
+/** An object's world matrix from its own and its parents' transforms, without writing to any of them. */
+function worldMatrix(object: Object3D): Matrix4 {
+  const chain: Object3D[] = [];
+  for (let o: Object3D | null = object; o; o = o.parent) chain.unshift(o);
+  return chain.reduce((m, o) => m.multiply(localMatrix(o)), new Matrix4());
+}
+
+/** The cached BVH of a geometry (or of one range of it): built on a private geometry sharing its positions, never on the geometry itself. */
+function bvhOf(geometry: BufferGeometry, range?: { start: number; count: number; vertexStart: number; vertexCount: number }): MeshBVH {
+  const key = range ? `${range.start}:${range.count}:${range.vertexStart}` : 'all';
+  let byRange = BVHS.get(geometry);
+  if (!byRange) BVHS.set(geometry, (byRange = new Map()));
+  let bvh = byRange.get(key);
+  if (!bvh) {
+    bvh = new MeshBVH(privateGeometry(geometry.getAttribute('position') as BufferAttribute, geometry.index, range));
+    byRange.set(key, bvh);
+  }
+  return bvh;
+}
+
+/**
+ * A geometry of its own for a BVH: the source's positions (shared, read only) and a copy of its index (or
+ * one made for a non-indexed geometry), limited to `range`. Building a BVH reorders its index; the copy
+ * keeps the Host's own geometry untouched.
+ */
+function privateGeometry(
+  position: BufferAttribute,
+  index: BufferAttribute | null,
+  range?: { start: number; count: number; vertexStart: number; vertexCount: number },
+): BufferGeometry {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', position);
+  let indices: Uint32Array;
+  if (index) {
+    const start = range?.start ?? 0;
+    const count = range?.count ?? index.count;
+    indices = new Uint32Array(count);
+    for (let i = 0; i < count; i++) indices[i] = index.getX(start + i);
+  } else {
+    const start = range?.vertexStart ?? 0;
+    const count = range?.vertexCount ?? position.count;
+    indices = new Uint32Array(count - (count % 3));
+    for (let i = 0; i < indices.length; i++) indices[i] = start + i;
+  }
+  geometry.setIndex(new BufferAttribute(indices, 1));
+  return geometry;
+}
+
+/** A SkinnedMesh in its current pose (bones and morph targets applied), as three's raycast sees it. Not cached: the pose changes. */
+function posedBvh(mesh: SkinnedMesh): MeshBVH {
+  const source = mesh.geometry.getAttribute('position');
+  const posed = new Float32Array(source.count * 3);
+  const vertex = new Vector3();
+  for (let i = 0; i < source.count; i++) {
+    mesh.getVertexPosition(i, vertex);
+    vertex.toArray(posed, i * 3);
+  }
+  return new MeshBVH(privateGeometry(new BufferAttribute(posed, 3), mesh.geometry.index));
+}
+
+/** Every instance of a BatchedMesh: the BVH of its geometry's range, at its matrix. */
+function addBatched(mesh: BatchedMesh, world: Matrix4, add: (bvh: MeshBVH, matrix: Matrix4) => void): void {
+  const instance = new Matrix4();
+  const batched = mesh as BatchedMesh & { instanceCount: number; maxInstanceCount: number };
+  for (let i = 0; i < batched.maxInstanceCount; i++) {
+    let geometryId: number;
+    try {
+      geometryId = mesh.getGeometryIdAt(i);
+    } catch {
+      continue; // a deleted instance
+    }
+    if (geometryId < 0) continue;
+    const range = mesh.getGeometryRangeAt(geometryId);
+    if (!range) continue;
+    mesh.getMatrixAt(i, instance);
+    add(
+      bvhOf(mesh.geometry, { start: range.start, count: range.count, vertexStart: range.vertexStart, vertexCount: range.vertexCount }),
+      new Matrix4().multiplyMatrices(world, instance),
+    );
+  }
+}
+
+const v = (x: Vector3): Vec3 => [x.x, x.y, x.z];
+/** A face counts as facing a query point when the way to the point is within about 45° of its normal. */
+const EDGE_FACING = 0.7;
+
+/** The {@link HostSurface} queries over a set of surfaces, each answered in its own space by its BVH. */
+function surfaceQueries(surfaces: Surface[]): HostSurface {
+  const local = new Vector3();
+  const target = { point: new Vector3(), distance: 0, faceIndex: 0 };
+  const triangle = new Triangle();
+  const normal = new Vector3();
+  const point = new Vector3();
+  const query = new Vector3();
+  const ray = new Ray();
+  const end = new Vector3();
+  const none = new Vector3();
+
+  /** The face normal of triangle `face` of `bvh`, in Climber space, facing `toward` (a Climber-space direction). */
+  const faceNormal = (surface: Surface, face: number, toward: Vector3): Vec3 => {
+    const geometry = surface.bvh.geometry;
+    const index = geometry.index!;
+    const position = geometry.getAttribute('position');
+    triangle.a.fromBufferAttribute(position, index.getX(face * 3));
+    triangle.b.fromBufferAttribute(position, index.getX(face * 3 + 1));
+    triangle.c.fromBufferAttribute(position, index.getX(face * 3 + 2));
+    triangle.getNormal(normal).applyMatrix3(surface.normals).normalize();
+    if (normal.dot(toward) < 0) normal.negate();
+    return v(normal);
+  };
+
+  return {
+    closest(at, maxDistance) {
+      query.set(at[0], at[1], at[2]);
+      let best: SurfaceHit | null = null;
+      let limit = maxDistance;
+      for (const surface of surfaces) {
+        if (surface.minScale <= 0) continue;
+        local.copy(query).applyMatrix4(surface.toSurface);
+        const found = surface.bvh.closestPointToPoint(local, target, 0, limit / surface.minScale);
+        if (!found) continue;
+        point.copy(found.point).applyMatrix4(surface.toClimber);
+        const distance = point.distanceTo(query);
+        if (distance > limit) continue;
+        limit = distance;
+        // Facing the query point; on the surface itself, the face's own side. Off a corner or an edge
+        // (the face found does not face the point), the way out from the surface to the point.
+        const out = end.copy(query).sub(point);
+        let facing = faceNormal(surface, found.faceIndex, out.lengthSq() > 1e-12 ? out : none);
+        if (distance > 1e-6 && out.dot(normal.fromArray(facing)) < EDGE_FACING * distance) facing = v(out.divideScalar(distance));
+        best = { point: v(point), normal: facing, distance };
+      }
+      return best;
+    },
+    hit(from, to) {
+      query.set(from[0], from[1], from[2]);
+      end.set(to[0], to[1], to[2]);
+      const length = query.distanceTo(end);
+      if (length < 1e-9) return null;
+      let best: SurfaceHit | null = null;
+      let limit = length;
+      for (const surface of surfaces) {
+        ray.origin.copy(query).applyMatrix4(surface.toSurface);
+        const far = local.copy(end).applyMatrix4(surface.toSurface);
+        ray.direction.copy(far).sub(ray.origin);
+        const span = ray.direction.length();
+        if (span < 1e-12) continue;
+        ray.direction.divideScalar(span);
+        const found = surface.bvh.raycastFirst(ray, DoubleSide, 0, span);
+        if (!found) continue;
+        point.copy(found.point).applyMatrix4(surface.toClimber);
+        const distance = point.distanceTo(query);
+        if (distance > limit) continue;
+        limit = distance;
+        const back = new Vector3().copy(query).sub(end);
+        best = { point: v(point), normal: faceNormal(surface, found.faceIndex!, back), distance };
+      }
+      return best;
+    },
+  };
+}

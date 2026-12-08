@@ -31,7 +31,7 @@ export function pickFlowerPalette(definition: Pick<PlantDefinition, 'flowers'>, 
  * picked Flower Palette's, and `flowers.palettes` holds only that one. The same object when the
  * Definition has neither. Only colours change: the generator reads none of them.
  */
-export function definitionForSeed(definition: PlantDefinition, seed: number): PlantDefinition {
+export function definitionForSeed<D extends PlantDefinition>(definition: D, seed: number): D {
   const leaves = pickLeafPalette(definition, seed);
   const flowers = pickFlowerPalette(definition, seed);
   if (!leaves && !flowers) return definition;

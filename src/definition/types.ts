@@ -15,9 +15,9 @@
 export const CURRENT_SCHEMA_VERSION = 4;
 
 /** Habit (GLOSSARY.md): the growth form of a Plant, which decides its Habit Block and skeleton builder. */
-export type Habit = 'tree' | 'shrub';
+export type Habit = 'tree' | 'climber' | 'shrub';
 /** Every Habit this version of the library grows. */
-export const HABITS: readonly Habit[] = ['tree', 'shrub'];
+export const HABITS: readonly Habit[] = ['tree', 'climber', 'shrub'];
 
 /** `#rrggbb` colour string. */
 export type HexColor = string;
@@ -600,6 +600,62 @@ export interface TreeBlock {
 }
 
 /**
+ * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy). Twiners (`twine`) and
+ * Scramblers (`scramble`) join later.
+ */
+export type ClimbingWay = 'cling';
+/** Every way of climbing this version of the library grows. */
+export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling'];
+
+/**
+ * A Climber Sculpt (ADR 0031). Climber Sculpts come with their own ticket; until then a Climber's
+ * `sculpts` list stays empty.
+ */
+export type ClimberSculpt = never;
+
+/**
+ * The Habit Block of a Climber (ADR 0024, ADR 0029): how its Strands grow over a Host. The Host itself
+ * is never part of the Definition: the app gives it at `createPlant`.
+ */
+export interface ClimberBlock {
+  /** How it climbs: `'cling'` (any surface, like ivy). */
+  climbs: ClimbingWay;
+  /**
+   * Reach range `[min, max]`, metres (> 0, min <= max): how far its Strands grow from the Rooting Point
+   * along themselves when fully grown. The Seed picks the Reach in this range; the app may lower it per
+   * Climber (`createPlant(..., { reach })`).
+   */
+  reach: [number, number];
+  /** Leaders (integer 1..16): the few long Strands that grow first from the Rooting Point and head up the Host. */
+  leaders: number;
+  /** Side Strand spacing, metres (> 0): how far apart along a Leader Side Strands may branch off. */
+  sideSpacing: number;
+  /** Density (0..1): the share of those places where a Side Strand grows; 0 = Leaders only, 1 = a dense mat. */
+  density: number;
+  /** Hang (0..1): how readily a Strand leaves the Host at an edge or overhang and hangs as a Curtain. */
+  hang: number;
+  /** Leader Lag (0..0.9): how much later over Growth 0..1 Side Strands start than their Leader passed them. */
+  leaderLag: number;
+  /** Climbing Tendency (0..1): how strongly Strands seek upward along a surface rather than wander across it. */
+  climbingTendency: number;
+  /** Leaf Lift, degrees (0..90): how far clinging leaves tilt up and away from the Host instead of lying flat. */
+  leafLift: number;
+  /** Leaf spacing, metres (> 0): the distance between leaves along a Strand (leaves are counted per metre). */
+  leafSpacing: number;
+  /**
+   * Juvenile/adult split (0..1): Strands are adult past this fraction of the Reach from the Rooting Point
+   * (the far, upper part, where a Clinger flowers); juvenile before it.
+   */
+  adultFrom: number;
+  /** Strand radius at the Rooting Point, metres (> 0); Strands taper towards their tips, Side Strands are thinner. */
+  radius: number;
+  /** Faces around a Strand (integer >= 3): its polygon detail. */
+  sides: number;
+  /** Climber Sculpts (empty for now). */
+  sculpts: ClimberSculpt[];
+}
+
+/**
  * The Stems of a Shrub (ADR 0027): a clump of many thin Stems growing from the ground, with no trunk,
  * Root Flare or Roots. The Seed picks how many, where each stands in the clump and when each sprouts.
  * A Stem's place in the clump runs from 0 (the centre) to 1 (the edge): it stands that far out on the
@@ -680,6 +736,12 @@ export interface TreeDefinition extends PlantLook {
   tree: TreeBlock;
 }
 
+/** A Climber Definition: a Plant Definition of Habit Climber, whose shape is in its `climber` Habit Block. */
+export interface ClimberDefinition extends PlantLook {
+  habit: 'climber';
+  climber: ClimberBlock;
+}
+
 /** A Shrub Definition: a Plant Definition of Habit Shrub, whose shape is in its `shrub` Habit Block. */
 export interface ShrubDefinition extends PlantLook {
   habit: 'shrub';
@@ -690,7 +752,7 @@ export interface ShrubDefinition extends PlantLook {
  * The full parameter set that describes how a Plant is generated, independent of any Seed: the shared
  * look plus exactly one Habit Block, named after its `habit` (ADR 0035). Narrow it on `habit`.
  */
-export type PlantDefinition = TreeDefinition | ShrubDefinition;
+export type PlantDefinition = TreeDefinition | ClimberDefinition | ShrubDefinition;
 
 /**
  * Deep partial for Definition input. Objects may omit fields (they get defaults); arrays
@@ -735,5 +797,7 @@ export type DefinitionOf<I> = I extends { habit: infer H }
         : TreeDefinition
       : PlantDefinition;
 
+/** {@link PlantDefinitionInput} of Habit Climber. */
+export type ClimberDefinitionInput = DefinitionInputOf<ClimberDefinition>;
 /** {@link PlantDefinitionInput} of Habit Shrub. */
 export type ShrubDefinitionInput = DefinitionInputOf<ShrubDefinition>;

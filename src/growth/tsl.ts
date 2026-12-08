@@ -1,6 +1,6 @@
 import { attribute, float, Fn, normalGeometry, positionLocal } from 'three/tsl';
 import type { Node, NodeBuilder } from 'three/webgpu';
-import { MIN_WINDOW, SAPLING_SCALE, SAPLING_THICKNESS } from './evaluate';
+import { MIN_WINDOW, SAPLING_SCALE, SAPLING_THICKNESS, type GrowthOptions } from './evaluate';
 
 // The TSL twins of the helpers in `./evaluate.ts`, step for step.
 
@@ -37,14 +37,14 @@ function leafProgress(g: Node<'float'>, start: Node<'float'>, end: Node<'float'>
  * feed this node into them, e.g. `material.positionNode = windPosition(growthPosition(uGrowth))`:
  * Growth first, so the rest acts on the grown tree.
  */
-export function growthPosition(growth: Node<'float'>, position: Node<'vec3'> = positionLocal): Node<'vec3'> {
+export function growthPosition(growth: Node<'float'>, position: Node<'vec3'> = positionLocal, options: GrowthOptions = {}): Node<'vec3'> {
   return Fn((builder: NodeBuilder) => {
     const leaves = builder.geometry?.hasAttribute('aTwigGrowth') === true;
-    return grown(growth, position, leaves);
+    return grown(growth, position, leaves, options.plantScale !== false);
   })() as unknown as Node<'vec3'>;
 }
 
-function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean): Node<'vec3'> {
+function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean, plantScale: boolean): Node<'vec3'> {
   const g = float(growth).clamp(0, 1);
   const data = attribute<'vec3'>('aGrowth', 'vec3');
   const origin = attribute<'vec3'>('aOrigin', 'vec3');
@@ -64,5 +64,5 @@ function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean): 
   } else {
     sprouted = thick.sub(thick.sub(origin).mul(float(1).sub(partProgress(g, start, end))));
   }
-  return sprouted.sub(sprouted.mul(float(1).sub(scale)));
+  return plantScale ? sprouted.sub(sprouted.mul(float(1).sub(scale))) : sprouted;
 }

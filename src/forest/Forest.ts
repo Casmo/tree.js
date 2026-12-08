@@ -21,7 +21,7 @@ import {
 import { and, positionGeometry, varying } from 'three/tsl';
 import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition, TreeDefinition } from '../definition';
 import { DefinitionError } from '../definition';
-import { generateLightTree, generatePlant, trunkHeight, type GeometryBuffers, type PlantData } from '../generator';
+import { generateLightTree, generatePlant, trunkHeight, type GeometryBuffers, type PlantData, type TreeSkeleton } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
@@ -193,7 +193,7 @@ function shareGeometry(source: BufferGeometry): BufferGeometry {
 export class ForestVariant {
   readonly index: number;
   readonly seed: number;
-  readonly data: PlantData;
+  readonly data: PlantData<TreeSkeleton>;
   /** This Variant's response to the Wind (trunk height from its Seed; each tree has its own phase). */
   readonly windResponse: WindResponse;
   /** The Leaf Palette this Variant's Seed picked (as `Tree.leafPalette`); null without Leaf Palettes. */
@@ -217,7 +217,7 @@ export class ForestVariant {
   private readonly leafSource: BufferGeometry;
   private readonly fruitSource: BufferGeometry | null;
   private readonly flowerSource: BufferGeometry | null;
-  private readonly definition: PlantDefinition;
+  private readonly definition: TreeDefinition;
   /** @internal The Detail Levels this Variant draws its trees with; null until they are drawn (lod set, on WebGPU). */
   levels: VariantLevels | null = null;
   /** Vertex data of the Light level (null until Detail Levels are drawn). */
@@ -229,7 +229,7 @@ export class ForestVariant {
 
   constructor(
     private readonly forest: Forest,
-    definition: PlantDefinition,
+    definition: TreeDefinition,
     index: number,
     seed: number,
     private readonly wind: WindSource,
@@ -547,7 +547,7 @@ export class ForestVariant {
  */
 export class Forest extends ShaderHookedGroup {
   readonly isForest = true;
-  readonly definition: PlantDefinition;
+  readonly definition: TreeDefinition;
   /** The forest seed. */
   readonly seed: number;
   readonly variants: readonly ForestVariant[];
@@ -573,7 +573,7 @@ export class Forest extends ShaderHookedGroup {
 
   constructor(definition: PlantDefinition, placements: readonly ForestPlacement[] = [], options: ForestOptions = {}) {
     super();
-    // Shrub Forests (ADR 0032) come with their own Light level; until then a Forest grows Trees only.
+    // Climbers never form a Forest of their own (ADR 0032); Shrub Forests come with their own Light level.
     if (definition.habit !== 'tree') throw new DefinitionError('habit', `must be "tree" for a Forest, got "${definition.habit}"`);
     const count = options.variants ?? 4;
     if (!Number.isInteger(count) || count < 1) throw new RangeError(`Forest variants must be an integer >= 1, got ${count}`);

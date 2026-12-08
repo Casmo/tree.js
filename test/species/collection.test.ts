@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hashPlantData, parseDefinition, type SpeciesDefinition, type PlantData, type TreeDefinition, type TreeSpeciesDefinition } from '../../src/index';
+import { hashPlantData, parseDefinition, type SpeciesDefinition, type PlantDefinition, type PlantData, type TreeDefinition, type TreeSpeciesDefinition, type TreeSkeleton, type ShrubSkeleton } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import { withoutTipBranches } from '../definitions';
 import * as collection from '../../src/species';
@@ -21,8 +21,14 @@ const dataDir = new URL('../../src/species/data/', import.meta.url);
 const json = (id: string) => JSON.parse(readFileSync(new URL(`${collection.SPECIES_HABITS[id as keyof typeof collection.SPECIES_HABITS]}/${id}.json`, dataDir), 'utf8')) as SpeciesDefinition;
 /** A Tree Species' JSON (the Root Flare and Roots tiers are a Tree's). */
 const treeJson = (id: string) => json(id) as TreeSpeciesDefinition;
-const triangles = (tree: PlantData) => (tree.wood.indices.length + tree.leaves.indices.length + tree.fruit.indices.length) / 3;
+const triangles = (tree: PlantData<TreeSkeleton | ShrubSkeleton>) => (tree.wood.indices.length + tree.leaves.indices.length + tree.fruit.indices.length) / 3;
 const SEEDS = [1, 7, 42];
+/** The Species with branch levels (Trees and Shrubs): Climbers have Strands instead (test/climber.test.ts). */
+const BRANCHING = SPECIES_NAMES.filter((id) => collection.SPECIES_HABITS[id] !== 'climber');
+/** A branching Species' JSON. */
+const branchingJson = (id: string) => json(id) as Exclude<SpeciesDefinition, { habit: 'climber' }>;
+/** The Definition of a branching Species, drawn in a Style. */
+type BranchingDefinition = Exclude<PlantDefinition, { habit: 'climber' }>;
 
 describe('the Species collection', () => {
   it('lists Oak, with kebab-case ids in alphabetical order', () => {
@@ -48,12 +54,14 @@ describe('the Species collection', () => {
       expect(await loadSpecies(id)).toEqual(json(id));
     });
 
+    if (!BRANCHING.includes(id)) continue;
     it(`${id}: takes the default Tip Branches in every Style, setting none of its own (ADR 0021)`, () => {
-      expect(json(id).branches.map((level) => level.tipBranches)).toEqual(json(id).branches.map(() => undefined));
+      const species = branchingJson(id);
+      expect(species.branches.map((level) => level.tipBranches)).toEqual(species.branches.map(() => undefined));
       for (const style of Object.values(styles)) {
-        const definition = style.apply(json(id));
+        const definition = style.apply(species) as BranchingDefinition;
         const levels = definition.habit === 'tree' ? definition.tree.branches : definition.shrub.branches;
-        expect(levels.map((level) => level.tipBranches), id).toEqual(json(id).branches.map(() => undefined));
+        expect(levels.map((level) => level.tipBranches), id).toEqual(species.branches.map(() => undefined));
       }
     });
   }
@@ -157,10 +165,10 @@ const ownTriangles = Object.fromEntries(
 const TIP_BRANCH_COST = 3;
 const styleTriangles = Object.fromEntries(Object.keys(styles).map((name) => [name, ownTriangles[BUDGET_OF[name] ?? name]!]));
 
-describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
+describe.each(BRANCHING)('Species %s in every Style', (id) => {
   for (const [name, style] of Object.entries(styles)) {
     describe(name, async () => {
-      const definition = style.apply(await loadSpecies(id));
+      const definition = style.apply(await loadSpecies(id)) as BranchingDefinition;
 
       it('is a complete, valid Plant Definition that remembers its Species', () => {
         expect(parseDefinition(definition)).toEqual(definition);
@@ -207,10 +215,10 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
 describe('Painterly over the whole catalogue', () => {
   it('costs no more triangles than stylized for all Species together (Seed 1)', async () => {
     let [painted, toon] = [0, 0];
-    for (const id of SPECIES_NAMES) {
+    for (const id of BRANCHING) {
       const species = await loadSpecies(id);
-      painted += triangles(generatePlant(painterly.apply(species), 1));
-      toon += triangles(generatePlant(stylized.apply(species), 1));
+      painted += triangles(generatePlant(painterly.apply(species) as BranchingDefinition, 1));
+      toon += triangles(generatePlant(stylized.apply(species) as BranchingDefinition, 1));
     }
     expect(painted).toBeLessThanOrEqual(toon);
   });

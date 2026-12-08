@@ -47,6 +47,8 @@ function plantHeight(definition: PlantDefinition): number {
 }
 
 function measureHeight(definition: PlantDefinition): number {
+  // A Climber's size depends on its Host: its Reach (the middle of its range) stands in for a height.
+  if (definition.habit === 'climber') return (definition.climber.reach[0] + definition.climber.reach[1]) / 2;
   let sum = 0;
   for (const seed of SEEDS) {
     const data = generatePlant(definition, seed);
@@ -68,8 +70,15 @@ function rangedHeight(height: number, [min, max]: readonly [number, number]): nu
   return low + t * (high - low);
 }
 
-/** A Habit Block with its lengths in metres scaled by `factor`: a Tree's trunk, a Shrub's Stems and clump. */
+/** A Habit Block with its lengths in metres scaled by `factor`: a Tree's trunk, a Shrub's Stems and clump, a Climber's Reach and Strands. */
 function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantDefinition> {
+  if (definition.habit === 'climber') {
+    const { climber } = definition;
+    const [min, max] = climber.reach;
+    return {
+      climber: { ...climber, reach: [min * factor, max * factor], radius: climber.radius * factor, sideSpacing: climber.sideSpacing * factor, leafSpacing: climber.leafSpacing * factor },
+    };
+  }
   if (definition.habit === 'shrub') {
     const { stems } = definition.shrub;
     return { shrub: { ...definition.shrub, stems: { ...stems, length: stems.length * factor, radius: stems.radius * factor, clumpRadius: stems.clumpRadius * factor } } };
@@ -80,8 +89,8 @@ function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantD
 
 /**
  * Scales a Plant uniformly by `factor`: every length in metres (a Tree's trunk, a Shrub's Stems and clump, leaf,
- * Flower and Fruit size, Ground Tint); every other length is a fraction of one. Pure. Climbers add their own
- * lengths here (ADR 0028).
+ * Flower and Fruit size, Ground Tint); every other length is a fraction of one. Pure. A Climber's Reach, Strand radius
+ * and spacings scale too (ADR 0028).
  */
 function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
   const { leaves, flowers, fruit, materials } = definition;

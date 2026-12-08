@@ -8,7 +8,8 @@ import { extendDefinition, type DefinitionPatch, type Sculpt, type PlantDefiniti
 export const inSubtree = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
 
 /** Every Sculpt of the Definition, in its Habit Block (a Tree's and a Shrub's Sculpts are alike). */
-export const allSculpts = (definition: PlantDefinition): Sculpt[] => (definition.habit === 'tree' ? definition.tree : definition.shrub).sculpts;
+export const allSculpts = (definition: PlantDefinition): Sculpt[] =>
+  definition.habit === 'tree' ? definition.tree.sculpts : definition.habit === 'shrub' ? definition.shrub.sculpts : definition.climber.sculpts;
 
 /** The Sculpts that apply on `seed` (every other Seed ignores them). */
 export function sculptsOn(definition: PlantDefinition, seed: number): Sculpt[] {

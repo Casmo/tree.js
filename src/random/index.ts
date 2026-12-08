@@ -82,14 +82,21 @@ export function createRandom(seed: number): Random {
   return fromState(seedToUint32(seed));
 }
 
+/** One mulberry32 step from `state`: the new state and the number (0..1) it gives. */
+function step(state: number): [number, number] {
+  const next = (state + 0x6d2b79f5) >>> 0;
+  let t = next;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return [next, ((t ^ (t >>> 14)) >>> 0) / 4294967296];
+}
+
 function fromState(origin: number): Random {
   let state = origin;
   const next = (): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    const [after, value] = step(state);
+    state = after;
+    return value;
   };
   return {
     next,
@@ -106,4 +113,40 @@ function fromState(origin: number): Random {
  */
 export function seedRandom(seed: number, key: string): number {
   return hashCombine(seedToUint32(seed), hashString(key)) / 4294967296;
+}
+
+/**
+ * A random stream whose state can be captured at any point and resumed later (`resumeRandom(stream.state)`
+ * continues with exactly the numbers the stream would have given next). A Climber's Strands each grow
+ * from one, so a Strand can be replayed from any of its nodes (ADR 0029).
+ */
+export interface RandomStream {
+  /** Uniform float in [0, 1). */
+  next(): number;
+  /** Uniform float in [min, max). */
+  range(min: number, max: number): number;
+  /** The state now: what `resumeRandom` continues from. */
+  readonly state: number;
+}
+
+/** A capturable random stream from a Seed and a key (e.g. a Strand id), independent of every other stream. */
+export function randomStream(seed: number, key: string): RandomStream {
+  return resumeRandom(hashCombine(seedToUint32(seed), hashString(key)));
+}
+
+/** Resumes a {@link RandomStream} from a captured `state`. */
+export function resumeRandom(state: number): RandomStream {
+  let current = state >>> 0;
+  const next = (): number => {
+    const [after, value] = step(current);
+    current = after;
+    return value;
+  };
+  return {
+    next,
+    range: (min, max) => min + (max - min) * next(),
+    get state() {
+      return current;
+    },
+  };
 }

@@ -79,7 +79,8 @@ export default defineConfig(({ command }) => ({
       formats: ['es'],
     },
     rollupOptions: {
-      external: (id) => /^(three|react|react-dom|@react-three\/fiber)(\/|$)/.test(id),
+      // three-mesh-bvh (a dependency, loaded by the Climber path only) stays external too: the app's bundler resolves it.
+      external: (id) => /^(three|three-mesh-bvh|react|react-dom|@react-three\/fiber)(\/|$)/.test(id),
     },
   },
   test: {

@@ -110,13 +110,13 @@ export function flowerGeometry(
   seed: number,
   variation: Pick<VariationDefinition, 'season'>,
   growth: GrowthWindow[],
-  branchSway: ReadonlyMap<string, PartSway>,
+  sway: readonly PartSway[],
   coarse = false,
 ): GeometryBuffers {
   if (flowers.length === 0) return emptyGeometry();
   const pendulum = type === 'raceme';
   return solidGeometry(flowerTemplate(type, coarse), flowers, (f, i) => {
-    const twig = branchSway.get(f.branch) ?? NO_SWAY;
+    const twig = sway[i] ?? NO_SWAY;
     return {
       level,
       attach: f.attach,
@@ -124,7 +124,7 @@ export function flowerGeometry(
       origin: f.position,
       season: flowerSeasonAttribute(seed, variation, f.id),
       growth: growth[i] ?? { start: 0, end: 0 },
-      sway: { base: twig.base + twig.gain * f.attach, gain: 0, flutter: false, pendulum },
+      sway: { ...twig, pendulum },
     };
   });
 }

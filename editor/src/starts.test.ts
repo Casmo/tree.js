@@ -12,6 +12,7 @@ describe('starting points', () => {
       ['tree', 'Trees: Generic'],
       ['tree', 'Trees: Broadleaf'],
       ['tree', 'Trees: Conifer'],
+      ['climber', 'Climbers'],
       ['shrub', 'Shrubs'],
     ]);
     const shrubs = SPECIES_GROUPS.find((group) => group.habit === 'shrub');

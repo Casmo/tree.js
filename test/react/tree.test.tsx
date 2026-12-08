@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { sceneWind, Wind as WindObject, type Plant as TreeObject } from '../../src/index';
+import { sceneWind, Wind as WindObject, type Plant, type TreeDefinition } from '../../src/index';
+
+type TreeObject = Plant<TreeDefinition>;
 import { Tree } from '../../src/react';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -7,18 +7,20 @@ const NONE: CatalogueFilters = { habits: [], leafTypes: [], bearsFruit: false, q
 const ids = (filters: Partial<CatalogueFilters>) => catalogue(ALL, { ...NONE, ...filters }).flatMap((group) => group.cards.map((card) => card.id));
 const forms = (group: CatalogueGroup | undefined) => group?.forms?.map((sub) => [sub.form, sub.label, sub.cards.length]);
 
-// Climbers as the Catalogue would see them (the Species data has none yet).
+// One more Climber as the Catalogue would see it (the Species data has only Common Ivy so far).
 const other = (id: string, name: string, habit: CatalogueSpecies['habit']): CatalogueSpecies => ({ id: id as SpeciesName, name, scientificName: '', habit, leafType: 'broad', fruit: false });
-const MIXED = [...ALL, other('ivy', 'Common Ivy', 'climber'), other('creeper', 'Boston Ivy', 'climber')];
+const MIXED = [...ALL, other('creeper', 'Boston Ivy', 'climber')];
 
 describe('the Catalogue', () => {
-  it('shows every Tree under Trees, broadleaves first, then conifers, each Form by name, then the Shrubs', () => {
+  it('shows every Tree under Trees, broadleaves first, then conifers, each Form by name, then the Climbers and the Shrubs', () => {
     const groups = catalogue(ALL, NONE);
     expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([
       ['tree', 'Trees', 29],
+      ['climber', 'Climbers', 1],
       ['shrub', 'Shrubs', 2],
     ]);
-    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Hydrangea', 'Rugosa Rose']);
+    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Common Ivy']);
+    expect(groups[2]!.cards.map((card) => card.name)).toEqual(['Hydrangea', 'Rugosa Rose']);
     expect(forms(groups[0])).toEqual([
       ['broadleaf', 'Broadleaf', 21],
       ['conifer', 'Conifer', 8],
@@ -49,6 +51,7 @@ describe('the Catalogue', () => {
   it('lists the Habits that have Species, in Catalogue order', () => {
     expect(catalogueHabits(ALL)).toEqual([
       { habit: 'tree', label: 'Trees' },
+      { habit: 'climber', label: 'Climbers' },
       { habit: 'shrub', label: 'Shrubs' },
     ]);
     expect(catalogueHabits(MIXED).map(({ habit }) => habit)).toEqual(['tree', 'climber', 'shrub']);
@@ -56,7 +59,7 @@ describe('the Catalogue', () => {
 
   it('narrows to the chosen Leaf Types (any of them)', () => {
     expect(ids({ leafTypes: ['needle'] })).toEqual(['douglas-fir', 'hemlock', 'pine', 'redwood', 'spruce']);
-    expect(ids({ leafTypes: ['lobed', 'scale'] })).toEqual(['oak', 'red-oak', 'white-oak', 'cedar', 'juniper', 'sequoia']);
+    expect(ids({ leafTypes: ['lobed', 'scale'] })).toEqual(['oak', 'red-oak', 'white-oak', 'cedar', 'juniper', 'sequoia', 'common-ivy']);
   });
 
   it('narrows to the Species that bear Fruit', () => {

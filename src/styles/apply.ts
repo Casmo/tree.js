@@ -68,6 +68,8 @@ interface StyleLook {
   fruitSides: number;
   /** Detail of each Root (`roots.sides`, `roots.sections`). */
   roots: Detail;
+  /** Faces around a Climber's Strand (`climber.sides`). */
+  strandSides: number;
   /** A Fantasy Style's Twist recipe and colours (ADR 0017); absent for the other Styles. */
   fantasy?: FantasyRecipe;
   /** A Twist recipe alone (no colours): Stylized Painterly's, borrowed from Enchanted. */
@@ -109,6 +111,7 @@ const LOOKS = {
     bark: untexturedBark,
     fruitSides: 4,
     roots: { sides: 3, sections: 2 },
+    strandSides: 3,
     leaf: (type) =>
       isNeedleLike(type)
         ? { shape: 'needle', perDensity: 14, sizeScale: 1.86, material: untexturedLeaf }
@@ -120,6 +123,7 @@ const LOOKS = {
     bark: untexturedBark,
     fruitSides: 6,
     roots: { sides: 6, sections: 4 },
+    strandSides: 4,
     // All puffs; smaller and denser for needle / scale foliage.
     leaf: (type) =>
       isNeedleLike(type)
@@ -133,6 +137,7 @@ const LOOKS = {
     bark: (type) => ({ roughness: 0.95, ...BARK_TEXTURES[type] }),
     fruitSides: 9,
     roots: { sides: 8, sections: 6 },
+    strandSides: 5,
     leaf: (type) =>
       isNeedleLike(type)
         ? { shape: 'card', perDensity: 120, sizeScale: 1.7, material: { roughness: 0.7, map: LEAF_TEXTURES[type], alphaTest: 0.4 } }
@@ -144,6 +149,7 @@ const LOOKS = {
     bark: paintedBark,
     fruitSides: 6,
     roots: { sides: 6, sections: 3 },
+    strandSides: 4,
     leaf: paintedLeaf,
   },
   // Stylized's detail (one side fewer on the first branch level: a Corkscrew needs 6 Sections per Twists,
@@ -155,6 +161,7 @@ const LOOKS = {
     bark: untexturedBark,
     fruitSides: 6,
     roots: { sides: 6, sections: 4 },
+    strandSides: 4,
     fantasy: WHIMSICAL,
     leaf: (type) =>
       isNeedleLike(type)
@@ -170,6 +177,7 @@ const LOOKS = {
     bark: () => ({ roughness: 0.85, map: VEINED_BARK, normalMap: null }),
     fruitSides: 6,
     roots: { sides: 6, sections: 4 },
+    strandSides: 4,
     fantasy: ENCHANTED,
     leaf: (type) => {
       const material = { roughness: 0.8, map: GLOWING_LEAVES[type], alphaTest: 0.4 };
@@ -187,6 +195,7 @@ const LOOKS = {
     bark: paintedBark,
     fruitSides: 6,
     roots: { sides: 6, sections: 3 },
+    strandSides: 4,
     twist: STYLIZED_PAINTERLY_TWIST,
     leaf: paintedLeaf,
   },
@@ -221,6 +230,7 @@ interface Neutral {
   /** Definition fields that pass through (the Habit Block with its shape and Sculpts, Season, Wind, Flowers, Fruit, ...). */
   base: Record<string, unknown> & (
     | { habit: 'tree'; tree: { trunk: object; branches: object[]; roots?: object; sculpts: object[] } }
+    | { habit: 'climber'; climber: object }
     | { habit: 'shrub'; shrub: { stems: object; branches: object[]; sculpts: object[] } }
   );
   foliage: SpeciesFoliageDefinition;
@@ -235,12 +245,14 @@ interface Neutral {
 }
 
 function fromSpecies(species: SpeciesDefinition): Neutral {
-  const { id, name, scientificName, description, branches, season, wind, variation, flowers, fruit, foliage, bark } = species;
+  const { id, name, scientificName, description, season, wind, variation, flowers, fruit, foliage, bark } = species;
   // The Habit Block: the Species' own shape, with no Sculpts yet.
   const block =
     species.habit === 'tree'
-      ? { habit: species.habit, tree: { trunk: species.trunk, branches, sculpts: [], ...present('roots', species.roots) } }
-      : { habit: species.habit, shrub: { stems: species.stems, branches, sculpts: [] } };
+      ? { habit: species.habit, tree: { trunk: species.trunk, branches: species.branches, sculpts: [], ...present('roots', species.roots) } }
+      : species.habit === 'climber'
+        ? { habit: species.habit, climber: { ...species.climber, sculpts: [] } }
+        : { habit: species.habit, shrub: { stems: species.stems, branches: species.branches, sculpts: [] } };
   return {
     base: {
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -272,7 +284,7 @@ function fromDefinition(input: PlantDefinition | PlantDefinitionInput): Neutral 
     foliage: {
       type: leafType,
       density: leaves.count / source.perDensity,
-      size: leaves.size / source.sizeScale,
+      size: leaves.size / (base.habit === 'climber' ? 1 : source.sizeScale),
       sizeVariation: leaves.sizeVariation,
       start: leaves.start,
       angle: leaves.angle,
@@ -293,6 +305,9 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
   const leaf = look.leaf(foliage.type);
   const fruit = base.fruit as PlantDefinition['fruit'];
   const levelDetail = (i: number) => look.branches[Math.min(i, look.branches.length - 1)];
+  // A Climber's leaves are counted per metre of Strand (`climber.leafSpacing`) and its foliage size is one real
+  // leaf; each Style's own Climber leaf look comes with the per-Habit Style detail (ADR 0028).
+  const climber = base.habit === 'climber';
   // A Shrub's thin Stems take the first branch level's detail, and each branch level the next one's (ADR 0028).
   const block =
     base.habit === 'tree'
@@ -304,7 +319,9 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
             ...present('roots', base.tree.roots && { ...base.tree.roots, ...look.roots }),
           },
         }
-      : {
+      : base.habit === 'climber'
+        ? { climber: { ...base.climber, sides: look.strandSides } }
+        : {
           shrub: {
             ...base.shrub,
             stems: { ...base.shrub.stems, ...levelDetail(0) },
@@ -319,7 +336,7 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
       type: foliage.type,
       count: Math.round(foliage.density * leaf.perDensity),
       shape: leaf.shape,
-      size: foliage.size * leaf.sizeScale,
+      size: foliage.size * (climber ? 1 : leaf.sizeScale),
       sizeVariation: foliage.sizeVariation,
       start: foliage.start,
       angle: foliage.angle,
@@ -345,11 +362,12 @@ export function applyStyle<S extends StyleSource>(name: StyleName, source: S, ov
   // A Species is validated and migrated to the current Species Version first (ADR 0035).
   const species = isDefinition ? undefined : parseSpecies(source);
   const neutral = species ? fromSpecies(species) : fromDefinition(source as PlantDefinition | PlantDefinitionInput);
+  // A Climber has no Form: it is drawn as a broadleaf (its Twist comes with the per-Habit Style detail).
+  const form = species?.habit === 'tree' ? species.form : formOfLeafType(neutral.foliage.type);
   let definition = draw(name, neutral);
   // A Fantasy Style writes its Twist and colours (ADR 0017), milder for conifers: a Species' Form, or a
   // Definition's from its Leaf Type. Other Styles keep the ones a Fantasy Style wrote: `draw` passes them through.
   const { fantasy, twist } = LOOKS[name] as StyleLook;
-  const form = species?.habit === 'tree' ? species.form : formOfLeafType(neutral.foliage.type);
   if (fantasy) definition = parseDefinition(applyFantasy(fantasy, definition, form));
   // Stylized Painterly writes Enchanted's Twist only and keeps the source's colours and Season.
   if (twist) definition = parseDefinition(applyTwist(twist, definition, form));

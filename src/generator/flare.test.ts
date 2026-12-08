@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, DefinitionError } from '../definition';
 import { withoutTipBranches } from '../../test/definitions';
-import { generatePlant, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData, type Vec3 } from './index';
+import { generatePlant, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData, type Vec3, type TreeSkeleton } from './index';
 
 const base = parseDefinition({
   schemaVersion: 3,
@@ -14,10 +14,10 @@ const base = parseDefinition({
 const grow = (flare: number | undefined, seed = 7, definition = base) =>
   generatePlant(flare === undefined ? definition : extendDefinition(definition, { tree: { trunk: { flare } } }), seed);
 const ringSize = base.tree.trunk.sides + 1;
-const stemsOf = (data: PlantData) => data.skeleton.branches.filter((b) => b.parent === null);
+const stemsOf = (data: PlantData<TreeSkeleton>) => data.skeleton.branches.filter((b) => b.parent === null);
 
 /** First wood vertex of each Stem's sweep without flare (Stems come first in the wood buffer). */
-function stemOffsets(data: PlantData): number[] {
+function stemOffsets(data: PlantData<TreeSkeleton>): number[] {
   let v = 0;
   return stemsOf(data).map((stem) => {
     const first = v;
@@ -30,7 +30,7 @@ const y = (g: GeometryBuffers, v: number) => g.positions[v * 3 + 1]!;
 
 /** Pre-change hashes (before Root Flare existed), seeds 7 and 42: the base ring stood on y = 0 (Fruit re-recorded when Fruit started growing from 0.7). */
 /** Wood vertices of a Stem's sweep: its rings and tip cap, all on level 0 with the Stem's base as origin. */
-function vertexCount(data: PlantData, path: string): number {
+function vertexCount(data: PlantData<TreeSkeleton>, path: string): number {
   const [ox, oy, oz] = data.skeleton.branches.find((b) => b.path === path)!.points[0]!.position.map(Math.fround);
   const { aOrigin, aLevel } = data.wood.attributes;
   let count = 0;
@@ -102,7 +102,7 @@ describe('Root Flare: the trunk widens into the ground', () => {
   });
 
   it('adds 3 extra rings to every Stem (flareSections sets how many), none without flare', () => {
-    const rings = (data: PlantData) => stemsOf(data).map((stem) => (vertexCount(data, stem.path) - 1) / ringSize - stem.points.length);
+    const rings = (data: PlantData<TreeSkeleton>) => stemsOf(data).map((stem) => (vertexCount(data, stem.path) - 1) / ringSize - stem.points.length);
     expect(rings(grow(0))).toEqual([0, 0]);
     expect(rings(grow(0.5))).toEqual([3, 3]);
     expect(rings(grow(0.5, 7, extendDefinition(base, { tree: { trunk: { flareSections: 2 } } })))).toEqual([2, 2]);
@@ -140,7 +140,7 @@ describe('Root Flare: the trunk widens into the ground', () => {
   it('the branches\' wood is unchanged; only the Stems\' sweeps differ', () => {
     const plain = grow(0);
     const data = grow(1);
-    const tail = (d: PlantData) => {
+    const tail = (d: PlantData<TreeSkeleton>) => {
       const skip = stemsOf(d).reduce((n, stem) => n + vertexCount(d, stem.path), 0);
       return Array.from(d.wood.positions.slice(skip * 3));
     };

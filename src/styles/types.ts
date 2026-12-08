@@ -12,7 +12,7 @@ export interface PlantStyle {
   broadleaf: TreeDefinition;
   conifer: TreeDefinition;
   /**
-   * Draws a Species in this Style: returns a complete, validated Tree Definition with this Style's
+   * Draws a Species in this Style: returns a complete, validated Plant Definition of the Species' Habit with this Style's
    * shading, polygon detail, leaf shape / count / size / texture (from the Leaf Type and density)
    * and bark (from the Bark Type and colour). Given a Tree Definition instead, it re-applies only
    * the look and keeps every shape field (its Habit Block: trunk, branches, Crown Shape, Sculpts; and Season, Wind).
@@ -24,6 +24,9 @@ export interface PlantStyle {
    * (milder for conifers), its bark colour, Season leaf colours and Leaf Palettes, keeping the source's
    * Season timing (ADR 0017). The other Styles keep what a Fantasy Style wrote.
    * Stylized Painterly writes Enchanted's Twist recipe only, keeping the source's colours (ADR 0018).
+   * A Climber Species gets this Style's shading, bark, leaf shape and Strand sides (`climber.sides`); its leaves
+   * keep their real size and are counted per metre of Strand (`climber.leafSpacing`). Fantasy colours apply,
+   * Twist and Painterly's size do not (yet).
    * `overrides` are merged on top like `extendDefinition`, after the Target Height. Pure.
    *
    * ```ts

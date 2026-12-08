@@ -1,0 +1,170 @@
+import type { ClimberDefinition } from '../definition';
+import { pow } from '../math';
+import { createRandom, seedRandom } from '../random';
+import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
+import { routeClimber, STRAND_STEP } from './strands';
+import type { ClimberSkeleton, ClimberStrand, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
+import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
+import type { PartSway } from './wind';
+
+/** A Strand's radius at its tip, as a share of its radius at the Rooting Point; Side Strands are thinner. */
+const TIP_RADIUS = 0.3;
+const SIDE_RADIUS = 0.65;
+/** A clinging Strand's centre line sits this many radii off the surface. */
+const CLEARANCE = 1.2;
+/**
+ * Curtain sway length, metres: a free part sways fully (`aWind.y` = 1) this far from its last cling, and
+ * it is the Wind Response's height, so a Curtain's tip swings about a tenth of it in a Wind of strength 1.
+ */
+export const CURTAIN_SWAY = 1;
+/** A leaf unfolds just behind its Strand's tip: this much Growth after the tip passed it, over this window. */
+const LEAF_DELAY = 0.01;
+const LEAF_UNFOLD = 0.08;
+/** How far a Curtain leaf droops (its tip below the horizontal), and how much it turns at random to the light. */
+const CURTAIN_DROOP = 0.4;
+
+const DEG = Math.PI / 180;
+const UP: Vec3 = [0, 1, 0];
+
+/**
+ * The skeleton builder of Habit Climber (ADR 0024, ADR 0029): routes Leaders and Side Strands over the
+ * Host from the Rooting Point (ground cover without one), then lays leaves along them, counted per metre.
+ *
+ * Growth is a remap over this fixed routing: every segment gets a window from its distance to the Rooting
+ * Point, Leaders over Growth 0..1 - Leader Lag and Side Strands exactly Leader Lag behind the Leader at the
+ * place they branch off. Wind sway grows with the distance from the last cling.
+ */
+export function buildClimberSkeleton(definition: ClimberDefinition, seed: number, context: GrowContext): HabitSkeleton {
+  const block = definition.climber;
+  const [min, max] = block.reach;
+  const picked = min + (max - min) * seedRandom(seed, 'reach');
+  const reach = Math.max(Math.min(picked, context.reach ?? Infinity), STRAND_STEP);
+  const routing = routeClimber({ block, reach, clearance: block.radius * CLEARANCE }, seed, context.host);
+  const { strands } = routing;
+
+  const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);
+  const wood: StrandWood[] = strands.map((strand) => ({
+    strand,
+    sides: block.sides,
+    radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
+    segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
+    sway: strand.nodes.map((node) => Math.min(node.free / CURTAIN_SWAY, 1)),
+  }));
+
+  const leaves: SkeletonLeaf[] = [];
+  const leafGrowth: LeafGrowth[] = [];
+  const leafSway: PartSway[] = [];
+  const tintRandom = createRandom(seed).fork('leaves').fork('tint');
+  const half = definition.variation.color / 2;
+  const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
+  wood.forEach(({ strand, segments, sway, radii }) => {
+    for (const leaf of strandLeaves(definition, seed, strand, radii, tint)) {
+      const { segment, f } = leaf;
+      const window = segments[segment]!;
+      const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);
+      leaves.push(leaf.leaf);
+      leafGrowth.push({ leaf: { start, end: Math.min(start + LEAF_UNFOLD, 1) }, twig: window, twigOrigin: strand.nodes[segment]!.position });
+      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true });
+    }
+  });
+
+  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: [], flowers: [] };
+  return {
+    skeleton,
+    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: [], flowers: [], roots: [] },
+    wood,
+    leafGrowth,
+    leafSway,
+    fruitSway: [],
+    flowerSway: [],
+    levels: 1,
+    // Clinging parts ride the Host: no trunk sway; Curtains sway by their distance from the last cling.
+    wind: { height: CURTAIN_SWAY, trunk: false },
+  };
+}
+
+/** A placed leaf with the segment (and fraction along it) of its Strand it grows on. */
+interface StrandLeaf {
+  leaf: SkeletonLeaf;
+  distance: number;
+  segment: number;
+  f: number;
+}
+
+/**
+ * Leaves along one Strand, one every `leafSpacing` metres (a little jittered), alternating sides. Where the
+ * Strand clings a leaf lies flat on the Host facing out, pointing sideways and up, tilted up by Leaf Lift;
+ * on a Curtain it hangs free, turned to the light and drooping a little. A Side Strand's first node is its
+ * Leader's, so its leaves start one spacing out.
+ */
+function strandLeaves(definition: ClimberDefinition, seed: number, strand: ClimberStrand, radii: number[], tint: number[]): StrandLeaf[] {
+  const { leafSpacing, leafLift } = definition.climber;
+  const { size, sizeVariation } = definition.leaves;
+  const half = definition.variation.color / 2;
+  const nodes = strand.nodes;
+  if (nodes.length < 2) return [];
+  const first = nodes[0]!.distance;
+  const last = nodes[nodes.length - 1]!.distance;
+  const out: StrandLeaf[] = [];
+  for (let i = 0; ; i++) {
+    const id = `${strand.id}/${i}`;
+    const r = createRandom(seed).fork('leaves').fork(id);
+    const distance = first + leafSpacing * (i + 0.5 + r.range(-0.3, 0.3));
+    if (distance >= last) break;
+    const segment = Math.min(Math.floor((distance - first) / STRAND_STEP), nodes.length - 2);
+    const a = nodes[segment]!;
+    const b = nodes[segment + 1]!;
+    const f = Math.min(Math.max((distance - a.distance) / STRAND_STEP, 0), 1);
+    const tangent = normalize(sub(b.position, a.position));
+    const side = i % 2 === 0 ? 1 : -1;
+    const hostNormal = f < 0.5 ? (a.normal ?? b.normal) : (b.normal ?? a.normal);
+    const radius = radii[segment]! + (radii[segment + 1]! - radii[segment]!) * f;
+    let direction: Vec3;
+    let normal: Vec3;
+    let position = lerp(a.position, b.position, f);
+    if (hostNormal) {
+      // Flat on the Host, facing out, its tip sideways and up along the surface.
+      const across = scale(normalize(cross(hostNormal, tangent)), side);
+      const upAlong = sub(UP, scale(hostNormal, dot(UP, hostNormal)));
+      const wish = add(across, scale(length(upAlong) > 1e-3 ? normalize(upAlong) : tangent, 0.8));
+      direction = normalize(rotate(normalize(sub(wish, scale(hostNormal, dot(wish, hostNormal)))), hostNormal, r.range(-0.35, 0.35)));
+      normal = hostNormal;
+      // Leaf Lift: tilt it up and away from the Host (about the level line on the surface), with a little spread.
+      const level = cross(hostNormal, UP);
+      if (length(level) > 1e-3) {
+        const axis = normalize(level);
+        const lift = leafLift * DEG * r.range(0.7, 1.3);
+        direction = rotate(direction, axis, -lift);
+        normal = rotate(normal, axis, -lift);
+      }
+      position = add(position, scale(hostNormal, radius));
+    } else {
+      // A Curtain leaf: free, its face turned to the light, pointing out to the side and drooping.
+      normal = normalize([r.range(-0.4, 0.4), 1, r.range(-0.4, 0.4)]);
+      const level = cross(tangent, UP);
+      const out = scale(length(level) > 1e-3 ? normalize(level) : perpendicular(UP), side);
+      const droop = normalize(add(out, scale(UP, -CURTAIN_DROOP)));
+      direction = normalize(sub(droop, scale(normal, dot(droop, normal))));
+    }
+    const leafSize = size * (1 + r.range(-sizeVariation, sizeVariation)) * (0.85 + 0.15 * pow(Math.min((distance - first) / 0.5, 1), 0.5));
+    const brightness = r.range(-half, half);
+    out.push({
+      leaf: {
+        id,
+        branch: strand.id,
+        index: i,
+        attach: (distance - first) / Math.max(last - first, 1e-6),
+        position,
+        direction,
+        normal,
+        size: leafSize,
+        tint: tint.map((c) => 1 + c + brightness) as Vec3,
+      },
+      distance,
+      segment,
+      f,
+    });
+  }
+  return out;
+}
+

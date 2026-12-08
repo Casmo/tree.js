@@ -193,7 +193,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
 
   const refused: [string, unknown, string, RegExp][] = [
     ['a missing Habit', { schemaVersion: 4, tree: {} }, 'habit', /habit is missing/],
-    ['an unknown Habit', { schemaVersion: 4, habit: 'vine', vine: {} }, 'habit', /must be one of "tree", "shrub", got "vine"/],
+    ['an unknown Habit', { schemaVersion: 4, habit: 'vine', vine: {} }, 'habit', /must be one of "tree", "climber", "shrub", got "vine"/],
     ['a Habit Block in a v3 Definition', { schemaVersion: 3, habit: 'tree', tree: {} }, 'habit', /is not a field of Schema Version 3/],
     ['a missing Habit Block', { schemaVersion: 4, habit: 'tree' }, 'tree', /tree is missing: a Plant of Habit "tree" needs its tree Habit Block/],
     ['a Habit Block that is not an object', { schemaVersion: 4, habit: 'tree', tree: [] }, 'tree', /must be an object/],

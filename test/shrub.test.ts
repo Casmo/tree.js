@@ -9,14 +9,14 @@ import {
   parseSpecies,
   DefinitionError,
   STYLE_NAMES,
-  type PlantDefinitionInput,
+  type ShrubDefinitionInput,
 } from '../src/index';
 import { hydrangea, rugosaRose, speciesNames } from '../src/species';
 import { growPositions } from '../src/growth';
 import { hashPlantData } from '../src/generator';
 
 /** A small rose-like Shrub: a clump of thin arching Stems carrying two branch levels. */
-const shrub: PlantDefinitionInput = {
+const shrub: ShrubDefinitionInput = {
   schemaVersion: 4,
   habit: 'shrub',
   shrub: {
@@ -113,7 +113,7 @@ describe('the shrub Habit Block', () => {
 
 describe('Sculpts on a Shrub', () => {
   const sculpted = (sculpts: object[], seed = 3) =>
-    createPlant({ ...shrub, shrub: { ...shrub.shrub, sculpts } } as PlantDefinitionInput, { seed }).data;
+    createPlant({ ...shrub, shrub: { ...shrub.shrub, sculpts } } as ShrubDefinitionInput, { seed }).data;
   const paths = (data: ReturnType<typeof sculpted>) => data.skeleton.branches.map((b) => b.path);
 
   it('cut a Stem and everything growing from it, on their own Seed only', () => {

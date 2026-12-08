@@ -12,6 +12,7 @@ export type SpeciesName =
   | 'cedar'
   | 'cherry'
   | 'chestnut'
+  | 'common-ivy'
   | 'douglas-fir'
   | 'elm'
   | 'hemlock'
@@ -46,6 +47,7 @@ export const SPECIES_HABITS = {
   'cedar': 'tree',
   'cherry': 'tree',
   'chestnut': 'tree',
+  'common-ivy': 'climber',
   'douglas-fir': 'tree',
   'elm': 'tree',
   'hemlock': 'tree',
@@ -81,6 +83,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'cedar': () => import('./data/tree/cedar.json'),
   'cherry': () => import('./data/tree/cherry.json'),
   'chestnut': () => import('./data/tree/chestnut.json'),
+  'common-ivy': () => import('./data/climber/common-ivy.json'),
   'douglas-fir': () => import('./data/tree/douglas-fir.json'),
   'elm': () => import('./data/tree/elm.json'),
   'hemlock': () => import('./data/tree/hemlock.json'),

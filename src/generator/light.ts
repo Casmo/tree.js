@@ -6,7 +6,7 @@ import { crownVolume } from './crown';
 import { COARSE_SIDES, emptyGeometry, fruitGeometry, fruitGrowth, placeFruit } from './fruit';
 import { flowerGeometry, flowerGrowth, placeFlowers } from './flowers';
 import { growthTiming, leafGrowth, leafWindow } from './growth';
-import { trunkHeight } from './index';
+import { trunkHeight } from './tree';
 import { shapedLeafGeometry } from './leaf-shapes';
 import { placeLeaves } from './leaves';
 import { mergeBuffers, sweepBranch } from './mesh';
@@ -15,8 +15,8 @@ import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
-import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData } from './types';
-import { branchSway, writeTrunkSway } from './wind';
+import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData, TreeSkeleton } from './types';
+import { branchSway, fruitSways, leafSways, writeTrunkSway } from './wind';
 
 /** Fewest sides around a part of the Light level (a triangle). */
 const MIN_SIDES = 3;
@@ -96,7 +96,7 @@ export function lightDefinition(definition: TreeDefinition, override: Definition
  * Full one (`leafWindow`: from Leaf Start, riding on the nearest Full twig, see {@link lightLeafGrowth}). Leaves and Fruit keep the Full `aLevel`. With `materials.occlusion` the meshes carry
  * `aOcclusion` like Full, so the Light meshes can share the Variant's materials. Pure and deterministic.
  */
-export function generateLightTree(definition: TreeDefinition, seed: number, override?: DefinitionPatch): PlantData {
+export function generateLightTree(definition: TreeDefinition, seed: number, override?: DefinitionPatch): PlantData<TreeSkeleton> {
   const light = lightDefinition(definition, override);
   const random = createRandom(seed);
 
@@ -174,19 +174,19 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
     ...roots.map((root, i) => sweepBranch(root, rootSides(light), seedRandom(seed, root.path), woodSeason, growth.roots[i])),
   ]);
   const leafLevel = definition.tree.branches.length + 1;
-  const leafBuffers = shapedLeafGeometry(leaves, light.leaves, leafLevel, seed, definition.variation, lightLeafGrowth(leaves, growth.leaves, branches, growth.branches, fullBranches, fullGrowth, fullLeaves), sway);
+  const leafBuffers = shapedLeafGeometry(leaves, light.leaves, leafLevel, seed, definition.variation, lightLeafGrowth(leaves, growth.leaves, branches, growth.branches, fullBranches, fullGrowth, fullLeaves), leafSways(leaves, sway));
   const fruitBuffers = light.fruit
-    ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, sway)
+    ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, fruitSways(fruit, sway))
     : emptyGeometry();
   const flowerBuffers = definition.flowers
-    ? flowerGeometry(flowers, definition.flowers.type, definition.tree.branches.length + 3, seed, definition.variation, growth.flowers, sway, true)
+    ? flowerGeometry(flowers, definition.flowers.type, definition.tree.branches.length + 3, seed, definition.variation, growth.flowers, fruitSways(flowers, sway), true)
     : emptyGeometry();
   const skeleton = { habit: 'tree' as const, branches, leaves, fruit, flowers, roots };
   const height = trunkHeight(skeleton);
   for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, height);
   const crown = crownVolume(leafBuffers.positions, branches);
   if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown };
+  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: height };
 }
 
 /**

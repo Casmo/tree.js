@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, type BranchLevelDefinition, type TreeDefinitionInput } from '../definition';
 import { angleBetween, apart, carried, cross, DEG, dot, expectNoKinks, mean, scale, segments, sideAt, sub, turnAbout, turned, turnsAround, unit } from '../../test/branch-geometry';
-import { generatePlant, hashPlantData, type SkeletonBranch, type Vec3 } from './index';
+import { generatePlant, hashPlantData, type SkeletonBranch, type Vec3, type PlantData, type TreeSkeleton } from './index';
 
 /** Turns of a branch: the local peaks of how far its segments swing away from its start direction. */
 const turnsOf = (b: SkeletonBranch) => {
@@ -18,7 +18,7 @@ const define = (twists: Partial<BranchLevelDefinition>[] = [], extra: TreeDefini
   parseDefinition({ ...extra, tree: { ...extra.tree, branches: levels.map((level, i) => ({ ...level, ...twists[i] })) }, leaves: { count: 4 } });
 const grow = (twists: Partial<BranchLevelDefinition>[] = [], seed = 5) => generatePlant(define(twists), seed);
 /** The side branches on `level` (a Tip Branch leaves its parent straight on, see tip-branches.test.ts). */
-const onLevel = (data: ReturnType<typeof generatePlant>, level: number) => data.skeleton.branches.filter((b) => b.level === level && !b.tip);
+const onLevel = (data: PlantData<TreeSkeleton>, level: number) => data.skeleton.branches.filter((b) => b.level === level && !b.tip);
 const sectionsOf = (b: SkeletonBranch) => b.points.length - 1;
 const lengthOf = (b: SkeletonBranch) => segmentLengths(b).reduce((a, l) => a + l, 0);
 const segmentLengths = (b: SkeletonBranch) => b.points.slice(1).map((p, i) => Math.hypot(...sub(p.position, b.points[i]!.position)));
@@ -124,7 +124,7 @@ describe('Twist on branch levels', () => {
         expect([b.attach, b.level, b.parent]).toEqual([before.attach, before.level, before.parent]);
         // The same angle to the parent where it attaches (on the trunk, which has no Twist, the same direction).
         if (b.level === 1) expect(b.direction).toEqual(before.direction);
-        const parentAt = (data: ReturnType<typeof generatePlant>, branch: SkeletonBranch) =>
+        const parentAt = (data: PlantData<TreeSkeleton>, branch: SkeletonBranch) =>
           tangentAt(data.skeleton.branches.find((p) => p.path === branch.parent)!, branch.attach);
         expect(angleBetween(b.direction, parentAt(data, b))).toBeCloseTo(angleBetween(before.direction, parentAt(plain, before)), 6);
         expect(lengthOf(b)).toBeCloseTo(lengthOf(before), 9);
@@ -304,7 +304,7 @@ describe('Twist Curve on Corkscrew branch levels', () => {
   /** Straight courses (no Bend, no Gravity), so without a Twist Curve the course is each branch's start direction. */
   const straight = (more: Partial<BranchLevelDefinition>[], seed = 5) =>
     generatePlant(define(more.map((m, i) => ({ sections: i === 0 ? 2 : 7, bend: 0, gravity: 0, ...m }))), seed);
-  const twigs = (data: ReturnType<typeof generatePlant>) => data.skeleton.branches.filter((b) => b.level > 0);
+  const twigs = (data: PlantData<TreeSkeleton>) => data.skeleton.branches.filter((b) => b.level > 0);
   const endHeading = (b: SkeletonBranch) => angleBetween(segments(b).at(-1)!, b.direction);
 
   it('Twist Curve 0 ends heading along the course (a plain corkscrew, as without it); 1 ends about 180° from the start heading', () => {
@@ -391,7 +391,7 @@ describe('Corkscrew rolls its bark and what grows on it (ADR 0016)', () => {
   const barely = (more: Partial<BranchLevelDefinition> = {}): Partial<BranchLevelDefinition> => ({ twistStyle: 'corkscrew', twist: 0.02, ...more });
 
   /** The u = 0 bark seam of a branch: per ring, its seam vertex's way out from the ring's centre. */
-  function seam(data: ReturnType<typeof generatePlant>, b: SkeletonBranch): Vec3[] {
+  function seam(data: PlantData<TreeSkeleton>, b: SkeletonBranch): Vec3[] {
     const { positions } = data.wood;
     const { aOrigin } = data.wood.attributes;
     const base = b.points[0]!.position.map((x) => Math.fround(x));
@@ -406,7 +406,7 @@ describe('Corkscrew rolls its bark and what grows on it (ADR 0016)', () => {
     });
   }
   /** Turns the bark seam makes around a branch from base to tip. */
-  const seamTurns = (data: ReturnType<typeof generatePlant>, b: SkeletonBranch) => {
+  const seamTurns = (data: PlantData<TreeSkeleton>, b: SkeletonBranch) => {
     const out = seam(data, b);
     const axes = segments(b);
     let total = 0;
@@ -471,7 +471,7 @@ describe('Follow Twist between Corkscrew branch levels', () => {
   /** Straight courses (no Bend, no Gravity), so without a Twist Curve each branch's course is its start direction. */
   const straight = (more: Partial<BranchLevelDefinition>[], seed = 5) =>
     generatePlant(define(more.map((m, i) => ({ sections: i === 0 ? 2 : 7, bend: 0, gravity: 0, ...m }))), seed);
-  const parentOf = (data: ReturnType<typeof generatePlant>, b: SkeletonBranch) => data.skeleton.branches.find((p) => p.path === b.parent)!;
+  const parentOf = (data: PlantData<TreeSkeleton>, b: SkeletonBranch) => data.skeleton.branches.find((p) => p.path === b.parent)!;
 
   it('takes the parent\'s Spin, ignoring its own', () => {
     const data = straight([corkscrew({ spin: 'clockwise' }), following({ spin: 'counterclockwise', twists: 3 })]);
@@ -504,7 +504,7 @@ describe('Follow Twist between Corkscrew branch levels', () => {
     /** The axis a straight-course Corkscrew's Twist Curve turns it about: from its start to its end heading (a slight Twist barely leans it). */
     const curveAxisOf = (b: SkeletonBranch) => unit(cross(b.direction, segments(b).at(-1)!));
     const slight = { twist: 0.05, twistCurve: 0.6 };
-    const check = (data: ReturnType<typeof generatePlant>) =>
+    const check = (data: PlantData<TreeSkeleton>) =>
       onLevel(data, 2).map((b) => {
         const parent = parentOf(data, b);
         const axis = curveAxisOf(parent);

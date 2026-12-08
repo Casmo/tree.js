@@ -17,7 +17,7 @@ import {
 import { GLTFExporter, type GLTFExporterPlugin, type GLTFWriter } from 'three/addons/exporters/GLTFExporter.js';
 import { DEFAULT_LEAF_MASSES, isPaintedShading, type InnerGlowDefinition, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import { crownDistance, crownNormal, type CrownVolume, type GeometryBuffers } from '../generator';
-import { clampGrowth, growPositions, treeScale } from '../growth';
+import { clampGrowth, growPositions, growthOptionsOf, treeScale } from '../growth';
 import { groundTintAmount } from '../materials/ground-tint';
 import { BARK_REPEAT } from '../materials/maps';
 import { pow, smoothstep } from '../math';
@@ -188,7 +188,7 @@ function area2(p: Float32Array, a: number, b: number, c: number): number {
 function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, growth: number, occlusion: BakedOcclusion): BufferGeometry | null {
   const flat = isFlatShading(definition.materials.shading);
   const { color, groundTint } = definition.materials.bark;
-  const positions = growPositions(wood, growth);
+  const positions = growPositions(wood, growth, growthOptionsOf(definition.habit));
   let colors: Float32Array | null = null;
   if (!flat || groundTint) {
     // Same as the bark colorNode: mix(base * 0.75, base, sqrt(clamp(uv.y))), then the Ground Tint. Whimsical:
@@ -232,7 +232,7 @@ function bakeLeaves(
   const masses = paintedMasses(definition, leaves);
   if (masses) masses.paint(colors, sprayValue);
   const meanColor = meanShownColor(colors, shown);
-  const positions = growPositions(leaves, growth);
+  const positions = growPositions(leaves, growth, growthOptionsOf(definition.habit));
   const meanGlow = meanEdgeGlow(colors, shown, positions, growth, crown);
   const crownNormals = amount ? bakedCrownNormals(leaves, positions, growth, crown, amount, definition.leaves.shape === 'card') : undefined;
   const geometry = compact(
@@ -425,7 +425,7 @@ function bakeFruit(
   }
   return compact(
     {
-      positions: growPositions({ ...fruit, positions: scaled }, growth),
+      positions: growPositions({ ...fruit, positions: scaled }, growth, growthOptionsOf(definition.habit)),
       normals: fruit.normals,
       uvs: fruit.uvs,
       ...occlusion.of(fruit, colors),

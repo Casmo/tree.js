@@ -30,6 +30,7 @@ export default tseslint.config(
       'src/season/profile.ts',
       'src/growth/evaluate.ts',
       'src/bake/**',
+      'src/host/**',
     ],
     ignores: ['**/*.test.ts'],
     rules: {

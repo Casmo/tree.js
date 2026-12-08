@@ -34,13 +34,16 @@ export const SPECIES_MIGRATIONS: Record<number, (input: Raw) => Raw> = {
 
 const FORMS = ['broadleaf', 'conifer'];
 /** The fields every Species has, whatever its Habit (the optional ones included). */
-const COMMON_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', 'speciesVersion', 'branches', 'foliage', 'bark', 'flowers', 'fruit', 'season', 'wind', 'variation'];
-const COMMON_REQUIRED = ['id', 'name', 'habit', 'speciesVersion', 'branches', 'foliage', 'bark', 'season', 'wind', 'variation'];
-/** Each Habit's own Species fields (its shape outside the branch levels): all of them, and the required ones. */
+const COMMON_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', 'speciesVersion', 'foliage', 'bark', 'flowers', 'fruit', 'season', 'wind', 'variation'];
+const COMMON_REQUIRED = ['id', 'name', 'habit', 'speciesVersion', 'foliage', 'bark', 'season', 'wind', 'variation'];
+/** Each Habit's own Species fields (its shape): all of them, and the required ones. */
 const HABIT_FIELDS: Record<SpeciesDefinition['habit'], { fields: string[]; required: string[] }> = {
-  tree: { fields: ['form', 'trunk', 'roots'], required: ['form', 'trunk'] },
-  shrub: { fields: ['stems'], required: ['stems'] },
+  tree: { fields: ['form', 'trunk', 'branches', 'roots'], required: ['form', 'trunk', 'branches'] },
+  climber: { fields: ['climber'], required: ['climber'] },
+  shrub: { fields: ['stems', 'branches'], required: ['stems', 'branches'] },
 };
+/** A Climber Species' polygon detail: the Style chooses it, so a Species never has it. */
+const CLIMBER_DETAIL = ['sides'];
 const TRUNK_REQUIRED = ['length', 'radius', 'taper', 'lengthVariation', 'bend'];
 const STEMS_REQUIRED = ['count', 'length', 'lengthVariation', 'radius', 'taper', 'bend', 'clumpRadius', 'fan', 'arch'];
 const BRANCH_REQUIRED = ['count', 'start', 'end', 'angle', 'angleVariation', 'spiral', 'length', 'lengthVariation', 'radius', 'taper', 'bend', 'gravity'];
@@ -109,7 +112,11 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
     type: (v) => BARK_TYPES.includes(v as never) || `one of ${list(BARK_TYPES)}`,
     color: (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) || 'a colour like "#6b4a2b"',
   }, fail);
-  const { trunk, stems, branches, roots } = species;
+  const { trunk, stems, branches, roots, climber } = species;
+  if (isObject(climber)) {
+    for (const key of CLIMBER_DETAIL) if (climber[key] !== undefined) fail(`climber.${key}`, 'is polygon detail, which the Style chooses; a Species has none');
+    if (climber.sculpts !== undefined) fail('climber.sculpts', 'is not a known field: Sculpts belong to a Plant Definition, never a Species');
+  }
   if (isObject(stems)) {
     for (const key of STEMS_REQUIRED) if (stems[key] === undefined) fail(`stems.${key}`, 'is missing');
     for (const key of PART_DETAIL) if (stems[key] !== undefined) fail(`stems.${key}`, 'is polygon detail, which the Style chooses; a Species has none');
@@ -136,7 +143,9 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
   const block =
     habit === 'tree'
       ? { tree: { trunk: withDetail(trunk), branches: levels, ...(roots === undefined ? {} : { roots }), sculpts: [] } }
-      : { shrub: { stems: withDetail(stems), branches: levels, sculpts: [] } };
+      : habit === 'climber'
+        ? { climber: isObject(climber) ? { ...climber, sides: 3, sculpts: [] } : climber }
+        : { shrub: { stems: withDetail(stems), branches: levels, sculpts: [] } };
   try {
     validateDefinition({
       schemaVersion: CURRENT_SCHEMA_VERSION,

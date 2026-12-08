@@ -5,13 +5,15 @@ import { sampleTrack } from '../season/profile';
 import { growBranchLevels } from './branches';
 import { flowerGrowth, placeFlowers } from './flowers';
 import { fruitGrowth, placeFruit } from './fruit';
-import { growthTiming } from './growth';
+import { growthTiming, leafGrowth } from './growth';
 import type { HabitSkeleton } from './habit';
 import { placeLeaves } from './leaves';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { twistPath, type CorkscrewAlong } from './twist';
-import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
+import { trunkHeight } from './tree';
+import type { ShrubSkeleton, SkeletonBranch, SkeletonPoint, Vec3 } from './types';
 import { add, normalize, scale } from './vec';
+import { branchSway, fruitSways, leafSways } from './wind';
 
 const DEG = Math.PI / 180;
 /** The golden angle: Stem i stands this much further round the clump than Stem i - 1, so the Stems spread evenly. */
@@ -56,8 +58,21 @@ export function buildShrubSkeleton(definition: ShrubDefinition, seed: number): H
   const sidesOf = (level: number) => (level === 0 ? stemShape.sides : levels[level - 1]!.sides);
   // A Stem's base ring sinks into the ground like a trunk's, but it has no Root Flare.
   const stem = { flare: 0, sections: 0 };
-  const wood = branches.map((part, i) => ({ part, sides: sidesOf(part.level), growth: growth.branches[i]!, stem: part.parent === null ? stem : undefined }));
-  return { skeleton: { habit: 'shrub', branches, leaves, fruit, flowers, roots: [] }, growth, wood, levels: levels.length, swayingStems: true };
+  // The thin Stems sway like branches from the ground (ADR 0027), rather than standing stiff like a trunk.
+  const sway = branchSway(branches, levels.length, true);
+  const wood = branches.map((part, i) => ({ part, sides: sidesOf(part.level), growth: growth.branches[i]!, sway: sway.get(part.path), stem: part.parent === null ? stem : undefined }));
+  const skeleton: ShrubSkeleton = { habit: 'shrub', branches, leaves, fruit, flowers, roots: [] };
+  return {
+    skeleton,
+    growth,
+    wood,
+    leafGrowth: leafGrowth(leaves, growth.leaves, branches, growth.branches),
+    leafSway: leafSways(leaves, sway),
+    fruitSway: fruitSways(fruit, sway),
+    flowerSway: fruitSways(flowers, sway),
+    levels: levels.length,
+    wind: { height: trunkHeight(skeleton), trunk: true },
+  };
 }
 
 /** A Crown Shape curve's multiplier at a Stem's place in the clump; an absent curve is flat (1). */

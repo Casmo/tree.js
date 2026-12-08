@@ -10,7 +10,10 @@ const root = resolve(import.meta.dirname, '../..');
 const galleryFile = resolve(root, 'docs/species/README.md');
 const gallery = existsSync(galleryFile) ? readFileSync(galleryFile, 'utf8') : '';
 const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
-const { SPECIES_NAMES } = collection;
+// Climbers are drawn on a Demo Host, which the gallery renderer does not have yet: the gallery shows the other
+// Species, and the README lists them all.
+const ALL_SPECIES = collection.SPECIES_NAMES;
+const SPECIES_NAMES = ALL_SPECIES.filter((id) => collection.SPECIES_HABITS[id] !== 'climber');
 const { STYLE_NAMES: STYLES } = await import('../../src/styles/names');
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const speciesOf = (id: string) => (collection as unknown as Record<string, SpeciesDefinition>)[camelCase(id)]!;
@@ -27,7 +30,7 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 31 Species', () => {
+  it('lists all 31 Species that are not Climbers', () => {
     expect(SPECIES_NAMES).toHaveLength(31);
     for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
@@ -85,8 +88,8 @@ describe("the README's Species section", () => {
     expect(text).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 31 Species', () => {
-    for (const id of SPECIES_NAMES) expect(text, id).toContain(`\`${camelCase(id)}\``);
+  it('lists all 32 Species', () => {
+    for (const id of ALL_SPECIES) expect(text, id).toContain(`\`${camelCase(id)}\``);
   });
 
   it('has a three-line usage example', () => {

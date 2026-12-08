@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, DefinitionError, type DefinitionPatchOf, type TreeDefinition } from '../definition';
 import { angleBetween, apart, DEG, expectNoKinks, segments, sub, turnAbout } from '../../test/branch-geometry';
-import { generatePlant, hashPlantData, trunkHeight, type SkeletonBranch, type Vec3 } from './index';
+import { generatePlant, hashPlantData, trunkHeight, type SkeletonBranch, type Vec3, type PlantData, type TreeSkeleton } from './index';
 
 const base = parseDefinition({ schemaVersion: 3, branches: [{ count: 4 }, { count: 2 }], leaves: { count: 3 } });
 const grow = (trunk: NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk'], seed = 5) => generatePlant(extendDefinition(base, { tree: { trunk } }), seed);
-const stemsOf = (data: ReturnType<typeof generatePlant>) => data.skeleton.branches.filter((b) => b.parent === null);
+const stemsOf = (data: PlantData<TreeSkeleton>) => data.skeleton.branches.filter((b) => b.parent === null);
 /** Angle of a Stem's base direction from vertical, degrees. */
 const tiltOf = (b: SkeletonBranch) => Math.acos(b.direction[1]) * DEG;
 const tip = (b: SkeletonBranch) => b.points[b.points.length - 1]!.position;
@@ -15,7 +15,7 @@ describe('Stems', () => {
     const one = grow({ stems: 1 });
     const three = grow({ stems: 3 });
     expect(stemsOf(three).map((b) => b.path)).toEqual(['0', '1', '2']);
-    const perStem = (data: ReturnType<typeof generatePlant>, stem: string) =>
+    const perStem = (data: PlantData<TreeSkeleton>, stem: string) =>
       data.skeleton.branches.filter((b) => b.path === stem || b.path.startsWith(`${stem}.`));
     for (const stem of ['0', '1', '2']) {
       const branches = perStem(three, stem);

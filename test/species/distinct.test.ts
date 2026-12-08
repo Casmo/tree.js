@@ -3,9 +3,9 @@
 // especially for the near-duplicates the spec names: the three oaks, redwood vs sequoia, and the
 // Douglas Fir / Spruce / Hemlock trio.
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, type SpeciesDefinition, type PlantData } from '../../src/index';
+import { parseDefinition, type PlantData, type PlantDefinition, type ShrubSkeleton, type SpeciesDefinition, type TreeSkeleton } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { SPECIES_NAMES, loadSpecies, type SpeciesName } from '../../src/species';
+import { SPECIES_HABITS, SPECIES_NAMES as ALL_SPECIES, loadSpecies, type SpeciesName } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
 import { withoutTipBranches } from '../definitions';
 import stylized from '../../src/styles/stylized';
@@ -13,16 +13,20 @@ import realistic from '../../src/styles/realistic';
 
 const SEEDS = [1, 7, 42];
 const styles = { 'low-poly': lowPoly, stylized, realistic };
-const species = new Map<SpeciesName, SpeciesDefinition>(await Promise.all(SPECIES_NAMES.map(async (id) => [id, await loadSpecies(id)] as const)));
+/** The Species with branch levels (Trees and Shrubs): Climbers have Strands instead (test/climber.test.ts). */
+const SPECIES_NAMES = ALL_SPECIES.filter((id) => SPECIES_HABITS[id] !== 'climber');
+type BranchingSpecies = Exclude<SpeciesDefinition, { habit: 'climber' }>;
+type BranchingData = PlantData<TreeSkeleton | ShrubSkeleton>;
+const species = new Map<SpeciesName, BranchingSpecies>(await Promise.all(SPECIES_NAMES.map(async (id) => [id, (await loadSpecies(id)) as BranchingSpecies] as const)));
 /** A Tree's Form, or the Habit of any other Species (Shrubs are compared with each other). */
 const formOf = (id: SpeciesName) => {
   const s = species.get(id)!;
   return s.habit === 'tree' ? s.form : s.habit;
 };
-const grow = (id: SpeciesName, seed: number, style = lowPoly) => generatePlant(parseDefinition(style.apply(species.get(id)!)), seed);
+const grow = (id: SpeciesName, seed: number, style = lowPoly) => generatePlant(parseDefinition(style.apply(species.get(id)!)) as Exclude<PlantDefinition, { habit: 'climber' }>, seed);
 
 /** Tree height, crown width (twice the widest reach of a leaf from the trunk axis) and trunk base radius. */
-function measure(tree: PlantData) {
+function measure(tree: BranchingData) {
   const points = tree.skeleton.branches.flatMap((b) => b.points.map((p) => p.position));
   const height = Math.max(...points.map((p) => p[1]));
   const width = 2 * Math.max(...tree.skeleton.leaves.map((l) => Math.hypot(l.position[0], l.position[2])));
@@ -57,7 +61,7 @@ const stumpCrown = crowns(false);
 const ALIKE_WITH_TIP_BRANCHES = ['almond/cherry', 'beech/peach', 'olive/walnut'];
 
 /** What a Species' skeleton is made of: branches per level, leaves, Fruit, and its size to the half metre. */
-function signature(tree: PlantData): string {
+function signature(tree: BranchingData): string {
   const perLevel = new Map<number, number>();
   for (const b of tree.skeleton.branches) perLevel.set(b.level, (perLevel.get(b.level) ?? 0) + 1);
   const { height, width } = measure(tree);
@@ -127,7 +131,7 @@ describe('the near-duplicates differ measurably', () => {
 
 describe('realistic crowns are full, not sparse', () => {
   /** Leaf-card area relative to the tree's size (cards × card size², over height²). */
-  function leafiness(definition: ReturnType<typeof parseDefinition>): number {
+  function leafiness(definition: Exclude<PlantDefinition, { habit: 'climber' }>): number {
     const tree = generatePlant(definition, 1);
     return (tree.skeleton.leaves.length * definition.leaves.size ** 2) / measure(tree).height ** 2;
   }

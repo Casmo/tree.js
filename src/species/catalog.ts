@@ -11,6 +11,7 @@ import birchData from './data/tree/birch.json';
 import cedarData from './data/tree/cedar.json';
 import cherryData from './data/tree/cherry.json';
 import chestnutData from './data/tree/chestnut.json';
+import commonIvyData from './data/climber/common-ivy.json';
 import douglasFirData from './data/tree/douglas-fir.json';
 import elmData from './data/tree/elm.json';
 import hemlockData from './data/tree/hemlock.json';
@@ -60,6 +61,9 @@ export const cherry = cherryData as Extract<SpeciesDefinition, { habit: 'tree' }
 
 /** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
 export const chestnut = chestnutData as Extract<SpeciesDefinition, { habit: 'tree' }>;
+
+/** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. */
+export const commonIvy = commonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
 /** Douglas Fir, Pseudotsuga menziesii (conifer). A towering conifer of western North America with soft needles and a narrow, conical crown. Its hanging cones have distinctive three-pointed bracts. */
 export const douglasFir = douglasFirData as Extract<SpeciesDefinition, { habit: 'tree' }>;
@@ -141,6 +145,7 @@ export const SPECIES_BY_NAME = {
   'cedar': cedar,
   'cherry': cherry,
   'chestnut': chestnut,
+  'common-ivy': commonIvy,
   'douglas-fir': douglasFir,
   'elm': elm,
   'hemlock': hemlock,
