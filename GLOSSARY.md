@@ -304,9 +304,9 @@ _Avoid_: Subsurface, back-lighting, leaf glow
 A Material Feature that darkens the ambient light on parts of a tree hidden by the tree itself, such as leaves deep in the crown and the trunk under it, worked out once from the tree's shape.
 _Avoid_: Structural AO, baked AO, vertex AO
 
-**Baked Tree**:
-A static export of one tree at a fixed Seed, Growth and Season, with no Growth, Season or Wind left to change.
-_Avoid_: Static mesh, snapshot
+**Baked Plant**:
+A static export of one Plant of any Habit at a fixed Seed, Growth and Season, as it is drawn at that moment, with no Growth, Season or Wind left to change and no Re-route; a Baked Climber holds the Climber only, never its Host, and a baked Tree carries the Climbers riding it. It may carry Wind and Growth data for another engine to animate, never to change it.
+_Avoid_: Baked Tree (only for a Baked Plant of Habit Tree), static mesh, snapshot
 
 **Sculpt**:
 A hand edit made in the Tree Editor to one branch or leaf area of the Plant produced by one specific Seed, or on a Climber to one Strand from a point along it onward; it has no effect on any other Seed.
