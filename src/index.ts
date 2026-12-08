@@ -1,5 +1,5 @@
 // Core entry point of @casmo/tree.js.
-export { createPlant, createTree, Plant, type CreatePlantOptions, type Host, type PlantOptions } from './plant';
+export { createPlant, createTree, DEFAULT_CLIMBER_LIGHT, Plant, type ClimberLodOptions, type ClimberLodSettings, type CreatePlantOptions, type Host, type PlantOptions } from './plant';
 export * from './definition';
 export * from './season';
 export {

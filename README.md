@@ -410,6 +410,14 @@ juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the Style's p
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
 
+A Climber on a wall or props stands alone: it is never instanced and has no Impostor. With `lod` (opt-in, WebGPU
+only, like a Forest's) it gets Detail Levels **per Strand**: a Strand whose nearest point is `light` metres or
+more from the camera (default 10) draws Light (the same routing with half the sides, half the leaves made larger,
+about half the Flowers and Fruit), the others Full, so the far end of a long ivy wall thins while the near end
+stays full. The levels switch without a cross-fade. `plant.lod = { light, camera }` changes them live; without
+`lod` nothing changes, and on WebGPURenderer's WebGL2 fallback it is ignored with one console warning. For
+example `createPlant(ivy, { host, lod: { light: 15 } })`.
+
 ## Tree Definitions and Seeds
 
 ![Five birches grown from the same Tree Definition with Seeds 1 to 5](docs/images/seeds.png)
