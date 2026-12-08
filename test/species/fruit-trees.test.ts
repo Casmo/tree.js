@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { fruitSeason, leafSeason, parseDefinition, partSeasonAt, type FruitType, type RGB, type PlantData } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { loadSpecies, type SpeciesName } from '../../src/species';
+import { loadSpecies, type SpeciesName, type TreeSpeciesDefinition } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
 
 const FRUIT_TREES: Record<string, { fruit: FruitType; evergreen?: boolean; stems?: boolean }> = {
@@ -45,7 +45,7 @@ function seasonOf(tree: PlantData, profile: Parameters<typeof leafSeason>[0]) {
 
 describe.each(Object.entries(FRUIT_TREES))('the %s Species through the year', (id, expected) => {
   it('is in the collection with its Fruit Type', async () => {
-    const species = await loadSpecies(id as SpeciesName);
+    const species = (await loadSpecies(id as SpeciesName)) as TreeSpeciesDefinition; // a fruit tree is a Tree Species
     expect(species.fruit?.type).toBe(expected.fruit);
     expect((species.trunk.stems ?? 1) > 1).toBe(expected.stems ?? false);
   });

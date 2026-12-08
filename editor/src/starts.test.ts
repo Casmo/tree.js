@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { loadStyle, parseDefinition, STYLE_NAMES } from '@casmo/tree.js';
-import { oak, SPECIES_NAMES } from '@casmo/tree.js/species';
+import { oak, speciesNames } from '@casmo/tree.js/species';
 import { loadStart, parseStartId, SPECIES_GROUPS, startId, STARTS, STYLE_CHOICES } from './starts';
 
 describe('starting points', () => {
-  it('offers every Species of the collection, grouped by Form, plus the generic Forms', () => {
+  it('offers every Tree Species of the collection, grouped by Form, plus the generic Forms', () => {
     const generic = SPECIES_GROUPS.find((group) => group.label === 'Generic');
     expect(generic?.species.map(({ id, label }) => [id, label])).toEqual([
       ['broadleaf', 'Generic broadleaf'],
       ['conifer', 'Generic conifer'],
     ]);
     const species = SPECIES_GROUPS.filter((group) => group !== generic).flatMap((group) => group.species.map(({ id }) => id));
-    expect([...species].sort()).toEqual([...SPECIES_NAMES].sort());
+    expect([...species].sort()).toEqual([...speciesNames('tree')].sort());
+    // Tree-only until the editor designs Climbers.
+    expect(species).not.toContain('common-ivy');
     const broadleaves = SPECIES_GROUPS.find((group) => group.label === 'Broadleaf');
     expect(broadleaves?.species).toContainEqual({ id: 'oak', label: 'Oak' });
   });
@@ -20,8 +22,8 @@ describe('starting points', () => {
     expect(STYLE_CHOICES.map((style) => style.id)).toEqual(STYLE_NAMES);
   });
 
-  it('every Species × Style is a start, as "<species>/<style>"', () => {
-    expect(STARTS).toHaveLength((SPECIES_NAMES.length + 2) * STYLE_NAMES.length);
+  it('every Tree Species × Style is a start, as "<species>/<style>"', () => {
+    expect(STARTS).toHaveLength((speciesNames('tree').length + 2) * STYLE_NAMES.length);
     expect(STARTS.map((start) => start.id)).toEqual(expect.arrayContaining(['oak/realistic', 'broadleaf/low-poly', 'conifer/stylized']));
   });
 
@@ -65,6 +67,7 @@ describe('starting points', () => {
     expect(parseStartId('low-poly/conifer')).toEqual({ id: 'conifer/low-poly', tree: { kind: 'generic', form: 'conifer' }, style: 'low-poly' });
     expect(parseStartId('my-tree.json')).toBeNull();
     expect(parseStartId('nope/realistic')).toBeNull();
+    expect(parseStartId('common-ivy/realistic')).toBeNull();
     expect(parseStartId('oak/watercolour')).toBeNull();
   });
 

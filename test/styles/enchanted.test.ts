@@ -12,13 +12,17 @@ import {
   styleLabel,
   styleOfShading,
   type PlantDefinition,
+  type TreeDefinition,
 } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, oak, SPECIES_NAMES, speciesNames, type TreeSpeciesDefinition } from '../../src/species';
 import stylized from '../../src/styles/stylized';
 import whimsical from '../../src/styles/whimsical';
 
 const enchanted = await import('../../src/styles/enchanted');
+/** The Tree Species, loaded as such: the Twist recipe twists a Tree's trunk and branch levels. */
+const TREES = speciesNames('tree');
+const loadTree = async (id: (typeof TREES)[number]) => (await loadSpecies(id)) as TreeSpeciesDefinition;
 
 describe('enchanted Style: registration', () => {
   it('is a built-in Style labelled "Enchanted", drawn with the enchanted shading', async () => {
@@ -61,8 +65,8 @@ describe('enchanted Style: registration', () => {
 describe('enchanted.apply: the Snake Twist recipe (ADR 0017)', () => {
   const snake = { twistStyle: 'snake', spin: 'random', twistCurve: 0 };
 
-  it.each(SPECIES_NAMES)('%s: snakes on every level, milder on a conifer trunk', async (id) => {
-    const species = await loadSpecies(id);
+  it.each(TREES)('%s: snakes on every level, milder on a conifer trunk', async (id) => {
+    const species = await loadTree(id);
     const definition = enchanted.default.apply(species);
     const conifer = species.form === 'conifer';
     expect(definition.tree.trunk).toMatchObject({ ...snake, twist: conifer ? 0.3 : 0.5, twists: 3 });
@@ -72,8 +76,8 @@ describe('enchanted.apply: the Snake Twist recipe (ADR 0017)', () => {
     });
   });
 
-  it.each(SPECIES_NAMES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
-    const species = await loadSpecies(id);
+  it.each(TREES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
+    const species = await loadTree(id);
     const definition = enchanted.default.apply(species);
     expect(definition.tree.branches).toHaveLength(species.branches.length);
     species.branches.forEach((level, i) => {
@@ -178,11 +182,11 @@ describe('Inner Glow in a Definition', () => {
 });
 
 describe('re-styling an Enchanted Definition (ADR 0017)', () => {
-  const twistOf = (d: PlantDefinition) => ({
+  const twistOf = (d: TreeDefinition) => ({
     trunk: [d.tree.trunk.twist, d.tree.trunk.twists, d.tree.trunk.twistStyle, d.tree.trunk.spin, d.tree.trunk.twistCurve],
     branches: d.tree.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
-  const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
+  const fantasyOf = (d: TreeDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
   // A leaf count round-trips through a Style with few leaves per density (puffs) only up to rounding.
   const roughly = (d: PlantDefinition) => ({ ...d, leaves: { ...d.leaves, count: Math.round(d.leaves.count / 4) } });
 

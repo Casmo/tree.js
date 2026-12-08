@@ -2,12 +2,14 @@ import type { TreeDefinition } from '../definition';
 import { createRandom } from '../random';
 import { growStemsAndBranches } from './branches';
 import { fruitGrowth, placeFruit } from './fruit';
-import { growthTiming } from './growth';
+import { growthTiming, leafGrowth } from './growth';
 import type { HabitSkeleton } from './habit';
 import { placeLeaves } from './leaves';
 import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
+import { branchSway, fruitSways, leafSways } from './wind';
+import type { TreeSkeleton } from './types';
 
 /**
  * The skeleton builder of Habit Tree: Stems grown up from the ground, branch levels breadth first, the
@@ -38,10 +40,33 @@ export function buildTreeSkeleton(definition: TreeDefinition, seed: number): Hab
   };
   const sidesOf = (level: number) => (level === 0 ? trunk.sides : levels[level - 1]!.sides);
   const stem = { flare: trunk.flare ?? 0, sections: trunk.flareSections ?? FLARE_SECTIONS };
+  // Only branches sway; a Root gets no branch sway and no flutter.
+  const sway = branchSway(branches, levels.length);
   // Roots come after every branch, so the rest of the wood buffer is the same with or without them.
   const wood = [
-    ...branches.map((part, i) => ({ part, sides: sidesOf(part.level), growth: growth.branches[i]!, stem: part.parent === null ? stem : undefined })),
+    ...branches.map((part, i) => ({ part, sides: sidesOf(part.level), growth: growth.branches[i]!, sway: sway.get(part.path), stem: part.parent === null ? stem : undefined })),
     ...roots.map((part, i) => ({ part, sides: rootSides(definition), growth: growth.roots[i]! })),
   ];
-  return { skeleton: { habit: 'tree', branches, leaves, fruit, roots }, growth, wood, levels: levels.length };
+  const skeleton: TreeSkeleton = { habit: 'tree', branches, leaves, fruit, roots };
+  return {
+    skeleton,
+    growth,
+    wood,
+    leafGrowth: leafGrowth(leaves, growth.leaves, branches, growth.branches),
+    leafSway: leafSways(leaves, sway),
+    fruitSway: fruitSways(fruit, sway),
+    levels: levels.length,
+    // A Tree bends from the ground, by the height of its tallest Stem.
+    wind: { height: trunkHeight(skeleton), trunk: true },
+  };
+}
+
+/**
+ * Height of the tallest (possibly Sculpted) Stem: the scale of a tree's Wind sway. For an upright
+ * trunk that is its tip. A Cut may remove every Stem (an empty tree, nothing sways); it is then 1.
+ */
+export function trunkHeight(skeleton: Pick<TreeSkeleton, 'branches'>): number {
+  const stems = skeleton.branches.filter((b) => b.parent === null);
+  if (stems.length === 0) return 1;
+  return Math.max(...stems.flatMap((stem) => stem.points.map((p) => p.position[1])));
 }

@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Suspense } from 'react';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import type { Plant as TreeObject, PlantStyle } from '../../src/index';
+import type { Plant, PlantStyle, TreeDefinition } from '../../src/index';
 import { Tree, useStyle } from '../../src/react';
 import { oak } from '../../src/species';
+
+/** A Plant of Habit Tree: every Plant these tests put in the scene is one. */
+type TreeObject = Plant<TreeDefinition>;
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -17,11 +17,19 @@ import {
   DefinitionError,
   tipBranchesOf,
   type PlantDefinitionInput,
+  type TreeDefinition,
 } from '../src/index';
 import { withoutTipBranches } from './definitions';
 
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
+
+/** Parses a Definition the test knows to be a Tree (every fixture here is one, migrated or not). */
+function parseTree(input: unknown): TreeDefinition {
+  const def = parseDefinition(input);
+  if (def.habit !== 'tree') throw new Error(`expected a Tree, got Habit "${def.habit}"`);
+  return def;
+}
 
 function fieldOf(fn: () => unknown): string {
   try {
@@ -35,7 +43,7 @@ function fieldOf(fn: () => unknown): string {
 
 describe('Definition migration', () => {
   it('migrates a schemaVersion 1 file (bark colour moves to materials, no branches or leaves)', () => {
-    const def = parseDefinition(fixture('definition-v1.json'));
+    const def = parseTree(fixture('definition-v1.json'));
     expect(def.schemaVersion).toBe(4);
     expect(def.tree.trunk.length).toBe(5);
     expect(def.tree.trunk.sides).toBe(7);
@@ -61,7 +69,7 @@ describe('Definition migration', () => {
   });
 
   it('migrates a schemaVersion 2 conifer: its cone becomes a length curve on the first branch level', () => {
-    const def = parseDefinition(fixture('definition-v2-conifer.json'));
+    const def = parseTree(fixture('definition-v2-conifer.json'));
     expect(def).not.toHaveProperty('form');
     // start 0.27: full length at the lowest branches, shrinking to a tenth near the tip.
     expect(def.tree.branches[0]!.lengthProfile).toEqual([
@@ -76,7 +84,7 @@ describe('Definition migration', () => {
 
   it('coneCurve is the Crown Shape the migration writes, and the curve of every Style\'s own conifer', async () => {
     expect(coneCurve(0.18)).toEqual([{ t: 0.18, value: 1 }, { t: 0.918, value: 0.1 }, { t: 1, value: 0.1 }]);
-    const conifer = parseDefinition(fixture('definition-v2-conifer.json'));
+    const conifer = parseTree(fixture('definition-v2-conifer.json'));
     expect(conifer.tree.branches[0]!.lengthProfile).toEqual(coneCurve(0.27));
     for (const name of STYLE_NAMES) {
       const level = (await loadStyle(name)).conifer.tree.branches[0]!;
@@ -104,7 +112,7 @@ describe('Definition migration', () => {
   } as const;
   for (const [form, hashes] of Object.entries(before)) {
     it(`a migrated v2 ${form} grows exactly the same tree as before (geometry hash)`, () => {
-      const def = parseDefinition(fixture(`definition-v2-${form}.json`));
+      const def = parseTree(fixture(`definition-v2-${form}.json`));
       for (const [seed, hash] of Object.entries(hashes)) {
         expect(hashPlantData(generatePlant(withoutTipBranches(def), Number(seed)))).toBe(hash);
       }
@@ -114,7 +122,7 @@ describe('Definition migration', () => {
   it.each(['definition-v1.json', 'definition-v2-broadleaf.json', 'definition-v2-conifer.json', 'definition-v3.json'])(
     '%s migrates step by step to the current Schema Version, a Tree with one Habit Block',
     (name) => {
-      const def = parseDefinition(fixture(name));
+      const def = parseTree(fixture(name));
       expect(def.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
       expect(def.habit).toBe('tree');
       expect(Object.keys(def.tree).sort()).toEqual(expect.arrayContaining(['branches', 'sculpts', 'trunk']));
@@ -169,7 +177,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
   });
 
   it('accepts a v4 Definition and round-trips it through JSON', () => {
-    const def = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 6 }, sculpts: [{ seed: 2, path: '0.1', action: 'cut' }] } });
+    const def = parseTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 6 }, sculpts: [{ seed: 2, path: '0.1', action: 'cut' }] } });
     expect(def.tree.trunk.length).toBe(6);
     expect(def.tree.branches).toEqual(DEFAULT_DEFINITION.tree.branches);
     expect(parseDefinition(JSON.parse(JSON.stringify(def)))).toEqual(def);
@@ -181,7 +189,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
 
   const refused: [string, unknown, string, RegExp][] = [
     ['a missing Habit', { schemaVersion: 4, tree: {} }, 'habit', /habit is missing/],
-    ['an unknown Habit', { schemaVersion: 4, habit: 'vine', vine: {} }, 'habit', /must be one of "tree", got "vine"/],
+    ['an unknown Habit', { schemaVersion: 4, habit: 'vine', vine: {} }, 'habit', /must be one of "tree", "climber", got "vine"/],
     ['a Habit Block in a v3 Definition', { schemaVersion: 3, habit: 'tree', tree: {} }, 'habit', /is not a field of Schema Version 3/],
     ['a missing Habit Block', { schemaVersion: 4, habit: 'tree' }, 'tree', /tree is missing: a Plant of Habit "tree" needs its tree Habit Block/],
     ['a Habit Block that is not an object', { schemaVersion: 4, habit: 'tree', tree: [] }, 'tree', /must be an object/],
@@ -198,8 +206,8 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
   });
 
   it('a Cut removes the branch and everything growing from it, on a Tree', () => {
-    const def = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {} });
-    const cut = parseDefinition({ ...def, tree: { ...def.tree, sculpts: [{ seed: 3, path: '0.1', action: 'cut' }] } });
+    const def = parseTree({ schemaVersion: 4, habit: 'tree', tree: {} });
+    const cut = parseTree({ ...def, tree: { ...def.tree, sculpts: [{ seed: 3, path: '0.1', action: 'cut' }] } });
     const paths = (d: typeof def) => generatePlant(d, 3).skeleton.branches.map((b) => b.path);
     expect(paths(def)).toContain('0.1');
     expect(paths(cut).filter((p) => p === '0.1' || p.startsWith('0.1.'))).toEqual([]);
@@ -425,7 +433,7 @@ describe('loading Definitions from JSON', () => {
   });
 
   it('parseDefinition accepts a JSON string and reports bad JSON', () => {
-    expect(parseDefinition(json).tree.trunk.length).toBe(6);
+    expect(parseTree(json).tree.trunk.length).toBe(6);
     expect(fieldOf(() => parseDefinition('{ nope'))).toBe('(root)');
   });
 

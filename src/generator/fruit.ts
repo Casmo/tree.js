@@ -92,11 +92,10 @@ export function fruitGeometry(
   seed: number,
   variation: Pick<VariationDefinition, 'season'>,
   growth: GrowthWindow[],
-  branchSway: ReadonlyMap<string, PartSway>,
+  sway: readonly PartSway[],
 ): GeometryBuffers {
   if (fruit.length === 0) return emptyGeometry();
   return solidGeometry(fruitTemplate(type, sides), fruit, (f, i) => {
-    const twig = branchSway.get(f.branch) ?? NO_SWAY;
     return {
       level,
       attach: f.attach,
@@ -104,7 +103,7 @@ export function fruitGeometry(
       origin: f.position,
       season: fruitSeasonAttribute(seed, variation, f.id),
       growth: growth[i] ?? { start: 0, end: 0 },
-      sway: { base: twig.base + twig.gain * f.attach, gain: 0, flutter: false },
+      sway: sway[i] ?? NO_SWAY,
     };
   });
 }

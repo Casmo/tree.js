@@ -140,5 +140,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "dependencies": {
+    "three-mesh-bvh": "^0.10.0"
   }
 }

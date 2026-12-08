@@ -1,6 +1,6 @@
 import { MIGRATIONS } from './migrations';
 import { isObject, DefinitionError, validateDefinition } from './schema';
-import { CURRENT_SCHEMA_VERSION, type DeepPartial, type PlantDefinition, type PlantDefinitionInput } from './types';
+import { CURRENT_SCHEMA_VERSION, type DeepPartial, type DefinitionOf, type PlantDefinition, type PlantDefinitionInput } from './types';
 
 export { DefinitionError } from './schema';
 
@@ -16,7 +16,11 @@ export { DefinitionError } from './schema';
  * Throws {@link DefinitionError} naming the first bad field (`field`, e.g. `tree.branches[1].angle`).
  * Never mutates `input`.
  */
-export function parseDefinition(input: unknown): PlantDefinition {
+export function parseDefinition<I>(input: I): DefinitionOf<I> {
+  return parse(input) as DefinitionOf<I>;
+}
+
+function parse(input: unknown): PlantDefinition {
   let raw = input;
   if (typeof raw === 'string') {
     try {
@@ -41,8 +45,10 @@ export function parseDefinition(input: unknown): PlantDefinition {
   return validateDefinition(raw as Record<string, unknown>);
 }
 
+/** Changes to apply on top of a Definition of one Habit: any subset of its fields (arrays replace as a whole). */
+export type DefinitionPatchOf<D extends PlantDefinition> = D extends PlantDefinition ? DeepPartial<Omit<D, 'schemaVersion'>> : never;
 /** Changes to apply on top of a Definition: any subset of its fields (arrays replace as a whole). */
-export type DefinitionPatch = DeepPartial<Omit<PlantDefinition, 'schemaVersion'>>;
+export type DefinitionPatch = DefinitionPatchOf<PlantDefinition>;
 
 /**
  * Starts from a Definition (e.g. a built-in Style) and changes a few parameters:
@@ -52,10 +58,10 @@ export type DefinitionPatch = DeepPartial<Omit<PlantDefinition, 'schemaVersion'>
  * const tall = extendDefinition(broadleaf, { tree: { trunk: { length: 7 } }, wind: { leaves: 1 } });
  * ```
  */
-export function extendDefinition(base: PlantDefinition | PlantDefinitionInput, patch: DefinitionPatch): PlantDefinition {
-  const parsed = parseDefinition(base);
+export function extendDefinition<B extends PlantDefinition | PlantDefinitionInput>(base: B, patch: DefinitionPatchOf<DefinitionOf<B>> | DefinitionPatch): DefinitionOf<B> {
+  const parsed = parse(base);
   if (!isObject(patch)) throw new DefinitionError('(root)', 'patch must be an object');
-  return parseDefinition({ ...merge(parsed as unknown as Record<string, unknown>, patch), schemaVersion: CURRENT_SCHEMA_VERSION });
+  return parse({ ...merge(parsed as unknown as Record<string, unknown>, patch as Record<string, unknown>), schemaVersion: CURRENT_SCHEMA_VERSION }) as DefinitionOf<B>;
 }
 
 function merge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
@@ -74,5 +80,5 @@ function merge(base: Record<string, unknown>, patch: Record<string, unknown>): R
 export async function fetchDefinition(url: string | URL, init?: RequestInit): Promise<PlantDefinition> {
   const response = await fetch(url, init);
   if (!response.ok) throw new Error(`Could not load Plant Definition from ${String(url)}: HTTP ${response.status}`);
-  return parseDefinition(await response.text());
+  return parse(await response.text());
 }

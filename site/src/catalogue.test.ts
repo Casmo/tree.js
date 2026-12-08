@@ -1,8 +1,9 @@
-import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
 import { catalogue, catalogueSpecies, filtersFromSearch, filtersToSearch, type CatalogueFilters } from './catalogue';
+import { treeSpecies } from './catalogue-build';
+import { TREE_SPECIES_NAMES } from './species-page';
 
-const ALL = SPECIES_NAMES.map((id) => catalogueSpecies(id, SPECIES_BY_NAME[id]));
+const ALL = TREE_SPECIES_NAMES.map((id) => catalogueSpecies(id, treeSpecies(id)));
 const NONE: CatalogueFilters = { leafTypes: [], bearsFruit: false, query: '', style: 'realistic' };
 const ids = (filters: Partial<CatalogueFilters>) => catalogue(ALL, { ...NONE, ...filters }).flatMap((group) => group.cards.map((card) => card.id));
 

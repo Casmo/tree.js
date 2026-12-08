@@ -1,15 +1,18 @@
-// Painterly compresses tree heights (ADR 0013): every Species is scaled uniformly so its fully grown
+// Painterly compresses tree heights (ADR 0013): every Tree Species is scaled uniformly so its fully grown
 // height maps from its real height (over the catalogue) into 2-4 m, keeping the order between Species.
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type PlantDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
+import { SPECIES_BY_NAME, speciesNames, type SpeciesNameOf, type TreeSpeciesDefinition } from '../../src/species';
 import painterly from '../../src/styles/painterly';
 import realistic from '../../src/styles/realistic';
 import lowPoly from '../../src/styles/low-poly';
 import { CATALOGUE_HEIGHTS, scaleDefinition } from '../../src/styles/painterly/height';
 
 const SEEDS = [1, 7, 42];
+/** The Tree Species: the catalogue whose real heights Painterly compresses. */
+const TREES = speciesNames('tree');
+const treeSpecies = (id: SpeciesNameOf<'tree'>) => SPECIES_BY_NAME[id] as TreeSpeciesDefinition;
 
 /** Top of the grown tree (wood, leaves and Fruit), metres. */
 function top(definition: PlantDefinition, seed: number): number {
@@ -20,12 +23,12 @@ function top(definition: PlantDefinition, seed: number): number {
 }
 const meanTop = (definition: PlantDefinition) => SEEDS.reduce((sum, seed) => sum + top(definition, seed), 0) / SEEDS.length;
 
-// The two catalogue-wide tests generate every Species for several Seeds (Tip Branches add wood): slow on CI runners.
+// The two catalogue-wide tests generate every Tree Species for several Seeds (Tip Branches add wood): slow on CI runners.
 describe('Painterly height compression (ADR 0013)', () => {
-  const painted = Object.fromEntries(SPECIES_NAMES.map((id) => [id, painterly.apply(SPECIES_BY_NAME[id])]));
+  const painted = Object.fromEntries(TREES.map((id) => [id, painterly.apply(treeSpecies(id))]));
 
-  it('grows every Species to 2-4 m at full Growth, for every Seed', { timeout: 30_000 }, () => {
-    for (const id of SPECIES_NAMES) {
+  it('grows every Tree Species to 2-4 m at full Growth, for every Seed', { timeout: 30_000 }, () => {
+    for (const id of TREES) {
       for (const seed of SEEDS) {
         const height = top(painted[id]!, seed);
         expect(height, `${id} seed ${seed}`).toBeGreaterThanOrEqual(2);
@@ -35,28 +38,28 @@ describe('Painterly height compression (ADR 0013)', () => {
   });
 
   it('keeps the order: the lowest Species (juniper, with its Tip Branches) at the bottom of the range, the tallest (redwood) at the top', { timeout: 30_000 }, () => {
-    const heights = Object.fromEntries(SPECIES_NAMES.map((id) => [id, meanTop(painted[id]!)]));
-    const sorted = [...SPECIES_NAMES].sort((a, b) => heights[a]! - heights[b]!);
+    const heights = Object.fromEntries(TREES.map((id) => [id, meanTop(painted[id]!)]));
+    const sorted = [...TREES].sort((a, b) => heights[a]! - heights[b]!);
     expect(sorted[0]).toBe('juniper');
     expect(sorted.at(-1)).toBe('redwood');
     expect(Math.abs(heights.juniper! - 2.2)).toBeLessThan(0.15);
     expect(Math.abs(heights.redwood! - 3.8)).toBeLessThan(0.15);
     // Real heights: the same Species drawn in a real-sized Style. Clearly different heights keep their order.
-    const real = Object.fromEntries(SPECIES_NAMES.map((id) => [id, meanTop(realistic.apply(SPECIES_BY_NAME[id]))]));
-    for (const a of SPECIES_NAMES) {
-      for (const b of SPECIES_NAMES) {
+    const real = Object.fromEntries(TREES.map((id) => [id, meanTop(realistic.apply(treeSpecies(id)))]));
+    for (const a of TREES) {
+      for (const b of TREES) {
         if (real[a]! > real[b]! * 1.15) expect(heights[a], `${a} taller than ${b}`).toBeGreaterThan(heights[b]!);
       }
     }
   });
 
   it('a Species taller than any in the catalogue still stays within 4 m', () => {
-    const giant = { ...SPECIES_BY_NAME.redwood, id: 'giant', trunk: { ...SPECIES_BY_NAME.redwood.trunk, length: 40, radius: 2.5 } };
+    const giant = { ...treeSpecies('redwood'), id: 'giant', trunk: { ...treeSpecies('redwood').trunk, length: 40, radius: 2.5 } };
     for (const seed of SEEDS) expect(top(painterly.apply(giant), seed)).toBeLessThanOrEqual(4);
   });
 
   it('scales uniformly: radii, Fruit and Roots keep their proportions to the trunk', () => {
-    const { oak } = SPECIES_BY_NAME;
+    const oak = treeSpecies('oak');
     const { fruit, tree: { trunk, roots, branches } } = painted.oak!;
     expect(trunk.length).toBeLessThan(oak.trunk.length / 2);
     expect(trunk.radius / trunk.length).toBeCloseTo(oak.trunk.radius / oak.trunk.length, 6);
@@ -67,7 +70,7 @@ describe('Painterly height compression (ADR 0013)', () => {
 });
 
 describe('Painterly size in Tree Definitions', () => {
-  const oak = painterly.apply(SPECIES_BY_NAME.oak);
+  const oak = painterly.apply(treeSpecies('oak'));
 
   it('a Painterly Definition carries the small size, in any Style it is drawn in later', () => {
     const height = meanTop(oak);
@@ -84,7 +87,7 @@ describe('Painterly size in Tree Definitions', () => {
   it('keeps the order for any height: a 3.9 m tree ends no taller than a 4.2 m one', () => {
     // Juniper drawn in Painterly before scaling is CATALOGUE_HEIGHTS.min tall (checked above): scale it to
     // trees that are 3.9 m and 4.2 m tall as Painterly measures them, from a real-sized (realistic) Definition.
-    const real = realistic.apply(SPECIES_BY_NAME.juniper);
+    const real = realistic.apply(treeSpecies('juniper'));
     const low = scaleDefinition(real, 3.9 / CATALOGUE_HEIGHTS.min);
     const high = scaleDefinition(real, 4.2 / CATALOGUE_HEIGHTS.min);
     const [paintedLow, paintedHigh] = [meanTop(painterly.apply(low)), meanTop(painterly.apply(high))];
@@ -103,7 +106,7 @@ describe('Painterly size in Tree Definitions', () => {
   });
 
   it('a real-sized Definition from another Style shrinks to its Painterly height', () => {
-    const real = realistic.apply(SPECIES_BY_NAME.redwood);
+    const real = realistic.apply(treeSpecies('redwood'));
     expect(meanTop(real)).toBeGreaterThan(14);
     const height = meanTop(painterly.apply(real));
     expect(height).toBeGreaterThan(3.5);
@@ -113,7 +116,7 @@ describe('Painterly size in Tree Definitions', () => {
 
 describe('scaleDefinition (the uniform scale)', () => {
   it('grows exactly the same tree, every point (wood, leaves, Fruit, Roots) scaled by the factor', () => {
-    const oak = realistic.apply(SPECIES_BY_NAME.oak, { materials: { bark: { groundTint: { color: '#554433', height: 0.6, strength: 0.5 } } } });
+    const oak = realistic.apply(treeSpecies('oak'), { materials: { bark: { groundTint: { color: '#554433', height: 0.6, strength: 0.5 } } } });
     const small = scaleDefinition(oak, 0.3);
     expect(small.materials.bark.groundTint?.height).toBeCloseTo(0.18, 6);
     for (const seed of SEEDS) {

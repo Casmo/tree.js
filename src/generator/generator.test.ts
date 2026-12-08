@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generatePlant, hashPlantData, type GeometryBuffers, type SkeletonBranch, type Vec3 } from './index';
+import { generatePlant, hashPlantData, type GeometryBuffers, type PlantData, type SkeletonBranch, type TreeSkeleton, type Vec3 } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
 
@@ -384,7 +384,7 @@ describe('Crown Shape curves', () => {
   const grow = (branch: Record<string, unknown> = {}, seed = 4) =>
     generatePlant(parseDefinition({ schemaVersion: 3, trunk: { bend: 0 }, branches: [{ ...level, ...branch }] }), seed);
   /** The trunk's side branches (its Tip Branch is not spread along it, see tip-branches.test.ts). */
-  const firstLevel = (data: ReturnType<typeof generatePlant>) => data.skeleton.branches.filter((b) => b.level === 1 && !b.tip);
+  const firstLevel = (data: PlantData<TreeSkeleton>) => data.skeleton.branches.filter((b) => b.level === 1 && !b.tip);
   const DEG = 180 / Math.PI;
   /** Angle between a branch and the (straight, vertical) trunk, degrees. */
   const angleOf = (b: SkeletonBranch) => Math.acos(b.direction[1]) * DEG;
@@ -432,7 +432,7 @@ describe('Crown Shape curves', () => {
   });
 
   it('curves on a deeper level shape that level only', () => {
-    const base = { schemaVersion: 4, habit: 'tree', tree: { trunk: { bend: 0 }, branches: [level, { count: 3, lengthVariation: 0 }] } };
+    const base = { schemaVersion: 4, habit: 'tree' as const, tree: { trunk: { bend: 0 }, branches: [level, { count: 3, lengthVariation: 0 }] } };
     const plain = generatePlant(parseDefinition(base), 2).skeleton.branches;
     const shaped = generatePlant(
       parseDefinition({ ...base, tree: { ...base.tree, branches: [level, { count: 3, lengthVariation: 0, lengthProfile: [{ t: 0, value: 0.5 }] }] } }),

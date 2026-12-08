@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { validateBytes } from 'gltf-validator';
 import { Box3, Color, DataTexture, FrontSide, Mesh, MeshStandardMaterial, NodeMaterial, RepeatWrapping, SRGBColorSpace, Texture, Vector3, type BufferGeometry } from 'three/webgpu';
 import { loadSpecies, oak } from '../src/species';
-import { bakePlant, createTree, crownNormal, exportBakedPlant, extendDefinition, hexToLinear, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Plant, type PlantDefinition } from '../src/index';
+import { bakePlant, createTree, crownNormal, exportBakedPlant, extendDefinition, hexToLinear, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Plant, type PlantDefinition, type TreeDefinition } from '../src/index';
 import lowPoly from '../src/styles/low-poly';
 import realistic from '../src/styles/realistic';
 import stylized from '../src/styles/stylized';
@@ -332,7 +332,7 @@ describe('Baked Tree: Material Features off', () => {
   // The two growing trees (Growth < 1) were re-recorded once when leaves started riding on their twig from
   // Leaf Start (ADR 0020); the fully grown one is unchanged.
   // Without Tip Branches (ADR 0019), which came later and add branches.
-  const golden: [string, () => PlantDefinition, { seed: number; growth?: number; season?: number }, string][] = [
+  const golden: [string, () => TreeDefinition, { seed: number; growth?: number; season?: number }, string][] = [
     ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, 'd3c1b9d3a3dd5dfbce5f74a56bccfb37aaa382fdaebe2fef60b045e02c8d6d3e'],
     ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '3721bf75189110c5f00f9f7f467167916947e4a1ffa9bd9deb152c47b0f48b80'],
     ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '883a9d503b07178d2d7efe82df57d42002a45b72c12530be1fdb1e37c0dc2150'],

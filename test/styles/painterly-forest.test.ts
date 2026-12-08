@@ -3,10 +3,10 @@
 // same Species and Detail Level. The look is checked in e2e/forest-lod.spec.ts.
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, type Object3D } from 'three/webgpu';
-import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition } from '../../src/index';
+import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition, type TreeDefinition } from '../../src/index';
 import { generateLightTree, generatePlant } from '../../src/generator';
 import { PaintedNodeMaterial } from '../../src/materials';
-import { loadSpecies, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, speciesNames, type TreeSpeciesDefinition } from '../../src/species';
 
 const painterly = await loadStyle('painterly');
 const stylized = await loadStyle('stylized');
@@ -71,11 +71,12 @@ describe('painterly Impostors', () => {
 
 describe('painterly in a Forest costs about what stylized does', () => {
   /** Triangles of one tree at the Full and the Light Detail Level. */
-  const triangles = (definition: PlantDefinition) =>
+  const triangles = (definition: TreeDefinition) =>
     [generatePlant(definition, 42), generateLightTree(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
 
-  it.each(SPECIES_NAMES)('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {
-    const species = await loadSpecies(id);
+  // The Light Detail Level is a Tree's: every Tree Species.
+  it.each(speciesNames('tree'))('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {
+    const species = (await loadSpecies(id)) as TreeSpeciesDefinition;
     const [paintedFull, paintedLight] = triangles(painterly.apply(species));
     const [stylizedFull, stylizedLight] = triangles(stylized.apply(species));
     expect(paintedFull).toBeLessThanOrEqual(stylizedFull! * 1.3);

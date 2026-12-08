@@ -15,7 +15,7 @@ import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
 import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData } from './types';
-import { branchSway, writeTrunkSway } from './wind';
+import { branchSway, fruitSways, leafSways, writeTrunkSway } from './wind';
 
 /** Fewest sides around a part of the Light level (a triangle). */
 const MIN_SIDES = 3;
@@ -165,16 +165,16 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
     ...roots.map((root, i) => sweepBranch(root, rootSides(light), seedRandom(seed, root.path), woodSeason, growth.roots[i])),
   ]);
   const leafLevel = definition.tree.branches.length + 1;
-  const leafBuffers = shapedLeafGeometry(leaves, light.leaves, leafLevel, seed, definition.variation, lightLeafGrowth(leaves, growth.leaves, branches, growth.branches, fullBranches, fullGrowth, fullLeaves), sway);
+  const leafBuffers = shapedLeafGeometry(leaves, light.leaves, leafLevel, seed, definition.variation, lightLeafGrowth(leaves, growth.leaves, branches, growth.branches, fullBranches, fullGrowth, fullLeaves), leafSways(leaves, sway));
   const fruitBuffers = light.fruit
-    ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, sway)
+    ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, fruitSways(fruit, sway))
     : emptyGeometry();
   const skeleton = { habit: 'tree' as const, branches, leaves, fruit, roots };
   const height = trunkHeight(skeleton);
   for (const buffers of [wood, leafBuffers, fruitBuffers]) writeTrunkSway(buffers, height);
   const crown = crownVolume(leafBuffers.positions, branches);
   if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, growth, crown };
+  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, growth, crown, windHeight: height };
 }
 
 /**

@@ -7,6 +7,7 @@ import { hashPlantData, parseDefinition, type SpeciesDefinition, type PlantData,
 import { generatePlant } from '../../src/generator';
 import { withoutTipBranches } from '../definitions';
 import * as collection from '../../src/species';
+import type { TreeSpeciesDefinition } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
 import stylized from '../../src/styles/stylized';
 import realistic from '../../src/styles/realistic';
@@ -14,11 +15,17 @@ import painterly from '../../src/styles/painterly';
 import whimsical from '../../src/styles/whimsical';
 import enchanted from '../../src/styles/enchanted';
 
-const { SPECIES_NAMES, loadSpecies } = collection;
+const { SPECIES_HABITS, SPECIES_NAMES, loadSpecies } = collection;
 const styles = { 'low-poly': lowPoly, stylized, realistic, painterly, whimsical, enchanted };
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const dataDir = new URL('../../src/species/data/', import.meta.url);
 const json = (id: string) => JSON.parse(readFileSync(new URL(`${collection.SPECIES_HABITS[id as keyof typeof collection.SPECIES_HABITS]}/${id}.json`, dataDir), 'utf8')) as SpeciesDefinition;
+/** A Tree Species' JSON file: Tip Branches, Root Flare and Roots belong to a Tree's trunk and branch levels. */
+const treeJson = (id: string): TreeSpeciesDefinition => {
+  const species = json(id);
+  if (species.habit !== 'tree') throw new Error(`${id} is a ${species.habit}, not a Tree`);
+  return species;
+};
 const triangles = (tree: PlantData) => (tree.wood.indices.length + tree.leaves.indices.length + tree.fruit.indices.length) / 3;
 const SEEDS = [1, 7, 42];
 
@@ -46,12 +53,15 @@ describe('the Species collection', () => {
       expect(await loadSpecies(id)).toEqual(json(id));
     });
 
-    it(`${id}: takes the default Tip Branches in every Style, setting none of its own (ADR 0021)`, () => {
-      expect(json(id).branches.map((level) => level.tipBranches)).toEqual(json(id).branches.map(() => undefined));
-      for (const style of Object.values(styles)) {
-        expect(style.apply(json(id)).tree.branches.map((level) => level.tipBranches), id).toEqual(json(id).branches.map(() => undefined));
-      }
-    });
+    if (SPECIES_HABITS[id] === 'tree') {
+      it(`${id}: takes the default Tip Branches in every Style, setting none of its own (ADR 0021)`, () => {
+        const species = treeJson(id);
+        expect(species.branches.map((level) => level.tipBranches)).toEqual(species.branches.map(() => undefined));
+        for (const style of Object.values(styles)) {
+          expect(style.apply(species).tree.branches.map((level) => level.tipBranches), id).toEqual(species.branches.map(() => undefined));
+        }
+      });
+    }
   }
 
   // Root Flare tiers (spec #43): heavy-based trees flare strongly, fruit trees and most broadleaves
@@ -65,18 +75,18 @@ describe('the Species collection', () => {
     minimal: { range: [0.05, 0.25], ids: ['birch', 'cedar', 'douglas-fir', 'hemlock', 'juniper', 'pine', 'spruce'] },
   } as const;
 
-  it('puts every Species in exactly one Root Flare tier', () => {
+  it('puts every Tree Species in exactly one Root Flare tier', () => {
     const tiered = Object.values(FLARE_TIERS).flatMap((tier) => [...tier.ids]);
-    expect(tiered.sort()).toEqual([...SPECIES_NAMES]);
+    expect(tiered.sort()).toEqual(collection.speciesNames('tree'));
   });
 
   for (const [tier, { range, ids }] of Object.entries(FLARE_TIERS)) {
     it(`${tier} tier: each Species has a Root Flare in ${range[0]}..${range[1]}, kept by every Style`, () => {
       for (const id of ids) {
-        const flare = json(id).trunk.flare;
+        const flare = treeJson(id).trunk.flare;
         expect(flare, id).toBeGreaterThanOrEqual(range[0]);
         expect(flare, id).toBeLessThanOrEqual(range[1]);
-        for (const style of Object.values(styles)) expect(style.apply(json(id)).tree.trunk.flare, id).toBe(flare);
+        for (const style of Object.values(styles)) expect(style.apply(treeJson(id)).tree.trunk.flare, id).toBe(flare);
       }
     });
   }
@@ -94,7 +104,7 @@ describe('the Species collection', () => {
   for (const [tier, ranges] of Object.entries(ROOT_TIERS)) {
     it(`${tier} tier: each Species has Roots in its tier, kept by every Style`, () => {
       for (const id of FLARE_TIERS[tier as keyof typeof FLARE_TIERS].ids) {
-        const roots = json(id).roots;
+        const roots = treeJson(id).roots;
         expect(roots, id).toBeDefined();
         for (const [field, [min, max]] of Object.entries(ranges)) {
           const value = roots![field as keyof typeof ranges];
@@ -102,13 +112,13 @@ describe('the Species collection', () => {
           expect(value, `${id} roots.${field}`).toBeLessThanOrEqual(max);
         }
         expect(Number.isInteger(roots!.count), id).toBe(true);
-        for (const style of Object.values(styles)) expect(style.apply(json(id)).tree.roots, id).toMatchObject(roots!);
+        for (const style of Object.values(styles)) expect(style.apply(treeJson(id)).tree.roots, id).toMatchObject(roots!);
       }
     });
   }
 
   it('redwood and sequoia have the shortest strong-tier Roots (their Stems are very long)', () => {
-    for (const id of ['redwood', 'sequoia']) expect(json(id).roots?.length, id).toBeLessThanOrEqual(0.15);
+    for (const id of ['redwood', 'sequoia']) expect(treeJson(id).roots?.length, id).toBeLessThanOrEqual(0.15);
   });
 
   it('loadSpecies rejects an unknown id, listing the known ones', async () => {
@@ -132,7 +142,7 @@ describe('the Species collection', () => {
  */
 const withFlareAndRoots = (d: TreeDefinition, style: (typeof styles)[keyof typeof styles]): TreeDefinition => ({
   ...d,
-  tree: { ...d.tree, trunk: { ...d.tree.trunk, flare: 0.4 }, roots: style.apply(json('apple')).tree.roots },
+  tree: { ...d.tree, trunk: { ...d.tree.trunk, flare: 0.4 }, roots: style.apply(treeJson('apple')).tree.roots },
 });
 /**
  * Painterly's own generic trees are small (3-3.5 m, few boughs) while its Species keep their full branching,
@@ -158,7 +168,7 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
     describe(name, async () => {
       const definition = style.apply(await loadSpecies(id));
 
-      it('is a complete, valid Tree Definition that remembers its Species', () => {
+      it('is a complete, valid Plant Definition that remembers its Species', () => {
         expect(parseDefinition(definition)).toEqual(definition);
         expect(definition.species).toBe(id);
       });
@@ -170,14 +180,6 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
         await expect(JSON.stringify({ seeds: SEEDS, hashes }, null, 2) + '\n').toMatchFileSnapshot(`./__snapshots__/${id}.${name}.json`);
       });
 
-      it(`stays within the triangle budget (at most +50% of the ${BUDGET_OF[name] ?? name} Style's own trees, then at most ×${TIP_BRANCH_COST} for its Tip Branches)`, () => {
-        for (const seed of SEEDS) {
-          const stumps = triangles(generatePlant(parseDefinition(withoutTipBranches(definition)), seed));
-          expect(stumps).toBeLessThanOrEqual(styleTriangles[name]! * 1.5);
-          expect(triangles(generatePlant(parseDefinition(definition), seed))).toBeLessThanOrEqual(stumps * TIP_BRANCH_COST);
-        }
-      });
-
       if (name === 'painterly') {
         it('costs about what the Species costs in stylized (at most +30%; less over the whole catalogue, below)', () => {
           const toon = stylized.apply(definition);
@@ -187,15 +189,26 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
         });
       }
 
-      it('gives different but recognisable trees for different Seeds', () => {
-        const trees = SEEDS.map((seed) => generatePlant(parseDefinition(definition), seed));
-        expect(new Set(trees.map(hashPlantData)).size).toBe(SEEDS.length);
-        // Same Species: every Seed keeps the trunk structure and the overall size within the variation ranges.
-        const heights = trees.map((t) => Math.max(...t.skeleton.branches.flatMap((b) => b.points.map((p) => p.position[1]))));
-        const leaves = trees.map((t) => t.skeleton.leaves.length);
-        expect(Math.max(...heights) / Math.min(...heights)).toBeLessThan(1.6);
-        expect(Math.max(...leaves) / Math.min(...leaves)).toBeLessThan(1.6);
-      });
+      // The triangle budget and the Seed checks measure a Tree against the Styles' own trees.
+      if (definition.habit === 'tree') {
+        it(`stays within the triangle budget (at most +50% of the ${BUDGET_OF[name] ?? name} Style's own trees, then at most ×${TIP_BRANCH_COST} for its Tip Branches)`, () => {
+          for (const seed of SEEDS) {
+            const stumps = triangles(generatePlant(parseDefinition(withoutTipBranches(definition)), seed));
+            expect(stumps).toBeLessThanOrEqual(styleTriangles[name]! * 1.5);
+            expect(triangles(generatePlant(parseDefinition(definition), seed))).toBeLessThanOrEqual(stumps * TIP_BRANCH_COST);
+          }
+        });
+
+        it('gives different but recognisable trees for different Seeds', () => {
+          const trees = SEEDS.map((seed) => generatePlant(parseDefinition(definition), seed));
+          expect(new Set(trees.map(hashPlantData)).size).toBe(SEEDS.length);
+          // Same Species: every Seed keeps the trunk structure and the overall size within the variation ranges.
+          const heights = trees.map((t) => Math.max(...t.skeleton.branches.flatMap((b) => b.points.map((p) => p.position[1]))));
+          const leaves = trees.map((t) => t.skeleton.leaves.length);
+          expect(Math.max(...heights) / Math.min(...heights)).toBeLessThan(1.6);
+          expect(Math.max(...leaves) / Math.min(...leaves)).toBeLessThan(1.6);
+        });
+      }
     });
   }
 });

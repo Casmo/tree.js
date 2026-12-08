@@ -12,8 +12,8 @@ import {
 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
-import { trunkHeight, type GeometryBuffers, type PlantData } from '../generator';
-import { clampGrowth, growthPosition } from '../growth';
+import type { GeometryBuffers, PlantData, SkeletonOf } from '../generator';
+import { clampGrowth, growthOptionsOf, growthPosition } from '../growth';
 import { createBarkMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures } from '../materials/material-features';
@@ -95,9 +95,9 @@ export interface PlantOptions {
  * Tree class). Add it to a scene rendered by `WebGPURenderer`; `isPlant` marks it.
  * `growth`, `season` and the Wind only update uniforms: no regeneration, no recompile.
  */
-export class Plant extends ShaderHookedGroup {
+export class Plant<out D extends PlantDefinition = PlantDefinition> extends ShaderHookedGroup {
   readonly isPlant = true;
-  readonly definition: PlantDefinition;
+  readonly definition: D;
   readonly seed: number;
   /**
    * The Leaf Palette this tree's Seed picked from the Definition's `season.leafPalettes` (its leaf colours
@@ -105,7 +105,7 @@ export class Plant extends ShaderHookedGroup {
    */
   readonly leafPalette: LeafPalette | null;
   /** The generator output this object was built from (pure data). */
-  readonly data: PlantData;
+  readonly data: PlantData<SkeletonOf<D>>;
   /** Trunk and branches. */
   readonly wood: Mesh<BufferGeometry, Material>;
   /** Leaf cards (empty geometry for a bare tree). */
@@ -129,7 +129,7 @@ export class Plant extends ShaderHookedGroup {
    */
   readonly ready: Promise<void>;
 
-  constructor(definition: PlantDefinition, data: PlantData, options: PlantOptions = {}) {
+  constructor(definition: D, data: PlantData<SkeletonOf<D>>, options: PlantOptions = {}) {
     super();
     this.name = 'Plant';
     this.definition = definition;
@@ -142,8 +142,10 @@ export class Plant extends ShaderHookedGroup {
     this.growthUniform = uniform(clampGrowth(options.growth ?? 1));
     const bark = createBarkMaterial(look, options.textures, this.growthUniform);
     const leaf = createLeafMaterial(look, options.textures);
-    bark.positionNode = growthPosition(this.growthUniform);
-    leaf.positionNode = growthPosition(this.growthUniform);
+    // A Climber grows along its Host, never scaled about its Rooting Point (ADR 0029).
+    const grows = growthOptionsOf(definition.habit);
+    bark.positionNode = growthPosition(this.growthUniform, undefined, grows);
+    leaf.positionNode = growthPosition(this.growthUniform, undefined, grows);
     this.wood = plantMesh('wood', toBufferGeometry(data.wood), bark);
     this.leaves = plantMesh('leaves', toBufferGeometry(data.leaves), leaf);
     const textures = [bark.map, bark.normalMap, leaf.map].filter((t) => t !== null);
@@ -155,7 +157,7 @@ export class Plant extends ShaderHookedGroup {
 
     this.windBinding = new WindBinding(options.wind ?? sceneWind);
     this.windResponse = new WindResponse(definition.wind, {
-      height: trunkHeight(data.skeleton),
+      height: data.windHeight,
       phase: seedRandom(data.seed, 'wind') * Math.PI * 2,
     });
     const offset = windOffset(this.windBinding, this.windResponse);
@@ -168,7 +170,7 @@ export class Plant extends ShaderHookedGroup {
     // Fruit: Season scales it about its attachment point, then Growth, then Wind (with its twig).
     const fruitSeason = createFruitSeasonNodes(look.season, this.seasonUniform);
     fruit.colorNode = fruitSeason.color;
-    fruit.positionNode = growthPosition(this.growthUniform, fruitSeason.position);
+    fruit.positionNode = growthPosition(this.growthUniform, fruitSeason.position, grows);
     applyWind(fruit, offset);
     // Wind-aware velocity (ADR 0011): only read by a scene pass with a velocity channel.
     const motion = { source: this.windBinding, offset, shift: (previous: Node<'float'>) => windOffset(this.windBinding, this.windResponse, { time: previous }).sub(offset) };

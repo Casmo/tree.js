@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LEAF_GROWTH_START, extendDefinition, parseDefinition, type PlantDefinition } from '../definition';
-import { generateLightTree, generatePlant, type GeometryBuffers, type PlantData } from '../generator';
+import { DEFAULT_LEAF_GROWTH_START, extendDefinition, parseDefinition, type TreeDefinition } from '../definition';
+import { generateLightTree, generatePlant, type GeometryBuffers, type PlantData, type TreeSkeleton } from '../generator';
 import { hashBytes } from '../random';
 import { birch, oak, spruce } from '../species';
 import painterly from '../styles/painterly';
@@ -112,8 +112,15 @@ function grownLeaves(data: PlantData, g: number): { size: number; base: Vec }[] 
   });
 }
 
+/** `data` with its skeleton narrowed to a tree's (the Light Detail Level is typed for any Habit, but only grows trees). */
+function treeData(data: PlantData): PlantData<TreeSkeleton> {
+  const { skeleton } = data;
+  if (skeleton.habit !== 'tree') throw new Error(`expected a tree skeleton, got a ${skeleton.habit}`);
+  return { ...data, skeleton };
+}
+
 /** A branch's centre line as grown at `g`: the centres of its rings of grown wood vertices, base to tip. */
-function grownCentreLine(data: PlantData, path: string, g: number, grown = growPositions(data.wood, g)): Vec[] {
+function grownCentreLine(data: PlantData<TreeSkeleton>, path: string, g: number, grown = growPositions(data.wood, g)): Vec[] {
   const branch = data.skeleton.branches.find((b) => b.path === path)!;
   const { aOrigin, aLevel, aAlong } = data.wood.attributes;
   // Each ring's distinct vertices (a ring repeats its seam vertex for the UVs), by `aAlong`.
@@ -233,7 +240,7 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     // The painterly oak's were re-recorded when Painterly resized its trees for Tip Branches (ADR 0013), and again
     // when Tip Branches came to every branch level and when they started inside their parent (ADR 0021): Painterly
     // sizes a tree by its height with them.
-    const golden: [string, PlantDefinition, (d: PlantDefinition, seed: number) => PlantData, string][] = [
+    const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData, string][] = [
       ['oak', realistic.apply(oak), generatePlant, 'a1ecf30e'],
       ['oak light', realistic.apply(oak), generateLightTree, '5bb7b820'],
       ['spruce', realistic.apply(spruce), generatePlant, '25a52c94'],
@@ -265,7 +272,7 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
 
   it('grows the leaves of the Light Detail Level with the same leaf timing', () => {
     const definition = parseDefinition(realistic.apply(birch));
-    const light = generateLightTree(definition, 7);
+    const light = treeData(generateLightTree(definition, 7));
     const start = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
     for (const w of light.growth.leaves) {
       expect(w.start).toBeGreaterThanOrEqual(start);

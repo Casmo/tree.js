@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, DefinitionError, type DefinitionPatch } from '../definition';
+import { extendDefinition, parseDefinition, DefinitionError, type DefinitionPatchOf, type TreeDefinition } from '../definition';
 import { angleBetween, apart, DEG, expectNoKinks, segments, sub, turnAbout } from '../../test/branch-geometry';
-import { generatePlant, hashPlantData, trunkHeight, type SkeletonBranch, type Vec3 } from './index';
+import { generatePlant, hashPlantData, trunkHeight, type PlantData, type SkeletonBranch, type TreeSkeleton, type Vec3 } from './index';
 
 const base = parseDefinition({ schemaVersion: 3, branches: [{ count: 4 }, { count: 2 }], leaves: { count: 3 } });
-const grow = (trunk: NonNullable<DefinitionPatch['tree']>['trunk'], seed = 5) => generatePlant(extendDefinition(base, { tree: { trunk } }), seed);
-const stemsOf = (data: ReturnType<typeof generatePlant>) => data.skeleton.branches.filter((b) => b.parent === null);
+const grow = (trunk: NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk'], seed = 5) => generatePlant(extendDefinition(base, { tree: { trunk } }), seed);
+const stemsOf = (data: PlantData<TreeSkeleton>) => data.skeleton.branches.filter((b) => b.parent === null);
 /** Angle of a Stem's base direction from vertical, degrees. */
 const tiltOf = (b: SkeletonBranch) => Math.acos(b.direction[1]) * DEG;
 const tip = (b: SkeletonBranch) => b.points[b.points.length - 1]!.position;
@@ -15,7 +15,7 @@ describe('Stems', () => {
     const one = grow({ stems: 1 });
     const three = grow({ stems: 3 });
     expect(stemsOf(three).map((b) => b.path)).toEqual(['0', '1', '2']);
-    const perStem = (data: ReturnType<typeof generatePlant>, stem: string) =>
+    const perStem = (data: PlantData<TreeSkeleton>, stem: string) =>
       data.skeleton.branches.filter((b) => b.path === stem || b.path.startsWith(`${stem}.`));
     for (const stem of ['0', '1', '2']) {
       const branches = perStem(three, stem);
@@ -162,7 +162,7 @@ describe('Twist on the trunk', () => {
   });
 
   it('builds a twisted Stem with max(Sections, 3 × Twists) Sections; Twists is 2 while absent', () => {
-    const sectionsOf = (trunk: NonNullable<DefinitionPatch['tree']>['trunk']) => stemsOf(grow(trunk)).map((b) => b.points.length - 1);
+    const sectionsOf = (trunk: NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk']) => stemsOf(grow(trunk)).map((b) => b.points.length - 1);
     expect(sectionsOf({ sections: 4, twist: 0.5 })).toEqual([6]);
     expect(sectionsOf({ sections: 9, twist: 0.5 })).toEqual([9]);
     expect(sectionsOf({ sections: 4, twist: 0.5, twists: 4, stems: 3 })).toEqual([12, 12, 12]);
@@ -264,7 +264,7 @@ describe('Twist on the trunk', () => {
 
 describe('Corkscrew on the trunk', () => {
   const straight = { bend: 0, lengthVariation: 0, sections: 4 };
-  const corkscrew = (twist: number, twists: number, more: NonNullable<DefinitionPatch['tree']>['trunk'] = {}): NonNullable<DefinitionPatch['tree']>['trunk'] => ({ ...straight, twistStyle: 'corkscrew', twist, twists, ...more });
+  const corkscrew = (twist: number, twists: number, more: NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk'] = {}): NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk'] => ({ ...straight, twistStyle: 'corkscrew', twist, twists, ...more });
   const UP: Vec3 = [0, 1, 0];
   /** How many times an upright Stem's segments go round straight up, signed: positive clockwise seen from its base. */
   const turnsAround = (b: SkeletonBranch) => {
@@ -275,7 +275,7 @@ describe('Corkscrew on the trunk', () => {
   };
 
   it('builds a Corkscrew Stem with max(Sections, 6 × Twists) Sections; Twist 0 and a written-out Snake change nothing', () => {
-    const sectionsOf = (trunk: NonNullable<DefinitionPatch['tree']>['trunk']) => stemsOf(grow(trunk)).map((b) => b.points.length - 1);
+    const sectionsOf = (trunk: NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk']) => stemsOf(grow(trunk)).map((b) => b.points.length - 1);
     expect(sectionsOf(corkscrew(0.5, 2))).toEqual([12]);
     expect(sectionsOf(corkscrew(0.5, 2, { sections: 15 }))).toEqual([15]);
     expect(sectionsOf(corkscrew(0.5, 3, { stems: 3, twistCurve: 1 }))).toEqual([18, 18, 18]);

@@ -2,10 +2,10 @@
 // one page per Species in the Species data, each the template (site/src/species-page.html) filled
 // with that Species' title, names, description, facts, image and snippet in the default Style.
 import { styleLabel } from '@casmo/tree.js';
-import { SPECIES_BY_NAME, SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
+import { treeSpecies } from './catalogue-build';
 import { editorLink } from './editor-link';
 import { DEFAULT_STYLE } from './remembered-style';
-import { SPECIES_PAGE_SEED, speciesFacts, speciesImagePath, speciesSnippet, speciesTitle } from './species-page';
+import { SPECIES_PAGE_SEED, speciesFacts, speciesImagePath, speciesSnippet, speciesTitle, TREE_SPECIES_NAMES, type TreeSpeciesName } from './species-page';
 import { VIEWER_DEFAULTS } from './viewer-state';
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -14,17 +14,17 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCode
 export const speciesPagePath = (id: string) => `trees/${id}/index.html`;
 
 /** Every Species Page (paths inside the site), one per Species in the Species data. */
-export const SPECIES_PAGES: string[] = SPECIES_NAMES.map(speciesPagePath);
+export const SPECIES_PAGES: string[] = TREE_SPECIES_NAMES.map(speciesPagePath);
 
 /** The Species whose page lives at `pagePath` (path inside the site, leading slash allowed), or undefined. */
-export function speciesOfPage(pagePath: string): SpeciesName | undefined {
+export function speciesOfPage(pagePath: string): TreeSpeciesName | undefined {
   const match = /^\/*trees\/([^/]+)\/index\.html$/.exec(pagePath);
-  return SPECIES_NAMES.find((id) => id === match?.[1]);
+  return TREE_SPECIES_NAMES.find((id) => id === match?.[1]);
 }
 
 /** The template with the placeholders (`{{title}}`, `{{description}}`, `<!-- species-page -->`) filled for one Species. */
-export function prerenderSpeciesPage(template: string, id: SpeciesName): string {
-  const species = SPECIES_BY_NAME[id];
+export function prerenderSpeciesPage(template: string, id: TreeSpeciesName): string {
+  const species = treeSpecies(id);
   const style = DEFAULT_STYLE;
   const facts = speciesFacts(species)
     .map(({ label, value }) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`)

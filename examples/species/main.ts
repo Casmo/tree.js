@@ -5,11 +5,11 @@
 //   ?style=low-poly|stylized|realistic|painterly  (default low-poly)
 //   ?seed=<n>  (default 1)   ?season=<0..1>  (default 0.37, summer)
 import * as THREE from 'three/webgpu';
-import { createTree, loadStyle, STYLE_NAMES, type StyleName, type Plant } from '@casmo/tree.js';
+import { createTree, loadStyle, STYLE_NAMES, type StyleName, type Plant, type TreeDefinition } from '@casmo/tree.js';
 // The namespace import bundles every Species, for their names in the picker; an app that knows
 // which Species it needs imports them by name (`import { oak } ...`) or uses loadSpecies(id).
 import * as collection from '@casmo/tree.js/species';
-import { SPECIES_NAMES, type SpeciesDefinition, type SpeciesName } from '@casmo/tree.js/species';
+import { SPECIES_NAMES, type SpeciesName, type TreeSpeciesDefinition } from '@casmo/tree.js/species';
 import { framingBox } from '../framing';
 
 declare global {
@@ -35,9 +35,10 @@ const statusEl = document.getElementById('status')!;
 const speciesSelect = document.getElementById('species') as HTMLSelectElement;
 const styleSelect = document.getElementById('style') as HTMLSelectElement;
 
-const SPECIES = new Map<string, SpeciesDefinition>(
+// The tree Species only: this example grows its pick with createTree.
+const SPECIES = new Map<string, TreeSpeciesDefinition>(
   Object.values(collection)
-    .filter((value): value is SpeciesDefinition => typeof value === 'object' && value !== null && 'form' in value && 'id' in value)
+    .filter((value): value is TreeSpeciesDefinition => typeof value === 'object' && value !== null && 'id' in value && 'habit' in value && value.habit === 'tree')
     .map((species) => [species.id, species]),
 );
 
@@ -82,7 +83,7 @@ function frame(object: THREE.Object3D): void {
   ground.scale.setScalar(Math.max(size.x, size.z, size.y * 0.6));
 }
 
-let tree: Plant | undefined;
+let tree: Plant<TreeDefinition> | undefined;
 let request = 0;
 
 /** Grows the picked Species in the picked Style, replacing the previous tree. */

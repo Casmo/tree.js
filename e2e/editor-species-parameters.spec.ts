@@ -3,7 +3,8 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { validateBytes } from 'gltf-validator';
-import { DEFAULT_FRUIT, DEFAULT_ROOTS, parseDefinition } from '../src/index';
+import { parseTreeDefinition } from '../editor/src/store';
+import { DEFAULT_FRUIT, DEFAULT_ROOTS } from '../src/index';
 
 async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
@@ -85,7 +86,7 @@ test('the Root Flare slider widens the trunk into the ground, exports in the JSO
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
-  const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
+  const exported = parseTreeDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
   expect(exported.tree.trunk.flare).toBe(0.6);
 
   await undoAll(page);
@@ -169,7 +170,7 @@ test('Fruit can be added, tuned with its Season tracks, removed, and exports', a
   // Export JSON keeps it all.
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
-  const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
+  const exported = parseTreeDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
   expect(exported.fruit).toEqual(tuned.definition.fruit);
   expect(exported.season.fruit).toEqual(seasoned.definition.season.fruit);
 
@@ -222,7 +223,7 @@ test('Roots can be added right after the Trunk panel, tuned, removed, and export
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
-  const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
+  const exported = parseTreeDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
   expect(exported.tree.roots).toEqual(tuned.definition.tree.roots);
 
   await page.getByRole('button', { name: 'Remove Roots', exact: true }).click();

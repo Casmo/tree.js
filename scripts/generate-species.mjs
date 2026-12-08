@@ -71,15 +71,15 @@ export function speciesSources(dir = DATA_DIR) {
       if (typeof value !== 'string' || value.trim() === '') throw new Error(`Species file "${file}" needs a non-empty "${field}".`);
       if (value.includes('*/')) throw new Error(`Species file "${file}": "${field}" must not contain "*/".`);
     }
-    return { id, habit, file, name: exportName(id), label: `${data.name}, ${data.scientificName} (${data.form}). ${data.description}` };
+    return { id, habit, file, name: exportName(id), label: `${data.name}, ${data.scientificName} (${data.form ?? data.habit}). ${data.description}` };
   });
   const catalog = [
     HEADER,
     '// One named export per Species, each its own module (tree-shakeable).',
     "import type { SpeciesName } from './loaders';",
-    "import type { SpeciesDefinition } from './types';",
+    "import type { SpeciesDefinition, SpeciesOf } from './types';",
     ...species.map(({ file, name }) => `import ${name}Data from './data/${file}';`),
-    ...species.flatMap(({ name, label }) => ['', `/** ${label} */`, `export const ${name} = ${name}Data as SpeciesDefinition;`]),
+    ...species.flatMap(({ name, label, habit }) => ['', `/** ${label} */`, `export const ${name} = ${name}Data as SpeciesOf<'${habit}'>;`]),
     '',
     '/** Every Species by id (for pickers that list them all; importing one Species by name bundles only that one). */',
     'export const SPECIES_BY_NAME: Readonly<Record<SpeciesName, SpeciesDefinition>> = {',

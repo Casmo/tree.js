@@ -41,6 +41,22 @@ export function leafSway(branch: PartSway, attach: number): PartSway {
   return { base: branch.base + branch.gain * attach, gain: 0, flutter: true };
 }
 
+/** The sway of each leaf (parallel to `leaves`) on branches swaying by `branchSway` (by path). */
+export function leafSways(leaves: readonly { branch: string; attach: number }[], branchSway: ReadonlyMap<string, PartSway>): PartSway[] {
+  return leaves.map((leaf) => leafSway(branchSway.get(leaf.branch) ?? NO_SWAY, leaf.attach));
+}
+
+/** The sway of each Fruit (parallel to `fruit`): its twig's branch sway where it hangs, no flutter. */
+export function fruitSways(fruit: readonly { branch: string; attach: number }[], branchSway: ReadonlyMap<string, PartSway>): PartSway[] {
+  return fruit.map((f) => {
+    const twig = branchSway.get(f.branch) ?? NO_SWAY;
+    return { base: twig.base + twig.gain * f.attach, gain: 0, flutter: false };
+  });
+}
+
+/** A leaf's sway when nothing else is known: no branch sway, only flutter. */
+export const LEAF_FLUTTER: PartSway = { base: 0, gain: 0, flutter: true };
+
 /** Fills the trunk-sway channel (x of `aWind`) from each vertex's height. */
 export function writeTrunkSway(buffers: GeometryBuffers, trunkHeight: number): void {
   const aWind = buffers.attributes.aWind.array;

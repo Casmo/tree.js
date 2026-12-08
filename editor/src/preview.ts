@@ -5,7 +5,7 @@
 // Rendering is on demand (one frame per change, or while the camera moves).
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createTree, type Plant } from '@casmo/tree.js';
+import { createTree, type Plant, type TreeDefinition } from '@casmo/tree.js';
 import { framingBox } from './framing';
 import { liveInnerGlowChange } from './inner-glow';
 import { liveMaterialFeatureChange } from './material-features';
@@ -29,7 +29,7 @@ export class Preview {
   readonly camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
   readonly controls: OrbitControls;
   /** The tree on show (replaced when the Definition or Seed changes). */
-  tree: Plant | null = null;
+  tree: Plant<TreeDefinition> | null = null;
   /** The preview's sun (casts shadows only while asked to, see {@link setSunShadows}). */
   readonly sun = new THREE.DirectionalLight('#ffffff', 2.5);
   /** The camera's distance from the framed tree (see {@link frame}), in metres. */

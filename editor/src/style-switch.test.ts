@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { loadStyle, parseDefinition } from '@casmo/tree.js';
+import { loadStyle } from '@casmo/tree.js';
 import { definitionToJson } from './export-json';
 import { createHistory } from './history';
 import { loadStart } from './starts';
-import { createEditorStore } from './store';
+import { createEditorStore, parseTreeDefinition } from './store';
 import { switchStyle } from './style-switch';
 
 /** An editor started from `id`, with undo history on a frozen clock (so edits could merge). */
@@ -83,7 +83,7 @@ describe('Style switch', () => {
     expect(painterly.tree.trunk.length).toBeLessThan(realistic.tree.trunk.length * 0.5); // a ~14 m oak drawn about 3 m tall
 
     // The exported JSON is the small tree; loaded back (or Painterly applied again) it does not shrink twice.
-    const exported = parseDefinition(definitionToJson(painterly));
+    const exported = parseTreeDefinition(definitionToJson(painterly));
     expect(exported).toEqual(painterly);
     expect((await loadStyle('painterly')).apply(exported).tree.trunk).toEqual(painterly.tree.trunk);
     const imported = createEditorStore({ definition: exported, source: 'oak.tree.json' });

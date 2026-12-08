@@ -1,6 +1,8 @@
 import {
   CURRENT_SCHEMA_VERSION,
   type BranchLevelDefinition,
+  type ClimberBlock,
+  type ClimberDefinition,
   type FruitDefinition,
   type GroundTintDefinition,
   type HexColor,
@@ -138,5 +140,60 @@ export const DEFAULT_DEFINITION: TreeDefinition = {
     blossomColor: '#f7c6d9',
   },
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.8, frequency: 1 },
+  variation: { color: 0.1, growth: 0.1, season: 0.05 },
+};
+
+/** The documented defaults of a `climber` Habit Block: a clinging, ivy-like Climber. */
+export const DEFAULT_CLIMBER_BLOCK: ClimberBlock = {
+  climbs: 'cling',
+  reach: [3, 4],
+  leaders: 3,
+  sideSpacing: 0.3,
+  density: 0.6,
+  hang: 0.4,
+  leaderLag: 0.3,
+  climbingTendency: 0.7,
+  leafLift: 15,
+  leafSpacing: 0.08,
+  adultFrom: 0.6,
+  radius: 0.012,
+  sides: 5,
+  sculpts: [],
+};
+
+/**
+ * The documented defaults of a Climber Definition: an evergreen clinger. Anything a Climber Definition
+ * leaves out is taken from here (its `climber` Habit Block from {@link DEFAULT_CLIMBER_BLOCK}).
+ */
+export const DEFAULT_CLIMBER_DEFINITION: ClimberDefinition = {
+  schemaVersion: CURRENT_SCHEMA_VERSION,
+  name: '',
+  habit: 'climber',
+  climber: DEFAULT_CLIMBER_BLOCK,
+  leaves: {
+    count: 1,
+    shape: 'card',
+    size: 0.07,
+    sizeVariation: 0.25,
+    start: 0,
+    angle: 60,
+  },
+  materials: {
+    shading: 'standard',
+    bark: { color: '#5a4a35', roughness: 0.9, map: null, normalMap: null },
+    leaf: { roughness: 0.5, map: null, alphaTest: 0.5 },
+  },
+  season: {
+    // Evergreen: dark green all year, lighter fresh growth in spring.
+    leafColor: [
+      { t: 0, value: '#2f5a22' },
+      { t: 0.15, value: '#4f7d32' },
+      { t: 0.3, value: '#2f5a22' },
+    ],
+    leafCoverage: [{ t: 0, value: 1 }],
+    blossom: [{ t: 0, value: 0 }],
+    blossomColor: '#c8d26a',
+  },
+  wind: { trunk: 0, branches: 0.6, leaves: 0.7, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
 };

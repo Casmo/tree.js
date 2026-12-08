@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { exportName, speciesIds, speciesPath } from './generate-species.mjs';
+import { exportName, speciesFiles, speciesPath } from './generate-species.mjs';
 import { startSpeciesRenderer, STYLES, SUMMER } from './species-renderer.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
@@ -153,7 +153,8 @@ async function main() {
   const args = process.argv.slice(2);
   const options = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => [...a.slice(2).split('='), true].slice(0, 2)));
   const ids = args.filter((a) => !a.startsWith('--'));
-  const list = speciesIds().map(load);
+  // The tree Species: the gallery shows Trees only until it shows Climbers.
+  const list = speciesFiles().filter((s) => s.habit === 'tree').map(({ id }) => load(id));
   mkdirSync(IMAGES, { recursive: true });
 
   const renderer = await startSpeciesRenderer({ port: Number(options.port ?? 5197), size: SIZE });

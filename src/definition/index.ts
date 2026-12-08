@@ -1,9 +1,15 @@
-export { BARK_TYPES, CURRENT_SCHEMA_VERSION, HABITS, DEFAULT_LEAF_GROWTH_START, DEFAULT_LEAF_MASSES, FRUIT_TYPES, LEAF_TYPES, MAX_BRANCH_LEVELS, MAX_INNER_GLOW, MAX_TIP_BRANCHES, tipBranchesOf, SHADINGS, isPaintedShading, SPINS, TWIST_STYLES } from './types';
+export { BARK_TYPES, CLIMBING_WAYS, CURRENT_SCHEMA_VERSION, HABITS, DEFAULT_LEAF_GROWTH_START, DEFAULT_LEAF_MASSES, FRUIT_TYPES, LEAF_TYPES, MAX_BRANCH_LEVELS, MAX_INNER_GLOW, MAX_TIP_BRANCHES, tipBranchesOf, SHADINGS, isPaintedShading, SPINS, TWIST_STYLES } from './types';
 export type {
   PlantDefinition,
   PlantDefinitionInput,
   TreeDefinition,
   TreeDefinitionInput,
+  ClimberDefinition,
+  ClimberDefinitionInput,
+  DefinitionOf,
+  ClimberBlock,
+  ClimberSculpt,
+  ClimbingWay,
   Habit,
   PlantLook,
   TreeBlock,
@@ -44,11 +50,12 @@ export type {
   LeavesSculpt,
 } from './types';
 export { coneCurve } from './crown-shape';
-export { DEFAULT_DEFINITION, DEFAULT_BRANCH_LEVEL, DEFAULT_FRUIT, DEFAULT_GROUND_TINT, DEFAULT_INNER_GLOW, DEFAULT_OCCLUSION, DEFAULT_ROOTS, DEFAULT_TRANSLUCENCY, DEFAULT_FRUIT_AMOUNT, DEFAULT_FRUIT_COLOR } from './defaults';
+export { DEFAULT_DEFINITION, DEFAULT_CLIMBER_DEFINITION, DEFAULT_CLIMBER_BLOCK, DEFAULT_BRANCH_LEVEL, DEFAULT_FRUIT, DEFAULT_GROUND_TINT, DEFAULT_INNER_GLOW, DEFAULT_OCCLUSION, DEFAULT_ROOTS, DEFAULT_TRANSLUCENCY, DEFAULT_FRUIT_AMOUNT, DEFAULT_FRUIT_COLOR } from './defaults';
 export {
   parseDefinition,
   extendDefinition,
   fetchDefinition,
   DefinitionError,
   type DefinitionPatch,
+  type DefinitionPatchOf,
 } from './parse';

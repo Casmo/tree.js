@@ -2,13 +2,17 @@
 // the Species list from the Species data, the prerendered markup of trees/index.html and the
 // thumbnails to copy into the artefact.
 import { STYLE_NAMES } from '@casmo/tree.js';
-import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
+import { SPECIES_BY_NAME, type TreeSpeciesDefinition } from '@casmo/tree.js/species';
 import { catalogue, catalogueSpecies, thumbnailPath, type CatalogueSpecies } from './catalogue';
 import { renderFilters, renderGroups } from './catalogue-view';
 import { DEFAULT_STYLE } from './remembered-style';
+import { TREE_SPECIES_NAMES, type TreeSpeciesName } from './species-page';
 
-/** Every Species, as the Catalogue sees it. */
-export const CATALOGUE_SPECIES: CatalogueSpecies[] = SPECIES_NAMES.map((id) => catalogueSpecies(id, SPECIES_BY_NAME[id]));
+/** The tree Species with that id (its id says its Habit is Tree). */
+export const treeSpecies = (id: TreeSpeciesName): TreeSpeciesDefinition => SPECIES_BY_NAME[id] as TreeSpeciesDefinition;
+
+/** Every Species the site shows, as the Catalogue sees it. */
+export const CATALOGUE_SPECIES: CatalogueSpecies[] = TREE_SPECIES_NAMES.map((id) => catalogueSpecies(id, treeSpecies(id)));
 
 /** Id of the inline JSON script holding `CATALOGUE_SPECIES` for the page script. */
 export const CATALOGUE_DATA_ID = 'catalogue-species';
@@ -27,7 +31,7 @@ export function prerenderCatalogue(html: string): string {
  * made by `npm run gallery`), as `source` (relative to the repo root) -> `file` (relative to the site root).
  */
 export function catalogueThumbnails(): { source: string; file: string }[] {
-  return SPECIES_NAMES.flatMap((id) =>
+  return TREE_SPECIES_NAMES.flatMap((id) =>
     STYLE_NAMES.map((style) => ({ source: `docs/species/images/${id}-${style}.jpg`, file: `trees/${thumbnailPath(id, style)}` })),
   );
 }

@@ -1,10 +1,20 @@
 // Starting points: a Species (or a generic Form) in a Style, with the id "<species>/<style>" (also
 // the editor's `?start=` value, e.g. "oak/realistic"). The generic Forms are each Style's own
 // broadleaf/conifer Definitions; old "<style>/<form>" ids (e.g. "low-poly/conifer") still work.
-// Species come from the collection (SPECIES_NAMES), so a new Species shows up without a change
+// Species come from the collection (`speciesNames('tree')`), so a new Species shows up without a change
 // here; each Style is fetched with `loadStyle` (its own chunk, as for any app using the library).
-import { loadStyle, STYLE_NAMES, styleLabel, type StyleName, type PlantDefinition, type TreeForm } from '@casmo/tree.js';
-import { SPECIES_BY_NAME, SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
+// Tree-only until the editor designs Climbers: Species of another Habit are not offered.
+import { loadStyle, STYLE_NAMES, styleLabel, type StyleName, type TreeDefinition, type TreeForm } from '@casmo/tree.js';
+import { SPECIES_BY_NAME, speciesNames, type SpeciesNameOf, type TreeSpeciesDefinition } from '@casmo/tree.js/species';
+
+/** Id of a Tree Species of the collection: the Species the editor offers. */
+export type TreeSpeciesName = SpeciesNameOf<'tree'>;
+
+/** The Tree Species of the collection, sorted by id. */
+export const TREE_SPECIES_NAMES: readonly TreeSpeciesName[] = speciesNames('tree');
+
+/** The Species of a Tree Species id (its Habit is Tree, as listed by `speciesNames('tree')`). */
+const treeSpecies = (id: TreeSpeciesName): TreeSpeciesDefinition => SPECIES_BY_NAME[id] as TreeSpeciesDefinition;
 
 const FORMS: TreeForm[] = ['broadleaf', 'conifer'];
 
@@ -18,7 +28,7 @@ export const SPECIES_GROUPS: readonly { label: string; species: readonly Choice[
   { label: 'Generic', species: FORMS.map((form) => ({ id: form, label: `Generic ${form}` })) },
   ...FORMS.map((form) => ({
     label: form[0]!.toUpperCase() + form.slice(1),
-    species: SPECIES_NAMES.map((id) => SPECIES_BY_NAME[id]).filter((species) => species.form === form).map(({ id, name }) => ({ id, label: name })),
+    species: TREE_SPECIES_NAMES.map(treeSpecies).filter((species) => species.form === form).map(({ id, name }) => ({ id, label: name })),
   })).filter((group) => group.species.length > 0),
 ];
 
@@ -26,7 +36,7 @@ export const SPECIES_GROUPS: readonly { label: string; species: readonly Choice[
 export const STYLE_CHOICES: readonly Choice[] = STYLE_NAMES.map((id) => ({ id, label: styleLabel(id) }));
 
 /** What a start grows: a Species of the collection, or a Style's generic Definition of a Form. */
-export type StartTree = { kind: 'species'; id: SpeciesName } | { kind: 'generic'; form: TreeForm };
+export type StartTree = { kind: 'species'; id: TreeSpeciesName } | { kind: 'generic'; form: TreeForm };
 
 export interface Start {
   /** "<species>/<style>", e.g. "oak/realistic" or "conifer/low-poly". */
@@ -43,7 +53,7 @@ export const startId = (tree: StartTree, style: StyleName): string => `${treeCho
 
 const isStyle = (name: string): name is StyleName => (STYLE_NAMES as string[]).includes(name);
 const isForm = (name: string): name is TreeForm => (FORMS as string[]).includes(name);
-const isSpecies = (name: string): name is SpeciesName => Object.hasOwn(SPECIES_BY_NAME, name);
+const isSpecies = (name: string): name is TreeSpeciesName => (TREE_SPECIES_NAMES as string[]).includes(name);
 
 /** The tree of a picker value (a Species id or a Form), null for anything else. */
 function startTree(choice: string): StartTree | null {
@@ -72,9 +82,9 @@ export function parseStartId(id: string): Start | null {
 }
 
 /** The Definition of a starting point (a fresh copy, safe to edit). */
-export async function loadStart(id: string): Promise<PlantDefinition> {
+export async function loadStart(id: string): Promise<TreeDefinition> {
   const start = parseStartId(id);
   if (!start) throw new Error(`Unknown starting point "${id}"`);
   const style = await loadStyle(start.style);
-  return start.tree.kind === 'species' ? style.apply(SPECIES_BY_NAME[start.tree.id]) : structuredClone(style[start.tree.form]);
+  return start.tree.kind === 'species' ? style.apply(treeSpecies(start.tree.id)) : structuredClone(style[start.tree.form]);
 }

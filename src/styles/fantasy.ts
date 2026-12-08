@@ -12,6 +12,7 @@ import type {
   LeafPalette,
   Spin,
   PlantDefinition,
+  TreeDefinition,
   TreeForm,
   TwistStyle,
 } from '../definition/types';
@@ -128,7 +129,7 @@ export function fantasySeason(recipe: FantasyRecipe, season: PlantDefinition['se
  * Form, the bark colour, the Season leaf colours and Leaf Palettes, and the Inner Glow (dropped when the
  * Style has none, so switching Enchanted -> Whimsical leaves no glow behind). Every other field is kept. Pure.
  */
-export function applyFantasy(recipe: FantasyRecipe, definition: PlantDefinition, form: TreeForm): PlantDefinition {
+export function applyFantasy<D extends PlantDefinition>(recipe: FantasyRecipe, definition: D, form: TreeForm): D {
   const materials = { ...definition.materials };
   delete materials.innerGlow;
   return {
@@ -147,14 +148,17 @@ export function applyFantasy(recipe: FantasyRecipe, definition: PlantDefinition,
  * every branch level (overwriting the source's Twist). Every other field is kept. Pure. Used by the Fantasy
  * Styles and by Stylized Painterly, which takes Enchanted's Twist but keeps its own colours.
  */
-export function applyTwist(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: PlantDefinition, form: TreeForm): PlantDefinition {
+export function applyTwist<D extends PlantDefinition>(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: D, form: TreeForm): D {
+  // A Climber's Twist (on its free parts only, ADR 0028) comes with the per-Habit Style detail.
+  if (definition.habit !== 'tree') return definition;
   const twist = recipe[form];
+  const { tree } = definition as TreeDefinition;
   return {
     ...definition,
     tree: {
-      ...definition.tree,
-      trunk: { ...definition.tree.trunk, ...twist.trunk },
-      branches: definition.tree.branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) })),
+      ...tree,
+      trunk: { ...tree.trunk, ...twist.trunk },
+      branches: tree.branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) })),
     },
   };
 }

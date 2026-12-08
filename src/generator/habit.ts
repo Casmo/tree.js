@@ -1,12 +1,15 @@
 import type { PlantDefinition } from '../definition';
+import type { HostSurface } from './host-surface';
 import type { StemSweep } from './mesh';
-import type { GrowthTiming, GrowthWindow, PlantSkeleton, SkeletonBranch } from './types';
+import type { ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, PlantSkeleton, SkeletonBranch } from './types';
+import type { PartSway } from './wind';
 
 /**
  * The seam between a Habit and the shared back end of the Generator (ADR 0023, ADR 0035). Each Habit
- * has its own skeleton builder that grows the parts of its shape; the back end turns them into meshes
- * with Growth, Season and Wind attributes, the Crown Volume and Structural Occlusion, the same for
- * every Habit. A new Habit adds a builder and its entry in `SKELETON_BUILDERS` (index.ts).
+ * has its own skeleton builder that grows the parts of its shape and says how each part grows and
+ * sways; the back end turns them into meshes with Growth, Season and Wind attributes, the Crown Volume
+ * and Structural Occlusion, the same for every Habit. A new Habit adds a builder and its entry in
+ * `SKELETON_BUILDERS` (index.ts).
  */
 export interface HabitSkeleton {
   /** The parts, Sculpted, with stable paths. */
@@ -15,22 +18,63 @@ export interface HabitSkeleton {
   growth: GrowthTiming;
   /** The wood to sweep, in buffer order. Only parts listed here are in the wood mesh. */
   wood: WoodPart[];
+  /** How each leaf grows (its own window and the twig it rides on), parallel to the skeleton's leaves. */
+  leafGrowth: LeafGrowth[];
+  /** How each leaf sways (the sway of the wood it sits on, plus flutter), parallel to the skeleton's leaves. */
+  leafSway: PartSway[];
+  /** How each Fruit sways (with its twig), parallel to the skeleton's Fruit. */
+  fruitSway: PartSway[];
   /**
-   * The deepest branch level below the Stems (level 0). Leaves are drawn as level `levels + 1` and Fruit as
-   * `levels + 2` (`aLevel`), and branch sway grows by level up to it.
+   * The deepest wood level below level 0 (a Tree's branch levels, a Climber's Side Strands). Leaves are
+   * drawn as level `levels + 1` and Fruit as `levels + 2` (`aLevel`).
    */
   levels: number;
+  /**
+   * How the Plant sways as a whole: `height` is the length the Wind's sway amplitudes scale with (the Wind
+   * Response's height), and `trunk` whether every vertex also gets trunk sway from its height above the
+   * ground (`aWind.x`): a Tree bends from the ground, a Climber's clinging parts ride the Host.
+   */
+  wind: { height: number; trunk: boolean };
 }
 
-/** One woody part to sweep: a branch (any level) or a Root. */
-export interface WoodPart {
+/** One woody part to sweep: a branch (any level) or a Root, or a Climber's Strand. */
+export type WoodPart = BranchWood | StrandWood;
+
+/** A branch or Root, swept as one part with one Growth window. */
+export interface BranchWood {
   part: SkeletonBranch;
   /** Faces around it. */
   sides: number;
   growth: GrowthWindow;
+  /** Its Wind sway; absent = none (a Root). */
+  sway?: PartSway;
   /** A Stem's Root Flare; absent for every other part. */
   stem?: StemSweep;
 }
 
-/** A Habit's skeleton builder: a pure function of its (parsed) Definition and the Seed. */
-export type SkeletonBuilder<D extends PlantDefinition> = (definition: D, seed: number) => HabitSkeleton;
+/**
+ * A Climber's Strand, swept segment by segment: each segment between two nodes grows out from its start
+ * over its own Growth window, so the tip extends along the Host (ADR 0029).
+ */
+export interface StrandWood {
+  strand: ClimberStrand;
+  /** Faces around it. */
+  sides: number;
+  /** Radius at each node. */
+  radii: number[];
+  /** Growth window of each segment (node i to i + 1): one fewer than the nodes. */
+  segments: GrowthWindow[];
+  /** Branch sway (`aWind.y`, 0..1) at each node: 0 where it clings, rising with its distance from the last cling. */
+  sway: number[];
+}
+
+/** What a skeleton builder may be given besides its Definition and Seed: the runtime facts of one Plant. */
+export interface GrowContext {
+  /** A Climber's Host surfaces in its own space; absent = no Host (ground cover). Other Habits ignore it. */
+  host?: HostSurface;
+  /** A Climber's Reach limit, metres: lowers the Reach its Seed picks. Other Habits ignore it. */
+  reach?: number;
+}
+
+/** A Habit's skeleton builder: a pure function of its (parsed) Definition, the Seed and its context. */
+export type SkeletonBuilder<D extends PlantDefinition> = (definition: D, seed: number, context: GrowContext) => HabitSkeleton;

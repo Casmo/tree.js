@@ -8,7 +8,9 @@ import type { GeometryBuffers } from '../generator';
  *    (`aGrowth.z`, along the vertex normal);
  * 2. sprout: scale the part about its base point (`aOrigin`) by `partProgress(g, start, end)`
  *    (`aGrowth.xy`), so a part grows out of a point on its (already grown) parent;
- * 3. size: scale the whole tree about its base (local origin) by `treeScale(g)`.
+ * 3. size: scale the whole tree about its base (local origin) by `treeScale(g)`. A Climber skips this step
+ *    (`{ plantScale: false }`): scaling it about its Rooting Point would lift it off its Host; its Strands
+ *    grow out segment by segment along it instead (ADR 0029).
  *
  * Leaves (the buffers that carry `aTwigGrowth` and `aTwigOrigin`, ADR 0020) don't wait for their twig;
  * they ride on it. Instead of step 2 a leaf is
@@ -52,6 +54,17 @@ export function leafProgress(growth: number, start: number, end: number): number
   return 1 - rest * rest;
 }
 
+/** How a Plant's parts grow besides their own windows. */
+export interface GrowthOptions {
+  /** Whether the whole Plant also scales about its base by `treeScale` (step 3). Default true; false for a Climber. */
+  plantScale?: boolean;
+}
+
+/** How a Plant of `habit` grows: a Climber is never scaled about its Rooting Point (ADR 0029). */
+export function growthOptionsOf(habit: string): GrowthOptions {
+  return { plantScale: habit !== 'climber' };
+}
+
 /** Clamps a Growth value to 0..1 (NaN becomes 1, fully grown). */
 export function clampGrowth(growth: number): number {
   return Number.isNaN(growth) ? 1 : Math.min(Math.max(growth, 0), 1);
@@ -61,14 +74,14 @@ export function clampGrowth(growth: number): number {
  * Vertex positions of generated geometry at a given Growth, on the CPU (for baking a tree and
  * for tests; at runtime the same model runs in TSL). Returns a new array.
  */
-export function growPositions(buffers: GeometryBuffers, growth: number): Float32Array {
+export function growPositions(buffers: GeometryBuffers, growth: number, options: GrowthOptions = {}): Float32Array {
   const g = clampGrowth(growth);
   const { positions, normals } = buffers;
   const { aOrigin, aGrowth, aTwigGrowth, aTwigOrigin } = buffers.attributes;
   // Leaf buffers carry both twig attributes (`createLeafAttributes`); wood and Fruit carry neither.
   const twigs = aTwigGrowth && aTwigOrigin ? { window: aTwigGrowth.array, origin: aTwigOrigin.array } : undefined;
   const out = new Float32Array(positions.length);
-  const scale = treeScale(g);
+  const scale = options.plantScale === false ? 1 : treeScale(g);
   const thin = 1 - thickness(g);
   for (let v = 0; v < positions.length / 3; v++) {
     const [start, end, radius] = [aGrowth.array[v * 3]!, aGrowth.array[v * 3 + 1]!, aGrowth.array[v * 3 + 2]!];

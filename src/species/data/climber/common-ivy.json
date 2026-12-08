@@ -1,0 +1,55 @@
+{
+  "id": "common-ivy",
+  "habit": "climber",
+  "speciesVersion": 1,
+  "name": "Common Ivy",
+  "scientificName": "Hedera helix",
+  "description": "An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year.",
+  "climber": {
+    "climbs": "cling",
+    "reach": [3, 6],
+    "leaders": 3,
+    "sideSpacing": 0.25,
+    "density": 0.7,
+    "hang": 0.35,
+    "leaderLag": 0.3,
+    "climbingTendency": 0.75,
+    "leafLift": 15,
+    "leafSpacing": 0.07,
+    "adultFrom": 0.6,
+    "radius": 0.012
+  },
+  "foliage": {
+    "type": "lobed",
+    "density": 0.8,
+    "size": 0.07,
+    "sizeVariation": 0.25,
+    "start": 0,
+    "angle": 60
+  },
+  "bark": {
+    "type": "fibrous",
+    "color": "#5b4a36"
+  },
+  "season": {
+    "leafColor": [
+      { "t": 0, "value": "#2c5220" },
+      { "t": 0.1, "value": "#4f8a32" },
+      { "t": 0.25, "value": "#2c5220" }
+    ],
+    "leafCoverage": [{ "t": 0, "value": 1 }],
+    "blossom": [{ "t": 0, "value": 0 }],
+    "blossomColor": "#c8d26a"
+  },
+  "wind": {
+    "trunk": 0,
+    "branches": 0.6,
+    "leaves": 0.6,
+    "frequency": 1.1
+  },
+  "variation": {
+    "color": 0.08,
+    "growth": 0.1,
+    "season": 0.04
+  }
+}

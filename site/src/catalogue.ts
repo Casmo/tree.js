@@ -1,8 +1,8 @@
 // The Catalogue (/trees/): which Species cards show for a set of filters, grouped by Form, and the
 // thumbnail and link of each card in the chosen Style. Pure: used at build time to prerender the
 // cards (site/vite.config.ts) and in the browser to filter them (trees-page.ts).
-import { LEAF_TYPES, STYLE_NAMES, type LeafType, type SpeciesDefinition, type StyleName, type TreeForm } from '@casmo/tree.js';
-import type { SpeciesName } from '@casmo/tree.js/species';
+import { LEAF_TYPES, STYLE_NAMES, type LeafType, type StyleName, type TreeForm } from '@casmo/tree.js';
+import type { SpeciesName, TreeSpeciesDefinition } from '@casmo/tree.js/species';
 import { editorLink } from './editor-link';
 import { linkWithStyle } from './remembered-style';
 import { VIEWER_DEFAULTS } from './viewer-state';
@@ -47,7 +47,7 @@ const FORMS: { form: TreeForm; label: string }[] = [
 ];
 
 /** The Catalogue's view of a Species definition (`id`: its name in the collection). */
-export function catalogueSpecies(id: SpeciesName, species: SpeciesDefinition): CatalogueSpecies {
+export function catalogueSpecies(id: SpeciesName, species: TreeSpeciesDefinition): CatalogueSpecies {
   return {
     id,
     name: species.name,

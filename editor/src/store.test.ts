@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEFINITION, DefinitionError } from '@casmo/tree.js';
+import lowPoly from '@casmo/tree.js/styles/low-poly';
+import { commonIvy } from '@casmo/tree.js/species';
 import { createEditorStore } from './store';
 
 describe('editor store', () => {
@@ -51,5 +53,11 @@ describe('editor store', () => {
     off();
     store.set({ growth: 0.2 });
     expect(calls).toBe(1);
+  });
+
+  it('refuses a Definition of another Habit (Trees only for now) and keeps the current one', () => {
+    const store = createEditorStore({ definition: DEFAULT_DEFINITION });
+    expect(() => store.loadDefinition(lowPoly.apply(commonIvy), 'ivy.tree.json')).toThrow(DefinitionError);
+    expect(store.state.definition).toEqual(DEFAULT_DEFINITION);
   });
 });

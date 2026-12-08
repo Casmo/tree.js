@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadSpecies, SPECIES_BY_NAME, SPECIES_HABITS, SPECIES_NAMES, speciesNames } from '../../src/species';
 import { speciesSources } from '../../scripts/generate-species.mjs';
-import { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError, SEASON_PROFILES } from '../../src/index';
+import { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError, SEASON_PROFILES, type SpeciesDefinitionInput } from '../../src/index';
 import lowPoly from '../../src/styles/low-poly';
 
 /** A pre-1.0 Species, as shipped by 0.x: no `habit`, no `speciesVersion`. */
@@ -90,7 +90,7 @@ describe('parseSpecies', () => {
 describe('Style.apply and Species Versions', () => {
   it('draws a pre-1.0 Species the same as its migrated Species', () => {
     expect(lowPoly.apply(preOne as never)).toEqual(lowPoly.apply(parseSpecies(preOne)));
-    expect(lowPoly.apply(preOne as never).habit).toBe('tree');
+    expect(lowPoly.apply(preOne as SpeciesDefinitionInput).habit).toBe('tree');
   });
 
   it('refuses an invalid Species', () => {

@@ -202,13 +202,76 @@ export interface GrowthTiming {
   roots: GrowthWindow[];
 }
 
-/** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
-/** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */
-export type PlantSkeleton = TreeSkeleton;
+/**
+ * One node of a Climber's Strand: where the Strand is after one growth step, and everything its step
+ * needs to go on from here, so a Strand can be replayed from any node (ADR 0029).
+ */
+export interface StrandNode {
+  position: Vec3;
+  /** Unit direction the Strand is heading in here (its momentum for the next step). */
+  heading: Vec3;
+  /** Unit normal of the Host surface the node clings to, facing out; null where the Strand is free (a Curtain). */
+  normal: Vec3 | null;
+  /** Distance from the Rooting Point along the Strands, metres. */
+  distance: number;
+  /** Free length: metres along the Strand since it last clung (0 where it clings). */
+  free: number;
+  /**
+   * True once the Strand has let go of the Host at an edge or overhang (a Curtain): it then clings again only
+   * where it runs into the Host, never because the Host is merely near.
+   */
+  released: boolean;
+  /** The Strand's random state after this node: replaying from here continues with it. */
+  state: number;
+}
 
-export interface PlantData {
+/**
+ * One Strand of a Climber: a Leader (`id` "0", "1", ...) growing from the Rooting Point, or a Side Strand
+ * (`id` "<Leader>.<k>", the k-th Side Strand place along its Leader) branching off one.
+ */
+export interface ClimberStrand {
+  id: string;
+  /** The Leader it branches off; null for a Leader. */
+  parent: string | null;
+  /** 0 for a Leader, 1 for a Side Strand. */
+  level: number;
+  /** Its nodes from base to tip; a Side Strand's first node is the Leader node it branches off. */
+  nodes: StrandNode[];
+}
+
+/** The skeleton of a Climber (ADR 0029): Leaders and Side Strands routed over its Host, with their leaves. */
+export interface ClimberSkeleton {
+  habit: 'climber';
+  /** Where it starts: the Plant's own position, settled on the nearest Host surface. */
+  rootingPoint: Vec3;
+  /** The Reach it grew to, metres: the Seed's pick in the Species' range, lowered by the app's limit. */
+  reach: number;
+  /** True when it found no Host surface within its Reach and spreads as ground cover on the ground plane. */
+  groundCover: boolean;
+  /** Leaders first, each followed by its Side Strands. */
+  strands: ClimberStrand[];
+  /** Leaves along the Strands, counted per metre; `branch` is the Strand id. */
+  leaves: SkeletonLeaf[];
+  /** Fruit (none yet). */
+  fruit: SkeletonFruit[];
+}
+
+/** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */
+export type PlantSkeleton = TreeSkeleton | ClimberSkeleton;
+
+/** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
+
+/** The skeleton each Habit grows, by Habit. */
+interface SkeletonByHabit {
+  tree: TreeSkeleton;
+  climber: ClimberSkeleton;
+}
+/** The skeleton a Plant Definition of type `D` grows. */
+export type SkeletonOf<D extends { habit: keyof SkeletonByHabit }> = SkeletonByHabit[D['habit']];
+
+export interface PlantData<S extends PlantSkeleton = PlantSkeleton> {
   seed: number;
-  skeleton: PlantSkeleton;
+  skeleton: S;
   /** Wood mesh: trunk and all branches, then the Roots. */
   wood: GeometryBuffers;
   /** Leaf cards, vertex coloured. Empty buffers for a bare tree. */
@@ -223,4 +286,9 @@ export interface PlantData {
    * hash. Measure points against it with `crownDistance` and `crownNormal`.
    */
   crown: CrownVolume;
+  /**
+   * The length the Wind sway scales with (the Wind Response's height): a Tree's tallest Stem, a Climber's
+   * Curtain sway length.
+   */
+  windHeight: number;
 }

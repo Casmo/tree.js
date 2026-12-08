@@ -13,15 +13,19 @@ import {
   styleOfShading,
   SUGGESTED_MATERIAL_FEATURES,
   type PlantDefinition,
+  type TreeDefinition,
 } from '../../src/index';
 import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
 import { generatePlant } from '../../src/generator';
 import { coneCurve } from '../../src/definition/crown-shape';
-import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, oak, SPECIES_NAMES, speciesNames, type TreeSpeciesDefinition } from '../../src/species';
 import stylized from '../../src/styles/stylized';
 
 const whimsical = await import('../../src/styles/whimsical');
+/** The Tree Species, loaded as such: the Twist recipe twists a Tree's trunk and branch levels. */
+const TREES = speciesNames('tree');
+const loadTree = async (id: (typeof TREES)[number]) => (await loadSpecies(id)) as TreeSpeciesDefinition;
 
 describe('whimsical Style: registration', () => {
   it('is a built-in Style labelled "Whimsical", drawn with the whimsical shading', async () => {
@@ -62,8 +66,8 @@ describe('whimsical Style: registration', () => {
 describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
   const corkscrew = { twistStyle: 'corkscrew', spin: 'random' };
 
-  it.each(SPECIES_NAMES)('%s: corkscrews on every level with Follow Twist, milder for a conifer', async (id) => {
-    const species = await loadSpecies(id);
+  it.each(TREES)('%s: corkscrews on every level with Follow Twist, milder for a conifer', async (id) => {
+    const species = await loadTree(id);
     const definition = whimsical.default.apply(species);
     const conifer = species.form === 'conifer';
     expect(definition.tree.trunk).toMatchObject({ ...corkscrew, twist: conifer ? 0.25 : 0.45, twists: 2 });
@@ -75,8 +79,8 @@ describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
     });
   });
 
-  it.each(SPECIES_NAMES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
-    const species = await loadSpecies(id);
+  it.each(TREES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
+    const species = await loadTree(id);
     const definition = whimsical.default.apply(species);
     expect(definition.tree.branches).toHaveLength(species.branches.length);
     species.branches.forEach((level, i) => {
@@ -163,11 +167,11 @@ describe('whimsical.apply: colours from the Style, Season timing from the source
 });
 
 describe('re-styling a Whimsical Definition (ADR 0017)', () => {
-  const twistOf = (d: PlantDefinition) => ({
+  const twistOf = (d: TreeDefinition) => ({
     trunk: [d.tree.trunk.twist, d.tree.trunk.twists, d.tree.trunk.twistStyle, d.tree.trunk.spin, d.tree.trunk.twistCurve],
     branches: d.tree.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
-  const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
+  const fantasyOf = (d: TreeDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
 
   it.each(['low-poly', 'stylized', 'realistic', 'painterly'] as const)(
     'to %s keeps its Twist, Leaf Palettes, Season leaf colours and bark colour',
