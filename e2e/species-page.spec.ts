@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { DATA_DIR, speciesIds } from '../scripts/generate-species.mjs';
+import { speciesIds, speciesPath } from '../scripts/generate-species.mjs';
 import { requireBuild, serveStatic } from './static-site';
 
 // The prerendered Species Pages (/plants/<species-id>/) in the built Pages artefact
@@ -15,7 +15,7 @@ interface SpeciesData {
   scientificName: string;
   description: string;
 }
-const SPECIES: SpeciesData[] = speciesIds().map((id) => JSON.parse(readFileSync(resolve(DATA_DIR, `${id}.json`), 'utf8')));
+const SPECIES: SpeciesData[] = speciesIds().map((id) => JSON.parse(readFileSync(speciesPath(id), 'utf8')));
 
 test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
 

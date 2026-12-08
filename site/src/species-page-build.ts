@@ -18,7 +18,7 @@ export const SPECIES_PAGES: string[] = SPECIES_NAMES.map(speciesPagePath);
 
 /** The Species whose page lives at `pagePath` (path inside the site, leading slash allowed), or undefined. */
 export function speciesOfPage(pagePath: string): SpeciesName | undefined {
-  const match = /^\/*trees\/([^/]+)\/index\.html$/.exec(pagePath);
+  const match = /^\/*plants\/([^/]+)\/index\.html$/.exec(pagePath);
   return SPECIES_NAMES.find((id) => id === match?.[1]);
 }
 

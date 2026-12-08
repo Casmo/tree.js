@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { speciesIds } from '../scripts/generate-species.mjs';
 
 // The Catalogue (/plants/) in the built Pages artefact (`npm run build:pages` -> site/dist), served
 // statically under a /tree.js/ sub-path like GitHub Pages does.
@@ -67,7 +68,7 @@ test('the Habit filter narrows the cards to the chosen Habits and is kept in the
   await expect(chip(page, 'Trees')).toHaveAttribute('aria-pressed', 'true');
   await expect(cards(page)).toHaveCount(29);
   expect(params(page)).toMatchObject({ habit: 'tree' });
-  await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeAttached();
+  await expect(page.locator('.filters-toggle')).toHaveText('Filters (1)');
   // A Habit without Species in the URL leaves nothing to show.
   await openCatalogue(page, '?habit=shrub');
   await expect(cards(page)).toHaveCount(0);
@@ -188,5 +189,27 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'Filters (1)' }).click();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
+  });
+});
+
+test.describe('the old /trees/ URLs', () => {
+  test('the old Catalogue forwards to /plants/, keeping its filters', async ({ page }) => {
+    await serveStatic(page, { [SITE]: dist });
+    await page.goto(`${SITE}trees/?leaf=needle&style=painterly`);
+    await page.waitForURL(`${CATALOGUE}?leaf=needle&style=painterly`);
+    await page.waitForFunction(() => window.treeSite?.status === 'ready');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plants');
+    await expect.poll(() => names(page)).toEqual(['Douglas Fir', 'Hemlock', 'Pine', 'Redwood', 'Spruce']);
+  });
+
+  test('every old Species Page forwards to its /plants/ page, keeping the query and hash', async ({ page }) => {
+    await serveStatic(page, { [SITE]: dist });
+    await page.goto(`${SITE}trees/birch/?style=whimsical&seed=7#viewer`);
+    await page.waitForURL(`${SITE}plants/birch/?style=whimsical&seed=7#viewer`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Birch');
+    for (const id of speciesIds()) {
+      await page.goto(`${SITE}trees/${id}/`, { waitUntil: 'commit' });
+      await page.waitForURL(`${SITE}plants/${id}/`, { waitUntil: 'commit' });
+    }
   });
 });

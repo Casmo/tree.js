@@ -7,7 +7,8 @@
 // and its thumbnails (the gallery's summer shots) are copied to plants/thumbnails/. The Styles and Getting
 // started pages are prerendered too (src/content-build.ts). Every Species gets a prerendered Species
 // Page at plants/<species-id>/index.html, made from src/species-page.html. Every Species' data is published
-// at species/<habit>/<id>.json (ADR 0035), the same public URL as in the library's dist/.
+// at species/<habit>/<id>.json (ADR 0035), the same public URL as in the library's dist/. The old
+// trees/ and trees/<species-id>/ URLs are static redirect pages to their plants/ page (src/trees-redirects.ts).
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
@@ -28,6 +29,7 @@ export async function loadSiteModule<T>(path: string): Promise<T> {
 type CatalogueBuild = typeof import('./src/catalogue-build');
 type ContentBuild = typeof import('./src/content-build');
 type SpeciesPageBuild = typeof import('./src/species-page-build');
+type TreesRedirects = typeof import('./src/trees-redirects');
 
 /** The site's pages (HTML files, relative to site/). A new page is added here and gets the nav automatically. */
 export const SITE_PAGES = ['index.html', 'plants/index.html', 'styles/index.html', 'getting-started/index.html'];
@@ -111,6 +113,25 @@ function speciesPages(build: SpeciesPageBuild): Plugin {
   };
 }
 
+/** The old /trees/ pages: emitted as static redirect pages, and served as such by the dev server. */
+function treesRedirects({ TREES_REDIRECTS, redirectPage }: TreesRedirects): Plugin {
+  const byUrl = new Map(TREES_REDIRECTS.flatMap(({ file, target }) => [`/${file}`, `/${file.replace(/index\.html$/, '')}`].map((url) => [url, target])));
+  return {
+    name: 'tree-site-trees-redirects',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const target = byUrl.get((req.url ?? '').split('?')[0]!);
+        if (!target) return next();
+        res.setHeader('Content-Type', 'text/html');
+        res.end(redirectPage(target));
+      });
+    },
+    generateBundle() {
+      for (const { file, target } of TREES_REDIRECTS) this.emitFile({ type: 'asset', fileName: file, source: redirectPage(target) });
+    },
+  };
+}
+
 const speciesPageBuild = await loadSiteModule<SpeciesPageBuild>('src/species-page-build.ts');
 
 export default defineConfig(async ({ command }) => ({
@@ -124,6 +145,7 @@ export default defineConfig(async ({ command }) => ({
     catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')),
     content(await loadSiteModule<ContentBuild>('src/content-build.ts')),
     speciesPages(speciesPageBuild),
+    treesRedirects(await loadSiteModule<TreesRedirects>('src/trees-redirects.ts')),
     speciesJson(),
   ],
   build: {
