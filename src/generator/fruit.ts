@@ -15,6 +15,8 @@ const DEG = Math.PI / 180;
 const FRUIT_TILT = 60;
 /** Fruit sits on the outer part of its twig: from this fraction of the twig length to its tip. */
 const FRUIT_START = 0.3;
+/** A `seedhead` sits at its twig's end: from this fraction of the twig length to its tip. */
+const TWIG_END = 0.85;
 /** Fruit starts to grow no earlier than this Growth (it shows for the last part of Growth) ... */
 const FRUIT_GROWTH_START = 0.7;
 /** ... plus up to this much per Fruit (from the Seed). */
@@ -36,6 +38,7 @@ export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch
 
   // A fractional count is a chance of one more Fruit per twig, drawn from the twig's own fork (so a
   // higher chance keeps the Fruit a lower one had, and whole counts draw nothing extra).
+  const start = fruit.type === 'seedhead' ? TWIG_END : FRUIT_START;
   const whole = Math.floor(fruit.count);
   const chance = fruit.count - whole;
   const out: SkeletonFruit[] = [];
@@ -47,7 +50,7 @@ export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch
     for (let i = 0; i < count; i++) {
       const id = `${branch.path}/${i}`;
       const r = random.fork(id);
-      const t = FRUIT_START + ((1 - FRUIT_START) * (i + r.range(0.1, 0.9))) / count;
+      const t = start + ((1 - start) * (i + r.range(0.1, 0.9))) / count;
       const at = sampleBranch(branch, frames, t);
       const azimuth = r.range(0, Math.PI * 2);
       const across = add(scale(at.normal, cos(azimuth)), scale(at.binormal, sin(azimuth)));
@@ -168,8 +171,137 @@ function nutTemplate(): SolidTemplate {
   return orient({ positions, normals: directions, triangles });
 }
 
+/** Wisteria pod: rings along its length, seeds (bumps) along it, half width and half thickness, sideways curve (template units). */
+const POD = { rings: 25, coarseRings: 3, seeds: 5, width: 0.07, thickness: 0.025, curve: 0.08 } as const;
+
+/**
+ * Wisteria pod: a long, flat bean pod along z (length 1), curving sideways (x) in its flat plane and
+ * thicker where each seed sits, tapering to a point at both ends. A cross-section is an ellipse of
+ * `sides` vertices; coarse = three rings without seed bumps.
+ */
+function podTemplate(sides: number, coarse: boolean): SolidTemplate {
+  const count = coarse ? POD.coarseRings : POD.rings;
+  const positions: Vec3[] = [[0, 0, 0], [0, 0, 1]];
+  const normals: Vec3[] = [[0, 0, -1], [0, 0, 1]];
+  const rings: [number, number, number, number][] = [];
+  for (let ring = 0; ring < count; ring++) {
+    const z = coarse ? (ring + 1) / (count + 1) : 0.025 + (0.95 * ring) / (count - 1);
+    const envelope = Math.sqrt(sin(Math.PI * z));
+    const seed = coarse ? 1 : 0.5 - 0.5 * cos(2 * Math.PI * POD.seeds * z);
+    rings.push([z, POD.curve * sin(Math.PI * z), POD.width * envelope * (0.9 + 0.1 * seed), POD.thickness * envelope * (0.6 + 0.4 * seed)]);
+  }
+  for (const [z, x, w, h] of rings) {
+    for (let s = 0; s < sides; s++) {
+      const angle = (s / sides) * Math.PI * 2;
+      positions.push([x + cos(angle) * w, sin(angle) * h, z]);
+      normals.push(normalize([cos(angle) / w, sin(angle) / h, 0]));
+    }
+  }
+  return orient({ positions, normals, triangles: tube(count, sides, 0, 1, 2) });
+}
+
+/**
+ * The triangles of a tube of `rings` rings of `sides` vertices (from vertex `first`), closed by
+ * the point `start` before its first ring and the point `end` after its last.
+ */
+function tube(rings: number, sides: number, start: number, end: number, first: number): [number, number, number][] {
+  const at = (ring: number, s: number) => first + ring * sides + (s % sides);
+  const triangles: [number, number, number][] = [];
+  for (let s = 0; s < sides; s++) {
+    triangles.push([start, at(0, s), at(0, s + 1)]);
+    for (let ring = 0; ring < rings - 1; ring++) {
+      triangles.push([at(ring, s), at(ring + 1, s), at(ring + 1, s + 1)], [at(ring, s), at(ring + 1, s + 1), at(ring, s + 1)]);
+    }
+    triangles.push([end, at(rings - 1, s + 1), at(rings - 1, s)]);
+  }
+  return triangles;
+}
+
+/** Clematis seedhead (template units, diameter about 0.9): tails, their length and curl (radians), core centre and radius. */
+const SEEDHEAD = { tails: 16, tailLength: 0.38, tailRadius: 0.018, curl: 1.2, centre: 0.5, core: 0.1 } as const;
+
+/** Merges closed solids into one template. */
+function merge(parts: SolidTemplate[]): SolidTemplate {
+  const out: SolidTemplate = { positions: [], normals: [], triangles: [] };
+  for (const part of parts) {
+    const offset = out.positions.length;
+    out.positions.push(...part.positions);
+    out.normals.push(...part.normals);
+    out.triangles.push(...part.triangles.map((t) => t.map((i) => i + offset) as [number, number, number]));
+  }
+  return out;
+}
+
+/**
+ * Clematis seedhead: a thin stalk from the twig to a small solid core (`sides` around), and
+ * {@link SEEDHEAD}.tails thin, tapering solid tails radiating out from the core (spread over all
+ * directions but back along the stalk), each curling the same way round the head's axis.
+ */
+function seedheadTemplate(sides: number): SolidTemplate {
+  const { centre, core } = SEEDHEAD;
+  const stalk = lathe([[0.02, 0.02], [centre - core, 0.02]], 3, [0, centre - core * 0.8]);
+  const head = lathe([[centre - core * 0.7, core * 0.7], [centre, core], [centre + core * 0.7, core * 0.7]], sides, [centre - core, centre + core]);
+  const tails: SolidTemplate[] = [];
+  for (let i = 0; i < SEEDHEAD.tails; i++) {
+    // Fibonacci spiral over the sphere from straight out (z = 1) to 60° past sideways, so no tail runs back down the stalk.
+    const z = 1 - (1.5 * (i + 0.5)) / SEEDHEAD.tails;
+    const around = i * Math.PI * (3 - Math.sqrt(5));
+    const r = Math.sqrt(1 - z * z);
+    tails.push(tailTemplate([r * cos(around), r * sin(around), z]));
+  }
+  return orient(merge([stalk, head, ...tails]));
+}
+
+/** One curling seedhead tail along `out` from inside the core: a 3-sided tapering tube ending in a point. */
+function tailTemplate(out: Vec3): SolidTemplate {
+  const { centre, core, tailLength, tailRadius, curl } = SEEDHEAD;
+  const axis: Vec3 = [0, 0, 1];
+  const side0 = cross(axis, out);
+  const curlTo = dot(side0, side0) > 1e-6 ? normalize(side0) : perpendicular(out);
+  const steps = 3;
+  // The centre line: from inside the core, its heading turning from `out` towards `curlTo` by `curl` over its length.
+  const line: Vec3[] = [add([0, 0, centre], scale(out, core * 0.8))];
+  const headings: Vec3[] = [];
+  for (let k = 0; k < steps; k++) {
+    const angle = (curl * (k + 0.5)) / steps;
+    const heading = normalize(add(scale(out, cos(angle)), scale(curlTo, sin(angle))));
+    headings.push(heading);
+    line.push(add(line[k]!, scale(heading, tailLength / steps)));
+  }
+  const positions: Vec3[] = [line[0]!, line[steps]!];
+  const normals: Vec3[] = [scale(out, -1), headings[steps - 1]!];
+  for (let k = 0; k < steps; k++) {
+    const heading = headings[Math.max(k - 1, 0)]!;
+    const u = normalize(cross(heading, curlTo));
+    const v = cross(heading, u);
+    const radius = tailRadius * (1 - k / steps);
+    for (let s = 0; s < 3; s++) {
+      const angle = (s / 3) * Math.PI * 2;
+      const radial = add(scale(u, cos(angle)), scale(v, sin(angle)));
+      positions.push(add(line[k]!, scale(radial, radius)));
+      normals.push(radial);
+    }
+  }
+  return { positions, normals, triangles: tube(steps, 3, 0, 1, 2) };
+}
+
+/** Low-detail clematis seedhead: a lumpy ball (an icosahedron with its corners pushed in and out). */
+function coarseSeedheadTemplate(): SolidTemplate {
+  const ico = clumpTemplate();
+  const directions = ico.positions.map((p) => normalize([p[0], p[1], p[2] - 0.5]));
+  const lumps = [0.06, -0.05, 0];
+  return orient({
+    positions: directions.map((d, i) => add([0, 0, SEEDHEAD.centre], scale(d, 0.42 + lumps[i % 3]!))),
+    normals: directions,
+    triangles: ico.triangles,
+  });
+}
+
+/** The Fruit Types drawn as solids of revolution. */
+type LatheType = Exclude<FruitType, 'nut' | 'pod' | 'seedhead'>;
+
 /** Each Fruit Type's smooth profile (z, radius) along its axis, and its end points. */
-const PROFILES: Record<Exclude<FruitType, 'nut'>, { rings: [number, number][]; ends: [number, number]; twist?: number }> = {
+const PROFILES: Record<LatheType, { rings: [number, number][]; ends: [number, number]; twist?: number }> = {
   round: { rings: [[0.04, 0.22], [0.2, 0.44], [0.45, 0.5], [0.7, 0.45], [0.9, 0.28]], ends: [0.1, 1] },
   pear: { rings: [[0.08, 0.1], [0.25, 0.18], [0.45, 0.3], [0.65, 0.4], [0.82, 0.38], [0.95, 0.2]], ends: [0, 1] },
   // Staggered rings (half a side per ring) give the cone its scales.
@@ -178,7 +310,7 @@ const PROFILES: Record<Exclude<FruitType, 'nut'>, { rings: [number, number][]; e
 };
 
 /** Coarse profiles (low detail): two rings (berry one), a few flat facets. */
-const COARSE: Record<Exclude<FruitType, 'nut'>, [number, number][]> = {
+const COARSE: Record<LatheType, [number, number][]> = {
   round: [[0.28, 0.48], [0.72, 0.42]],
   pear: [[0.3, 0.2], [0.75, 0.4]],
   cone: [[0.25, 0.32], [0.65, 0.28]],
@@ -189,7 +321,11 @@ const COARSE: Record<Exclude<FruitType, 'nut'>, [number, number][]> = {
 export const COARSE_SIDES = 5;
 
 /** The default templates: each Fruit Type's own sides (Definitions without `fruit.sides`). */
-const DEFAULT_SIDES: Record<Exclude<FruitType, 'nut'>, number> = { round: 8, pear: 8, cone: 7, berry: 6 };
+const DEFAULT_SIDES: Record<LatheType, number> = { round: 8, pear: 8, cone: 7, berry: 6 };
+
+/** The pod's and seedhead core's own sides. */
+const DEFAULT_POD_SIDES = 8;
+const DEFAULT_SEEDHEAD_SIDES = 6;
 
 const templates = new Map<string, SolidTemplate>();
 
@@ -200,6 +336,8 @@ function fruitTemplate(type: FruitType, sides?: number): SolidTemplate {
   if (!template) {
     const coarse = sides !== undefined && sides <= COARSE_SIDES;
     if (type === 'nut') template = coarse ? coarseNutTemplate() : nutTemplate();
+    else if (type === 'pod') template = podTemplate(sides ?? DEFAULT_POD_SIDES, coarse);
+    else if (type === 'seedhead') template = coarse ? coarseSeedheadTemplate() : seedheadTemplate(sides ?? DEFAULT_SEEDHEAD_SIDES);
     else {
       const { rings, ends, twist } = PROFILES[type];
       template = lathe(coarse ? COARSE[type] : rings, sides ?? DEFAULT_SIDES[type], ends, twist);
