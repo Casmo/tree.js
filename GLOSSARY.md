@@ -76,6 +76,10 @@ _Avoid_: Delay, branch delay
 Re-growing the parts of a Climber that a Host change touched, so it follows a Host that moved, changed shape or was regrown; once the Host stops changing, the result is the same Climber a fresh start on that Host would give.
 _Avoid_: Recompute, regrow, rebuild
 
+**Clear Zone**:
+A region of a Host that a Climber must leave free, like a window or a door, given by the app with the Host; Strands stop at its edge as if pruned rather than growing around it.
+_Avoid_: Exclusion zone, mask, no-grow area
+
 **Host Watch**:
 A Climber's own cheap check, each time it is drawn, whether its Host objects have moved or changed shape since it was last routed, so the app need not report every change.
 _Avoid_: Polling, change detection, listener
@@ -305,8 +309,16 @@ A static export of one tree at a fixed Seed, Growth and Season, with no Growth, 
 _Avoid_: Static mesh, snapshot
 
 **Sculpt**:
-A hand edit made in the Tree Editor to one branch or leaf area of the tree produced by one specific Seed; it has no effect on any other Seed.
+A hand edit made in the Tree Editor to one branch or leaf area of the Plant produced by one specific Seed, or on a Climber to one Strand from a point along it onward; it has no effect on any other Seed.
 _Avoid_: Override, tweak, manual edit
+
+**Cut**:
+A Sculpt on a Climber that prunes a Strand from a point along it onward, together with the Side Strands growing past that point.
+_Avoid_: Delete (removes a whole branch of a Tree), prune, trim
+
+**Dormant Sculpt**:
+A Sculpt on a Climber whose point along its Strand does not exist on the current routing, because the Strand is shorter or gone on this Host, or because the part it moves now clings; it is kept but does nothing until the Strand reaches that point again.
+_Avoid_: Broken Sculpt, orphan, invalid Sculpt
 
 **Forest**:
 Many trees of one Tree Definition placed together, drawn from a few shared Variants; each tree keeps its own look when others are added or removed.
