@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, type Object3D } from 'three/webgpu';
+import { evaluateSeason } from '../src/season/profile';
+import { chineseWisteria, clematisMontana, parseSpecies, speciesNames } from '../src/species';
+import { loadStyle, STYLE_NAMES } from '../src/styles/registry';
 import { createPlant, DEFAULT_TWINING, hashPlantData, parseDefinition, type ClimberDefinitionInput, type ClimberSkeleton, type Plant, type StrandNode } from '../src/index';
 
 const twiner: ClimberDefinitionInput = { schemaVersion: 4, habit: 'climber', climber: { climbs: 'twine' } };
@@ -275,6 +278,56 @@ describe('Flowers and Fruit on a Climber', () => {
     expect(plant.data.flowers.positions.length).toBeGreaterThan(0);
     expect(plant.data.fruit.positions.length).toBeGreaterThan(0);
     expect(hashPlantData(createPlant(flowering, { seed: 1, host: { objects: [trellis()] } }).data)).toBe(hashPlantData(plant.data));
+  });
+});
+
+describe('the Twiner Species', () => {
+  it('ship Chinese Wisteria (stem, anticlockwise) and Clematis montana (leaf stalk), both valid', () => {
+    expect(speciesNames('climber')).toEqual(expect.arrayContaining(['chinese-wisteria', 'clematis-montana']));
+    for (const species of [chineseWisteria, clematisMontana]) expect(parseSpecies(species)).toEqual(species);
+    expect(chineseWisteria.climber).toMatchObject({ climbs: 'twine', twining: { type: 'stem', hand: 'anticlockwise', maxSupport: 0.2 } });
+    expect(clematisMontana.climber).toMatchObject({ climbs: 'twine', twining: { type: 'leafStalk', maxSupport: 0.03 } });
+    expect(chineseWisteria.flowers?.type).toBe('raceme');
+    expect(chineseWisteria.fruit?.type).toBe('pod');
+    expect(clematisMontana.fruit?.type).toBe('seedhead');
+  });
+
+  it('flower and fruit in Season: wisteria racemes on bare wood in spring, then pods; clematis in late spring, then seedheads', () => {
+    const at = (species: typeof chineseWisteria, season: number) => evaluateSeason(species.season, season);
+    // Wisteria (0 = 1 March): racemes in May before the leaves are out, pods from July into winter.
+    expect(at(chineseWisteria, 0.18).flowers).toBeGreaterThan(0.9);
+    expect(at(chineseWisteria, 0.15).leafCoverage).toBeLessThan(0.6);
+    expect(at(chineseWisteria, 0.5).flowers).toBe(0);
+    expect(at(chineseWisteria, 0.12).fruit).toBe(0);
+    expect(at(chineseWisteria, 0.55).fruit).toBeGreaterThan(0.9);
+    expect(at(chineseWisteria, 0.9).leafCoverage).toBe(0);
+    // Clematis montana: flowers in May-June, seedheads Jul-Nov.
+    expect(at(clematisMontana, 0.21).flowers).toBeGreaterThan(0.9);
+    expect(at(clematisMontana, 0.45).flowers).toBe(0);
+    expect(at(clematisMontana, 0.55).fruit).toBeGreaterThan(0.9);
+    expect(at(clematisMontana, 0.1).fruit).toBe(0);
+  });
+
+  it('keep their Max Support at a Target Height (the Host keeps its size), and scale their Pitch', async () => {
+    const realistic = await loadStyle('realistic');
+    const twice = realistic.apply(chineseWisteria, undefined, { targetHeight: { scale: 2 } });
+    expect(twice.climber.twining).toEqual({ ...chineseWisteria.climber.twining, pitch: chineseWisteria.climber.twining!.pitch * 2 });
+  });
+
+  it('are drawn by every Style, twine the trellis with their Flowers and Fruit, and are deterministic per Seed', async () => {
+    for (const name of STYLE_NAMES) {
+      const style = await loadStyle(name);
+      for (const species of [chineseWisteria, clematisMontana]) {
+        const definition = style.apply(species);
+        expect(definition.climber.twining, name).toEqual(species.climber.twining);
+        const plant = createPlant(definition, { seed: 7, host: { objects: [trellis()] } });
+        expect(nodesOf(plant).filter(twined).length, `${name} ${species.id}`).toBeGreaterThan(20);
+        expect(plant.data.flowers.positions.length, `${name} ${species.id}`).toBeGreaterThan(0);
+        expect(plant.data.fruit.positions.length, `${name} ${species.id}`).toBeGreaterThan(0);
+        expect(hashPlantData(createPlant(definition, { seed: 7, host: { objects: [trellis()] } }).data)).toBe(hashPlantData(plant.data));
+        expect(hashPlantData(createPlant(definition, { seed: 8, host: { objects: [trellis()] } }).data)).not.toBe(hashPlantData(plant.data));
+      }
+    }
   });
 });
 

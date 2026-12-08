@@ -7,7 +7,7 @@ const NONE: CatalogueFilters = { habits: [], leafTypes: [], bearsFruit: false, q
 const ids = (filters: Partial<CatalogueFilters>) => catalogue(ALL, { ...NONE, ...filters }).flatMap((group) => group.cards.map((card) => card.id));
 const forms = (group: CatalogueGroup | undefined) => group?.forms?.map((sub) => [sub.form, sub.label, sub.cards.length]);
 
-// One more Climber as the Catalogue would see it (the Species data has only Common Ivy so far).
+// One more Climber as the Catalogue would see it (Boston Ivy is not in the Species data yet).
 const other = (id: string, name: string, habit: CatalogueSpecies['habit']): CatalogueSpecies => ({ id: id as SpeciesName, name, scientificName: '', habit, leafType: 'broad', fruit: false });
 const MIXED = [...ALL, other('creeper', 'Boston Ivy', 'climber')];
 
@@ -16,10 +16,10 @@ describe('the Catalogue', () => {
     const groups = catalogue(ALL, NONE);
     expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([
       ['tree', 'Trees', 29],
-      ['climber', 'Climbers', 1],
+      ['climber', 'Climbers', 3],
       ['shrub', 'Shrubs', 2],
     ]);
-    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Common Ivy']);
+    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Chinese Wisteria', 'Clematis montana', 'Common Ivy']);
     expect(groups[2]!.cards.map((card) => card.name)).toEqual(['Hydrangea', 'Rugosa Rose']);
     expect(forms(groups[0])).toEqual([
       ['broadleaf', 'Broadleaf', 21],
@@ -34,10 +34,10 @@ describe('the Catalogue', () => {
     const groups = catalogue(MIXED, NONE);
     expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([
       ['tree', 'Trees', 29],
-      ['climber', 'Climbers', 2],
+      ['climber', 'Climbers', 4],
       ['shrub', 'Shrubs', 2],
     ]);
-    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Boston Ivy', 'Common Ivy']);
+    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Boston Ivy', 'Chinese Wisteria', 'Clematis montana', 'Common Ivy']);
     expect(groups[1]!.forms).toBeUndefined();
     expect(groups[2]!.forms).toBeUndefined();
   });
@@ -64,7 +64,7 @@ describe('the Catalogue', () => {
 
   it('narrows to the Species that bear Fruit', () => {
     const fruiting = ids({ bearsFruit: true });
-    expect(fruiting).toHaveLength(24);
+    expect(fruiting).toHaveLength(26);
     expect(fruiting).toContain('rugosa-rose');
     for (const bare of ['ash', 'beech', 'birch', 'elm', 'maple', 'teak']) expect(fruiting).not.toContain(bare);
     expect(ids({ bearsFruit: true, leafTypes: ['palmate'] })).toEqual(['baobab']);

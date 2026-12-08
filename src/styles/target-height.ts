@@ -70,13 +70,15 @@ function rangedHeight(height: number, [min, max]: readonly [number, number]): nu
   return low + t * (high - low);
 }
 
-/** A Habit Block with its lengths in metres scaled by `factor`: a Tree's trunk, a Shrub's Stems and clump, a Climber's Reach and Strands. */
+/** A Habit Block with its lengths in metres scaled by `factor`: a Tree's trunk, a Shrub's Stems and clump, a Climber's Reach and Strands (and a Twiner's Pitch). */
 function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantDefinition> {
   if (definition.habit === 'climber') {
     const { climber } = definition;
     const [min, max] = climber.reach;
+    // A Twiner's Pitch is its own length; its Max Support is measured against the Host, which keeps its size.
+    const twining = climber.twining && { twining: { ...climber.twining, pitch: climber.twining.pitch * factor } };
     return {
-      climber: { ...climber, reach: [min * factor, max * factor], radius: climber.radius * factor, sideSpacing: climber.sideSpacing * factor, leafSpacing: climber.leafSpacing * factor },
+      climber: { ...climber, reach: [min * factor, max * factor], radius: climber.radius * factor, sideSpacing: climber.sideSpacing * factor, leafSpacing: climber.leafSpacing * factor, ...twining },
     };
   }
   if (definition.habit === 'shrub') {

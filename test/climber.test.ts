@@ -147,7 +147,7 @@ describe('a Climber on a plain Host', () => {
 
 describe('Common Ivy', () => {
   it('ships as an evergreen clinging Climber Species', () => {
-    expect(speciesNames('climber')).toEqual(['common-ivy']);
+    expect(speciesNames('climber')).toContain('common-ivy');
     expect(parseSpecies(commonIvy)).toEqual(commonIvy);
     expect(commonIvy.climber.climbs).toBe('cling');
     const coverage = commonIvy.season.leafCoverage;

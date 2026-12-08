@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 32 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 34 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -295,11 +295,11 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
 - **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
-- **Climber**: `commonIvy` (see [Climbers](#climbers); not in the gallery images yet, which need a Demo Host)
+- **Climber**: `chineseWisteria`, `clematisMontana`, `commonIvy` (see [Climbers](#climbers) and [Twiners](#twiners); not in the gallery images yet, which need a Demo Host)
 
 `style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
-importing two doesn't bundle the other 29.
+importing two doesn't bundle the other 32.
 
 ```ts
 import { createForest, createTree } from '@casmo/tree.js';
@@ -403,10 +403,47 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
   clinging parts they lie flat facing out, tilted up by Leaf Lift; on Curtains they hang free, turned to the light.
 - **No Host** (or nothing within Reach): it spreads as ground cover on the ground plane instead of throwing.
 
-The `climber` Habit Block holds `climbs` (`'cling'`), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`,
-`density`, `hang`, `leaderLag`, `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the
-juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the Style's polygon detail) and `sculpts`.
-`plant.data.skeleton` (narrow it on `habit === 'climber'`) has the routed `strands` with their nodes.
+- **Flowers and Fruit** grow on the adult part of the Strands only (past `adultFrom` of the Reach from the
+  Rooting Point), `count` per metre of adult Strand; racemes and hanging Fruit hang from it.
+
+The `climber` Habit Block holds `climbs` (`'cling'` or `'twine'`), `twining` (Twiners only, see below), `reach`
+(`[min, max]` metres), `leaders`, `sideSpacing`, `density`, `hang`, `leaderLag`, `climbingTendency`, `leafLift`
+(degrees), `leafSpacing`, `adultFrom` (the juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the
+Style's polygon detail) and `sculpts`. `plant.data.skeleton` (narrow it on `habit === 'climber'`) has the routed
+`strands` with their nodes.
+
+### Twiners
+
+Chinese Wisteria (`chineseWisteria`) and *Clematis montana* (`clematisMontana`) are **Twiners** (`climbs: 'twine'`):
+they climb by winding round thin **Supports**, never by clinging to a surface. Nothing in your scene needs tagging:
+where a Strand touches the Host it measures it (a ray across for the thickness, rays along for the axis), and
+anything thinner than the Species' **Max Support** is a Support: slats, wires, posts, poles, pipes, a Tree's branches.
+
+```ts
+import { createPlant, loadStyle } from '@casmo/tree.js';
+import { chineseWisteria } from '@casmo/tree.js/species';
+import { CylinderGeometry, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+
+const post = new Mesh(new CylinderGeometry(0.05, 0.05, 2.5), new MeshStandardNodeMaterial()); // 10 cm: a Support
+post.position.set(0, 1.25, -0.2);
+const wisteria = createPlant((await loadStyle('realistic')).apply(chineseWisteria), { seed: 3, host: { objects: [post] } });
+scene.add(post, wisteria);
+```
+
+- A Twiner roots in the ground at its own position. A free tip searches within its Reach for the nearest Support
+  above it and grows to it.
+- A **stem** Twiner (wisteria) winds its shoot round the Support as a helix, by its **Twining Hand** (`'anticlockwise'`
+  seen from above for *W. sinensis*) and **Pitch** (metres per turn). A **leaf-stalk** Twiner (clematis) runs along the
+  Support and hooks it with curled leaf stalks (`skeleton.hooks`).
+- On a level Support (a wire, a beam) a Leader follows it for a while, then lets go to look for one higher up. Past
+  the top of a Support, shoots flop over as Curtains. Side Strands hang as Curtains by Hang, or twine a Support of their own.
+- With **no Support in Reach** it leans up a short free length, flops over and sprawls on the ground, still searching.
+  It never climbs a bare wall and is never tied in: give it a trellis, wires or a post.
+
+`climber.twining` holds `type` (`'stem'` or `'leafStalk'`), `hand` (`'anticlockwise'` or `'clockwise'`), `pitch`
+(metres) and `maxSupport` (a diameter, metres: about 0.2 for wisteria, 0.03 for clematis); a Twiner without it gets
+`DEFAULT_TWINING`, and any other Climber with it is refused. A Target Height scales the Pitch but not the Max
+Support (the Host keeps its size).
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
 
