@@ -5,11 +5,11 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, PerspectiveCamera, RenderTarget, Scene, WebGPURenderer, WGSLNodeBuilder, type Material } from 'three/webgpu';
-import { createForest, createTree, Wind, type Forest, type TreeDefinitionInput } from '../src/index';
+import { createForest, createTree, Wind, type Forest, type PlantDefinitionInput } from '../src/index';
 import { windVelocityMRT } from '../src/scene';
 import { withoutTipBranches } from './definitions';
 
-const definition: TreeDefinitionInput = { schemaVersion: 3, fruit: { type: 'round', count: 2 } };
+const definition: PlantDefinitionInput = { schemaVersion: 3, fruit: { type: 'round', count: 2 } };
 const placements = [{ position: [0, 0, 0] as [number, number, number] }, { position: [60, 0, 0] as [number, number, number] }];
 
 /** A WebGPURenderer that only builds shaders (no GPU, no canvas). */
@@ -64,7 +64,7 @@ function bakeRenderer() {
   });
 }
 
-async function lodForest(wind: Wind, tree: TreeDefinitionInput = definition): Promise<Forest> {
+async function lodForest(wind: Wind, tree: PlantDefinitionInput = definition): Promise<Forest> {
   const forest = createForest(tree, placements, { variants: 1, seed: 5, wind, lod: { light: 10, impostor: 40 } });
   const renderer = bakeRenderer();
   forest.traverse((o) => {

@@ -11,13 +11,13 @@ import {
   type UniformNode,
 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type TreeDefinition } from '../definition';
-import { trunkHeight, type GeometryBuffers, type TreeData } from '../generator';
+import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
+import { trunkHeight, type GeometryBuffers, type PlantData } from '../generator';
 import { clampGrowth, growthPosition } from '../growth';
 import { createBarkMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures } from '../materials/material-features';
-import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type TreeShaderHooks } from '../materials/shader-hooks';
+import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type PlantShaderHooks } from '../materials/shader-hooks';
 import { assertWebGPURenderer } from '../renderer';
 import { applySeasonToLeafMaterial, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette, type SeasonUniform } from '../season';
 import { checkedSeason } from '../season/check';
@@ -64,7 +64,7 @@ function toBufferGeometry(buffers: GeometryBuffers): BufferGeometry {
   return geometry;
 }
 
-function treeMesh<M extends Material>(name: string, geometry: BufferGeometry, material: M): Mesh<BufferGeometry, M> {
+function plantMesh<M extends Material>(name: string, geometry: BufferGeometry, material: M): Mesh<BufferGeometry, M> {
   const mesh = new Mesh(geometry, material);
   mesh.name = name;
   mesh.castShadow = true;
@@ -73,8 +73,8 @@ function treeMesh<M extends Material>(name: string, geometry: BufferGeometry, ma
   return mesh;
 }
 
-/** Per-tree state a Tree starts with. */
-export interface TreeOptions {
+/** Per-plant state a Plant starts with. */
+export interface PlantOptions {
   /** Growth, 0 (sapling) .. 1 (fully grown, default). */
   growth?: number;
   /** Season, 0 (first day of spring, default) .. 1 (last day of winter). */
@@ -86,17 +86,18 @@ export interface TreeOptions {
    * the app-wide `setTextureOptions`. Only Definitions with textures (e.g. the realistic Style) use it.
    */
   textures?: TextureOptions;
-  /** The Tree Shader Hook per tree part (see {@link Tree.shaderHooks}). Default: none. */
-  shaderHooks?: TreeShaderHooks;
+  /** The Tree Shader Hook per tree part (see {@link Plant.shaderHooks}). Default: none. */
+  shaderHooks?: PlantShaderHooks;
 }
 
 /**
- * A generated tree as a three.js object. Add it to a scene rendered by `WebGPURenderer`.
+ * A generated Plant as a three.js object (a tree is a Plant with Habit Tree; there is no separate
+ * Tree class). Add it to a scene rendered by `WebGPURenderer`; `isPlant` marks it.
  * `growth`, `season` and the Wind only update uniforms: no regeneration, no recompile.
  */
-export class Tree extends ShaderHookedGroup {
-  readonly isTree = true;
-  readonly definition: TreeDefinition;
+export class Plant extends ShaderHookedGroup {
+  readonly isPlant = true;
+  readonly definition: PlantDefinition;
   readonly seed: number;
   /**
    * The Leaf Palette this tree's Seed picked from the Definition's `season.leafPalettes` (its leaf colours
@@ -104,7 +105,7 @@ export class Tree extends ShaderHookedGroup {
    */
   readonly leafPalette: LeafPalette | null;
   /** The generator output this object was built from (pure data). */
-  readonly data: TreeData;
+  readonly data: PlantData;
   /** Trunk and branches. */
   readonly wood: Mesh<BufferGeometry, Material>;
   /** Leaf cards (empty geometry for a bare tree). */
@@ -128,9 +129,9 @@ export class Tree extends ShaderHookedGroup {
    */
   readonly ready: Promise<void>;
 
-  constructor(definition: TreeDefinition, data: TreeData, options: TreeOptions = {}) {
+  constructor(definition: PlantDefinition, data: PlantData, options: PlantOptions = {}) {
     super();
-    this.name = 'Tree';
+    this.name = 'Plant';
     this.definition = definition;
     this.seed = data.seed;
     this.data = data;
@@ -143,13 +144,13 @@ export class Tree extends ShaderHookedGroup {
     const leaf = createLeafMaterial(look, options.textures);
     bark.positionNode = growthPosition(this.growthUniform);
     leaf.positionNode = growthPosition(this.growthUniform);
-    this.wood = treeMesh('wood', toBufferGeometry(data.wood), bark);
-    this.leaves = treeMesh('leaves', toBufferGeometry(data.leaves), leaf);
+    this.wood = plantMesh('wood', toBufferGeometry(data.wood), bark);
+    this.leaves = plantMesh('leaves', toBufferGeometry(data.leaves), leaf);
     const textures = [bark.map, bark.normalMap, leaf.map].filter((t) => t !== null);
     this.ready = Promise.all(textures.map(textureReady)).then(() => undefined);
     this.ready.catch(() => {}); // only reported to whoever awaits it
     const fruit = createFruitMaterial(look);
-    this.fruit = treeMesh('fruit', toBufferGeometry(data.fruit), fruit);
+    this.fruit = plantMesh('fruit', toBufferGeometry(data.fruit), fruit);
     this.add(this.wood, this.leaves, this.fruit);
 
     this.windBinding = new WindBinding(options.wind ?? sceneWind);

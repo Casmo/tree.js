@@ -3,14 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Mesh, MeshStandardMaterial } from 'three/webgpu';
 import {
-  bakeTree,
+  bakePlant,
   createTree,
   DEFAULT_GROUND_TINT,
   extendDefinition,
   hexToLinear,
   parseDefinition,
-  TreeDefinitionError,
-  type TreeDefinition,
+  DefinitionError,
+  type PlantDefinition,
 } from '../src/index';
 import * as allSpecies from '../src/species';
 import { oak, type SpeciesDefinition } from '../src/species';
@@ -50,7 +50,7 @@ describe('Ground Tint in the Definition', () => {
     ['strength', { strength: 1.5 }],
     ['fade', { fade: 1 }],
   ])('rejects an invalid or unknown groundTint.%s', (field, groundTint) => {
-    expect(() => parseDefinition(withTint(groundTint))).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition(withTint(groundTint))).toThrow(DefinitionError);
     expect(() => parseDefinition(withTint(groundTint))).toThrow(`materials.bark.groundTint.${field}`);
   });
 });
@@ -73,9 +73,9 @@ describe('Ground Tint and Styles', () => {
 describe('Ground Tint on a Baked Tree', () => {
   const RED = { color: '#ff0000', height: 1, strength: 1 };
   /** Per wood vertex: grown height and final colour (material colour x vertex colour). */
-  function bakedWood(definition: TreeDefinition, growth = 1) {
+  function bakedWood(definition: PlantDefinition, growth = 1) {
     const tree = createTree(definition, { seed: 4, growth });
-    const wood = bakeTree(tree).getObjectByName('wood') as Mesh;
+    const wood = bakePlant(tree).getObjectByName('wood') as Mesh;
     tree.dispose();
     const material = wood.material as MeshStandardMaterial;
     const position = wood.geometry.getAttribute('position');
@@ -128,7 +128,7 @@ describe('Ground Tint on a Baked Tree', () => {
 
   it('without a Ground Tint the wood colours are as before', () => {
     const tree = createTree(lowPoly.apply(oak), { seed: 4 });
-    const wood = bakeTree(tree).getObjectByName('wood') as Mesh;
+    const wood = bakePlant(tree).getObjectByName('wood') as Mesh;
     expect(wood.geometry.hasAttribute('color')).toBe(false); // flat shading: plain bark colour
     expect((wood.material as MeshStandardMaterial).color.getHexString()).toBe(lowPoly.apply(oak).materials.bark.color.slice(1));
     tree.dispose();

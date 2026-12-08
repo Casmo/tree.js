@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Euler, Quaternion, Vector3 } from 'three/webgpu';
-import { createTree, hashTreeData, parseDefinition, type SkeletonBranch, type TreeDefinition } from '@casmo/tree.js';
+import { createTree, hashPlantData, parseDefinition, type SkeletonBranch, type PlantDefinition } from '@casmo/tree.js';
 import { clearSculpts, deleteBranch, moveBranch, paintLeaves, removeSculpt } from './sculpts';
 
 /** The generated data of a tree (public API: what `createTree` grows). */
-const treeData = (definition: TreeDefinition, seed: number) => createTree(definition, { seed }).data;
+const treeData = (definition: PlantDefinition, seed: number) => createTree(definition, { seed }).data;
 
 const def = parseDefinition({ schemaVersion: 2 });
 const paths = (definition: typeof def, seed: number) => treeData(definition, seed).skeleton.branches.map((b) => b.path);
@@ -15,7 +15,7 @@ describe('Sculpt edits', () => {
     expect(paths(edited, 3)).not.toContain('0.1');
     expect(paths(edited, 3).some((p) => p.startsWith('0.1.'))).toBe(false);
     expect(paths(edited, 3)).toContain('0.2');
-    expect(hashTreeData(treeData(edited, 4))).toBe(hashTreeData(treeData(def, 4)));
+    expect(hashPlantData(treeData(edited, 4))).toBe(hashPlantData(treeData(def, 4)));
   });
 
   it('each move turns (and stretches) the branch as it looks now, with everything on it', () => {
@@ -27,7 +27,7 @@ describe('Sculpt edits', () => {
       ['0.2', new Euler(0.1, 0, 0.6), 1],
       ['0.2', new Euler(0, -0.4, 0), 1.1],
     ];
-    let definition: TreeDefinition = def;
+    let definition: PlantDefinition = def;
     for (const [path, euler, scale] of turns) {
       const before = treeData(definition, seed).skeleton.branches;
       const rotation = new Quaternion().setFromEuler(euler);
@@ -52,7 +52,7 @@ describe('Sculpt edits', () => {
     const seed = 3;
     const leafy = treeData(def, seed).skeleton.leaves;
     const branches = [...new Set(leafy.map((l) => l.branch))].slice(0, 6);
-    const on = (definition: TreeDefinition) =>
+    const on = (definition: PlantDefinition) =>
       treeData(definition, seed).skeleton.leaves.filter((l) => branches.includes(l.branch)).length;
     const before = on(def);
 
@@ -66,7 +66,7 @@ describe('Sculpt edits', () => {
 
     const restored = paintLeaves(half, seed, branches, 1);
     expect(restored.sculpts).toEqual([]);
-    expect(hashTreeData(treeData(restored, seed))).toBe(hashTreeData(treeData(def, seed)));
+    expect(hashPlantData(treeData(restored, seed))).toBe(hashPlantData(treeData(def, seed)));
   });
 
   it('removes one Sculpt, or clears those of one Seed only', () => {

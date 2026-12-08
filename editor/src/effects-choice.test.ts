@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUGGESTED_TREE_EFFECTS } from '@casmo/tree.js/effects';
+import { SUGGESTED_PLANT_EFFECTS } from '@casmo/tree.js/effects';
 import { effectsSettings, styleOfSource, suggestedEffects } from './effects-choice';
 
 describe('styleOfSource', () => {
@@ -40,8 +40,8 @@ describe('effectsSettings', () => {
     });
   });
   it("is the Style's suggested combination when its suggestion is applied", () => {
-    expect(effectsSettings('low-poly', suggestedEffects('low-poly'))).toEqual(SUGGESTED_TREE_EFFECTS['low-poly']);
-    expect(effectsSettings('stylized', suggestedEffects('stylized'))).toEqual(SUGGESTED_TREE_EFFECTS.stylized);
+    expect(effectsSettings('low-poly', suggestedEffects('low-poly'))).toEqual(SUGGESTED_PLANT_EFFECTS['low-poly']);
+    expect(effectsSettings('stylized', suggestedEffects('stylized'))).toEqual(SUGGESTED_PLANT_EFFECTS.stylized);
   });
   it("uses the effect's defaults when the Style does not suggest it", () => {
     expect(effectsSettings('low-poly', { grade: false, glow: true, innerLines: false, outline: false })).toEqual({ glow: {} });

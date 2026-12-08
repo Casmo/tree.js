@@ -9,11 +9,11 @@
 //   ?backend=webgl  force WebGPURenderer's WebGL2 fallback
 import * as THREE from 'three/webgpu';
 import { color, mix, uniform, vec4 } from 'three/tsl';
-import { createTree, type TreeStyle } from '@casmo/tree.js';
-import { createTreeEffects, SUGGESTED_TREE_EFFECTS, type CustomTreeEffect } from '@casmo/tree.js/effects';
+import { createTree, type PlantStyle } from '@casmo/tree.js';
+import { createPlantEffects, SUGGESTED_PLANT_EFFECTS, type CustomPlantEffect } from '@casmo/tree.js/effects';
 import { framingBox } from '../framing';
 
-const styles: Record<string, () => Promise<{ default: TreeStyle }>> = {
+const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
   'low-poly': () => import('@casmo/tree.js/styles/low-poly'),
   stylized: () => import('@casmo/tree.js/styles/stylized'),
   realistic: () => import('@casmo/tree.js/styles/realistic'),
@@ -31,7 +31,7 @@ declare global {
 
 window.customEffectExample = { status: 'loading' };
 const params = new URLSearchParams(location.search);
-const styleName = (params.get('style') ?? 'stylized') as keyof typeof SUGGESTED_TREE_EFFECTS;
+const styleName = (params.get('style') ?? 'stylized') as keyof typeof SUGGESTED_PLANT_EFFECTS;
 const effectParam = params.get('effect') ?? 'on';
 if (!['on', 'pass-through', 'off'].includes(effectParam)) throw new Error(`Unknown effect "${effectParam}"`);
 const statusEl = document.getElementById('status')!;
@@ -46,7 +46,7 @@ interface FoliageOptions {
  * its `g` channel is 1 on leaf pixels and 0 everywhere else (bark, Fruit, the rest of the scene).
  * Options that change live are uniforms, set in `update()`.
  */
-function foliageOnly(demo: boolean): CustomTreeEffect<FoliageOptions> {
+function foliageOnly(demo: boolean): CustomPlantEffect<FoliageOptions> {
   return {
     before: 'outline', // under the outline, when it is on
     build(input, options) {
@@ -96,8 +96,8 @@ async function main(): Promise<void> {
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
   statusEl.textContent = `custom Tree Effect (${backend}) - ${styleName} - ${effectParam}`;
 
-  // The setup: the ready-made TreeEffects pipeline, plus the custom effect with its options.
-  const effects = createTreeEffects(renderer, scene, camera, { effects: params.get('effects') === 'style' ? styleName : null });
+  // The setup: the ready-made PlantEffects pipeline, plus the custom effect with its options.
+  const effects = createPlantEffects(renderer, scene, camera, { effects: params.get('effects') === 'style' ? styleName : null });
   if (effectParam !== 'off') {
     const foliage = foliageOnly(effectParam === 'on');
     effects.addEffect(foliage, { strength: 0.2 });

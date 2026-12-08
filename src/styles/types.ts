@@ -1,4 +1,4 @@
-import type { DefinitionPatch, TreeDefinition } from '../definition';
+import type { DefinitionPatch, PlantDefinition } from '../definition';
 import type { StyleSource } from './apply';
 
 /**
@@ -7,10 +7,10 @@ import type { StyleSource } from './apply';
  * Each built-in Style is its own subpath (`@casmo/tree.js/styles/<name>`), loaded with a dynamic
  * `import()`, whose default export is the Style and whose named exports are its Definitions.
  */
-export interface TreeStyle {
+export interface PlantStyle {
   name: string;
-  broadleaf: TreeDefinition;
-  conifer: TreeDefinition;
+  broadleaf: PlantDefinition;
+  conifer: PlantDefinition;
   /**
    * Draws a Species in this Style: returns a complete, validated Tree Definition with this Style's
    * shading, polygon detail, leaf shape / count / size / texture (from the Leaf Type and density)
@@ -29,5 +29,5 @@ export interface TreeStyle {
    * createTree(lowPoly.apply(oak, { trunk: { length: 8 } }), { seed: 42 });
    * ```
    */
-  apply(source: StyleSource, overrides?: DefinitionPatch): TreeDefinition;
+  apply(source: StyleSource, overrides?: DefinitionPatch): PlantDefinition;
 }

@@ -25,7 +25,7 @@
 //   ?crownNormals=<0..1>  Crown Normals at that amount (overrides the suggestion)
 //   ?translucency=<strength>,<edge>,<ambient>  Leaf Translucency (overrides the suggestion)
 //   ?occlusion=<0..1>  Structural Occlusion at that strength (overrides the suggestion)
-//   ?baked=1  show the tree as a Baked Tree: exportBakedTree, loaded back with three's GLTFLoader
+//   ?baked=1  show the tree as a Baked Tree: exportBakedPlant, loaded back with three's GLTFLoader
 //   ?occlusionInVertexColors=1  with ?baked=1: multiply Structural Occlusion into the vertex colours
 //   ?hook=leaves|bark|fruit[,...]  a Tree Shader Hook on those parts that tints them magenta
 //   ?snow=<0..1>  Snow Cover (from @casmo/tree.js/weather) at that scene-wide snow amount
@@ -36,7 +36,7 @@ import { mix, vec3 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {
   createTree,
-  exportBakedTree,
+  exportBakedPlant,
   type BarkType,
   type LeafType,
   extendDefinition,
@@ -49,11 +49,11 @@ import {
   type FruitType,
   type MaterialFeatures,
   type StyleName,
-  type TreeDefinition,
-  type TreeDefinitionInput,
-  type TreeShaderHook,
-  type TreeShaderHooks,
-  type TreeStyle,
+  type PlantDefinition,
+  type PlantDefinitionInput,
+  type PlantShaderHook,
+  type PlantShaderHooks,
+  type PlantStyle,
   type WindBurstOptions,
 } from "@casmo/tree.js";
 import { loadSpecies, type SpeciesName } from "@casmo/tree.js/species";
@@ -62,7 +62,7 @@ import { framingBox } from "../framing";
 import { setSnow, type SnowExampleOptions } from "../snow";
 
 // Built-in Styles are separate chunks, fetched only when asked for.
-const styles: Record<string, () => Promise<{ default: TreeStyle }>> = {
+const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
   "low-poly": () => import("@casmo/tree.js/styles/low-poly"),
   stylized: () => import("@casmo/tree.js/styles/stylized"),
   realistic: () => import("@casmo/tree.js/styles/realistic"),
@@ -156,7 +156,7 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 // Broadleaf: the defaults plus a third branching level, fuller foliage and the deciduous Season Profile.
-const broadleaf: TreeDefinitionInput = {
+const broadleaf: PlantDefinitionInput = {
   schemaVersion: 2,
   branches: [
     { count: 7, angle: 50 },
@@ -175,7 +175,7 @@ const broadleaf: TreeDefinitionInput = {
   season: SEASON_PROFILES.deciduous,
 };
 // Conifer: a tall trunk with many short, near-horizontal branches and the evergreen Season Profile.
-const conifer: TreeDefinitionInput = {
+const conifer: PlantDefinitionInput = {
   schemaVersion: 3,
   trunk: { length: 6, radius: 0.18, taper: 0.9 },
   branches: [
@@ -200,8 +200,8 @@ const conifer: TreeDefinitionInput = {
 };
 /** `?fruit=<type>`: Fruit on the outermost twigs, with Season tracks for setting, ripening and dropping. */
 function withFruit(
-  definition: TreeDefinitionInput | TreeDefinition,
-): TreeDefinitionInput | TreeDefinition {
+  definition: PlantDefinitionInput | PlantDefinition,
+): PlantDefinitionInput | PlantDefinition {
   const type = params.get("fruit") as FruitType | null;
   if (!type) return definition;
   return extendDefinition(definition, {
@@ -223,7 +223,7 @@ function withFruit(
 
 const form = params.get("form") === "conifer" ? "conifer" : "broadleaf";
 
-async function loadDefinition(): Promise<TreeDefinitionInput | TreeDefinition> {
+async function loadDefinition(): Promise<PlantDefinitionInput | PlantDefinition> {
   const speciesName = params.get("species");
   const styleName = params.get("style") ?? (speciesName ? "low-poly" : null);
   if (!styleName) return form === "conifer" ? conifer : broadleaf;
@@ -265,8 +265,8 @@ function frame(object: THREE.Object3D): void {
 
 /** `?barkMap=` / `?leafMap=`: custom textures on top of the chosen Definition. */
 function withCustomTextures(
-  definition: TreeDefinitionInput | TreeDefinition,
-): TreeDefinitionInput | TreeDefinition {
+  definition: PlantDefinitionInput | PlantDefinition,
+): PlantDefinitionInput | PlantDefinition {
   const barkMap = params.get("barkMap");
   const leafMap = params.get("leafMap");
   if (!barkMap && !leafMap) return definition;
@@ -285,8 +285,8 @@ function withCustomTextures(
  * feature given in the query on top. Without any of these the Definition is left as it is (all off).
  */
 function withFeatures(
-  definition: TreeDefinitionInput | TreeDefinition,
-): TreeDefinitionInput | TreeDefinition {
+  definition: PlantDefinitionInput | PlantDefinition,
+): PlantDefinitionInput | PlantDefinition {
   const style = (params.get("style") ?? "low-poly") as StyleName;
   const features: MaterialFeatures =
     params.get("features") === "suggested"
@@ -314,7 +314,7 @@ function withFeatures(
 async function baked(
   tree: ReturnType<typeof createTree>,
 ): Promise<THREE.Object3D> {
-  const glb = await exportBakedTree(tree, {
+  const glb = await exportBakedPlant(tree, {
     occlusionInVertexColors: params.get("occlusionInVertexColors") === "1",
   });
   const gltf = await new GLTFLoader().parseAsync(glb, "");
@@ -325,8 +325,8 @@ async function baked(
 }
 
 /** `?hook=`: a Tree Shader Hook that tints a part magenta (the colour only; lighting stays). */
-const magenta: TreeShaderHook = ({ color }) => mix(color, vec3(1, 0, 1), 0.8);
-const hooksFor = (parts: string[]): TreeShaderHooks =>
+const magenta: PlantShaderHook = ({ color }) => mix(color, vec3(1, 0, 1), 0.8);
+const hooksFor = (parts: string[]): PlantShaderHooks =>
   Object.fromEntries(parts.map((part) => [part, magenta]));
 
 /** `?wetness=`: ready-made Wetness as the scene-wide default (the weather entry is loaded only then). */

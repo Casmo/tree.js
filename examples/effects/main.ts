@@ -6,47 +6,47 @@
 //   ?effects=none|outline|glow|grade|style  one effect, the Style's suggested combination (default), or none
 //   ?effects=inner-lines  Inner Lines (from depth and normal edges, the normal channel turned on)
 //   ?view=mask  show the tree mask (red = tree, green = leaves) instead of the image
-//   ?view=treeId  add a second Tree and a small Forest, and show the Tree ID channel (one colour per
-//                 ID, black = 0); exposes `effectsExample.readTreeIds()` for the Playwright tests
-//   ?pick=tree|second|f0|f1  the scene of ?view=treeId through TreeEffects with `treeId: true`: after
+//   ?view=plantId  add a second Tree and a small Forest, and show the Tree ID channel (one colour per
+//                 ID, black = 0); exposes `effectsExample.readPlantIds()` for the Playwright tests
+//   ?pick=tree|second|f0|f1  the scene of ?view=plantId through PlantEffects with `plantId: true`: after
 //                 rendering, `effects.pick()` at that tree's trunk (a fixed point); the result is in
 //                 `effectsExample.picked` (the name of the picked tree, null for none)
-//   ?overlap=plain|between  the scene of ?view=treeId (a second Tree and a small Forest, overlapping
-//                 on screen); `between` adds the ID outline: `outline.betweenTrees` on the outline
-//   ?highlight=tree|second|f0|f1  the scene of ?view=treeId through TreeEffects with a Highlight:
+//   ?overlap=plain|between  the scene of ?view=plantId (a second Tree and a small Forest, overlapping
+//                 on screen); `between` adds the ID outline: `outline.betweenPlants` on the outline
+//   ?highlight=tree|second|f0|f1  the scene of ?view=plantId through PlantEffects with a Highlight:
 //                 hover a tree to highlight it (`effects.pick`). After rendering, that tree is picked
 //                 at its trunk and highlighted; the result is in `effectsExample.picked`
-//   ?pipeline=custom  build the pipeline by hand (treeEffectsPass + applyTreeEffects) with an extra
+//   ?pipeline=custom  build the pipeline by hand (plantEffectsPass + applyPlantEffects) with an extra
 //                     user effect (vignette) on top, to show the effects compose with other effects
-//   ?lod=full|light|impostor  add the small Forest of ?view=treeId (to any view) drawing by Detail Level:
+//   ?lod=full|light|impostor  add the small Forest of ?view=plantId (to any view) drawing by Detail Level:
 //                 f0 and f1 at that level, plus one tree behind the camera in full (Detail Levels
 //                 need WebGPU); `effectsExample.levels` = trees per level
 //   ?backend=webgl  force WebGPURenderer's WebGL2 fallback
 //   ?depth=reversed|log  render with a reversed or a logarithmic depth buffer (the depth-reading
-//                        effects, betweenTrees and Inner Lines, must look the same)
+//                        effects, betweenPlants and Inner Lines, must look the same)
 //   ?from=tweaked  start with other colours and numbers for the same effects and switch to the
 //                  chosen ones with `effects.set()` (no new graph), to show `set()` updates the look
 import * as THREE from 'three/webgpu';
 import { float, ivec2, mrt, output, pass, screenCoordinate, select, uint, vec3, vec4 } from 'three/tsl';
 import { screenUV } from 'three/tsl';
-import { createForest, createTree, extendDefinition, type Forest, type ForestLodOptions, type ForestPlacement, type FruitType, type TreeDefinition, type TreeStyle } from '@casmo/tree.js';
+import { createForest, createTree, extendDefinition, type Forest, type ForestLodOptions, type ForestPlacement, type FruitType, type PlantDefinition, type PlantStyle } from '@casmo/tree.js';
 import {
-  applyTreeEffects,
-  createTreeEffects,
-  readTreeId,
-  SUGGESTED_TREE_EFFECTS,
-  TREE_ID,
-  treeEffectsPass,
-  treeFromId,
-  treeIdMRT,
-  treeIdOf,
-  treeIdTexture,
-  treeMaskMRT,
-  type TreeEffectsSettings,
+  applyPlantEffects,
+  createPlantEffects,
+  readPlantId,
+  SUGGESTED_PLANT_EFFECTS,
+  PLANT_ID,
+  plantEffectsPass,
+  plantFromId,
+  plantIdMRT,
+  plantIdOf,
+  plantIdTexture,
+  plantMaskMRT,
+  type PlantEffectsSettings,
 } from '@casmo/tree.js/effects';
 import { framingBox } from '../framing';
 
-const styles: Record<string, () => Promise<{ default: TreeStyle }>> = {
+const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
   'low-poly': () => import('@casmo/tree.js/styles/low-poly'),
   stylized: () => import('@casmo/tree.js/styles/stylized'),
   realistic: () => import('@casmo/tree.js/styles/realistic'),
@@ -65,11 +65,11 @@ declare global {
       rebuilt?: boolean;
       /** `?pick=<name>`: the point picked (CSS pixels) and the name of the tree `effects.pick()` resolved to. */
       picked?: { name: string | null; x: number; y: number };
-      /** `?view=treeId`: the Tree ID read under each tree's trunk, its expected ID and the tree it resolves to. */
-      readTreeIds?: () => Promise<{ name: string; id: number; expected: number | undefined; resolved: string | null }[]>;
-      /** `?view=treeId`: hides the main tree and the ground (sky behind its trunk) and renders once more. */
+      /** `?view=plantId`: the Tree ID read under each tree's trunk, its expected ID and the tree it resolves to. */
+      readPlantIds?: () => Promise<{ name: string; id: number; expected: number | undefined; resolved: string | null }[]>;
+      /** `?view=plantId`: hides the main tree and the ground (sky behind its trunk) and renders once more. */
       hideTree?: () => void;
-      /** `?view=treeId`: hides every object (a frame in which nothing is drawn) and renders once more. */
+      /** `?view=plantId`: hides every object (a frame in which nothing is drawn) and renders once more. */
       hideAll?: () => void;
       /** `?lod=<level>`: the Forest trees the GPU drew at each Detail Level (Full, Light, Impostor). */
       levels?: number[];
@@ -81,7 +81,7 @@ declare global {
 
 window.effectsExample = { status: 'loading' };
 const params = new URLSearchParams(location.search);
-const styleName = (params.get('style') ?? 'low-poly') as keyof typeof SUGGESTED_TREE_EFFECTS;
+const styleName = (params.get('style') ?? 'low-poly') as keyof typeof SUGGESTED_PLANT_EFFECTS;
 const form = params.get('form') === 'conifer' ? 'conifer' : 'broadleaf';
 const effectsParam = params.get('effects') ?? 'style';
 const statusEl = document.getElementById('status')!;
@@ -101,14 +101,14 @@ function lodFor(name: string, near: number, far: number): ForestLodOptions {
 }
 
 /** One effect of the Style's combination (with its settings, or a default), all of it, or none. */
-function chosenEffects(): TreeEffectsSettings {
-  const settings = SUGGESTED_TREE_EFFECTS[styleName];
+function chosenEffects(): PlantEffectsSettings {
+  const settings = SUGGESTED_PLANT_EFFECTS[styleName];
   switch (effectsParam) {
     case 'none':
       return {};
     case 'outline': {
       // The plain outline; `?overlap=between` adds the lines between trees.
-      return { outline: { ...settings.outline, betweenTrees: undefined } };
+      return { outline: { ...settings.outline, betweenPlants: undefined } };
     }
     case 'glow':
       return { glow: settings.glow ?? { intensity: 0.8 } };
@@ -124,23 +124,23 @@ function chosenEffects(): TreeEffectsSettings {
 }
 
 /** `?overlap=between`: the outline also between overlapping trees (the Tree ID channel comes with it). */
-function withBetweenTrees(settings: TreeEffectsSettings): TreeEffectsSettings {
+function withBetweenPlants(settings: PlantEffectsSettings): PlantEffectsSettings {
   if (params.get('overlap') !== 'between' || !settings.outline) return settings;
-  return { ...settings, outline: { ...settings.outline, betweenTrees: true } };
+  return { ...settings, outline: { ...settings.outline, betweenPlants: true } };
 }
 
 /** The same effects as `settings` with every colour and number changed (the same shape). */
-function tweaked(settings: TreeEffectsSettings): TreeEffectsSettings {
+function tweaked(settings: PlantEffectsSettings): PlantEffectsSettings {
   return {
     ...(settings.grade && { grade: { exposure: 1.3, saturation: 0.2, contrast: 1.5, tint: '#88aaff' } }),
     ...(settings.glow && { glow: { color: '#ff0000', intensity: 2, threshold: 0.01, radius: settings.glow.radius } }),
     ...(settings.innerLines && { innerLines: { color: '#0000ff', thickness: 2, strength: 1, normalThreshold: 0.2, depthThreshold: 0.05 } }),
-    ...(settings.outline && { outline: { color: '#ff00ff', thickness: 5, strength: 0.4, betweenTrees: settings.outline.betweenTrees } }),
+    ...(settings.outline && { outline: { color: '#ff00ff', thickness: 5, strength: 0.4, betweenPlants: settings.outline.betweenPlants } }),
   };
 }
 
 /** `?fruit=<type>`: big ripe Fruit on the outermost twigs, so the effects have Fruit to cover. */
-function withFruit(definition: TreeDefinition): TreeDefinition {
+function withFruit(definition: PlantDefinition): PlantDefinition {
   const type = params.get('fruit') as FruitType | null;
   if (!type) return definition;
   return extendDefinition(definition, {
@@ -181,16 +181,16 @@ async function main(): Promise<void> {
   rock.position.set(centre.x - size.x * 0.7, s * 0.5, centre.z + size.z * 0.7);
   scene.add(crate, rock);
 
-  // `?view=treeId`: more trees to tell apart, a second Tree and a Forest, overlapping on screen.
-  const treeIdView = params.get('view') === 'treeId';
+  // `?view=plantId`: more trees to tell apart, a second Tree and a Forest, overlapping on screen.
+  const plantIdView = params.get('view') === 'plantId';
   const highlightName = params.get('highlight');
   const pickName = params.get('pick') ?? highlightName;
   const overlap = params.has('overlap');
   // Each tree with a point on its trunk (a little above the ground), to read its ID under.
   const trunk = (x: number, z: number) => new THREE.Vector3(x, size.y * 0.12, z);
-  const named = new Map<string, { tree: Parameters<typeof treeIdOf>[0]; at: THREE.Vector3 }>([['tree', { tree, at: trunk(0, 0) }]]);
+  const named = new Map<string, { tree: Parameters<typeof plantIdOf>[0]; at: THREE.Vector3 }>([['tree', { tree, at: trunk(0, 0) }]]);
   let forest: Forest | undefined;
-  if (treeIdView || pickName || overlap || lodName) {
+  if (plantIdView || pickName || overlap || lodName) {
     const back = new THREE.Vector3(-direction.x, 0, -direction.z).normalize();
     const side = new THREE.Vector3(back.z, 0, -back.x);
     const second = createTree(definition, { seed: 2, season: 0.37 });
@@ -213,7 +213,7 @@ async function main(): Promise<void> {
     named.set('second', { tree: second, at: trunk(second.position.x, second.position.z) });
     for (const [i, at] of spots.entries()) named.set(`f${i}`, { tree: forest.get(`f${i}`)!, at: trunk(at.x, at.z) });
     // Hand out the IDs in a fixed order, so the ID colours are the same on every run.
-    for (const { tree: t } of named.values()) treeIdOf(t);
+    for (const { tree: t } of named.values()) plantIdOf(t);
   }
 
   const depthBuffer = params.get('depth');
@@ -230,7 +230,7 @@ async function main(): Promise<void> {
   const backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
   statusEl.textContent = `Tree Effects (${backend}) - ${styleName} ${form} - ${effectsParam}`;
 
-  const settings = withBetweenTrees(chosenEffects());
+  const settings = withBetweenPlants(chosenEffects());
 
   let render: () => void;
   let rebuilt: boolean | undefined;
@@ -241,27 +241,27 @@ async function main(): Promise<void> {
     return { x: ((ndc.x + 1) / 2) * renderer.domElement.clientWidth, y: ((1 - ndc.y) / 2) * renderer.domElement.clientHeight };
   };
   /** The name of a tree in the scene, `null` for none. */
-  const nameOf = (found: ReturnType<typeof treeFromId>) => (found === undefined ? null : ([...named].find(([, v]) => v.tree === found)?.[0] ?? 'other'));
-  if (treeIdView) {
+  const nameOf = (found: ReturnType<typeof plantFromId>) => (found === undefined ? null : ([...named].find(([, v]) => v.tree === found)?.[0] ?? 'other'));
+  if (plantIdView) {
     // The Tree ID building block in a hand-built scene pass: one colour per ID (black = no tree).
     const pipeline = new THREE.RenderPipeline(renderer);
     const scenePass = pass(scene, camera);
-    scenePass.setMRT(mrt({ output }).merge(treeMaskMRT()).merge(treeIdMRT()));
-    treeIdTexture(scenePass);
-    const ids = scenePass.getTextureNode(TREE_ID).load(ivec2(screenCoordinate.xy));
+    scenePass.setMRT(mrt({ output }).merge(plantMaskMRT()).merge(plantIdMRT()));
+    plantIdTexture(scenePass);
+    const ids = scenePass.getTextureNode(PLANT_ID).load(ivec2(screenCoordinate.xy));
     const id = uint(ids.x);
     const hash = id.mul(uint(2654435761));
     const rgb = vec3(hash.bitAnd(uint(255)), hash.shiftRight(uint(8)).bitAnd(uint(255)), hash.shiftRight(uint(16)).bitAnd(uint(255)));
     pipeline.outputColorTransform = false;
     pipeline.outputNode = vec4(select(id.equal(uint(0)), vec3(0), vec3(rgb).div(255).mul(0.8).add(0.2)), 1);
     render = () => pipeline.render();
-    window.effectsExample.readTreeIds = async () => {
+    window.effectsExample.readPlantIds = async () => {
       const result = [];
       for (const [name, { tree: t, at }] of named) {
         const { x, y } = onScreen(at);
-        const read = await readTreeId(renderer, scenePass, x, y);
-        const resolved = nameOf(treeFromId(read));
-        result.push({ name, id: read, expected: treeIdOf(t), resolved });
+        const read = await readPlantId(renderer, scenePass, x, y);
+        const resolved = nameOf(plantFromId(read));
+        result.push({ name, id: read, expected: plantIdOf(t), resolved });
       }
       return result;
     };
@@ -277,12 +277,12 @@ async function main(): Promise<void> {
     // A hand-built pipeline: the Tree Effects are nodes among the user's own.
     const pipeline = new THREE.RenderPipeline(renderer);
     // The channels the chosen effects need (the low-poly and stylized suggestions use Inner Lines).
-    const input = treeEffectsPass(scene, camera, null, { normal: !!settings.innerLines, treeId: !!settings.outline?.betweenTrees });
+    const input = plantEffectsPass(scene, camera, null, { normal: !!settings.innerLines, plantId: !!settings.outline?.betweenPlants });
     if (params.get('view') === 'mask') {
       pipeline.outputColorTransform = false;
       pipeline.outputNode = vec4(input.mask.rgb, 1);
     } else {
-      const treeColor = applyTreeEffects(input, settings);
+      const treeColor = applyPlantEffects(input, settings);
       // The user's own effect afterwards: a vignette over the whole image.
       const vignette = float(1).sub(screenUV.sub(0.5).length().mul(0.9).pow(2));
       pipeline.outputNode = vec4(treeColor.rgb.mul(vignette), 1);
@@ -292,9 +292,9 @@ async function main(): Promise<void> {
     // GPU picking through the ready-made pipeline: the Tree ID channel on without an effect needing it.
     const target = named.get(pickName);
     if (!target) throw new Error(`Unknown tree to pick "${pickName}"`);
-    const effects = createTreeEffects(renderer, scene, camera, {
+    const effects = createPlantEffects(renderer, scene, camera, {
       effects: highlightName ? { ...settings, highlight: {} } : settings,
-      treeId: true,
+      plantId: true,
     });
     render = () => effects.render();
     /** Highlights the tree under a point (none off the trees) and renders. */
@@ -322,7 +322,7 @@ async function main(): Promise<void> {
       return { name: nameOf(found), x, y };
     };
   } else if (params.get('from') === 'tweaked') {
-    const effects = createTreeEffects(renderer, scene, camera, { effects: tweaked(settings) });
+    const effects = createPlantEffects(renderer, scene, camera, { effects: tweaked(settings) });
     for (let i = 0; i < 2; i++) {
       effects.render();
       await new Promise(requestAnimationFrame);
@@ -332,7 +332,7 @@ async function main(): Promise<void> {
     rebuilt = effects.pipeline.outputNode !== before;
     render = () => effects.render();
   } else {
-    const effects = createTreeEffects(renderer, scene, camera, { effects: settings });
+    const effects = createPlantEffects(renderer, scene, camera, { effects: settings });
     render = () => effects.render();
   }
   // Post-processing passes (the outline's selection passes) build their pipelines on first use;

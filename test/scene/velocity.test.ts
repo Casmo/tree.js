@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Mesh, PerspectiveCamera, Scene, type Material, type Node, type NodeMaterial, type Renderer } from 'three/webgpu';
-import { createForest, createTree, Wind, type TreeDefinitionInput } from '../../src/index';
-import { TREE_MASK } from '../../src/effects';
+import { createForest, createTree, Wind, type PlantDefinitionInput } from '../../src/index';
+import { PLANT_MASK } from '../../src/effects';
 import { windMotionOf } from '../../src/wind/motion';
 import { uniform } from 'three/tsl';
 import { createScenePipeline, windVelocity, windVelocityMRT, WIND_VELOCITY } from '../../src/scene';
@@ -12,7 +12,7 @@ vi.stubGlobal('Image', class {
 });
 
 const renderer = { isWebGPURenderer: true } as unknown as Renderer;
-const definition: TreeDefinitionInput = {
+const definition: PlantDefinitionInput = {
   schemaVersion: 3,
   branches: [{ count: 3 }],
   leaves: { count: 2 },
@@ -65,7 +65,7 @@ describe('Wind-aware velocity', () => {
     expect(Object.keys(without.scenePass.pass.getMRT()!.outputNodes)).not.toContain(WIND_VELOCITY);
     expect(without.scenePass.velocity).toBeUndefined();
     const withVelocity = create(true);
-    expect(Object.keys(withVelocity.scenePass.pass.getMRT()!.outputNodes)).toEqual(['output', TREE_MASK, WIND_VELOCITY]);
+    expect(Object.keys(withVelocity.scenePass.pass.getMRT()!.outputNodes)).toEqual(['output', PLANT_MASK, WIND_VELOCITY]);
     expect(withVelocity.scenePass.velocity).toBe(withVelocity.scenePass.pass.getTextureNode(WIND_VELOCITY));
   });
 
@@ -173,7 +173,7 @@ describe('Wind Bursts in the velocity channel', () => {
 function findMesh(root: { traverse(f: (o: unknown) => void): void }, name: string): Mesh | undefined {
   let found: Mesh | undefined;
   root.traverse((o) => {
-    if (!found && o instanceof Mesh && (o.material as Material).userData.treePart === name) found = o;
+    if (!found && o instanceof Mesh && (o.material as Material).userData.plantPart === name) found = o;
   });
   return found;
 }

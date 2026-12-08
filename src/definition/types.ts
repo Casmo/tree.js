@@ -525,7 +525,7 @@ export type Sculpt = DeleteSculpt | MoveSculpt | LeavesSculpt;
 /**
  * The full parameter set that describes how a tree is generated, independent of any Seed.
  */
-export interface TreeDefinition {
+export interface PlantDefinition {
   schemaVersion: typeof CURRENT_SCHEMA_VERSION;
   /** Optional human-readable name. */
   name: string;
@@ -572,4 +572,4 @@ export type DeepPartial<T> = T extends (infer U)[]
  * What callers may pass: `schemaVersion` plus any subset of the fields; the rest is defaulted.
  * Older `schemaVersion`s are accepted and migrated.
  */
-export type TreeDefinitionInput = { schemaVersion: number } & DeepPartial<Omit<TreeDefinition, 'schemaVersion'>>;
+export type PlantDefinitionInput = { schemaVersion: number } & DeepPartial<Omit<PlantDefinition, 'schemaVersion'>>;

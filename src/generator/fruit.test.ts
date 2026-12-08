@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition } from '../definition';
 import { growPositions } from '../growth/evaluate';
 import { withoutTipBranches } from '../../test/definitions';
-import { generateTree, hashGeometry, hashTreeData } from './index';
+import { generateTree, hashGeometry, hashPlantData } from './index';
 
 const plain = parseDefinition({ schemaVersion: 3, branches: [{ count: 5 }, { count: 3, start: 0.2 }] });
 const fruiting = parseDefinition({
@@ -55,7 +55,7 @@ describe('Fruit placement', () => {
     for (const [type, hashes] of Object.entries(golden)) {
       // Without Tip Branches (ADR 0019), which add twigs and their Fruit.
       const definition = extendDefinition(withoutTipBranches(fruiting), { fruit: { type: type as keyof typeof golden } });
-      expect([1, 7, 42].map((seed) => hashTreeData(generateTree(definition, seed))), type).toEqual(hashes);
+      expect([1, 7, 42].map((seed) => hashPlantData(generateTree(definition, seed))), type).toEqual(hashes);
     }
   });
 
@@ -115,7 +115,7 @@ describe('Fruit is its own tree part', () => {
       expect(hashGeometry(withFruit.wood)).toBe(hashGeometry(without.wood));
       expect(hashGeometry(withFruit.leaves)).toBe(hashGeometry(without.leaves));
       expect(withFruit.skeleton.branches).toEqual(without.skeleton.branches);
-      expect(hashTreeData(withFruit)).not.toBe(hashTreeData(without));
+      expect(hashPlantData(withFruit)).not.toBe(hashPlantData(without));
     }
   });
 

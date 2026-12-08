@@ -91,10 +91,10 @@ export function levelVisible(): Node<'bool'> {
  * The tree's base in forest space, on a Detail Level mesh (the Impostor card places itself from it).
  * Throws when built for any other object: the instanced meshes get their position from three.js.
  */
-export function levelTreePosition(): Node<'vec3'> {
+export function levelPlantPosition(): Node<'vec3'> {
   return perInstance(
     () => {
-      throw new Error('levelTreePosition() only works on a Detail Level mesh');
+      throw new Error('levelPlantPosition() only works on a Detail Level mesh');
     },
     (instance) => instance.position,
   );
@@ -106,7 +106,7 @@ export function levelTreePosition(): Node<'vec3'> {
  * placed vertex (M·p), so the base is M·p − R·s·p, kept in a variable so that it is worked out before
  * `positionNode` replaces `positionLocal`; on a Detail Level mesh it is the tree's data.
  */
-export function instanceTreeBase(): Node<'vec3'> {
+export function instancePlantBase(): Node<'vec3'> {
   return perInstance(
     () => positionLocal.sub(instanceRotate(positionGeometry).mul(instanceState().scale)).toVar(),
     (instance) => instance.position,
@@ -147,7 +147,7 @@ function placedPosition(): Node<'vec3'> {
 export function instanceBurstFrame(): WindBurstFrame {
   const forest = objectBurstFrame();
   return {
-    origin: modelWorldMatrix.mul(vec4(instanceTreeBase(), 1)).xz,
+    origin: modelWorldMatrix.mul(vec4(instancePlantBase(), 1)).xz,
     toTree: (world) => instanceRotate(forest.toTree(world), true),
   };
 }

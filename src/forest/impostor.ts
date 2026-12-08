@@ -25,7 +25,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 import { attribute, float, frontFacing, mrt, normalGeometry, output, positionGeometry, select, vec4 } from 'three/tsl';
-import type { TreeDefinition } from '../definition';
+import type { PlantDefinition } from '../definition';
 import type { CrownVolume, GeometryBuffers } from '../generator';
 import { createBarkMaterial, createLeafMaterial, paintsLeafMasses } from '../materials';
 import { crownAt } from '../materials/crown-nodes';
@@ -198,7 +198,7 @@ export function frameTransform(i: number, j: number, frames: number, bounds: Imp
  * paints the leaves when they are painted Leaf Masses (else null).
  */
 function bakeMaterials(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   textures?: TextureOptions,
 ): { wood: MeshBasicNodeMaterial; leaves: MeshBasicNodeMaterial; paint: LeafMassPaint | null; veins: Node<'float'> | null } {
   const bark = createBarkMaterial(definition, textures, float(1));
@@ -267,7 +267,7 @@ function layerTarget(size: number, channels: readonly ImpostorChannel[]): Render
 
 /** What the Impostor of one Variant is made from. */
 export interface VariantImpostorOptions {
-  definition: TreeDefinition;
+  definition: PlantDefinition;
   /** The Variant's vertex data the bake draws (shared: never disposed by the Impostor). */
   sources: { wood: BufferGeometry; leaves: BufferGeometry };
   /** The tree's centre and the half size of a frame: `impostorBounds` of the wood and leaves. */
@@ -299,7 +299,7 @@ export class VariantImpostor {
   readonly channels: readonly ImpostorChannel[];
   /** The Impostor level's single mesh: a card per tree. */
   readonly part: LevelPart;
-  private readonly definition: TreeDefinition;
+  private readonly definition: PlantDefinition;
   private readonly sources: { wood: BufferGeometry; leaves: BufferGeometry };
   private readonly textures: TextureOptions | undefined;
   private readonly layers: readonly ImpostorLayer[];

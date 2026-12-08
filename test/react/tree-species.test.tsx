@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { hashTreeData, type Tree as TreeObject } from '../../src/index';
+import { hashPlantData, type Plant as TreeObject } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import { Tree } from '../../src/react';
 import { oak } from '../../src/species';
@@ -19,7 +19,7 @@ afterEach(async () => {
 });
 
 function sceneTree(r: Renderer): TreeObject {
-  const trees = r.scene.children.map((c) => c.instance).filter((o) => (o as Partial<TreeObject>).isTree);
+  const trees = r.scene.children.map((c) => c.instance).filter((o) => (o as Partial<TreeObject>).isPlant);
   expect(trees).toHaveLength(1);
   return trees[0] as TreeObject;
 }
@@ -29,7 +29,7 @@ describe('<Tree species style> (React Three Fiber)', () => {
     renderer = await ReactThreeTestRenderer.create(<Tree species={oak} style={lowPoly} seed={7} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.definition.species).toBe('oak');
-    expect(hashTreeData(tree.data)).toBe(hashTreeData(generateTree(lowPoly.apply(oak), 7)));
+    expect(hashPlantData(tree.data)).toBe(hashPlantData(generateTree(lowPoly.apply(oak), 7)));
   });
 
   it('a re-render with the same Species keeps the tree; another Style regenerates it', async () => {

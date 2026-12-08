@@ -5,8 +5,8 @@
 // What it draws comes from site/src/showcase-plan.ts; how much from the ShowcaseTier it is given.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createForest, loadStyle, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Forest, type ForestTree, type StyleName, type Tree } from '@casmo/tree.js';
-import { SUGGESTED_TREE_EFFECTS } from '@casmo/tree.js/effects';
+import { createForest, loadStyle, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
+import { SUGGESTED_PLANT_EFFECTS } from '@casmo/tree.js/effects';
 import { createScenePipeline, type ScenePipeline } from '@casmo/tree.js/scene';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
 import { gpuBackend, type GpuBackend } from './browser';
@@ -89,7 +89,7 @@ async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () =>
   const spots = new Map<string, ShowcaseSpot>();
   for (const spot of layout) {
     const forest = forests[SHOWCASE_SPECIES.indexOf(spot.species)]!;
-    forest.addTree({ id: spot.id, position: [spot.x * height, 0, spot.z * height], rotation: spot.rotation, scale: spot.scale });
+    forest.addPlant({ id: spot.id, position: [spot.x * height, 0, spot.z * height], rotation: spot.rotation, scale: spot.scale });
     spots.set(spot.id, spot);
   }
   await Promise.all(forests.map((forest) => forest.ready));
@@ -142,16 +142,16 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
   // let vertical drags scroll the page on phones; horizontal ones still orbit.
   canvas.style.touchAction = 'pan-y';
 
-  const highlighted: (Tree | ForestTree)[] = [];
+  const highlighted: (Plant | ForestPlant)[] = [];
   /** Something changed that the camera does not know about (a Style, the Highlight, the size): draw the next frame. */
   let dirty = true;
-  const setHighlight = (tree: ForestTree | null) => {
+  const setHighlight = (tree: ForestPlant | null) => {
     if (highlighted[0] === tree || (!tree && highlighted.length === 0)) return;
     highlighted.length = 0;
     if (tree) highlighted.push(tree);
     dirty = true;
   };
-  const pipeline: ScenePipeline = createScenePipeline(renderer, scene, camera, { treeId: true, sun, highlighted });
+  const pipeline: ScenePipeline = createScenePipeline(renderer, scene, camera, { plantId: true, sun, highlighted });
 
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = host;
@@ -196,7 +196,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     controls.update();
 
     scene.add(next.group);
-    pipeline.set({ treeEffects: { ...SUGGESTED_TREE_EFFECTS[style], highlight: {} }, sceneEffects: showcaseSceneEffects(style, tier, height) });
+    pipeline.set({ plantEffects: { ...SUGGESTED_PLANT_EFFECTS[style], highlight: {} }, sceneEffects: showcaseSceneEffects(style, tier, height) });
     setHighlight(null);
     highlightedSpecies = null;
     grove = next;
@@ -231,7 +231,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     }
   };
 
-  const pickTree = async (x: number, y: number): Promise<{ tree: ForestTree; species: SpeciesName } | null> => {
+  const pickTree = async (x: number, y: number): Promise<{ tree: ForestPlant; species: SpeciesName } | null> => {
     if (!grove) return null;
     const found = await pipeline.pick(x, y);
     if (!found || !('key' in found)) return null;
@@ -308,8 +308,8 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     async findTree() {
       if (!grove) return null;
       // The trees nearest the camera first, tried at a few heights up the crown.
-      const trees = grove.forests.flatMap((forest) => forest.trees);
-      const at = (tree: ForestTree) => new THREE.Vector3(...(tree.placement.position as [number, number, number]));
+      const trees = grove.forests.flatMap((forest) => forest.plants);
+      const at = (tree: ForestPlant) => new THREE.Vector3(...(tree.placement.position as [number, number, number]));
       trees.sort((a, b) => at(a).distanceTo(camera.position) - at(b).distanceTo(camera.position));
       const { clientWidth: width, clientHeight: height } = canvas;
       for (const tree of trees.slice(0, 12)) {

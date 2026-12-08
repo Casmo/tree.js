@@ -15,7 +15,7 @@
 // per animation frame, after 3 unmeasured warm-up frames. three.js's `renderer.info` does not count
 // indirect draws, so the Detail Level draws and triangles are read back from their draw arguments.
 import * as THREE from 'three/webgpu';
-import { createForest, createRandom, SEASON_PROFILES, type Forest, type ForestPlacement, type TreeDefinitionInput } from '@casmo/tree.js';
+import { createForest, createRandom, SEASON_PROFILES, type Forest, type ForestPlacement, type PlantDefinitionInput } from '@casmo/tree.js';
 import { drawnTriangles, frameStats, type FrameStats } from './stats';
 
 /** One measured run: the Forest with or without Detail Levels. */
@@ -56,7 +56,7 @@ const statusEl = document.getElementById('status')!;
 const rowsEl = document.getElementById('rows')!;
 const toggle = document.getElementById('toggle') as HTMLButtonElement;
 
-const definition: TreeDefinitionInput = {
+const definition: PlantDefinitionInput = {
   schemaVersion: 2,
   branches: [
     { count: 6, angle: 50 },

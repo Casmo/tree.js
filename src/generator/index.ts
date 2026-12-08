@@ -1,4 +1,4 @@
-import type { TreeDefinition } from '../definition';
+import type { PlantDefinition } from '../definition';
 import { createRandom, hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { growStemsAndBranches } from './branches';
@@ -13,12 +13,12 @@ import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
 import { branchSway, writeTrunkSway } from './wind';
-import type { GeometryBuffers, TreeData, TreeSkeleton } from './types';
+import type { GeometryBuffers, PlantData, TreeSkeleton } from './types';
 
 export { growthTiming } from './growth';
 export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
-export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, TreeAttributes, VertexAttribute, SkeletonBranch, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, TreeData, TreeSkeleton, Vec3 } from './types';
+export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, TreeSkeleton, Vec3 } from './types';
 
 /**
  * The Generator: a pure function from a (parsed) Tree Definition and a Seed to tree data.
@@ -27,7 +27,7 @@ export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, TreeAttri
  * Each part of the tree draws from its own `random.fork(<part>)` stream so that adding
  * a new part never shifts the numbers of an existing one.
  */
-export function generateTree(definition: TreeDefinition, seed: number): TreeData {
+export function generateTree(definition: PlantDefinition, seed: number): PlantData {
   const random = createRandom(seed);
   const sculpts = sculptsFor(definition, seed);
   const branches = sculptBranches(growStemsAndBranches(definition, random), sculpts);
@@ -103,7 +103,7 @@ export function hashGeometry(geometry: GeometryBuffers): string {
 }
 
 /** Stable hash of a tree's generated geometry (wood, leaves and, if any, Fruit). */
-export function hashTreeData(data: TreeData): string {
+export function hashPlantData(data: PlantData): string {
   const h = hashBuffers(data.leaves, hashBuffers(data.wood));
   // A tree without Fruit hashes as before Fruit existed.
   return hex(data.fruit.positions.length > 0 ? hashBuffers(data.fruit, h) : h);

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createTree, extendDefinition, hashTreeData, parseDefinition, type TreeDefinition } from '../../src/index';
+import { createTree, extendDefinition, hashPlantData, parseDefinition, type PlantDefinition } from '../../src/index';
 import { generateTree } from '../../src/generator';
 
 const lowPoly = await import('../../src/styles/low-poly');
 const forms = { broadleaf: lowPoly.broadleaf, conifer: lowPoly.conifer };
 
 /** Value of a keyframe track at Season s (step lookup is enough for "is it ever 0"). */
-const coverageValues = (d: TreeDefinition) => d.season.leafCoverage.map((k) => k.value);
+const coverageValues = (d: PlantDefinition) => d.season.leafCoverage.map((k) => k.value);
 
 describe('low-poly Style (dynamic import of the /styles/low-poly subpath)', () => {
   it('exports a broadleaf and a conifer Definition, also as one Style object', () => {
@@ -42,7 +42,7 @@ describe('low-poly Style (dynamic import of the /styles/low-poly subpath)', () =
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashTreeData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

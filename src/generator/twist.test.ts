@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, type BranchLevelDefinition, type TreeDefinitionInput } from '../definition';
+import { extendDefinition, parseDefinition, type BranchLevelDefinition, type PlantDefinitionInput } from '../definition';
 import { angleBetween, apart, carried, cross, DEG, dot, expectNoKinks, mean, scale, segments, sideAt, sub, turnAbout, turned, turnsAround, unit } from '../../test/branch-geometry';
-import { generateTree, hashTreeData, type SkeletonBranch, type Vec3 } from './index';
+import { generateTree, hashPlantData, type SkeletonBranch, type Vec3 } from './index';
 
 /** Turns of a branch: the local peaks of how far its segments swing away from its start direction. */
 const turnsOf = (b: SkeletonBranch) => {
@@ -14,7 +14,7 @@ const levels = [
   { count: 4, sections: 2, bend: 0.1, gravity: 0.1 },
   { count: 3, sections: 7, bend: 0.1, gravity: 0 },
 ];
-const define = (twists: Partial<BranchLevelDefinition>[] = [], extra: TreeDefinitionInput = { schemaVersion: 3 }) =>
+const define = (twists: Partial<BranchLevelDefinition>[] = [], extra: PlantDefinitionInput = { schemaVersion: 3 }) =>
   parseDefinition({ ...extra, schemaVersion: 3, branches: levels.map((level, i) => ({ ...level, ...twists[i] })), leaves: { count: 4 } });
 const grow = (twists: Partial<BranchLevelDefinition>[] = [], seed = 5) => generateTree(define(twists), seed);
 /** The side branches on `level` (a Tip Branch leaves its parent straight on, see tip-branches.test.ts). */
@@ -53,7 +53,7 @@ describe('Twist on branch levels', () => {
     for (const twist of [{ twist: 0 }, { twist: 0, twists: 7 }]) {
       const data = grow([twist, twist]);
       expect(data.skeleton).toEqual(plain.skeleton);
-      expect(hashTreeData(data)).toBe(hashTreeData(plain));
+      expect(hashPlantData(data)).toBe(hashPlantData(plain));
     }
   });
 
@@ -95,7 +95,7 @@ describe('Twist on branch levels', () => {
     const twist = [{ twist: 0.7, twists: 3 }, { twist: 0.7, twists: 3 }];
     const data = grow(twist, 5);
     expect(grow(twist, 5).skeleton).toEqual(data.skeleton);
-    expect(hashTreeData(grow(twist, 5))).toBe(hashTreeData(data));
+    expect(hashPlantData(grow(twist, 5))).toBe(hashPlantData(data));
     // The Twist only: compare against the untwisted tree of each Seed.
     const bends = (seed: number) => {
       const plain = new Map(grow([], seed).skeleton.branches.map((b) => [b.path, b]));
@@ -217,7 +217,7 @@ describe('Corkscrew Twist on branch levels', () => {
     const plain = grow();
     const untwisted = grow([corkscrew(0, 4, { spin: 'clockwise' }), corkscrew(0)]);
     expect(untwisted.skeleton).toEqual(plain.skeleton);
-    expect(hashTreeData(untwisted)).toBe(hashTreeData(plain));
+    expect(hashPlantData(untwisted)).toBe(hashPlantData(plain));
   });
 
   /** Straight courses (no Bend, no Gravity), so the course is each branch's start direction. */
@@ -259,7 +259,7 @@ describe('Corkscrew Twist on branch levels', () => {
     const random = [corkscrew(0.6, 2), corkscrew(0.6, 2, { spin: 'random' })];
     const data = straight(random);
     expect(straight(random).skeleton).toEqual(data.skeleton);
-    expect(hashTreeData(straight(random))).toBe(hashTreeData(data));
+    expect(hashPlantData(straight(random))).toBe(hashPlantData(data));
     const spins = data.skeleton.branches.filter((b) => b.level > 0).map((b) => Math.sign(turnsAround(b)));
     expect(spins).toContain(1);
     expect(spins).toContain(-1);
@@ -278,7 +278,7 @@ describe('Corkscrew Twist on branch levels', () => {
     const snake = [{ twist: 0.7, twists: 3 }, { twist: 0.5 }];
     const written = grow(snake.map((t) => ({ ...t, twistStyle: 'snake' as const, spin: 'clockwise' as const })));
     expect(written.skeleton).toEqual(grow(snake).skeleton);
-    expect(hashTreeData(written)).toBe(hashTreeData(grow(snake)));
+    expect(hashPlantData(written)).toBe(hashPlantData(grow(snake)));
   });
 
   it('lets Gravity and Bend still apply on top of a Corkscrew', () => {
@@ -338,17 +338,17 @@ describe('Twist Curve on Corkscrew branch levels', () => {
     const snake = [{ twist: 0.7, twists: 3 }, { twist: 0.5 }];
     const curvedSnake = grow(snake.map((t) => ({ ...t, twistCurve: 1 })));
     expect(curvedSnake.skeleton).toEqual(grow(snake).skeleton);
-    expect(hashTreeData(curvedSnake)).toBe(hashTreeData(grow(snake)));
+    expect(hashPlantData(curvedSnake)).toBe(hashPlantData(grow(snake)));
     const untwisted = grow([{ twistStyle: 'corkscrew', twistCurve: 1 }, { twistStyle: 'corkscrew', twist: 0, twistCurve: 0.5 }]);
     expect(untwisted.skeleton).toEqual(grow().skeleton);
-    expect(hashTreeData(untwisted)).toBe(hashTreeData(grow()));
+    expect(hashPlantData(untwisted)).toBe(hashPlantData(grow()));
   });
 
   it('bends to a side the Seed picks: the same Seed gives the same tree, siblings bend different ways', () => {
     const levels = [curved(0.8), curved(0.8)];
     const data = straight(levels);
     expect(straight(levels).skeleton).toEqual(data.skeleton);
-    expect(hashTreeData(straight(levels))).toBe(hashTreeData(data));
+    expect(hashPlantData(straight(levels))).toBe(hashPlantData(data));
     expect(straight(levels, 6).skeleton).not.toEqual(data.skeleton);
     // Each first-level branch's bend side around its start direction, measured from straight up (degrees).
     const sides = onLevel(data, 1).map((b) => {
@@ -558,7 +558,7 @@ describe('Follow Twist between Corkscrew branch levels', () => {
       const plain = grow([first!, second!]);
       const followed = grow([first!, { ...second, followTwist: true }]);
       expect(followed.skeleton, JSON.stringify([first, second])).toEqual(plain.skeleton);
-      expect(hashTreeData(followed)).toBe(hashTreeData(plain));
+      expect(hashPlantData(followed)).toBe(hashPlantData(plain));
     }
     // The first level follows the trunk, which does not corkscrew here (snaking or untwisted).
     for (const trunk of [{}, { twist: 0.5, twists: 3 }]) {
@@ -573,7 +573,7 @@ describe('Follow Twist between Corkscrew branch levels', () => {
   it('is Seed-bound: the same Seed gives the same tree, another Seed another', () => {
     const levels = [corkscrew({ twistCurve: 0.5 }), following({ twistCurve: 0.5 })];
     expect(straight(levels).skeleton).toEqual(straight(levels).skeleton);
-    expect(hashTreeData(straight(levels))).toBe(hashTreeData(straight(levels)));
+    expect(hashPlantData(straight(levels))).toBe(hashPlantData(straight(levels)));
     expect(straight(levels, 6).skeleton).not.toEqual(straight(levels).skeleton);
   });
 });

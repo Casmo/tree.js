@@ -4,16 +4,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { vec3 } from 'three/tsl';
 import type { MeshStandardNodeMaterial, Node } from 'three/webgpu';
-import { createTree, type Tree, type TreeShaderHook, type TreeShaderInput } from '../src/index';
+import { createTree, type Plant, type PlantShaderHook, type PlantShaderInput } from '../src/index';
 import { pear } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import stylized from '../src/styles/stylized';
 
 const PARTS = ['bark', 'leaves', 'fruit'] as const;
-const materialsOf = (tree: Tree) => ({ bark: tree.wood.material as MeshStandardNodeMaterial, leaves: tree.leaves.material, fruit: tree.fruit.material });
+const materialsOf = (tree: Plant) => ({ bark: tree.wood.material as MeshStandardNodeMaterial, leaves: tree.leaves.material, fruit: tree.fruit.material });
 
 /** What a material's shading is built from: the nodes a hook replaces, and the vertex-colour switch. */
-const shadingState = (tree: Tree) =>
+const shadingState = (tree: Plant) =>
   Object.fromEntries(
     Object.entries(materialsOf(tree)).map(([part, m]) => [
       part,
@@ -21,7 +21,7 @@ const shadingState = (tree: Tree) =>
     ]),
   );
 
-const tint: TreeShaderHook = ({ color }) => color.mul(vec3(1, 0, 1));
+const tint: PlantShaderHook = ({ color }) => color.mul(vec3(1, 0, 1));
 
 describe('Tree Shader Hook on a Tree', () => {
   it('is off unless set: a Tree starts with no hooks', () => {
@@ -51,7 +51,7 @@ describe('Tree Shader Hook on a Tree', () => {
 
   it('receives the base colour, world normal, world positions, Season, Growth, part and shading', () => {
     const tree = createTree(lowPoly.apply(pear), { seed: 2 });
-    const hook = vi.fn<TreeShaderHook>(({ color }) => color);
+    const hook = vi.fn<PlantShaderHook>(({ color }) => color);
     tree.shaderHooks = { bark: hook, leaves: hook, fruit: hook };
     expect(hook).toHaveBeenCalledTimes(3);
     const inputs = hook.mock.calls.map(([input]) => input);
@@ -60,7 +60,7 @@ describe('Tree Shader Hook on a Tree', () => {
       expect(input.shading).toBe('flat');
       expect(input.season).toBe(tree.seasonUniform);
       expect(input.growth).toBe(tree.growthUniform);
-      for (const key of ['color', 'roughness', 'normal', 'position', 'treePosition'] as const) {
+      for (const key of ['color', 'roughness', 'normal', 'position', 'plantPosition'] as const) {
         expect((input[key] as Node).isNode, key).toBe(true);
       }
     }
@@ -72,7 +72,7 @@ describe('Tree Shader Hook on a Tree', () => {
     const before = tree.leaves.material.roughnessNode;
     tree.shaderHooks = { leaves: ({ color }) => color };
     expect(tree.leaves.material.roughnessNode).toBe(before); // a colour only keeps the roughness
-    tree.shaderHooks = { leaves: ({ color, roughness }: TreeShaderInput) => ({ color, roughness: roughness.mul(0.2) }) };
+    tree.shaderHooks = { leaves: ({ color, roughness }: PlantShaderInput) => ({ color, roughness: roughness.mul(0.2) }) };
     expect(tree.leaves.material.roughnessNode).not.toBe(before);
     expect((tree.leaves.material.roughnessNode as Node).isNode).toBe(true);
     tree.dispose();
@@ -90,8 +90,8 @@ describe('Tree Shader Hook on a Tree', () => {
     const tree = createTree(stylized.apply(pear), { seed: 2, season: 0.45 });
     const before = shadingState(tree);
     const geometries = [tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry];
-    const first = vi.fn<TreeShaderHook>(({ color }) => color.mul(0.5));
-    const second = vi.fn<TreeShaderHook>(({ color, roughness }) => ({ color: color.mul(2), roughness }));
+    const first = vi.fn<PlantShaderHook>(({ color }) => color.mul(0.5));
+    const second = vi.fn<PlantShaderHook>(({ color, roughness }) => ({ color: color.mul(2), roughness }));
     tree.shaderHooks = { leaves: first, fruit: first };
     const withFirst = shadingState(tree);
     expect(first).toHaveBeenCalledTimes(2);

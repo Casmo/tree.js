@@ -1,11 +1,11 @@
 import { use } from 'react';
 import { loadStyle, type StyleName } from '../styles/registry';
-import type { TreeStyle } from '../styles/types';
+import type { PlantStyle } from '../styles/types';
 
 // One promise per Style name, so every render (and every component) suspends on the same load.
-const cache = new Map<string, Promise<TreeStyle>>();
+const cache = new Map<string, Promise<PlantStyle>>();
 
-function styleResource(name: StyleName): Promise<TreeStyle> {
+function styleResource(name: StyleName): Promise<PlantStyle> {
   let promise = cache.get(name);
   if (!promise) {
     promise = loadStyle(name);
@@ -21,15 +21,15 @@ function styleResource(name: StyleName): Promise<TreeStyle> {
  * it downloads, so wrap the component in `<Suspense>`. Unknown names throw to the nearest error boundary.
  *
  * ```tsx
- * const lowPoly = useTreeStyle('low-poly');
+ * const lowPoly = useStyle('low-poly');
  * return <Tree style={lowPoly} form="conifer" seed={7} />;
  * ```
  */
-export function useTreeStyle(name: StyleName): TreeStyle {
+export function useStyle(name: StyleName): PlantStyle {
   return use(styleResource(name));
 }
 
 /** Starts loading a Style ahead of time (e.g. on hover), without suspending. */
-export function preloadTreeStyle(name: StyleName): void {
+export function preloadStyle(name: StyleName): void {
   void styleResource(name).catch(() => {});
 }

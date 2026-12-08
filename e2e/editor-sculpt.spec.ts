@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { createTree, hashTreeData, parseDefinition } from '../src/index';
+import { createTree, hashPlantData, parseDefinition } from '../src/index';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -125,7 +125,7 @@ test('paint leaves away with the brush, export JSON and import it again', async 
   expect(exported.sculpts).toEqual(sculpts);
   // The library grows the same sculpted tree from the exported JSON.
   expect(createTree(exported, { seed: 1 }).data.skeleton.leaves.length).toBe(painted.leaves);
-  expect(hashTreeData(createTree(exported, { seed: 1 }).data)).not.toBe(hashTreeData(createTree(before.state.definition, { seed: 1 }).data));
+  expect(hashPlantData(createTree(exported, { seed: 1 }).data)).not.toBe(hashPlantData(createTree(before.state.definition, { seed: 1 }).data));
 
   await page.goto(start);
   await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click(); // the sculpted work

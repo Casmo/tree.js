@@ -5,7 +5,7 @@
 //   ?style=low-poly|stylized|realistic|painterly  (default low-poly)
 //   ?seed=<n>  (default 1)   ?season=<0..1>  (default 0.37, summer)
 import * as THREE from 'three/webgpu';
-import { createTree, loadStyle, STYLE_NAMES, type StyleName, type Tree } from '@casmo/tree.js';
+import { createTree, loadStyle, STYLE_NAMES, type StyleName, type Plant } from '@casmo/tree.js';
 // The namespace import bundles every Species, for their names in the picker; an app that knows
 // which Species it needs imports them by name (`import { oak } ...`) or uses loadSpecies(id).
 import * as collection from '@casmo/tree.js/species';
@@ -82,7 +82,7 @@ function frame(object: THREE.Object3D): void {
   ground.scale.setScalar(Math.max(size.x, size.z, size.y * 0.6));
 }
 
-let tree: Tree | undefined;
+let tree: Plant | undefined;
 let request = 0;
 
 /** Grows the picked Species in the picked Style, replacing the previous tree. */

@@ -1,20 +1,20 @@
 import { NearestFilter, NoColorSpace, RedIntegerFormat, UnsignedIntType, Vector2, type BufferAttribute, type MRTNode, type Node, type Object3D, type PassNode, type Renderer, type Texture } from 'three/webgpu';
 import { mrt, select, uniform } from 'three/tsl';
 import { instanceSlot } from '../forest/nodes';
-import type { Forest, ForestTree, ForestVariant } from '../forest';
-import type { Tree } from '../tree';
-import { treePartOf } from './mask';
+import type { Forest, ForestPlant, ForestVariant } from '../forest';
+import type { Plant } from '../plant';
+import { plantPartOf } from './mask';
 
-/** Name of the Tree ID output in a pass's MRT (`scenePass.getTextureNode(TREE_ID)`), see {@link treeIdMRT}. */
-export const TREE_ID = 'treeId';
+/** Name of the Tree ID output in a pass's MRT (`scenePass.getTextureNode(PLANT_ID)`), see {@link plantIdMRT}. */
+export const PLANT_ID = 'plantId';
 
 // The module-wide Tree ID registry (ADR 0009). Holds no strong references to trees. IDs are handed
-// out on first use: by treeIdOf() or by the first draw with the Tree ID channel.
+// out on first use: by plantIdOf() or by the first draw with the Tree ID channel.
 const MAX_ID = 0xffffffff;
 let nextId = 1;
-const treeIds = new WeakMap<Tree, number>();
-const treesById = new Map<number, WeakRef<Tree>>();
-const forgetTree = new FinalizationRegistry<number>((id) => treesById.delete(id));
+const plantIds = new WeakMap<Plant, number>();
+const plantsById = new Map<number, WeakRef<Plant>>();
+const forgetPlant = new FinalizationRegistry<number>((id) => plantsById.delete(id));
 
 /**
  * The IDs of one allocation of a Forest Variant's instanced meshes: `base + slot` for each slot
@@ -39,13 +39,13 @@ function reserve(count: number): number {
   return base;
 }
 
-function idOfTree(tree: Tree): number {
-  let id = treeIds.get(tree);
+function idOfPlant(tree: Plant): number {
+  let id = plantIds.get(tree);
   if (id === undefined) {
     id = reserve(1);
-    treeIds.set(tree, id);
-    treesById.set(id, new WeakRef(tree));
-    forgetTree.register(tree, id);
+    plantIds.set(tree, id);
+    plantsById.set(id, new WeakRef(tree));
+    forgetPlant.register(tree, id);
   }
   return id;
 }
@@ -85,10 +85,10 @@ function blockAt(id: number): Block | undefined {
  * IDs are handed out lazily, on first use: by this function or by the first draw with the Tree ID
  * channel, whichever comes first. So asking for a Tree's ID before it is drawn reserves it then
  * (and for a Forest tree the block of its Variant's current meshes). A Forest tree's ID is
- * frame-relative (see {@link treeFromId}).
+ * frame-relative (see {@link plantFromId}).
  */
-export function treeIdOf(tree: Tree | ForestTree): number | undefined {
-  if ('isTree' in tree) return idOfTree(tree);
+export function plantIdOf(tree: Plant | ForestPlant): number | undefined {
+  if ('isPlant' in tree) return idOfPlant(tree);
   const variant = tree.owner;
   if (!variant || tree.slot < 0 || variant.wood.parent === null) return undefined;
   return blockOfVariant(variant).base + tree.slot;
@@ -98,14 +98,14 @@ export function treeIdOf(tree: Tree | ForestTree): number | undefined {
  * The Tree or Forest tree with this Tree ID, resolved against the current trees, or `undefined`
  * for 0 (not a tree), an unknown ID or a tree that is gone.
  */
-export function treeFromId(id: number): Tree | ForestTree | undefined {
+export function plantFromId(id: number): Plant | ForestPlant | undefined {
   if (!Number.isInteger(id) || id <= 0) return undefined;
-  const tree = treesById.get(id)?.deref();
+  const tree = plantsById.get(id)?.deref();
   if (tree) return tree;
   const block = blockAt(id);
   const variant = block?.variant.deref();
   if (!block || !variant || !isCurrent(block, variant)) return undefined;
-  return variant.trees[id - block.base];
+  return variant.plants[id - block.base];
 }
 
 /**
@@ -115,7 +115,7 @@ export function treeFromId(id: number): Tree | ForestTree | undefined {
  */
 function drawnId(object: Object3D | null): number {
   for (let o = object; o; o = o.parent) {
-    if ((o as Partial<Tree>).isTree) return idOfTree(o as Tree);
+    if ((o as Partial<Plant>).isPlant) return idOfPlant(o as Plant);
     const forest = o.parent as Partial<Forest> | null;
     if (forest?.isForest) {
       const variant = forest.variants!.find((v) => v.meshes.includes(o as never) || v.levels?.meshes.includes(o as never));
@@ -150,13 +150,13 @@ const clearTargets = new WeakMap<Texture, { framebuffer: WebGLFramebuffer; attac
  * avoid without three changing its clear) and the IDs of the last frame would stay wherever nothing
  * is drawn now. So this clears the texture with `clearBufferuiv` through a framebuffer of its own,
  * restoring the GL bindings and state it touches, before the scene pass renders (see
- * {@link treeIdTexture}).
+ * {@link plantIdTexture}).
  *
  * Depends on three internals: `renderer.backend.gl` (the WebGL2 context) and
  * `renderer.backend.get(texture)` (`textureGPU`, `glInternalFormat`). A texture three has not
  * allocated yet is skipped: new GL storage starts at 0.
  */
-function clearTreeIdTextureOnWebGL(renderer: Renderer, texture: Texture): void {
+function clearPlantIdTextureOnWebGL(renderer: Renderer, texture: Texture): void {
   const webgl = webglOf(renderer);
   if (!webgl || !webgl.backend.has(texture)) return;
   const { gl } = webgl;
@@ -193,15 +193,15 @@ function clearTreeIdTextureOnWebGL(renderer: Renderer, texture: Texture): void {
 const clearing = new WeakSet<PassNode>();
 
 /**
- * Makes the scene pass clear its Tree ID texture (on WebGL2, see {@link clearTreeIdTextureOnWebGL})
+ * Makes the scene pass clear its Tree ID texture (on WebGL2, see {@link clearPlantIdTextureOnWebGL})
  * right before it renders, every frame, also when nothing is drawn.
  */
-function clearTreeIdsBeforeEachRender(scenePass: PassNode, texture: Texture): void {
+function clearPlantIdsBeforeEachRender(scenePass: PassNode, texture: Texture): void {
   if (clearing.has(scenePass)) return;
   clearing.add(scenePass);
   const render = scenePass.updateBefore.bind(scenePass);
   scenePass.updateBefore = (frame) => {
-    if (frame.renderer) clearTreeIdTextureOnWebGL(frame.renderer, texture);
+    if (frame.renderer) clearPlantIdTextureOnWebGL(frame.renderer, texture);
     return render(frame);
   };
 }
@@ -213,31 +213,31 @@ function clearTreeIdsBeforeEachRender(scenePass: PassNode, texture: Texture): vo
  * the level list on a Detail Level mesh). A per-object uniform decided from the drawn object, so no material is
  * changed. It ignores the outline's `selection`: every tree gets its ID.
  */
-function createTreeId(): Node<'uint'> {
+function createPlantId(): Node<'uint'> {
   const base = uniform(0, 'uint').onObjectUpdate((frame, node) => {
-    node.value = treePartOf(frame.material) === null ? 0 : drawnId(frame.object);
+    node.value = plantPartOf(frame.material) === null ? 0 : drawnId(frame.object);
     return undefined;
   });
   return select(base.equal(0), base, base.add(instanceSlot())) as Node<'uint'>;
 }
 
 /**
- * The MRT output that renders each tree's Tree ID ({@link createTreeId}) next to the colour, opt-in
- * next to {@link treeMaskMRT}. Merge it into the MRT of your own scene pass and always call
- * {@link treeIdTexture} on that pass afterwards:
- * `scenePass.setMRT(mrt({ output }).merge(treeMaskMRT()).merge(treeIdMRT())); treeIdTexture(scenePass);`.
+ * The MRT output that renders each tree's Tree ID ({@link createPlantId}) next to the colour, opt-in
+ * next to {@link plantMaskMRT}. Merge it into the MRT of your own scene pass and always call
+ * {@link plantIdTexture} on that pass afterwards:
+ * `scenePass.setMRT(mrt({ output }).merge(plantMaskMRT()).merge(plantIdMRT())); plantIdTexture(scenePass);`.
  * Note that this turns MSAA off on that scene pass (an integer target cannot be multisampled, see
- * {@link treeIdTexture}). Read IDs back with {@link readTreeId}, or in a shader with exact texel
+ * {@link plantIdTexture}). Read IDs back with {@link readPlantId}, or in a shader with exact texel
  * loads (never filtered).
  */
-export function treeIdMRT(): MRTNode {
-  const node = mrt({ [TREE_ID]: createTreeId() });
-  node.setClearColor(TREE_ID, 0x000000, 0);
+export function plantIdMRT(): MRTNode {
+  const node = mrt({ [PLANT_ID]: createPlantId() });
+  node.setClearColor(PLANT_ID, 0x000000, 0);
   return node;
 }
 
 /**
- * Makes the Tree ID target of a scene pass ({@link treeIdMRT} merged into its MRT) one 32-bit
+ * Makes the Tree ID target of a scene pass ({@link plantIdMRT} merged into its MRT) one 32-bit
  * unsigned integer per pixel (`r32uint`, read without filtering) and returns its texture. Call it
  * once after `setMRT`, before the first render.
  *
@@ -249,29 +249,29 @@ export function treeIdMRT(): MRTNode {
  * On the WebGL2 fallback it also makes the pass clear the Tree ID target to 0 right before every
  * render (three cannot clear integer targets there), so a pixel where nothing is drawn reads 0.
  */
-export function treeIdTexture(scenePass: PassNode): Texture {
+export function plantIdTexture(scenePass: PassNode): Texture {
   scenePass.options.samples = 0;
-  const texture = scenePass.getTexture(TREE_ID);
+  const texture = scenePass.getTexture(PLANT_ID);
   texture.format = RedIntegerFormat;
   texture.type = UnsignedIntType;
   texture.minFilter = texture.magFilter = NearestFilter;
   texture.generateMipmaps = false;
   texture.colorSpace = NoColorSpace;
-  clearTreeIdsBeforeEachRender(scenePass, texture);
+  clearPlantIdsBeforeEachRender(scenePass, texture);
   return texture;
 }
 
 /**
  * Reads the Tree ID under a point of the canvas from the last render of `scenePass` (with
- * {@link treeIdMRT} in its MRT): `x`, `y` in CSS pixels from the canvas's top left corner, as in
+ * {@link plantIdMRT} in its MRT): `x`, `y` in CSS pixels from the canvas's top left corner, as in
  * `event.offsetX/offsetY`. Resolves to 0 off the canvas or where no tree is drawn. Resolve the ID
- * with {@link treeFromId} right away: IDs are frame-relative.
+ * with {@link plantFromId} right away: IDs are frame-relative.
  */
-export async function readTreeId(renderer: Renderer, scenePass: PassNode, x: number, y: number): Promise<number> {
-  const texture = scenePass.getTexture(TREE_ID);
+export async function readPlantId(renderer: Renderer, scenePass: PassNode, x: number, y: number): Promise<number> {
+  const texture = scenePass.getTexture(PLANT_ID);
   const target = scenePass.renderTarget;
   const index = target.textures.indexOf(texture);
-  if (index < 0) throw new Error('readTreeId: the scene pass has no Tree ID target; merge treeIdMRT() into its MRT');
+  if (index < 0) throw new Error('readPlantId: the scene pass has no Tree ID target; merge plantIdMRT() into its MRT');
   const css = renderer.getSize(new Vector2());
   const px = Math.floor((x * target.width) / css.x);
   const py = Math.floor((y * target.height) / css.y);

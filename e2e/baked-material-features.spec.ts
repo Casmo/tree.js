@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Baked Tree glTF export of Material Features (#59): the tree exported with exportBakedTree and loaded
+// Baked Tree glTF export of Material Features (#59): the tree exported with exportBakedPlant and loaded
 // back with three's own GLTFLoader, as another engine gets it. With the features on, the crown is lit as
 // one shape (Crown Normals in NORMAL) and darker inside (Structural Occlusion, here in COLOR_0).
 

@@ -12,14 +12,14 @@ import {
   createForest,
   createRandom,
   createTree,
-  exportBakedTree,
+  exportBakedPlant,
   sceneWind,
   SEASON_PROFILES,
   type ForestPlacement,
-  type Tree,
-  type TreeDefinitionInput,
+  type Plant,
+  type PlantDefinitionInput,
 } from '@casmo/tree.js';
-import { createTreeEffects, SUGGESTED_TREE_EFFECTS } from '@casmo/tree.js/effects';
+import { createPlantEffects, SUGGESTED_PLANT_EFFECTS } from '@casmo/tree.js/effects';
 import { createScenePipeline } from '@casmo/tree.js/scene';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import stylized from '@casmo/tree.js/styles/stylized';
@@ -102,7 +102,7 @@ function ground(stage: Stage, radius: number): THREE.Mesh {
 }
 
 /** The README's broadleaf: the defaults plus a third branching level and the deciduous Season Profile. */
-const broadleaf: TreeDefinitionInput = {
+const broadleaf: PlantDefinitionInput = {
   schemaVersion: 2,
   branches: [
     { count: 7, angle: 50 },
@@ -226,7 +226,7 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
 
   /** Tree Definitions and Seeds: the README's birch, five Seeds. */
   async seeds({ scene, camera }) {
-    const birch: TreeDefinitionInput = {
+    const birch: PlantDefinitionInput = {
       schemaVersion: 3,
       trunk: { length: 6, radius: 0.15 },
       branches: [
@@ -314,7 +314,7 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
     const placements = grid(400, 3.2, 99);
     const forest = createForest(broadleaf, placements, { variants: 4, seed: 1, growth: 1, season: 0.37 });
     const half = (20 * 3.2) / 2;
-    for (const tree of forest.trees) {
+    for (const tree of forest.plants) {
       const [x, , z] = tree.placement.position as [number, number, number];
       tree.growth = 1 - Math.min(Math.max((half - z) / (2 * half), 0), 1) * 0.15;
       tree.season = 0.37 + Math.min(Math.max((x + half) / (2 * half), 0), 1) * 0.3;
@@ -345,7 +345,7 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
     const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), new THREE.MeshStandardNodeMaterial({ color: '#8a8f99', flatShading: true }));
     rock.position.set(centre.x - size.x * 0.7, s * 0.5, centre.z + size.z * 0.7);
     scene.add(crate, rock);
-    const effects = createTreeEffects(renderer, scene, camera, { effects: params.get('effects') === '0' ? {} : SUGGESTED_TREE_EFFECTS.stylized });
+    const effects = createPlantEffects(renderer, scene, camera, { effects: params.get('effects') === '0' ? {} : SUGGESTED_PLANT_EFFECTS.stylized });
     return {
       frames: 1,
       async render() {
@@ -358,10 +358,10 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
     };
   },
 
-  /** Baked Trees: a .glb exported by exportBakedTree, loaded back with GLTFLoader, on a turntable. */
+  /** Baked Trees: a .glb exported by exportBakedPlant, loaded back with GLTFLoader, on a turntable. */
   async baked({ scene, camera }) {
     const source = createTree(lowPoly.broadleaf, { seed: 4 });
-    const glb = await exportBakedTree(source, { growth: 1, season: 0.6 });
+    const glb = await exportBakedPlant(source, { growth: 1, season: 0.6 });
     source.dispose();
     const gltf = await new GLTFLoader().parseAsync(glb, '');
     const turntable = new THREE.Group();
@@ -377,7 +377,7 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
 
   /** Textures: the realistic Style up close (bark with normal map, leaf cards and needles). */
   async textures({ scene, camera }) {
-    const trees: Tree[] = [createTree(realistic.broadleaf, { seed: 2, season: 0.37 }), createTree(realistic.conifer, { seed: 3, season: 0.37 })];
+    const trees: Plant[] = [createTree(realistic.broadleaf, { seed: 2, season: 0.37 }), createTree(realistic.conifer, { seed: 3, season: 0.37 })];
     await Promise.all(trees.map((tree) => tree.ready));
     scene.add(...trees);
     ground({ scene } as Stage, 20);

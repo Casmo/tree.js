@@ -149,8 +149,8 @@ async function onlyIn(page: Page, a: Buffer, b: Buffer): Promise<Buffer> {
 
 for (const style of pickStyles) for (const backend of backends) {
   test(`the Tree ID channel gives every Tree and Forest tree its own ID, read back under a point (${style}, ${backend.name})`, async ({ page }) => {
-    await shot(page, `style=${style}&view=treeId${backend.query}`);
-    const reads = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    await shot(page, `style=${style}&view=plantId${backend.query}`);
+    const reads = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(reads.map((r) => r.name)).toEqual(['tree', 'second', 'f0', 'f1']);
     for (const read of reads) {
       expect(read.id, `${read.name}: its own ID under its trunk`).toBe(read.expected);
@@ -160,12 +160,12 @@ for (const style of pickStyles) for (const backend of backends) {
     if (backend.name === 'webgl2') await expect(page.locator('canvas')).toHaveScreenshot(`${style}-tree-id-webgl2.png`);
     // A tree that is no longer drawn leaves no ID behind (the integer target is cleared every frame).
     await page.evaluate(() => window.effectsExample.hideTree!());
-    const after = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    const after = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(after[0]!.id, "nothing is drawn under the hidden tree's trunk").toBe(0);
     expect(after.slice(1)).toEqual(reads.slice(1));
     // A frame in which nothing is drawn at all leaves no IDs behind either.
     await page.evaluate(() => window.effectsExample.hideAll!());
-    const empty = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    const empty = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(empty.map((r) => r.id), 'no tree is drawn').toEqual([0, 0, 0, 0]);
   });
 }
@@ -180,7 +180,7 @@ for (const style of pickStyles) for (const backend of backends) {
   });
 }
 
-test('outline.betweenTrees draws the outline between overlapping Trees and Forest trees', async ({ page }) => {
+test('outline.betweenPlants draws the outline between overlapping Trees and Forest trees', async ({ page }) => {
   const mask = await shot(page, 'style=low-poly&overlap=plain&view=mask');
   const plain = await shot(page, 'style=low-poly&overlap=plain&effects=outline');
   const between = await shot(page, 'style=low-poly&overlap=between&effects=outline');
@@ -191,7 +191,7 @@ test('outline.betweenTrees draws the outline between overlapping Trees and Fores
 });
 
 for (const depth of ['reversed', 'log']) {
-  test(`betweenTrees and Inner Lines look the same with a ${depth} depth buffer`, async ({ page }) => {
+  test(`betweenPlants and Inner Lines look the same with a ${depth} depth buffer`, async ({ page }) => {
     for (const query of ['style=low-poly&overlap=between&effects=outline', 'style=low-poly&effects=inner-lines']) {
       const mask = await shot(page, `${query}&view=mask`);
       const standard = await shot(page, query);

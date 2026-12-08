@@ -10,7 +10,7 @@ import {
   STYLE_NAMES,
   styleLabel,
   styleOfShading,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '../../src/index';
 import { createShadedMaterial } from '../../src/materials/shading';
 import { PaintedNodeMaterial } from '../../src/materials/painted';
@@ -20,14 +20,14 @@ import { ENCHANTED } from '../../src/styles/enchanted/recipe';
 import enchanted from '../../src/styles/enchanted';
 import painterly from '../../src/styles/painterly';
 import { SUGGESTED_MATERIAL_FEATURES } from '../../src/styles/material-features';
-import { SUGGESTED_TREE_EFFECTS } from '../../src/effects/suggested';
+import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects/suggested';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene/suggested';
 
 const style = await import('../../src/styles/stylized-painterly');
 const stylizedPainterly = style.default;
 
 /** The shape fields of a Definition: everything but its look (leaves, materials), colours and name. */
-const twistOf = (d: TreeDefinition) => ({
+const twistOf = (d: PlantDefinition) => ({
   trunk: { twist: d.trunk.twist, twists: d.trunk.twists, twistStyle: d.trunk.twistStyle, spin: d.trunk.spin, twistCurve: d.trunk.twistCurve },
   branches: d.branches.map((b) => ({ twist: b.twist, twists: b.twists, twistStyle: b.twistStyle, spin: b.spin, twistCurve: b.twistCurve, followTwist: b.followTwist })),
 });
@@ -60,7 +60,7 @@ describe('stylized-painterly Style: registration', () => {
 
   it('has suggestions: Painterly’s Material Features, Tree Effects and Scene Effects', () => {
     expect(SUGGESTED_MATERIAL_FEATURES['stylized-painterly']).toEqual(SUGGESTED_MATERIAL_FEATURES.painterly);
-    expect(SUGGESTED_TREE_EFFECTS['stylized-painterly']).toEqual(SUGGESTED_TREE_EFFECTS.painterly);
+    expect(SUGGESTED_PLANT_EFFECTS['stylized-painterly']).toEqual(SUGGESTED_PLANT_EFFECTS.painterly);
     expect(SUGGESTED_SCENE_EFFECTS['stylized-painterly']).toEqual(SUGGESTED_SCENE_EFFECTS.painterly);
   });
 });

@@ -11,7 +11,7 @@ import type {
   Keyframe,
   LeafPalette,
   Spin,
-  TreeDefinition,
+  PlantDefinition,
   TreeForm,
   TwistStyle,
 } from '../definition/types';
@@ -115,7 +115,7 @@ function leafColorOf(palette: FantasyPalette, { full, fall, bare }: LeafTiming):
  * The Season Profile of `season` in a Fantasy Style: its Leaf Palettes and leaf colours replaced by the
  * recipe's, timed to its own leaf coverage; coverage, blossom and Fruit are kept.
  */
-export function fantasySeason(recipe: FantasyRecipe, season: TreeDefinition['season']): TreeDefinition['season'] {
+export function fantasySeason(recipe: FantasyRecipe, season: PlantDefinition['season']): PlantDefinition['season'] {
   const timing = leafTiming(season.leafCoverage);
   const leafPalettes: LeafPalette[] = recipe
     .palettes(timing.evergreen)
@@ -128,7 +128,7 @@ export function fantasySeason(recipe: FantasyRecipe, season: TreeDefinition['sea
  * Form, the bark colour, the Season leaf colours and Leaf Palettes, and the Inner Glow (dropped when the
  * Style has none, so switching Enchanted -> Whimsical leaves no glow behind). Every other field is kept. Pure.
  */
-export function applyFantasy(recipe: FantasyRecipe, definition: TreeDefinition, form: TreeForm): TreeDefinition {
+export function applyFantasy(recipe: FantasyRecipe, definition: PlantDefinition, form: TreeForm): PlantDefinition {
   const materials = { ...definition.materials };
   delete materials.innerGlow;
   return {
@@ -147,7 +147,7 @@ export function applyFantasy(recipe: FantasyRecipe, definition: TreeDefinition, 
  * every branch level (overwriting the source's Twist). Every other field is kept. Pure. Used by the Fantasy
  * Styles and by Stylized Painterly, which takes Enchanted's Twist but keeps its own colours.
  */
-export function applyTwist(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: TreeDefinition, form: TreeForm): TreeDefinition {
+export function applyTwist(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: PlantDefinition, form: TreeForm): PlantDefinition {
   const twist = recipe[form];
   return {
     ...definition,

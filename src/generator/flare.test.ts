@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, TreeDefinitionError } from '../definition';
+import { extendDefinition, parseDefinition, DefinitionError } from '../definition';
 import { withoutTipBranches } from '../../test/definitions';
-import { generateTree, hashGeometry, hashTreeData, type GeometryBuffers, type TreeData, type Vec3 } from './index';
+import { generateTree, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData, type Vec3 } from './index';
 
 const base = parseDefinition({
   schemaVersion: 3,
@@ -14,10 +14,10 @@ const base = parseDefinition({
 const grow = (flare: number | undefined, seed = 7, definition = base) =>
   generateTree(flare === undefined ? definition : extendDefinition(definition, { trunk: { flare } }), seed);
 const ringSize = base.trunk.sides + 1;
-const stemsOf = (data: TreeData) => data.skeleton.branches.filter((b) => b.parent === null);
+const stemsOf = (data: PlantData) => data.skeleton.branches.filter((b) => b.parent === null);
 
 /** First wood vertex of each Stem's sweep without flare (Stems come first in the wood buffer). */
-function stemOffsets(data: TreeData): number[] {
+function stemOffsets(data: PlantData): number[] {
   let v = 0;
   return stemsOf(data).map((stem) => {
     const first = v;
@@ -30,7 +30,7 @@ const y = (g: GeometryBuffers, v: number) => g.positions[v * 3 + 1]!;
 
 /** Pre-change hashes (before Root Flare existed), seeds 7 and 42: the base ring stood on y = 0 (Fruit re-recorded when Fruit started growing from 0.7). */
 /** Wood vertices of a Stem's sweep: its rings and tip cap, all on level 0 with the Stem's base as origin. */
-function vertexCount(data: TreeData, path: string): number {
+function vertexCount(data: PlantData, path: string): number {
   const [ox, oy, oz] = data.skeleton.branches.find((b) => b.path === path)!.points[0]!.position.map(Math.fround);
   const { aOrigin, aLevel } = data.wood.attributes;
   let count = 0;
@@ -49,7 +49,7 @@ const BASELINE = {
 describe('Root Flare: the sunk base ring', () => {
   it('flare absent and flare 0 give identical trees', () => {
     expect(grow(0).wood).toEqual(grow(undefined).wood);
-    expect(hashTreeData(grow(0))).toBe(hashTreeData(grow(undefined)));
+    expect(hashPlantData(grow(0))).toBe(hashPlantData(grow(undefined)));
   });
 
   it('only the bottom ring of each Stem changed since before the flare: it sinks 0.1 × trunk radius below the ground', () => {
@@ -102,7 +102,7 @@ describe('Root Flare: the trunk widens into the ground', () => {
   });
 
   it('adds 3 extra rings to every Stem (flareSections sets how many), none without flare', () => {
-    const rings = (data: TreeData) => stemsOf(data).map((stem) => (vertexCount(data, stem.path) - 1) / ringSize - stem.points.length);
+    const rings = (data: PlantData) => stemsOf(data).map((stem) => (vertexCount(data, stem.path) - 1) / ringSize - stem.points.length);
     expect(rings(grow(0))).toEqual([0, 0]);
     expect(rings(grow(0.5))).toEqual([3, 3]);
     expect(rings(grow(0.5, 7, extendDefinition(base, { trunk: { flareSections: 2 } })))).toEqual([2, 2]);
@@ -140,7 +140,7 @@ describe('Root Flare: the trunk widens into the ground', () => {
   it('the branches\' wood is unchanged; only the Stems\' sweeps differ', () => {
     const plain = grow(0);
     const data = grow(1);
-    const tail = (d: TreeData) => {
+    const tail = (d: PlantData) => {
       const skip = stemsOf(d).reduce((n, stem) => n + vertexCount(d, stem.path), 0);
       return Array.from(d.wood.positions.slice(skip * 3));
     };
@@ -163,7 +163,7 @@ describe('Root Flare: the Definition', () => {
     expect(base.trunk).not.toHaveProperty('flare');
     for (const flare of [0, 0.5, 1]) expect(extendDefinition(base, { trunk: { flare } }).trunk.flare).toBe(flare);
     for (const flare of [-0.1, 1.1]) {
-      expect(() => parseDefinition({ schemaVersion: 3, trunk: { flare } })).toThrow(TreeDefinitionError);
+      expect(() => parseDefinition({ schemaVersion: 3, trunk: { flare } })).toThrow(DefinitionError);
     }
   });
 });

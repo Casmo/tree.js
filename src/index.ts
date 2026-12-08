@@ -1,14 +1,14 @@
 // Core entry point of @casmo/tree.js.
-export { createTree, Tree, type CreateTreeOptions, type TreeOptions } from './tree';
+export { createPlant, createTree, Plant, type CreatePlantOptions, type PlantOptions } from './plant';
 export * from './definition';
 export * from './season';
 export {
   crownDistance,
   crownNormal,
   hashGeometry,
-  hashTreeData,
+  hashPlantData,
   type CrownVolume,
-  type TreeData,
+  type PlantData,
   type GrowthTiming,
   type GrowthWindow,
   type TreeSkeleton,
@@ -18,7 +18,7 @@ export {
   type SkeletonFruit,
   type SkeletonRoot,
   type GeometryBuffers,
-  type TreeAttributes,
+  type PlantAttributes,
   type VertexAttribute,
   type Vec3,
 } from './generator';
@@ -28,10 +28,10 @@ export {
   getSceneShaderHooks,
   setSceneShaderHooks,
   stackShaderHooks,
-  type TreeShaderHook,
-  type TreeShaderHooks,
-  type TreeShaderInput,
-  type TreeShaderOutput,
+  type PlantShaderHook,
+  type PlantShaderHooks,
+  type PlantShaderInput,
+  type PlantShaderOutput,
 } from './materials/shader-hooks';
 export {
   DEFAULT_TEXTURE_BASE_PATH,
@@ -56,7 +56,7 @@ export {
   type WindDirection,
   type WindOptions,
 } from './wind';
-export type { TreeStyle } from './styles/types';
+export type { PlantStyle } from './styles/types';
 export type { StyleSource } from './styles/apply';
 export type {
   SpeciesDefinition,
@@ -70,23 +70,23 @@ export type {
 export { loadStyle, STYLE_NAMES, styleLabel, styleOfShading, type StyleName } from './styles/registry';
 export { materialFeaturesOf, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from './styles/material-features';
 export {
-  bakeTree,
-  disposeBakedTree,
-  exportBakedTree,
+  bakePlant,
+  disposeBakedPlant,
+  exportBakedPlant,
   type BakeOptions,
-  type ExportBakedTreeOptions,
+  type ExportBakedPlantOptions,
   type MaterialFeatureExtras,
   type PaintedExtras,
 } from './bake';
 export {
   createForest,
   Forest,
-  ForestTree,
+  ForestPlant,
   ForestVariant,
   type ForestOptions,
   type ForestPlacement,
   type ForestInstanceState,
-  type ForestTreeTraits,
+  type ForestPlantTraits,
   DetailLevel,
   selectDetailLevel,
   type DetailLevelSelection,

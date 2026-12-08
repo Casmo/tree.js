@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROOTS, extendDefinition, type DefinitionPatch, parseDefinition, TreeDefinitionError } from '../definition';
+import { DEFAULT_ROOTS, extendDefinition, type DefinitionPatch, parseDefinition, DefinitionError } from '../definition';
 import { createRandom } from '../random';
-import { generateTree, hashGeometry, hashTreeData, type GeometryBuffers, type TreeData } from './index';
+import { generateTree, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData } from './index';
 import { growRoots } from './roots';
 
 const plain = parseDefinition({
@@ -27,7 +27,7 @@ function prefix(wood: GeometryBuffers, like: GeometryBuffers): GeometryBuffers {
   };
 }
 
-const stemsOf = (data: TreeData) => data.skeleton.branches.filter((b) => b.parent === null);
+const stemsOf = (data: PlantData) => data.skeleton.branches.filter((b) => b.parent === null);
 
 describe('Roots on a single Stem', () => {
   it('grows `count` Roots from the Stem, paths 0/r0, 0/r1, ..., each tapering to a point below the ground', () => {
@@ -56,7 +56,7 @@ describe('Roots on a single Stem', () => {
       expect(hashGeometry(prefix(withRoots.wood, without.wood))).toBe(hashGeometry(without.wood));
       // The tree hash covers the Roots.
       expect(withRoots.wood.positions.length).toBeGreaterThan(without.wood.positions.length);
-      expect(hashTreeData(withRoots)).not.toBe(hashTreeData(without));
+      expect(hashPlantData(withRoots)).not.toBe(hashPlantData(without));
     }
   });
 
@@ -117,7 +117,7 @@ describe('Roots on a single Stem', () => {
       expect(run).toBeCloseTo(0.2 * stemLength, 3);
     }
     const varied = generateTree(extendDefinition(rooted, { roots: { lengthVariation: 0.3, bend: 0, angle: 30, length: 0.2 } }), 7);
-    const reach = (root: TreeData['skeleton']['roots'][number]) => Math.hypot(root.points.at(-1)!.position[0] - root.points[0]!.position[0], root.points.at(-1)!.position[2] - root.points[0]!.position[2]);
+    const reach = (root: PlantData['skeleton']['roots'][number]) => Math.hypot(root.points.at(-1)!.position[0] - root.points[0]!.position[0], root.points.at(-1)!.position[2] - root.points[0]!.position[2]);
     const reaches = varied.skeleton.roots.map(reach);
     expect(new Set(reaches.map((r) => r.toFixed(4))).size).toBe(reaches.length);
     for (const r of reaches) {
@@ -129,7 +129,7 @@ describe('Roots on a single Stem', () => {
   it('count 0 grows none; sides and sections set the Roots\' polygon detail', () => {
     expect(generateTree(extendDefinition(rooted, { roots: { count: 0 } }), 7).skeleton.roots).toEqual([]);
     const without = generateTree(plain, 7);
-    const vertices = (d: TreeData) => d.wood.positions.length / 3 - without.wood.positions.length / 3;
+    const vertices = (d: PlantData) => d.wood.positions.length / 3 - without.wood.positions.length / 3;
     const detailed = generateTree(extendDefinition(rooted, { roots: { sides: 3, sections: 2 } }), 7);
     expect(detailed.skeleton.roots.every((root) => root.points.length === 3)).toBe(true);
     expect(vertices(detailed)).toBe(5 * (3 * 4 + 1)); // 3 rings of 3 sides + seam vertex, + tip
@@ -175,7 +175,7 @@ describe('the roots block of a Tree Definition', () => {
     ['sections', { sections: 0 }],
     ['sink', { sink: 0.5 }],
   ])('rejects an out-of-range or unknown roots.%s', (field, roots) => {
-    expect(() => parseDefinition({ schemaVersion: 3, roots })).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition({ schemaVersion: 3, roots })).toThrow(DefinitionError);
     expect(() => parseDefinition({ schemaVersion: 3, roots })).toThrow(`roots.${field}`);
   });
 });
@@ -183,13 +183,13 @@ describe('the roots block of a Tree Definition', () => {
 describe('Roots with several Stems and Sculpts', () => {
   const ring = extendDefinition(rooted, { trunk: { stems: 3, spread: 15 }, roots: { count: 6, bend: 0 } });
   /** Horizontal unit vector from the ring centre (the origin) out to the Stem's base. */
-  const outward = (stem: TreeData['skeleton']['branches'][number]) => {
+  const outward = (stem: PlantData['skeleton']['branches'][number]) => {
     const [x, , z] = stem.points[0]!.position;
     const d = Math.hypot(x, z);
     return [x / d, z / d] as const;
   };
   /** Horizontal unit vector a Root runs in, from its start to its tip. */
-  const heading = (root: TreeData['skeleton']['roots'][number]) => {
+  const heading = (root: PlantData['skeleton']['roots'][number]) => {
     const [a, b] = [root.points[0]!.position, root.points.at(-1)!.position];
     const d = Math.hypot(b[0] - a[0], b[2] - a[2]);
     return [(b[0] - a[0]) / d, (b[2] - a[2]) / d] as const;
@@ -216,7 +216,7 @@ describe('Roots with several Stems and Sculpts', () => {
   });
 
   const sculpt = (sculpts: NonNullable<DefinitionPatch['sculpts']>) => extendDefinition(ring, { sculpts });
-  const rootsOf = (data: TreeData, stem: string) => data.skeleton.roots.filter((r) => r.parent === stem);
+  const rootsOf = (data: PlantData, stem: string) => data.skeleton.roots.filter((r) => r.parent === stem);
 
   it('a deleted Stem has no Roots; the other Stems keep theirs, unchanged', () => {
     const plainTree = generateTree(ring, 7);
@@ -249,7 +249,7 @@ describe('Roots with several Stems and Sculpts', () => {
   });
 
   it('a scaled Stem\'s Roots scale with its new length (their thickness follows the trunk radius, which stays)', () => {
-    const run = (root: TreeData['skeleton']['roots'][number]) =>
+    const run = (root: PlantData['skeleton']['roots'][number]) =>
       root.points.slice(1).reduce((n, p, i) => n + Math.hypot(...(p.position.map((x, k) => x - root.points[i]!.position[k]!) as [number, number, number])), 0);
     const plainTree = generateTree(extendDefinition(ring, { roots: { angle: 30 } }), 7);
     const data = generateTree(extendDefinition(ring, { roots: { angle: 30 }, sculpts: [{ seed: 7, path: '1', action: 'move', rotation: [0, 0, 0], scale: 1.5 }] }), 7);

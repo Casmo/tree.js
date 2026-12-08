@@ -2,7 +2,7 @@
 // Tree Site). A deep link never silently replaces edited work: when the autosave differs from a
 // fresh start of its source (or is an imported file), `confirm` asks "Replace your current work
 // with <Species> / <Style>?" first. Seed, Growth and Season are not edits: they are not the Definition.
-import { parseDefinition, styleLabel, type TreeDefinition } from '@casmo/tree.js';
+import { parseDefinition, styleLabel, type PlantDefinition } from '@casmo/tree.js';
 import { SPECIES_BY_NAME } from '@casmo/tree.js/species';
 import { DEFAULT_START, loadStart, parseStartId } from './starts';
 import type { EditorStoreInit } from './store';
@@ -31,7 +31,7 @@ export function startLabel(id: string): string {
 }
 
 /** JSON with sorted keys, so two Definitions compare by content. */
-function canonical(definition: TreeDefinition): string {
+function canonical(definition: PlantDefinition): string {
   return JSON.stringify(parseDefinition(definition), (_key, value: unknown) =>
     value && typeof value === 'object' && !Array.isArray(value)
       ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))

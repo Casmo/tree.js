@@ -7,10 +7,10 @@ import {
   parseDefinition,
   STYLE_NAMES,
   SUGGESTED_MATERIAL_FEATURES,
-  TreeDefinitionError,
+  DefinitionError,
   withMaterialFeatures,
   type MaterialFeatures,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '../src/index';
 import * as allSpecies from '../src/species';
 import { oak, type SpeciesDefinition } from '../src/species';
@@ -22,7 +22,7 @@ import stylized from '../src/styles/stylized';
 const featuresOf = materialFeaturesOf;
 
 /** The Definition without its Material Features, to compare everything else. */
-const withoutFeatures = (definition: TreeDefinition): unknown => {
+const withoutFeatures = (definition: PlantDefinition): unknown => {
   const leaf = { ...definition.materials.leaf };
   delete leaf.crownNormals;
   delete leaf.translucency;
@@ -107,7 +107,7 @@ describe('withMaterialFeatures', () => {
   });
 
   it('rejects out-of-range values like parseDefinition does', () => {
-    expect(() => withMaterialFeatures(oakDefinition(), { crownNormals: 2 })).toThrow(TreeDefinitionError);
+    expect(() => withMaterialFeatures(oakDefinition(), { crownNormals: 2 })).toThrow(DefinitionError);
     expect(() => withMaterialFeatures(oakDefinition(), { occlusion: { strength: -1 } })).toThrow('materials.occlusion.strength');
   });
 
@@ -117,7 +117,7 @@ describe('withMaterialFeatures', () => {
   });
 });
 
-function oakDefinition(): TreeDefinition {
+function oakDefinition(): PlantDefinition {
   return realistic.apply(oak);
 }
 

@@ -158,12 +158,12 @@ for (const appFog of [false, true]) {
   });
 }
 
-test.describe('the Scene Pipeline behaves as TreeEffects for its Tree Effects part', () => {
+test.describe('the Scene Pipeline behaves as PlantEffects for its Tree Effects part', () => {
   const cases = [
-    { name: 'suggested Tree Effects', query: 'style=low-poly&scene=none&treeEffects=style' },
-    { name: 'selection', query: 'style=stylized&scene=none&treeEffects=style&selection=tree' },
-    { name: 'pick() and treeId', query: 'style=realistic&scene=none&treeEffects=style&pick=f2' },
-    { name: 'highlighted', query: 'style=stylized&scene=none&treeEffects=style&pick=tree&highlight=1' },
+    { name: 'suggested Tree Effects', query: 'style=low-poly&scene=none&plantEffects=style' },
+    { name: 'selection', query: 'style=stylized&scene=none&plantEffects=style&selection=tree' },
+    { name: 'pick() and plantId', query: 'style=realistic&scene=none&plantEffects=style&pick=f2' },
+    { name: 'highlighted', query: 'style=stylized&scene=none&plantEffects=style&pick=tree&highlight=1' },
   ];
   for (const { name, query } of cases) {
     test(name, async ({ page }) => {

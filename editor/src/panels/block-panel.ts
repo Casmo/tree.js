@@ -1,7 +1,7 @@
 // A panel for an optional Definition block (Fruit, Roots): "Add" writes the block with its defaults,
 // then the block's fields and a "Remove" button are shown; "Remove" deletes the block again.
 // Also the shared pieces for any optional-block control (the Ground Tint toggle uses them too).
-import type { TreeDefinition } from '@casmo/tree.js';
+import type { PlantDefinition } from '@casmo/tree.js';
 import { errorMessage, fieldControl, setDefinitionValue } from './controls';
 import type { Field } from './fields';
 import type { Panel, PanelContext } from './types';
@@ -47,7 +47,7 @@ interface BlockPanelOptions<K extends OptionalBlockKey> {
   key: K;
   title: string;
   fields: Field[];
-  defaults: NonNullable<TreeDefinition[K]>;
+  defaults: NonNullable<PlantDefinition[K]>;
   /** Shown while the Definition has no such block. */
   hint: string;
 }

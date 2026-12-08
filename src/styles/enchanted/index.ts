@@ -4,17 +4,17 @@
 // Its textures are separate files (dist/textures/enchanted/*.png, made by scripts/generate-textures.mjs),
 // referenced by relative URLs like the realistic Style's. Pure data plus `apply`, fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
 import { fantasySeason } from '../fantasy';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 import { ENCHANTED } from './recipe';
 import { BARK_TEXTURE, LEAF_TEXTURES } from './textures';
 
 export { BARK_TEXTURE, LEAF_TEXTURES };
 
-const materials = (leafMap: string): TreeDefinition['materials'] => ({
+const materials = (leafMap: string): PlantDefinition['materials'] => ({
   shading: 'enchanted',
   bark: { color: ENCHANTED.barkColor, roughness: 0.85, map: BARK_TEXTURE, normalMap: null },
   leaf: { roughness: 0.8, map: leafMap, alphaTest: 0.4 },
@@ -26,7 +26,7 @@ const materials = (leafMap: string): TreeDefinition['materials'] => ({
  * serpentine boughs low down that wind out and sag, and sparse glowing cards. Deciduous: teal, turning
  * magenta in autumn.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Enchanted broadleaf',
   trunk: {
@@ -53,7 +53,7 @@ export const broadleaf: TreeDefinition = {
  * Enchanted conifer: a slim spire that snakes up, with drooping, sinuous branches that shrink towards
  * the top (a cone Crown Shape) and glowing needle cards. Evergreen: teal all year.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Enchanted conifer',
   trunk: {
@@ -75,5 +75,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The enchanted Style. */
-const enchanted: TreeStyle = { name: 'enchanted', broadleaf, conifer, apply: (source, overrides) => applyStyle('enchanted', source, overrides) };
+const enchanted: PlantStyle = { name: 'enchanted', broadleaf, conifer, apply: (source, overrides) => applyStyle('enchanted', source, overrides) };
 export default enchanted;

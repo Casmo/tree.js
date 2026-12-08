@@ -15,8 +15,8 @@ import {
   type LeafShape,
   type LeafType,
   type TreeForm,
-  type TreeDefinition,
-  type TreeDefinitionInput,
+  type PlantDefinition,
+  type PlantDefinitionInput,
 } from '../definition/types';
 import type { SpeciesBarkDefinition, SpeciesDefinition, SpeciesFoliageDefinition } from '../species/types';
 import { styleOfShading, styleShading, type StyleName } from './names';
@@ -189,7 +189,7 @@ const LOOKS = {
 } satisfies Record<StyleName, StyleLook>;
 
 /** What `Style.apply` accepts: a Species, or a Tree Definition to re-style. */
-export type StyleSource = SpeciesDefinition | TreeDefinition | TreeDefinitionInput;
+export type StyleSource = SpeciesDefinition | PlantDefinition | PlantDefinitionInput;
 
 /** `{ [key]: value }` for an optional block that is present, `{}` when it is absent (to spread). */
 function present<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
@@ -235,7 +235,7 @@ function fromSpecies(species: SpeciesDefinition): Neutral {
   };
 }
 
-function fromDefinition(input: TreeDefinition | TreeDefinitionInput): Neutral {
+function fromDefinition(input: PlantDefinition | PlantDefinitionInput): Neutral {
   const definition = parseDefinition(input);
   const { leaves, materials, ...base } = definition;
   // Definitions not made by `apply` carry no Leaf / Bark Type: guess them from how they are drawn.
@@ -262,11 +262,11 @@ function fromDefinition(input: TreeDefinition | TreeDefinitionInput): Neutral {
   };
 }
 
-function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafStart }: Neutral): TreeDefinition {
+function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafStart }: Neutral): PlantDefinition {
   const look: StyleLook = LOOKS[name];
   const leaf = look.leaf(foliage.type);
-  const fruit = base.fruit as TreeDefinition['fruit'];
-  const roots = base.roots as TreeDefinition['roots'];
+  const fruit = base.fruit as PlantDefinition['fruit'];
+  const roots = base.roots as PlantDefinition['roots'];
   return parseDefinition({
     ...base,
     ...present('fruit', fruit && { ...fruit, sides: look.fruitSides }),
@@ -295,10 +295,10 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
 }
 
 /**
- * Applies a built-in Style's look to a Species or a Tree Definition (see `TreeStyle.apply`).
+ * Applies a built-in Style's look to a Species or a Tree Definition (see `PlantStyle.apply`).
  * Pure: never mutates its inputs.
  */
-export function applyStyle(name: StyleName, source: StyleSource, overrides?: DefinitionPatch): TreeDefinition {
+export function applyStyle(name: StyleName, source: StyleSource, overrides?: DefinitionPatch): PlantDefinition {
   const isDefinition = 'schemaVersion' in source;
   const neutral = isDefinition ? fromDefinition(source) : fromSpecies(source);
   let definition = draw(name, neutral);

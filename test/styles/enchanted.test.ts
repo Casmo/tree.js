@@ -5,13 +5,13 @@ import {
   createTree,
   evaluateSeason,
   extendDefinition,
-  hashTreeData,
+  hashPlantData,
   loadStyle,
   parseDefinition,
   STYLE_NAMES,
   styleLabel,
   styleOfShading,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
@@ -91,7 +91,7 @@ describe('enchanted.apply: the Snake Twist recipe (ADR 0017)', () => {
 
   it('the same Definition and Seed always grow the same tree; other Seeds snake differently', () => {
     const definition = enchanted.default.apply(oak);
-    const hash = (seed: number) => hashTreeData(generateTree(parseDefinition(definition), seed));
+    const hash = (seed: number) => hashPlantData(generateTree(parseDefinition(definition), seed));
     expect(hash(5)).toBe(hash(5));
     expect(new Set([1, 2, 3, 4].map(hash)).size).toBe(4);
   });
@@ -109,7 +109,7 @@ const isTeal = (c: readonly number[]) => hue(c) > 160 && hue(c) < 215;
 const isMagentaOrViolet = (c: readonly number[]) => hue(c) > 265 && hue(c) < 335;
 
 describe('enchanted.apply: colours from the Style, Season timing from the source', () => {
-  const paletteAt = (definition: TreeDefinition, palette: number, season: number) =>
+  const paletteAt = (definition: PlantDefinition, palette: number, season: number) =>
     evaluateSeason({ ...definition.season, leafColor: definition.season.leafPalettes![palette]!.leafColor }, season).leafColor;
 
   it.each(SPECIES_NAMES)("%s: keeps the Species' leaf coverage, blossom and Fruit timing", async (id) => {
@@ -178,13 +178,13 @@ describe('Inner Glow in a Definition', () => {
 });
 
 describe('re-styling an Enchanted Definition (ADR 0017)', () => {
-  const twistOf = (d: TreeDefinition) => ({
+  const twistOf = (d: PlantDefinition) => ({
     trunk: [d.trunk.twist, d.trunk.twists, d.trunk.twistStyle, d.trunk.spin, d.trunk.twistCurve],
     branches: d.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
-  const fantasyOf = (d: TreeDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
+  const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
   // A leaf count round-trips through a Style with few leaves per density (puffs) only up to rounding.
-  const roughly = (d: TreeDefinition) => ({ ...d, leaves: { ...d.leaves, count: Math.round(d.leaves.count / 4) } });
+  const roughly = (d: PlantDefinition) => ({ ...d, leaves: { ...d.leaves, count: Math.round(d.leaves.count / 4) } });
 
   it.each(['low-poly', 'stylized', 'realistic', 'painterly'] as const)(
     'to %s keeps its Twist, Leaf Palettes, Season leaf colours, bark colour and Inner Glow',
@@ -280,8 +280,8 @@ describe('the enchanted shading and its Inner Glow', () => {
 
 describe('the Enchanted suggestions', () => {
   it('Tree Effects: no outline, a teal Leaf Glow and a cool blue-violet grade', async () => {
-    const { SUGGESTED_TREE_EFFECTS } = await import('../../src/effects');
-    const { outline, glow, grade } = SUGGESTED_TREE_EFFECTS.enchanted;
+    const { SUGGESTED_PLANT_EFFECTS } = await import('../../src/effects');
+    const { outline, glow, grade } = SUGGESTED_PLANT_EFFECTS.enchanted;
     expect(outline).toBeUndefined();
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(String(glow!.color).slice(i, i + 2), 16));
     expect(isTeal([r!, g!, b!])).toBe(true);
@@ -328,7 +328,7 @@ describe('the Enchanted showpieces', () => {
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashTreeData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

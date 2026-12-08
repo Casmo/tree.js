@@ -38,23 +38,23 @@ import {
   type LeavesSculpt,
   type MoveSculpt,
   type Sculpt,
-  type TreeDefinition,
+  type PlantDefinition,
   type TrunkDefinition,
 } from './types';
 
-/** Thrown for an invalid Tree Definition; `field` is the path of the bad field, e.g. `branches[1].angle`. */
-export class TreeDefinitionError extends Error {
+/** Thrown for an invalid Plant Definition; `field` is the path of the bad field, e.g. `branches[1].angle`. */
+export class DefinitionError extends Error {
   readonly field: string;
   constructor(field: string, message: string) {
-    super(`Invalid Tree Definition: ${field} ${message}`);
-    this.name = 'TreeDefinitionError';
+    super(`Invalid Plant Definition: ${field} ${message}`);
+    this.name = 'DefinitionError';
     this.field = field;
   }
 }
 
 /**
  * A schema node: validates `value` at `path`, filling it from `fallback` (the default)
- * when it is undefined, and returns a fresh, complete value. Throws TreeDefinitionError.
+ * when it is undefined, and returns a fresh, complete value. Throws DefinitionError.
  */
 type Schema<T> = (value: unknown, fallback: T | undefined, path: string) => T;
 
@@ -70,8 +70,8 @@ export function isObject(v: unknown): v is Record<string, unknown> {
 function leaf<T>(expected: string, ok: (v: unknown) => boolean): Schema<T> {
   return (value, fallback, path) => {
     const v = value === undefined ? fallback : value;
-    if (v === undefined) throw new TreeDefinitionError(path, 'is missing');
-    if (!ok(v)) throw new TreeDefinitionError(path, `must be ${expected}, got ${show(v)}`);
+    if (v === undefined) throw new DefinitionError(path, 'is missing');
+    if (!ok(v)) throw new DefinitionError(path, `must be ${expected}, got ${show(v)}`);
     return (Array.isArray(v) ? [...v] : v) as T;
   };
 }
@@ -109,11 +109,11 @@ function optionalBlock<T>(schema: Schema<T>, defaults: T): Schema<T | undefined>
 /** Object with exactly these fields; unknown fields are rejected (catches typos). */
 function obj<T>(fields: { [K in keyof T]-?: Schema<T[K]> }): Schema<T> {
   return (value, fallback, path) => {
-    if (value === undefined && fallback === undefined) throw new TreeDefinitionError(path, 'is missing');
+    if (value === undefined && fallback === undefined) throw new DefinitionError(path, 'is missing');
     const given = value === undefined ? {} : value;
-    if (!isObject(given)) throw new TreeDefinitionError(path, `must be an object, got ${show(given)}`);
+    if (!isObject(given)) throw new DefinitionError(path, `must be an object, got ${show(given)}`);
     for (const key of Object.keys(given)) {
-      if (!(key in fields)) throw new TreeDefinitionError(join(path, key), 'is not a known field');
+      if (!(key in fields)) throw new DefinitionError(join(path, key), 'is not a known field');
     }
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(fields) as (keyof T & string)[]) {
@@ -130,10 +130,10 @@ function arr<T>(item: Schema<T>, opts: { min?: number; max?: number; itemFallbac
   const { min = 0, max = Infinity, itemFallback } = opts;
   return (value, fallback, path) => {
     const v = value === undefined ? fallback : value;
-    if (v === undefined) throw new TreeDefinitionError(path, 'is missing');
-    if (!Array.isArray(v)) throw new TreeDefinitionError(path, `must be an array, got ${show(v)}`);
-    if (v.length < min) throw new TreeDefinitionError(path, `must have at least ${min} entries`);
-    if (v.length > max) throw new TreeDefinitionError(path, `must have at most ${max} entries`);
+    if (v === undefined) throw new DefinitionError(path, 'is missing');
+    if (!Array.isArray(v)) throw new DefinitionError(path, `must be an array, got ${show(v)}`);
+    if (v.length < min) throw new DefinitionError(path, `must have at least ${min} entries`);
+    if (v.length > max) throw new DefinitionError(path, `must have at most ${max} entries`);
     return v.map((x, i) => item(x, itemFallback, `${path}[${i}]`));
   };
 }
@@ -143,7 +143,7 @@ function refine<T>(schema: Schema<T>, check: (v: T) => [string, string] | null):
   return (value, fallback, path) => {
     const v = schema(value, fallback, path);
     const problem = check(v);
-    if (problem) throw new TreeDefinitionError(join(path, problem[0]), problem[1]);
+    if (problem) throw new DefinitionError(join(path, problem[0]), problem[1]);
     return v;
   };
 }
@@ -152,10 +152,10 @@ function refine<T>(schema: Schema<T>, check: (v: T) => [string, string] | null):
 function tagged<T>(key: string, variants: Record<string, Schema<T>>): Schema<T> {
   const names = Object.keys(variants);
   return (value, fallback, path) => {
-    if (!isObject(value)) throw new TreeDefinitionError(path, `must be an object, got ${show(value)}`);
+    if (!isObject(value)) throw new DefinitionError(path, `must be an object, got ${show(value)}`);
     const variant = variants[value[key] as string];
     if (!variant) {
-      throw new TreeDefinitionError(join(path, key), `must be one of ${names.map((n) => `"${n}"`).join(', ')}, got ${show(value[key])}`);
+      throw new DefinitionError(join(path, key), `must be one of ${names.map((n) => `"${n}"`).join(', ')}, got ${show(value[key])}`);
     }
     return variant(value, fallback, path);
   };
@@ -168,7 +168,7 @@ function track<V>(value: Schema<V>): Schema<Keyframe<V>[]> {
     const out = keys(v, fallback, path);
     for (let i = 1; i < out.length; i++) {
       if (out[i]!.t < out[i - 1]!.t) {
-        throw new TreeDefinitionError(`${path}[${i}].t`, `must be >= the previous keyframe's t (${out[i - 1]!.t}), got ${out[i]!.t}`);
+        throw new DefinitionError(`${path}[${i}].t`, `must be >= the previous keyframe's t (${out[i - 1]!.t}), got ${out[i]!.t}`);
       }
     }
     return out;
@@ -217,7 +217,7 @@ const sculpt = tagged<Sculpt>('action', {
 });
 
 /** The whole Tree Definition schema (current version). Mirrors the interfaces in types.ts. */
-const treeDefinition = obj<TreeDefinition>({
+const treeDefinition = obj<PlantDefinition>({
   schemaVersion: literal(CURRENT_SCHEMA_VERSION),
   name: text,
   species: optional(text),
@@ -322,6 +322,6 @@ const treeDefinition = obj<TreeDefinition>({
  * Validates a raw current-version Definition and fills every missing field from
  * {@link DEFAULT_DEFINITION}. Returns a fresh object (never aliases input or defaults).
  */
-export function validateDefinition(raw: Record<string, unknown>): TreeDefinition {
+export function validateDefinition(raw: Record<string, unknown>): PlantDefinition {
   return treeDefinition(raw, DEFAULT_DEFINITION, ROOT);
 }

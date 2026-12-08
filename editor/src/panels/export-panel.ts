@@ -1,6 +1,6 @@
 // Export the Definition as versioned JSON, or the tree on show as a Baked Tree (static .glb) - downloads -
 // or copy a code snippet (Definition inline + the preview's Seed, Growth and Season).
-import { exportBakedTree } from '@casmo/tree.js';
+import { exportBakedPlant } from '@casmo/tree.js';
 import { treeCodeSnippet, type CodeTarget } from '../export-code';
 import { definitionFileName, definitionToJson } from '../export-json';
 import type { Panel, PanelContext } from './types';
@@ -44,7 +44,7 @@ function bakedGltfButton(context: PanelContext): HTMLButtonElement {
     if (!tree) return;
     const { definition, growth, season } = context.store.state;
     try {
-      const glb = await exportBakedTree(tree, { growth, season });
+      const glb = await exportBakedPlant(tree, { growth, season });
       download(definitionFileName(definition).replace(/\.tree\.json$/, '.glb'), glb, 'model/gltf-binary');
     } catch (error) {
       context.report(`glTF export failed: ${error instanceof Error ? error.message : String(error)}`);

@@ -1,5 +1,5 @@
 import { cos, sin } from '../math';
-import type { TreeDefinition, VariationDefinition } from '../definition';
+import type { PlantDefinition, VariationDefinition } from '../definition';
 import { leafSeasonAttribute } from '../season/profile';
 import type { Random } from '../random';
 import { seedRandom } from '../random';
@@ -19,7 +19,7 @@ const LEAF_WIDTH = 0.5;
  * one leaf never shifts another. The colour tint shared by the whole tree comes from
  * `random.fork('tint')`. The shape ('card' here, 'clump'/'needle'/'puff' in `leaf-shapes.ts`) only affects the mesh.
  */
-export function placeLeaves(definition: TreeDefinition, branches: SkeletonBranch[], random: Random): SkeletonLeaf[] {
+export function placeLeaves(definition: PlantDefinition, branches: SkeletonBranch[], random: Random): SkeletonLeaf[] {
   const { leaves } = definition;
   if (leaves.count === 0) return [];
   const outermost = definition.branches.length;

@@ -1,5 +1,5 @@
 import { pow } from '../math';
-import { DEFAULT_LEAF_GROWTH_START, type TreeDefinition } from '../definition';
+import { DEFAULT_LEAF_GROWTH_START, type PlantDefinition } from '../definition';
 import { seedRandom } from '../random';
 import type { GrowthTiming, GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf } from './types';
 
@@ -27,7 +27,7 @@ const LEAF_DURATION = 0.6;
  * k in 1 ± v (a monotone map that keeps 0 and 1). Together a window moves by less than v.
  */
 export function growthTiming(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   seed: number,
   branches: SkeletonBranch[],
   leaves: SkeletonLeaf[],
@@ -68,7 +68,7 @@ export function growthTiming(
  * range (1 - Leaf Start): half from the leaf's Seed, half from where it sits on its twig (`attach`, so
  * leaves near the twig base come a little earlier). Used by every Detail Level, so they all agree.
  */
-export function leafWindow(definition: TreeDefinition, seed: number, leaf: Pick<SkeletonLeaf, 'id' | 'attach'>): GrowthWindow {
+export function leafWindow(definition: PlantDefinition, seed: number, leaf: Pick<SkeletonLeaf, 'id' | 'attach'>): GrowthWindow {
   const leafStart = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
   const share = (seedRandom(seed, `growth/${leaf.id}`) + Math.min(Math.max(leaf.attach, 0), 1)) / 2;
   return { start: Math.min(leafStart + (1 - leafStart) * definition.variation.growth * share, 1), end: 1 };

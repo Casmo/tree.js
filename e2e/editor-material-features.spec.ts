@@ -2,7 +2,7 @@
 // (a toggle and sliders per feature, "Use suggested for <Style>" and "Off"), undoable and exported.
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { parseDefinition, type TreeDefinition } from '../src/index';
+import { parseDefinition, type PlantDefinition } from '../src/index';
 
 async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
@@ -30,7 +30,7 @@ async function fill(page: Page, id: string, value: string): Promise<void> {
   await byId(page, id).press('Enter');
 }
 
-const features = (definition: TreeDefinition) => ({
+const features = (definition: PlantDefinition) => ({
   crownNormals: definition.materials.leaf.crownNormals,
   translucency: definition.materials.leaf.translucency,
   occlusion: definition.materials.occlusion,

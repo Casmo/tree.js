@@ -5,16 +5,16 @@ import {
   createTree,
   extendDefinition,
   evaluateSeason,
-  hashTreeData,
+  hashPlantData,
   loadStyle,
   parseDefinition,
   STYLE_NAMES,
   styleLabel,
   styleOfShading,
   SUGGESTED_MATERIAL_FEATURES,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '../../src/index';
-import { SUGGESTED_TREE_EFFECTS } from '../../src/effects';
+import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
 import { generateTree } from '../../src/generator';
 import { coneCurve } from '../../src/definition/crown-shape';
@@ -95,7 +95,7 @@ describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
 
   it('the same Definition and Seed always grow the same tree; other Seeds swirl differently', () => {
     const definition = whimsical.default.apply(oak);
-    const hash = (seed: number) => hashTreeData(generateTree(parseDefinition(definition), seed));
+    const hash = (seed: number) => hashPlantData(generateTree(parseDefinition(definition), seed));
     expect(hash(5)).toBe(hash(5));
     expect(new Set([1, 2, 3, 4].map(hash)).size).toBe(4);
   });
@@ -105,7 +105,7 @@ describe('whimsical.apply: colours from the Style, Season timing from the source
   /** Saturation (0..1) and warmth (red minus blue) of a linear RGB colour. */
   const saturation = ([r, g, b]: readonly number[]) => (Math.max(r!, g!, b!) - Math.min(r!, g!, b!)) / Math.max(r!, g!, b!, 1e-6);
   const warmth = ([r, , b]: readonly number[]) => r! - b!;
-  const paletteAt = (definition: TreeDefinition, palette: number, season: number) =>
+  const paletteAt = (definition: PlantDefinition, palette: number, season: number) =>
     evaluateSeason({ ...definition.season, leafColor: definition.season.leafPalettes![palette]!.leafColor }, season).leafColor;
 
   it.each(SPECIES_NAMES)('%s: keeps the Species\' leaf coverage, blossom and Fruit timing', async (id) => {
@@ -163,11 +163,11 @@ describe('whimsical.apply: colours from the Style, Season timing from the source
 });
 
 describe('re-styling a Whimsical Definition (ADR 0017)', () => {
-  const twistOf = (d: TreeDefinition) => ({
+  const twistOf = (d: PlantDefinition) => ({
     trunk: [d.trunk.twist, d.trunk.twists, d.trunk.twistStyle, d.trunk.spin, d.trunk.twistCurve],
     branches: d.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
-  const fantasyOf = (d: TreeDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
+  const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
 
   it.each(['low-poly', 'stylized', 'realistic', 'painterly'] as const)(
     'to %s keeps its Twist, Leaf Palettes, Season leaf colours and bark colour',
@@ -225,9 +225,9 @@ describe('the Whimsical suggestions', () => {
   };
 
   it('Tree Effects: a coloured outline, soft Inner Lines and a saturation boost, no Leaf Glow', () => {
-    const { outline, innerLines, grade, glow } = SUGGESTED_TREE_EFFECTS.whimsical;
+    const { outline, innerLines, grade, glow } = SUGGESTED_PLANT_EFFECTS.whimsical;
     expect(saturationOf(String(outline!.color))).toBeGreaterThan(0.3);
-    expect(innerLines!.strength!).toBeLessThan(SUGGESTED_TREE_EFFECTS['low-poly'].innerLines!.strength!);
+    expect(innerLines!.strength!).toBeLessThan(SUGGESTED_PLANT_EFFECTS['low-poly'].innerLines!.strength!);
     expect(grade!.saturation!).toBeGreaterThan(1);
     expect(glow).toBeUndefined();
   });
@@ -266,7 +266,7 @@ describe('the Whimsical showpieces', () => {
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashTreeData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

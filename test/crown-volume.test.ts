@@ -1,16 +1,16 @@
 // Crown Volume (#53, GLOSSARY): one axis-aligned ellipsoid around all leaves of the fully grown tree,
-// stored next to the geometry as `TreeData.crown`.
+// stored next to the geometry as `PlantData.crown`.
 import { describe, expect, it } from 'vitest';
 import { generateTree } from '../src/generator';
 import {
   crownDistance,
   crownNormal,
   extendDefinition,
-  hashTreeData,
+  hashPlantData,
   parseDefinition,
   type CrownVolume,
-  type TreeData,
-  type TreeDefinition,
+  type PlantData,
+  type PlantDefinition,
   type Vec3,
 } from '../src/index';
 import * as allSpecies from '../src/species';
@@ -23,7 +23,7 @@ const STYLES = [lowPoly, stylized, realistic];
 const SPECIES = Object.values(allSpecies).filter((v): v is SpeciesDefinition => typeof v === 'object' && v !== null && 'bark' in v);
 
 /** Every leaf vertex of the fully grown tree. */
-function leafVertices(data: TreeData): Vec3[] {
+function leafVertices(data: PlantData): Vec3[] {
   const p = data.leaves.positions;
   return Array.from({ length: p.length / 3 }, (_, v) => [p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!]);
 }
@@ -90,14 +90,14 @@ describe('Crown Volume', () => {
     const data = generateTree(definition, 9);
     const { crown, ...rest } = data;
     expect(JSON.parse(JSON.stringify(crown))).toEqual(crown);
-    expect(hashTreeData({ ...rest, crown: { center: [0, 0, 0], radii: [1, 1, 1] } })).toBe(hashTreeData(data));
+    expect(hashPlantData({ ...rest, crown: { center: [0, 0, 0], radii: [1, 1, 1] } })).toBe(hashPlantData(data));
     // Leaves carry the wood's attributes plus the twig they ride on (ADR 0020).
     expect(Object.keys(data.leaves.attributes).sort()).toEqual([...Object.keys(generateTree(definition, 9).wood.attributes), 'aTwigGrowth', 'aTwigOrigin'].sort());
   });
 
   it('does not depend on the Material Features or the Season', () => {
     const definition = realistic.apply(oak);
-    const opted: TreeDefinition = extendDefinition(definition, {
+    const opted: PlantDefinition = extendDefinition(definition, {
       materials: { leaf: { crownNormals: 1, translucency: { strength: 1 } }, occlusion: { strength: 1 } },
       season: { leafCoverage: [{ t: 0, value: 0.2 }] },
     });

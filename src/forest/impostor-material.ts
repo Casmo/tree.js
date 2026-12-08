@@ -25,7 +25,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { TreeDefinition } from '../definition';
+import type { PlantDefinition } from '../definition';
 import type { CrownVolume } from '../generator';
 import { createShadedMaterial, paintsLeafMasses } from '../materials';
 import { innerGlowPulse, leafGlowNode, veinGlowNode, type InnerGlowUniforms } from '../materials/enchanted';
@@ -34,12 +34,12 @@ import { crownAt } from '../materials/crown-nodes';
 import { applyLeafTranslucencyTerm } from '../materials/leaf-translucency-model';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import type { ShaderHookTarget } from '../materials/shader-hooks';
-import { setTreeLeafMask } from '../effects/mask';
+import { setPlantLeafMask } from '../effects/mask';
 import { leafSeasonNode, seasonLeafColorNode } from '../season';
 import { objectWindDirection, treeSwayOffset, type WindResponse, type WindSource } from '../wind';
 import { SEASON_SHIFT_SCALE } from './impostor-season';
 import { setWindMotion } from '../wind/motion';
-import { instanceBurstFrame, instanceRotate, instanceState, levelTreePosition, levelVisible } from './nodes';
+import { instanceBurstFrame, instanceRotate, instanceState, levelPlantPosition, levelVisible } from './nodes';
 import type { Vec3 } from './octahedral';
 
 /** Coverage (blended over the frames) from which an Impostor texel is drawn. */
@@ -156,7 +156,7 @@ export function impostorView(atlases: ImpostorAtlases, sway?: (point: Node<'vec3
   const { half } = bounds;
   const center = vec3(...bounds.center);
   const { scale } = instanceState();
-  const base = levelTreePosition();
+  const base = levelPlantPosition();
   const centerForest = base.add(instanceRotate(center).mul(scale));
 
   // The direction to the viewer, in forest (= the card's object) space, then in tree space.
@@ -309,7 +309,7 @@ export function hasImpostorFeatures(features: ImpostorFeatures | null | undefine
  * Variant's Inner Glow strengths) the card glows as the tree does, from the glow atlases.
  */
 export function createImpostorMaterial(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   atlases: ImpostorAtlases,
   features: ImpostorFeatures | null = null,
   wind?: { source: WindSource; response: WindResponse },
@@ -393,8 +393,8 @@ export function createImpostorMaterial(
     material.emissiveNode = leafGlow.add(veinGlow).mul(pulse);
   }
   // Tree Effects: tree pixels, leaves where the (Season-aware) leaf flag says so (wood elsewhere).
-  material.userData.treePart = 'leaves';
-  setTreeLeafMask(material, leaf);
+  material.userData.plantPart = 'leaves';
+  setPlantLeafMask(material, leaf);
   hookTargets.set(material, {
     material,
     // No Fruit on an Impostor: its bark and leaf texels, by the (Season-aware) leaf flag.
@@ -403,7 +403,7 @@ export function createImpostorMaterial(
     vertexColors: false,
     season: treeSeason,
     growth: varying(instanceState().growth) as Node<'float'>,
-    treePosition: varying(modelWorldMatrix.mul(vec4(levelTreePosition(), 1)).xyz) as Node<'vec3'>,
+    plantPosition: varying(modelWorldMatrix.mul(vec4(levelPlantPosition(), 1)).xyz) as Node<'vec3'>,
     sway: view.sway,
   });
   return material;

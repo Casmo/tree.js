@@ -130,7 +130,7 @@ export interface VertexAttribute {
  * twig's Growth window, start and end) and `aTwigOrigin` (vec3: the twig's base point, the pivot that carries
  * the leaf). A leaf's size is its own leaf curve times its twig's progress (see `growPositions`).
  */
-export interface TreeAttributes {
+export interface PlantAttributes {
   [name: string]: VertexAttribute;
   /** Part level: 0 = trunk, n = branching level n, leaves = number of branch levels + 1, Fruit = levels + 2. */
   aLevel: VertexAttribute;
@@ -144,7 +144,7 @@ export interface TreeAttributes {
   aOrigin: VertexAttribute;
   /**
    * Growth (vec3): x = Growth at which the part starts to sprout, y = Growth at which it is fully
-   * grown (its window, see `TreeData.growth`), z = distance of the vertex from the part's centre
+   * grown (its window, see `PlantData.growth`), z = distance of the vertex from the part's centre
    * line (the branch radius there; 0 for leaves and branch tips), used to thicken over Growth.
    */
   aGrowth: VertexAttribute;
@@ -170,7 +170,7 @@ export interface GeometryBuffers {
   /** Optional per-vertex colours, linear RGB (leaves). */
   colors?: Float32Array;
   indices: Uint32Array;
-  attributes: TreeAttributes;
+  attributes: PlantAttributes;
 }
 
 /** The span of Growth (0..1) over which one part grows from nothing to full size. */
@@ -201,7 +201,7 @@ export interface GrowthTiming {
 }
 
 /** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
-export interface TreeData {
+export interface PlantData {
   seed: number;
   skeleton: TreeSkeleton;
   /** Wood mesh: trunk and all branches, then the Roots. */

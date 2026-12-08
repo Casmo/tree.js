@@ -2,7 +2,7 @@
 // blossom, ripens green -> its colour over summer/autumn and drops before winter. Checked on generated
 // trees through the CPU twins of the Season shaders (leafSeason / fruitSeason on the aSeason attributes).
 import { describe, expect, it } from 'vitest';
-import { fruitSeason, leafSeason, parseDefinition, partSeasonAt, type FruitType, type RGB, type TreeData } from '../../src/index';
+import { fruitSeason, leafSeason, parseDefinition, partSeasonAt, type FruitType, type RGB, type PlantData } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import { loadSpecies, type SpeciesName } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
@@ -26,7 +26,7 @@ const WINTER = seasons(0.8, 0.95);
 /** Green: the green channel clearly leads. */
 const isGreen = ([r, g, b]: RGB) => g > r * 1.15 && g > b;
 
-function seasonOf(tree: TreeData, profile: Parameters<typeof leafSeason>[0]) {
+function seasonOf(tree: PlantData, profile: Parameters<typeof leafSeason>[0]) {
   const leaves = tree.leaves.attributes.aSeason.array;
   const fruit = tree.fruit.attributes.aSeason.array;
   const leafStates = (s: number) => Array.from({ length: leaves.length / 3 }, (_, v) => leafSeason(profile, s, partSeasonAt(leaves, v)));

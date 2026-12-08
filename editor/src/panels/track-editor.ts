@@ -2,7 +2,7 @@
 // moved (edit their t; the track re-sorts) and removed (a track keeps at least one). A strip under
 // the heading shows the track across 0..1. An optional track that is absent shows `absent` (what it
 // means) and is written on the first edit.
-import type { HexColor, Keyframe, TreeDefinition } from '@casmo/tree.js';
+import type { HexColor, Keyframe, PlantDefinition } from '@casmo/tree.js';
 import { getAt, setAt } from '../definition-path';
 import type { EditorState } from '../store';
 import { colorControl, errorMessage, numberControl, setDefinitionValue } from './controls';
@@ -46,7 +46,7 @@ function trackGradient(spec: TrackSpec, track: Track): string {
 }
 
 /** The track at `spec.path` (or what an absent optional track means). */
-export function readTrack(definition: TreeDefinition, spec: Pick<TrackSpec, 'path' | 'absent'>): Track {
+export function readTrack(definition: PlantDefinition, spec: Pick<TrackSpec, 'path' | 'absent'>): Track {
   return (getAt(definition, spec.path) as Track | undefined) ?? spec.absent ?? [];
 }
 

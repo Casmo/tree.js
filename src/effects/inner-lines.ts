@@ -1,21 +1,21 @@
 import { Color, type ColorRepresentation, type MRTNode, type Node } from 'three/webgpu';
 import { abs, dot, float, max, mix, mrt, normalView, packNormalToRGB, smoothstep, uniform, unpackRGBToNormal, uv, vec2, vec4 } from 'three/tsl';
-import type { LiveTreeEffect } from './live';
-import type { TreeEffectInput } from './mask';
+import type { LivePlantEffect } from './live';
+import type { PlantEffectInput } from './mask';
 import { FOUR_DIRECTIONS, requireInput, sizeOf, viewZFromDepth } from './screen';
 
-/** Name of the view normal output in a pass's MRT (`scenePass.getTextureNode('normal')`), see {@link treeNormalMRT}. */
-export const TREE_NORMAL = 'normal';
+/** Name of the view normal output in a pass's MRT (`scenePass.getTextureNode('normal')`), see {@link plantNormalMRT}. */
+export const PLANT_NORMAL = 'normal';
 
 /**
  * The MRT output that renders view normals in the `'color'` encoding (`packNormalToRGB(normalView)`,
  * the same as `directionToColor`) to a target named `normal`, for Inner Lines. Merge it into the MRT
  * of your own scene pass and make the target RGBA8:
- * `scenePass.setMRT(mrt({ output }).merge(treeMaskMRT()).merge(treeNormalMRT())); scenePass.getTexture('normal').type = UnsignedByteType;`.
+ * `scenePass.setMRT(mrt({ output }).merge(plantMaskMRT()).merge(plantNormalMRT())); scenePass.getTexture('normal').type = UnsignedByteType;`.
  * If your pipeline already renders normals (GTAO, SSR), pass that texture as the `normal` input instead.
  */
-export function treeNormalMRT(): MRTNode {
-  return mrt({ [TREE_NORMAL]: packNormalToRGB(normalView) });
+export function plantNormalMRT(): MRTNode {
+  return mrt({ [PLANT_NORMAL]: packNormalToRGB(normalView) });
 }
 
 /** Inner Lines settings. */
@@ -37,17 +37,17 @@ export interface InnerLinesOptions {
  * from the viewer (depth edges), such as around each leaf clump. Only drawn on tree pixels (of
  * every tree, regardless of the outline's `selection`), and only from neighbours that are tree
  * pixels too: the silhouette is left to the outline. Needs the `depth`, `camera` and `normal` inputs
- * (`treeEffectsPass(scene, camera, null, { normal: true })` has them) and throws without them.
+ * (`plantEffectsPass(scene, camera, null, { normal: true })` has them) and throws without them.
  * Works with a standard, reversed (`reversedDepthBuffer`) or logarithmic (`logarithmicDepthBuffer`)
  * depth buffer, and with perspective and orthographic cameras.
  */
-export function innerLines(input: TreeEffectInput, options: InnerLinesOptions = {}): Node<'vec4'> {
+export function innerLines(input: PlantEffectInput, options: InnerLinesOptions = {}): Node<'vec4'> {
   return liveInnerLines(input, options).node;
 }
 
 /** {@link innerLines} with its settings as uniforms; the normal encoding is fixed when built. */
-export function liveInnerLines(input: TreeEffectInput, options: InnerLinesOptions = {}): LiveTreeEffect<InnerLinesOptions> {
-  const normal = requireInput('innerLines', input.normal, 'normal', "view normals, e.g. treeNormalMRT() or your own normal MRT (with `normalEncoding`)");
+export function liveInnerLines(input: PlantEffectInput, options: InnerLinesOptions = {}): LivePlantEffect<InnerLinesOptions> {
+  const normal = requireInput('innerLines', input.normal, 'normal', "view normals, e.g. plantNormalMRT() or your own normal MRT (with `normalEncoding`)");
   const depth = requireInput('innerLines', input.depth, 'depth', "the scene pass's depth, scenePass.getTextureNode('depth')");
   const camera = requireInput('innerLines', input.camera, 'camera', 'the camera the scene pass renders with');
 

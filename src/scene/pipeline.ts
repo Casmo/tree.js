@@ -3,18 +3,18 @@ import {
   channelsFor,
   channelsKey,
   collectEffectNodes,
-  liveTreeEffects,
-  resolveTreeEffects,
-  treeEffectsShape,
+  livePlantEffects,
+  resolvePlantEffects,
+  plantEffectsShape,
 } from '../effects/effects';
-import type { TreeEffectsChoice } from '../effects/effects';
-import { CustomTreeEffectList, type CustomTreeEffect, type CustomTreeEffectOptions } from '../effects/custom';
-import type { TreeEffectsSettings } from '../effects/suggested';
-import { readTreeId, treeFromId } from '../effects/tree-id';
-import type { LiveTreeEffect } from '../effects/live';
+import type { PlantEffectsChoice } from '../effects/effects';
+import { CustomPlantEffectList, type CustomPlantEffect, type CustomPlantEffectOptions } from '../effects/custom';
+import type { PlantEffectsSettings } from '../effects/suggested';
+import { readPlantId, plantFromId } from '../effects/plant-id';
+import type { LivePlantEffect } from '../effects/live';
 import type { StyleName } from '../styles/registry';
-import type { ForestTree } from '../forest';
-import type { Tree } from '../tree';
+import type { ForestPlant } from '../forest';
+import type { Plant } from '../plant';
 import { resolveSceneEffects, type SceneEffectsChoice, type SceneEffectsSettings } from './settings';
 import { godraysSunProblem, warnGodraysSkipped } from './godrays';
 import { liveSceneAO } from './ao';
@@ -24,24 +24,24 @@ import { createScenePass, type ScenePass, type ScenePassChannels } from './veloc
 
 /**
  * Which Tree Effects and Scene Effects to render. `style` picks both of that Style's suggestions;
- * `treeEffects` and `sceneEffects` replace a whole group (a Style name, settings or `null` = none;
+ * `plantEffects` and `sceneEffects` replace a whole group (a Style name, settings or `null` = none;
  * no deep merge: spread the suggestion to change part of it). Nothing set = nothing added.
  */
 export interface ScenePipelineChoice {
   style?: StyleName;
-  treeEffects?: TreeEffectsChoice;
+  plantEffects?: PlantEffectsChoice;
   sceneEffects?: SceneEffectsChoice;
 }
 
 export interface ScenePipelineOptions extends ScenePipelineChoice {
   /** A shadow-casting light for god rays (never changed by the pipeline). */
   sun?: Light;
-  /** The trees to outline (as `TreeEffectsOptions.selection`). Default: every tree. */
+  /** The trees to outline (as `PlantEffectsOptions.selection`). Default: every tree. */
   selection?: Object3D[];
-  /** Keeps the Tree ID channel on for {@link ScenePipeline.pick} (as `TreeEffectsOptions.treeId`). */
-  treeId?: boolean;
-  /** The trees the Highlight marks (as `TreeEffectsOptions.highlighted`). */
-  highlighted?: (Tree | ForestTree)[];
+  /** Keeps the Tree ID channel on for {@link ScenePipeline.pick} (as `PlantEffectsOptions.plantId`). */
+  plantId?: boolean;
+  /** The trees the Highlight marks (as `PlantEffectsOptions.highlighted`). */
+  highlighted?: (Plant | ForestPlant)[];
   /**
    * Keeps the Wind-aware velocity channel on (`scenePass.velocity`, see `windVelocityMRT`), e.g. for
    * your own temporal effects. TRAA and motion blur turn it on by themselves.
@@ -51,26 +51,26 @@ export interface ScenePipelineOptions extends ScenePipelineChoice {
 
 /** The resolved settings of a Scene Pipeline (`{}` = none in a group). */
 export interface ScenePipelineSettings {
-  treeEffects: TreeEffectsSettings;
+  plantEffects: PlantEffectsSettings;
   sceneEffects: SceneEffectsSettings;
 }
 
 function resolveChoice(choice: ScenePipelineChoice): ScenePipelineSettings {
   const style = choice.style ?? null;
   return {
-    treeEffects: resolveTreeEffects(choice.treeEffects !== undefined ? choice.treeEffects : style),
+    plantEffects: resolvePlantEffects(choice.plantEffects !== undefined ? choice.plantEffects : style),
     sceneEffects: resolveSceneEffects(choice.sceneEffects !== undefined ? choice.sceneEffects : style),
   };
 }
 
 /** Nothing is on: every part is left out, `undefined` or `null` (e.g. `{ antialias: null }`). */
 function isEmpty(settings: ScenePipelineSettings): boolean {
-  return [settings.treeEffects, settings.sceneEffects].every((group) => Object.values(group).every((part) => part == null));
+  return [settings.plantEffects, settings.sceneEffects].every((group) => Object.values(group).every((part) => part == null));
 }
 
-/** The scene pass channels the settings need (with the `treeId` and `velocity` options and the custom effects' channels). */
-function channelsOf(settings: ScenePipelineSettings, options: ScenePipelineOptions, custom: CustomTreeEffectList): ScenePassChannels {
-  return { ...channelsFor(settings.treeEffects, options, custom), velocity: wantsVelocity(settings, options) };
+/** The scene pass channels the settings need (with the `plantId` and `velocity` options and the custom effects' channels). */
+function channelsOf(settings: ScenePipelineSettings, options: ScenePipelineOptions, custom: CustomPlantEffectList): ScenePassChannels {
+  return { ...channelsFor(settings.plantEffects, options, custom), velocity: wantsVelocity(settings, options) };
 }
 
 /** Whether the scene pass renders Wind-aware velocity (ADR 0011): only when something reads it. */
@@ -80,21 +80,21 @@ function wantsVelocity(settings: ScenePipelineSettings, options: ScenePipelineOp
 
 /**
  * The Scene Pipeline: renders the scene with Tree Effects and Scene Effects in one `RenderPipeline`.
- * A superset of `TreeEffects` (use it instead). It never changes the renderer (tone mapping and the
+ * A superset of `PlantEffects` (use it instead). It never changes the renderer (tone mapping and the
  * output colour space are applied inside the pipeline). With nothing set it adds nothing: the
  * same image as `renderer.render(scene, camera)`.
  */
 export class ScenePipeline {
   readonly pipeline: RenderPipeline;
   /** The trees the Highlight marks (the `highlighted` option, or an empty list): change it in place. */
-  readonly highlighted: (Tree | ForestTree)[];
-  private current: ScenePipelineSettings = { treeEffects: {}, sceneEffects: {} };
-  private readonly custom = new CustomTreeEffectList();
+  readonly highlighted: (Plant | ForestPlant)[];
+  private current: ScenePipelineSettings = { plantEffects: {}, sceneEffects: {} };
+  private readonly custom = new CustomPlantEffectList();
   private graph: {
     shape: string;
-    tree: LiveTreeEffect<TreeEffectsSettings>;
+    tree: LivePlantEffect<PlantEffectsSettings>;
     scene: LiveSceneEffects;
-    treeNodes: Node[];
+    plantNodes: Node[];
     /** GTAO: its pre-pass and AO node, fed into the scene pass's lighting through its context. */
     ao: ReturnType<typeof liveSceneAO> | null;
   } | null = null;
@@ -137,28 +137,28 @@ export class ScenePipeline {
   }
 
   /** The app's own Tree Effects, in the order they were added (see {@link addEffect}). */
-  get customEffects(): readonly CustomTreeEffect<never>[] {
+  get customEffects(): readonly CustomPlantEffect<never>[] {
     return this.custom.effects;
   }
 
   /**
-   * Adds a Tree Effect of the app's own (as `TreeEffects.addEffect()`): it runs at the place it names
+   * Adds a Tree Effect of the app's own (as `PlantEffects.addEffect()`): it runs at the place it names
    * among the built-in Tree Effects, so before every Scene Effect. It stays through {@link set} until
    * {@link removeEffect}. Builds a new graph, and a new scene pass if it declares a channel that is not on yet.
    */
-  addEffect<Options>(effect: CustomTreeEffect<Options>, ...[options]: CustomTreeEffectOptions<Options>): void {
+  addEffect<Options>(effect: CustomPlantEffect<Options>, ...[options]: CustomPlantEffectOptions<Options>): void {
     this.custom.add(effect, options as Options);
     this.rebuild();
   }
 
   /** Changes the options of an added custom effect live, through its `update()` (no new graph, no recompile). */
-  updateEffect<Options>(effect: CustomTreeEffect<Options>, options: Options): void {
+  updateEffect<Options>(effect: CustomPlantEffect<Options>, options: Options): void {
     this.custom.update(effect, options);
   }
 
   /** Removes a custom effect (nothing happens if it is not added); its channels go when nothing else needs them. */
-  removeEffect<Options>(effect: CustomTreeEffect<Options>): void {
-    if (this.custom.remove(effect as CustomTreeEffect<never>)) this.rebuild();
+  removeEffect<Options>(effect: CustomPlantEffect<Options>): void {
+    if (this.custom.remove(effect as CustomPlantEffect<never>)) this.rebuild();
   }
 
   /** Brings the scene pass, the graph and the fog in line with the settings and the custom effects. */
@@ -178,24 +178,24 @@ export class ScenePipeline {
     this.setFog();
     const { ao: aoSettings } = sceneEffects;
     const shape = JSON.stringify([
-      treeEffectsShape(this.current.treeEffects, this.scenePass, this.custom),
+      plantEffectsShape(this.current.plantEffects, this.scenePass, this.custom),
       sceneEffectsShape(sceneEffects),
       aoSettings !== undefined,
     ]);
     if (this.graph?.shape === shape) {
-      this.graph.tree.update(this.current.treeEffects);
+      this.graph.tree.update(this.current.plantEffects);
       this.graph.scene.update(sceneEffects);
       if (aoSettings) this.graph.ao?.update(aoSettings);
       return;
     }
     this.disposeGraph();
-    const tree = liveTreeEffects(this.scenePass, this.current.treeEffects, this.highlighted, this.custom);
+    const tree = livePlantEffects(this.scenePass, this.current.plantEffects, this.highlighted, this.custom);
     const scene = liveSceneEffects({ ...this.scenePass, color: tree.node, sun: this.options.sun }, sceneEffects);
     // AO only darkens ambient light: a pre-pass, GTAO, and its context on the scene pass's lighting.
     const ao = aoSettings ? liveSceneAO(this.scene, this.camera, aoSettings) : null;
     this.scenePass.pass.contextNode = ao?.context ?? null;
     this.scenePass.pass.needsUpdate = true;
-    this.graph = { shape, tree, scene, treeNodes: collectEffectNodes(tree.node, this.scenePass.color), ao };
+    this.graph = { shape, tree, scene, plantNodes: collectEffectNodes(tree.node, this.scenePass.color), ao };
     this.pipeline.outputNode = scene.node;
     // Display colours from the stack (tone mapping): no output transform of the renderer's.
     this.pipeline.outputColorTransform = !scene.display;
@@ -203,13 +203,13 @@ export class ScenePipeline {
   }
 
   /**
-   * GPU picking, as `TreeEffects.pick()`: the Tree or Forest tree under a canvas point (CSS pixels)
-   * in the last render. Needs the Tree ID channel (the `treeId: true` option).
+   * GPU picking, as `PlantEffects.pick()`: the Tree or Forest tree under a canvas point (CSS pixels)
+   * in the last render. Needs the Tree ID channel (the `plantId: true` option).
    */
-  pick(x: number, y: number): Promise<Tree | ForestTree | undefined> {
-    const { pass, treeId } = this.scenePass;
-    if (!treeId) throw new Error('ScenePipeline.pick() needs the Tree ID channel: create the pipeline with the `treeId: true` option');
-    return readTreeId(this.renderer, pass, x, y).then(treeFromId);
+  pick(x: number, y: number): Promise<Plant | ForestPlant | undefined> {
+    const { pass, plantId } = this.scenePass;
+    if (!plantId) throw new Error('ScenePipeline.pick() needs the Tree ID channel: create the pipeline with the `plantId: true` option');
+    return readPlantId(this.renderer, pass, x, y).then(plantFromId);
   }
 
   /** Renders the scene (call instead of `renderer.render(scene, camera)`). */
@@ -258,7 +258,7 @@ export class ScenePipeline {
 
   private disposeGraph(): void {
     if (!this.graph) return;
-    for (const node of this.graph.treeNodes) node.dispose();
+    for (const node of this.graph.plantNodes) node.dispose();
     this.graph.scene.dispose();
     if (this.graph.ao) {
       this.graph.ao.dispose();

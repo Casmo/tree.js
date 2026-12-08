@@ -3,10 +3,10 @@
 // slot ends up, it must hold exactly what a Forest built with the same trees from the start holds.
 import { describe, expect, it, vi } from 'vitest';
 import { BufferGeometry, InstancedMesh, Mesh, PerspectiveCamera, type EventDispatcher } from 'three/webgpu';
-import { createForest, type Forest, type ForestPlacement, type ForestTree, type TreeDefinitionInput } from '../src/index';
+import { createForest, type Forest, type ForestPlacement, type ForestPlant, type PlantDefinitionInput } from '../src/index';
 import type { VariantLevels } from '../src/forest/levels';
 
-const definition: TreeDefinitionInput = {
+const definition: PlantDefinitionInput = {
   schemaVersion: 3,
   trunk: { length: 5, lengthVariation: 0, bend: 0 },
   branches: [{ count: 3 }],
@@ -46,12 +46,12 @@ async function drawing(forest: Forest): Promise<Forest> {
 
 const lodForest = (trees: readonly ForestPlacement[] = placements) => drawing(createForest(definition, trees, options));
 
-function levelsOf(forest: Forest, tree: ForestTree): VariantLevels {
+function levelsOf(forest: Forest, tree: ForestPlant): VariantLevels {
   return forest.variants[tree.variant]!.levels!;
 }
 
 /** What the GPU draws a tree with: its 12 floats of tree data (rotation, state, position) at its slot. */
-function gpuTree(forest: Forest, tree: ForestTree): number[] {
+function gpuTree(forest: Forest, tree: ForestPlant): number[] {
   const array = levelsOf(forest, tree).buffers.trees.array as Float32Array;
   return [...array.subarray(tree.slot * 12, (tree.slot + 1) * 12)];
 }
@@ -59,7 +59,7 @@ function gpuTree(forest: Forest, tree: ForestTree): number[] {
 /** Every tree's GPU data by key, and every Variant's tree count on the GPU. */
 function gpuForest(forest: Forest) {
   return {
-    trees: Object.fromEntries(forest.trees.map((t) => [t.key, gpuTree(forest, t)])),
+    trees: Object.fromEntries(forest.plants.map((t) => [t.key, gpuTree(forest, t)])),
     counts: forest.variants.map((v) => v.levels!.count),
   };
 }
@@ -81,28 +81,28 @@ const levelMeshes = (forest: Forest) => forest.children.filter((o): o is Mesh =>
 describe('Detail Levels through the Forest lifecycle', () => {
   it('mirrors every tree into the GPU tree data at its slot, with each Variant\'s tree count', async () => {
     const forest = await lodForest();
-    for (const tree of forest.trees) {
+    for (const tree of forest.plants) {
       const state = forest.instanceState(tree);
       const [, , , , scale, growth, season, windPhase, x, y, z] = gpuTree(forest, tree);
       expect([growth, season, windPhase]).toEqual([state.growth, state.season, state.windPhase].map(Math.fround));
       expect(scale).toBe(Math.fround(tree.placement.scale ?? 1));
       expect([x, y, z]).toEqual((tree.placement.position as number[]).map(Math.fround));
     }
-    expect(forest.variants.map((v) => v.levels!.count)).toEqual(forest.variants.map((v) => v.trees.length));
+    expect(forest.variants.map((v) => v.levels!.count)).toEqual(forest.variants.map((v) => v.plants.length));
   });
 
   it('adding and removing trees keeps every other tree as it was', async () => {
     const forest = await lodForest();
     const before = gpuForest(forest);
     // Swap-removes from the middle and the end of Variants, then plants new trees into the freed slots.
-    for (const id of [0, 7, 12, 29, 3]) expect(forest.removeTree(id)).toBe(true);
+    for (const id of [0, 7, 12, 29, 3]) expect(forest.removePlant(id)).toBe(true);
     const planted: ForestPlacement[] = [
       { id: 'a', position: [50, 0, 50], scale: 1.5 },
       { id: 'b', position: [-20, 0, 8], rotation: 2 },
       { id: 'c', position: [3, 0, -30] },
     ];
-    for (const placement of planted) forest.addTree(placement);
-    forest.removeTree('b');
+    for (const placement of planted) forest.addPlant(placement);
+    forest.removePlant('b');
 
     const after = gpuForest(forest);
     for (const [key, data] of Object.entries(after.trees)) if (key in before.trees) expect(data).toEqual(before.trees[key]);
@@ -118,11 +118,11 @@ describe('Detail Levels through the Forest lifecycle', () => {
       for (const mesh of levelMeshes(forest)) (mesh.onBeforeRender as (...args: unknown[]) => void)(renderer, {}, camera, mesh.geometry, mesh.material, null);
     };
     draw();
-    forest.removeTree(4);
+    forest.removePlant(4);
     draw();
     // Removing the last tree of a Variant rewrites nothing, but its count changes.
     const variant = forest.variants[0]!;
-    forest.removeTree(variant.trees[variant.trees.length - 1]!);
+    forest.removePlant(variant.plants[variant.plants.length - 1]!);
     draw();
     expect(renderer.compute).toHaveBeenCalledTimes(3);
   });
@@ -140,10 +140,10 @@ describe('Detail Levels through the Forest lifecycle', () => {
     const capacity = variant.capacity;
 
     const planted: ForestPlacement[] = [];
-    for (let i = 0; variant.trees.length <= capacity * 2; i++) {
+    for (let i = 0; variant.plants.length <= capacity * 2; i++) {
       const placement: ForestPlacement = { id: `planted ${i}`, position: [i * 0.5, 0, 100 + (i % 7)], scale: 1 + (i % 4) / 8 };
       planted.push(placement);
-      forest.addTree(placement);
+      forest.addPlant(placement);
     }
     expect(variant.capacity).toBe(capacity * 4); // grown twice
 
@@ -177,15 +177,15 @@ describe('Detail Levels through the Forest lifecycle', () => {
     const ids: string[] = [];
     for (let i = 0; i < 500; i++) {
       ids.push(`p${i}`);
-      forest.addTree({ id: `p${i}`, position: [(i % 25) * 2, 0, 60 + Math.floor(i / 25) * 2] });
-      if (i % 3 === 0 && ids.length > 1) forest.removeTree(ids.splice(ids.length - 2, 1)[0]!);
+      forest.addPlant({ id: `p${i}`, position: [(i % 25) * 2, 0, 60 + Math.floor(i / 25) * 2] });
+      if (i % 3 === 0 && ids.length > 1) forest.removePlant(ids.splice(ids.length - 2, 1)[0]!);
     }
     for (const variant of forest.variants) {
       expect(variant.levels!.capacity).toBe(variant.capacity);
-      expect(variant.levels!.count).toBe(variant.trees.length);
-      variant.trees.forEach((tree, slot) => expect(tree.slot).toBe(slot));
+      expect(variant.levels!.count).toBe(variant.plants.length);
+      variant.plants.forEach((tree, slot) => expect(tree.slot).toBe(slot));
     }
-    for (const id of ids) forest.removeTree(id);
+    for (const id of ids) forest.removePlant(id);
     // Back to the trees it started with: same data by key, same counts.
     expect(gpuForest(forest)).toEqual(start);
   });
@@ -195,7 +195,7 @@ describe('Detail Levels through the Forest lifecycle', () => {
     // Grow one Variant first: dispose must free the buffers in use, not only the first ones.
     const variant = forest.variants[1]!;
     const capacity = variant.capacity;
-    for (let i = 0; variant.trees.length <= capacity; i++) forest.addTree({ id: `extra ${i}`, position: [i, 0, -50] });
+    for (let i = 0; variant.plants.length <= capacity; i++) forest.addPlant({ id: `extra ${i}`, position: [i, 0, -50] });
 
     const meshes = levelMeshes(forest);
     expect(meshes.some((m) => m.name.endsWith(' light'))).toBe(true);

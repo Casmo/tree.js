@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DEFINITION, TreeDefinitionError } from '@casmo/tree.js';
+import { DEFAULT_DEFINITION, DefinitionError } from '@casmo/tree.js';
 import { createEditorStore } from './store';
 
 describe('editor store', () => {
@@ -21,7 +21,7 @@ describe('editor store', () => {
   it('rejects an invalid edit and keeps the state', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     const before = store.state;
-    expect(() => store.editDefinition({ trunk: { length: -1 } })).toThrow(TreeDefinitionError);
+    expect(() => store.editDefinition({ trunk: { length: -1 } })).toThrow(DefinitionError);
     expect(store.state).toBe(before);
   });
 

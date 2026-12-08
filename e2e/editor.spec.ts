@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { validateBytes } from 'gltf-validator';
 import type { Mesh } from 'three/webgpu';
-import { bakeTree, createTree, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
+import { bakePlant, createTree, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
 import { STYLE_NAMES } from '../src/index';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
@@ -12,20 +12,20 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, backend, error, store, preview } = window.treeEditor;
-    return { status, backend, error, state: store?.state, treeId: preview?.tree?.id };
+    return { status, backend, error, state: store?.state, plantId: preview?.tree?.id };
   });
 }
 
 test('smoke: load, edit a parameter, export JSON that the library loads', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   expect(await waitForEditor(page)).toMatchObject({ status: 'rendered', backend: 'webgpu' });
-  const { treeId } = await waitForEditor(page);
+  const { plantId } = await waitForEditor(page);
 
   await page.getByLabel('Trunk length').fill('4.2');
   await page.getByLabel('Trunk length').press('Enter');
   const edited = await waitForEditor(page);
   expect(edited.state?.definition.trunk.length).toBe(4.2);
-  expect(edited.treeId).not.toBe(treeId); // regenerated
+  expect(edited.plantId).not.toBe(plantId); // regenerated
 
   await page.getByLabel('Name').fill('My oak');
   await page.getByLabel('Name').press('Enter');
@@ -179,7 +179,7 @@ test('Growth and Season sliders update the preview live; Seed regenerates', asyn
   await page.getByLabel('Growth', { exact: true }).fill('0.4');
   await page.getByLabel('Season', { exact: true }).fill('0.7');
   await waitForEditor(page);
-  expect(await readTree()).toMatchObject({ id: before.treeId, growth: 0.4, season: 0.7 }); // uniforms only
+  expect(await readTree()).toMatchObject({ id: before.plantId, growth: 0.4, season: 0.7 }); // uniforms only
   expect(await page.locator('#preview canvas').screenshot()).not.toEqual(screenshotBefore);
   await expect(page.locator('#preview canvas')).toHaveScreenshot('growth-0.4-season-0.7.png');
 
@@ -187,7 +187,7 @@ test('Growth and Season sliders update the preview live; Seed regenerates', asyn
   await waitForEditor(page);
   const regenerated = await readTree();
   expect(regenerated).toMatchObject({ seed: 7, growth: 0.4, season: 0.7 });
-  expect(regenerated.id).not.toBe(before.treeId);
+  expect(regenerated.id).not.toBe(before.plantId);
 });
 
 /** The JSON chunk of a .glb. */
@@ -217,7 +217,7 @@ test('exports a Baked Tree glTF of the current Seed, Growth and Season', async (
   expect(json.materials.every((m: { pbrMetallicRoughness?: object }) => m.pbrMetallicRoughness)).toBe(true);
 
   // Same Baked Tree as the library makes in Node from the same Definition, Seed, Growth and Season.
-  const baked = bakeTree(createTree(state!.definition, { seed: 3 }), { growth: 0.9, season: 0.62 });
+  const baked = bakePlant(createTree(state!.definition, { seed: 3 }), { growth: 0.9, season: 0.62 });
   const counts = Object.fromEntries(
     json.nodes
       .filter((n: { mesh?: number }) => n.mesh !== undefined)
@@ -263,7 +263,7 @@ test('Copy code: read-only preview that follows edits, three.js and React tabs, 
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(await preview.inputValue());
   expect(copied).toContain("import { Tree } from '@casmo/tree.js/react';");
-  const literal = /const definition = ([\s\S]*?) satisfies TreeDefinitionInput;/.exec(copied)![1]!;
+  const literal = /const definition = ([\s\S]*?) satisfies PlantDefinitionInput;/.exec(copied)![1]!;
   const { state } = await waitForEditor(page);
   expect(parseDefinition(new Function(`return (${literal});`)())).toEqual(state!.definition);
 });

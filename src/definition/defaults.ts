@@ -9,7 +9,7 @@ import {
   type OcclusionDefinition,
   type RootsDefinition,
   type TranslucencyDefinition,
-  type TreeDefinition,
+  type PlantDefinition,
 } from './types';
 
 /** Defaults for one branching level; fills fields missing from a partial `branches[i]`. */
@@ -84,7 +84,7 @@ export const DEFAULT_FRUIT_COLOR: Keyframe<HexColor>[] = [{ t: 0, value: '#b8322
  * The documented defaults: a small broadleaf tree with two branching levels.
  * Anything a Definition leaves out is taken from here.
  */
-export const DEFAULT_DEFINITION: TreeDefinition = {
+export const DEFAULT_DEFINITION: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: '',
   trunk: {

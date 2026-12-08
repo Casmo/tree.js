@@ -5,14 +5,14 @@ import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   createTree,
   extendDefinition,
-  hashTreeData,
+  hashPlantData,
   loadStyle,
   parseDefinition,
   resolveTextureUrl,
   STYLE_NAMES,
   styleLabel,
   styleOfShading,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '../../src/index';
 import { generateTree } from '../../src/generator';
 
@@ -85,7 +85,7 @@ describe('painterly Style (dynamic import of the /styles/painterly subpath)', as
 
   it('broadleaf: costs about what a stylized broadleaf costs (triangles, draw calls)', async () => {
     const stylized = (await loadStyle('stylized')).broadleaf;
-    const triangles = (definition: TreeDefinition) => {
+    const triangles = (definition: PlantDefinition) => {
       const data = generateTree(parseDefinition(definition), 42);
       return (data.wood.indices.length + data.leaves.indices.length + data.fruit.indices.length) / 3;
     };
@@ -94,12 +94,12 @@ describe('painterly Style (dynamic import of the /styles/painterly subpath)', as
 
   it('broadleaf: matches the golden Definition and geometry hash (determinism across releases)', () => {
     expect(broadleaf).toMatchSnapshot();
-    expect(hashTreeData(generateTree(parseDefinition(broadleaf), 42))).toMatchSnapshot();
+    expect(hashPlantData(generateTree(parseDefinition(broadleaf), 42))).toMatchSnapshot();
   });
 
   describe('conifer (#113, ADR 0014: clumped spray cards, no Tier)', () => {
     const { conifer } = painterly;
-    const top = (definition: TreeDefinition) => {
+    const top = (definition: PlantDefinition) => {
       const { wood, leaves } = generateTree(parseDefinition(definition), 42);
       let y = 0;
       for (const positions of [wood.positions, leaves.positions]) for (let i = 1; i < positions.length; i += 3) y = Math.max(y, positions[i]!);
@@ -127,7 +127,7 @@ describe('painterly Style (dynamic import of the /styles/painterly subpath)', as
 
     it('costs about what a stylized conifer costs (triangles)', async () => {
       const stylized = (await loadStyle('stylized')).conifer;
-      const triangles = (definition: TreeDefinition) => {
+      const triangles = (definition: PlantDefinition) => {
         const data = generateTree(parseDefinition(definition), 42);
         return (data.wood.indices.length + data.leaves.indices.length + data.fruit.indices.length) / 3;
       };
@@ -136,7 +136,7 @@ describe('painterly Style (dynamic import of the /styles/painterly subpath)', as
 
     it('matches the golden Definition and geometry hash (determinism across releases)', () => {
       expect(conifer).toMatchSnapshot();
-      expect(hashTreeData(generateTree(parseDefinition(conifer), 42))).toMatchSnapshot();
+      expect(hashPlantData(generateTree(parseDefinition(conifer), 42))).toMatchSnapshot();
     });
   });
 

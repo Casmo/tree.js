@@ -3,7 +3,7 @@
 // parent, so they follow) so that its fully grown height maps linearly from its real height into the
 // Painterly range, keeping the order between Species. Only the overall size changes, never the shape.
 import { parseDefinition } from '../../definition/parse';
-import type { TreeDefinition } from '../../definition/types';
+import type { PlantDefinition } from '../../definition/types';
 import { generateTree } from '../../generator';
 
 /**
@@ -26,7 +26,7 @@ const measured = new Map<string, number>();
 const MEASURED_MAX = 64;
 
 /** Mean height (metres) of the fully grown tree (top of its wood, leaves and Fruit) over a few Seeds. */
-export function treeHeight(definition: TreeDefinition): number {
+export function treeHeight(definition: PlantDefinition): number {
   const key = JSON.stringify(definition);
   const known = measured.get(key);
   if (known !== undefined) return known;
@@ -36,7 +36,7 @@ export function treeHeight(definition: TreeDefinition): number {
   return height;
 }
 
-function measureHeight(definition: TreeDefinition): number {
+function measureHeight(definition: PlantDefinition): number {
   let sum = 0;
   for (const seed of SEEDS) {
     const data = generateTree(definition, seed);
@@ -58,7 +58,7 @@ export function painterlyHeight(height: number): number {
 }
 
 /** Scales a tree uniformly by `factor`: every length in metres; every other length is a fraction of one. Pure. */
-export function scaleDefinition(definition: TreeDefinition, factor: number): TreeDefinition {
+export function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
   const { trunk, leaves, fruit, materials } = definition;
   const { groundTint } = materials.bark;
   return parseDefinition({
@@ -75,7 +75,7 @@ export function scaleDefinition(definition: TreeDefinition, factor: number): Tre
  * already has a `styleScale` is Painterly-sized (scaled before, or one of Painterly's own Definitions,
  * possibly drawn in another Style since) and is kept as is: Painterly never shrinks a tree twice.
  */
-export function compressHeight(definition: TreeDefinition): TreeDefinition {
+export function compressHeight(definition: PlantDefinition): PlantDefinition {
   if (definition.styleScale !== undefined) return definition;
   const height = treeHeight(definition);
   const factor = painterlyHeight(height) / height;

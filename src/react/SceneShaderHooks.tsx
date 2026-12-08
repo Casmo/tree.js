@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef } from 'react';
-import { getSceneShaderHooks, setSceneShaderHooks, stackShaderHooks, type TreeShaderHooks } from '../materials/shader-hooks';
+import { getSceneShaderHooks, setSceneShaderHooks, stackShaderHooks, type PlantShaderHooks } from '../materials/shader-hooks';
 
 /** The hooks one mounted component adds to the scene-wide default. */
 interface Contribution {
-  hooks: TreeShaderHooks;
+  hooks: PlantShaderHooks;
 }
 
 // The mounted contributions, in the order they mounted, and the scene-wide hooks found before the first.
 const contributions: Contribution[] = [];
-let found: TreeShaderHooks = {};
+let found: PlantShaderHooks = {};
 
 /** Sets the scene-wide default to what was there before React, stacked with every contribution. */
 function publish(): void {
@@ -20,7 +20,7 @@ function publish(): void {
  * mounted (after the ones the scene had, and the ones of components mounted earlier). Only a change of a
  * part's hooks rebuilds that part's node graphs. The last one to unmount puts back what it found.
  */
-export function useSceneShaderHooks(hooks: TreeShaderHooks | null): void {
+export function useSceneShaderHooks(hooks: PlantShaderHooks | null): void {
   const contribution = useRef<Contribution | null>(null);
 
   useLayoutEffect(() => {
@@ -47,7 +47,7 @@ export interface SceneShaderHooksProps {
    * Tree Shader Hooks every `<Tree>` and `<Forest>` (and every Tree and Forest made outside React) runs,
    * before its own. Keep hooks stable (module scope or `useMemo`): a new function is a new hook.
    */
-  hooks: TreeShaderHooks;
+  hooks: PlantShaderHooks;
 }
 
 /**

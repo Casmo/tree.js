@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { BARK_TYPES, createTree, extendDefinition, hashTreeData, LEAF_TYPES, parseDefinition, resolveTextureUrl, type SpeciesDefinition } from '../../src/index';
+import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, resolveTextureUrl, type SpeciesDefinition } from '../../src/index';
 import { generateTree } from '../../src/generator';
 
 const realistic = await import('../../src/styles/realistic');
@@ -48,7 +48,7 @@ describe('realistic Style (dynamic import of the /styles/realistic subpath)', ()
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashTreeData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

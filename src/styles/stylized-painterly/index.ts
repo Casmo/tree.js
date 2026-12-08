@@ -5,11 +5,11 @@
 // Season (no Leaf Palettes, no Inner Glow). Unlike Painterly it keeps real sizes. Pure data plus `apply`,
 // fetched only when imported. Textures: Painterly's (dist/textures/painterly/*.png).
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
 import { BARK_TEXTURES, LEAF_TEXTURES } from '../painterly/textures';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 
 export { BARK_TEXTURES, LEAF_TEXTURES };
 
@@ -21,7 +21,7 @@ export { BARK_TEXTURES, LEAF_TEXTURES };
  * spreading Roots, with long serpentine boughs low down that wind out and sag, crowned with eight ragged
  * painted Leaf Masses, dark and cool inside, warm yellow-green on the sunlit tops. Deciduous Season Profile.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized Painterly broadleaf',
   trunk: {
@@ -53,7 +53,7 @@ export const broadleaf: TreeDefinition = {
  * branches that shrink towards the top (a cone Crown Shape), its needles grouped into wide, flat painted
  * Leaf Masses stacked in layers (`massLayering`). Evergreen Season Profile.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized Painterly conifer',
   trunk: {
@@ -79,7 +79,7 @@ export const conifer: TreeDefinition = {
 };
 
 /** The stylized-painterly Style. */
-const stylizedPainterly: TreeStyle = {
+const stylizedPainterly: PlantStyle = {
   name: 'stylized-painterly',
   broadleaf,
   conifer,

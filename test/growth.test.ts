@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, PerspectiveCamera, Scene, WebGPURenderer, WGSLNodeBuilder } from 'three/webgpu';
-import { createTree, type Tree } from '../src/index';
+import { createTree, type Plant } from '../src/index';
 
 const definition = { schemaVersion: 2 } as const;
 
-const meshes = (tree: Tree) => [tree.wood, tree.leaves] as Mesh[];
+const meshes = (tree: Plant) => [tree.wood, tree.leaves] as Mesh[];
 
 /** The vertex shader (WGSL) three builds for `mesh`, without a GPU (see wind-burst-opt-in.test.ts). */
 function vertexShader(mesh: Mesh): string {

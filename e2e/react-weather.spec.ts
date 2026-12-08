@@ -133,7 +133,7 @@ for (const backend of [
     expect(await diff(page, before, await show(page, (x) => x.setWindTime(11.5)))).toMatchObject({ left: 0, right: 0 });
   });
 
-  test(`React: a <TreeEffect> in <ScenePipeline> changes only foliage, live (${backend.name})`, async ({ page }) => {
+  test(`React: a <PlantEffect> in <ScenePipeline> changes only foliage, live (${backend.name})`, async ({ page }) => {
     await load(page, backend.query);
     const off = await show(page, (x) => x.setWeather({ effect: 0 }));
     const on = await diff(page, off, await show(page, (x) => x.setWeather({ effect: 1 })));

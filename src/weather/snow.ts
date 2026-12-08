@@ -1,7 +1,7 @@
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
 import { dot, float, mix, mx_noise_float, smoothstep, step, uniform, vec3 } from 'three/tsl';
-import { TREE_PARTS, type TreePart } from '../effects/mask';
-import { readyMadeShaderHook, type TreeShaderHook, type TreeShaderInput, type TreeShaderOutput } from '../materials/shader-hooks';
+import { PLANT_PARTS, type PlantPart } from '../effects/mask';
+import { readyMadeShaderHook, type PlantShaderHook, type PlantShaderInput, type PlantShaderOutput } from '../materials/shader-hooks';
 import { isPaintedShading } from '../definition';
 import { LUMINANCE } from '../materials/painted';
 import { degreesValue, glints, paintStrokes, slopeRange, softnessValue, strengthsWith, WeatherAmount } from './shared';
@@ -40,7 +40,7 @@ export interface SnowCoverSettings {
    */
   softness?: number;
   /** How much snow each tree part takes (0..1). Default 1 for bark, leaves and fruit. */
-  strength?: Partial<Record<TreePart, number>>;
+  strength?: Partial<Record<PlantPart, number>>;
 }
 
 /** The settings of a {@link snowCoverHooks} hook, all given. */
@@ -48,7 +48,7 @@ export interface SnowCoverLook {
   color: Color;
   slope: number;
   softness: number;
-  strength: Record<TreePart, number>;
+  strength: Record<PlantPart, number>;
 }
 
 /**
@@ -56,9 +56,9 @@ export interface SnowCoverLook {
  * Hooks to hand to a Tree, a Forest, `setSceneShaderHooks` or `stackShaderHooks`, with live settings.
  */
 export interface SnowCoverHooks {
-  readonly bark: TreeShaderHook;
-  readonly leaves: TreeShaderHook;
-  readonly fruit: TreeShaderHook;
+  readonly bark: PlantShaderHook;
+  readonly leaves: PlantShaderHook;
+  readonly fruit: PlantShaderHook;
   /** The snow amount the hooks follow. */
   readonly snow: Snow;
   /** The current settings (a copy). */
@@ -98,7 +98,7 @@ export function snowCoverHooks(settings: SnowCoverSettings & { snow?: Snow } = {
   const look: SnowCoverLook = { ...DEFAULTS, color: DEFAULTS.color.clone(), strength: { ...DEFAULTS.strength } };
 
   // One hook for every part (it reads the part from its input), marked ready-made so it runs first.
-  const hook = readyMadeShaderHook((input: TreeShaderInput) =>
+  const hook = readyMadeShaderHook((input: PlantShaderInput) =>
     snowCoverShading(input, {
       amount: source.uniforms.amount.mul(u.strength[input.part]),
       color: u.color as unknown as Node<'vec3'>,
@@ -126,7 +126,7 @@ export function snowCoverHooks(settings: SnowCoverSettings & { snow?: Snow } = {
       const range = slopeRange(look.slope, look.softness);
       u.bare.value = range.none;
       u.covered.value = range.full;
-      for (const part of TREE_PARTS) u.strength[part].value = look.strength[part];
+      for (const part of PLANT_PARTS) u.strength[part].value = look.strength[part];
       return this;
     },
   };
@@ -159,10 +159,10 @@ const FROST_LEAF_RANGE = [0.12, 0.6] as const;
 
 /**
  * The shading of Snow Cover, as a plain Tree Shader Hook body: a starting point for a game's own snow
- * (`const mySnow: TreeShaderHook = (input) => snowCoverShading(input, { ... })`). It only uses the hook's
+ * (`const mySnow: PlantShaderHook = (input) => snowCoverShading(input, { ... })`). It only uses the hook's
  * inputs and the settings given.
  */
-export function snowCoverShading(input: TreeShaderInput, settings: SnowCoverShadingSettings): TreeShaderOutput {
+export function snowCoverShading(input: PlantShaderInput, settings: SnowCoverShadingSettings): PlantShaderOutput {
   const { shading, color, roughness, position } = input;
   const { amount, bare, covered } = settings;
 

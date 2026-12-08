@@ -1,11 +1,11 @@
 // Suggested Material Features per Style and the helper that opts a Definition in (ADR 0008).
 // Built-in Styles and Species never set Material Features: the app applies them explicitly.
 import { parseDefinition } from '../definition/parse';
-import type { MaterialFeatures, TreeDefinition, TreeDefinitionInput } from '../definition/types';
+import type { MaterialFeatures, PlantDefinition, PlantDefinitionInput } from '../definition/types';
 import type { StyleName } from './names';
 
 /**
- * Suggested Material Features for each built-in Style (like `SUGGESTED_TREE_EFFECTS`). Nothing uses
+ * Suggested Material Features for each built-in Style (like `SUGGESTED_PLANT_EFFECTS`). Nothing uses
  * them by default; pass one to {@link withMaterialFeatures} to opt a Definition in.
  *
  * Tuned against the e2e screenshots (e2e/material-features.spec.ts). Structural Occlusion only darkens
@@ -63,7 +63,7 @@ export const SUGGESTED_MATERIAL_FEATURES: Record<StyleName, MaterialFeatures> = 
  * `materials.occlusion`), in the shape {@link withMaterialFeatures} takes. A feature that is absent is left
  * out; the values are the Definition's own (not copies).
  */
-export function materialFeaturesOf(definition: TreeDefinition): MaterialFeatures {
+export function materialFeaturesOf(definition: PlantDefinition): MaterialFeatures {
   const { crownNormals, translucency } = definition.materials.leaf;
   const { occlusion } = definition.materials;
   return {
@@ -76,13 +76,13 @@ export function materialFeaturesOf(definition: TreeDefinition): MaterialFeatures
 /**
  * Returns a new Tree Definition whose Material Features are exactly `features`: each feature given is
  * set, each feature left out is switched off (`{}` switches them all off). Everything else is kept. The
- * input is not changed. Throws a TreeDefinitionError for an out-of-range value.
+ * input is not changed. Throws a DefinitionError for an out-of-range value.
  *
  * ```ts
  * const tree = createTree(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized));
  * ```
  */
-export function withMaterialFeatures(definition: TreeDefinition | TreeDefinitionInput, features: MaterialFeatures): TreeDefinition {
+export function withMaterialFeatures(definition: PlantDefinition | PlantDefinitionInput, features: MaterialFeatures): PlantDefinition {
   const parsed = parseDefinition(definition);
   // parseDefinition returns fresh objects, so the copies can drop the old features.
   const leaf = { ...parsed.materials.leaf };

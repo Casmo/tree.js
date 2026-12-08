@@ -3,14 +3,14 @@
 // toon bands, a coloured rim light and a candy stripe winding round its pale cream bark. No image files.
 // Pure data plus `apply` (shared with the other Styles), fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
 import { fantasySeason } from '../fantasy';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 import { WHIMSICAL } from './recipe';
 
-const materials: TreeDefinition['materials'] = {
+const materials: PlantDefinition['materials'] = {
   shading: 'whimsical',
   bark: { color: WHIMSICAL.barkColor, roughness: 1, map: null, normalMap: null },
   leaf: { roughness: 1, map: null, alphaTest: 0.5 },
@@ -21,7 +21,7 @@ const materials: TreeDefinition['materials'] = {
  * Curve, a few long branches that follow its swirl, and a big pom-pom at each tip. Deciduous,
  * in the five candy Leaf Palettes.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Whimsical broadleaf',
   trunk: {
@@ -44,7 +44,7 @@ export const broadleaf: TreeDefinition = {
  * Whimsical conifer: a helter-skelter, a cone of upturned whorls spiralling up a trunk that corkscrews
  * eight times, each whorl following its swirl, with stacks of small pom-poms. Evergreen, in candy colours.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Whimsical conifer',
   trunk: {
@@ -66,5 +66,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The whimsical Style. */
-const whimsical: TreeStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides) => applyStyle('whimsical', source, overrides) };
+const whimsical: PlantStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides) => applyStyle('whimsical', source, overrides) };
 export default whimsical;

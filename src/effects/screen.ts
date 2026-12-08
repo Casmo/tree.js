@@ -25,8 +25,8 @@ export function texelAt(texture: TextureNode, offset: Node<'vec2'>): Node<'ivec2
 }
 
 /** The Tree ID at a texel (see {@link texelAt}): 0 where no tree is drawn. */
-export function treeIdAt(treeId: TextureNode, texel: Node<'ivec2'>): Node<'uint'> {
-  return uint(treeId.load(texel).x);
+export function plantIdAt(plantId: TextureNode, texel: Node<'ivec2'>): Node<'uint'> {
+  return uint(plantId.load(texel).x);
 }
 
 /** An optional input an effect needs, or an error naming the effect, the input and where to get it. */

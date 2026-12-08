@@ -1,14 +1,14 @@
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
 import { Break, float, Fn, If, Loop, max, mix, select, time, uint, uniform, uniformArray, vec2, vec4 } from 'three/tsl';
-import type { ForestTree } from '../forest';
-import type { Tree } from '../tree';
-import type { LiveTreeEffect } from './live';
-import type { TreeEffectInput } from './mask';
-import { EIGHT_DIRECTIONS, requireInput, texelAt, treeIdAt } from './screen';
-import { treeIdOf } from './tree-id';
+import type { ForestPlant } from '../forest';
+import type { Plant } from '../plant';
+import type { LivePlantEffect } from './live';
+import type { PlantEffectInput } from './mask';
+import { EIGHT_DIRECTIONS, requireInput, texelAt, plantIdAt } from './screen';
+import { plantIdOf } from './plant-id';
 
 /** Highlight settings. */
-export interface TreeHighlightOptions {
+export interface PlantHighlightOptions {
   /** Colour the highlighted trees are tinted towards (default a warm yellow, '#ffe066'). */
   color?: ColorRepresentation;
   /** How far the trees are tinted towards `color`, 0..1 (default 0.25). */
@@ -35,34 +35,34 @@ const MAX_HIGHLIGHTED = 64;
  * The current Tree ID of a highlighted entry, or `undefined` to skip it: a removed or undrawn
  * Forest tree, a Tree that is disposed or in no scene, or anything that is not a Tree or Forest tree.
  */
-function idOfHighlighted(entry: Tree | ForestTree): number | undefined {
+function idOfHighlighted(entry: Plant | ForestPlant): number | undefined {
   if (!entry || typeof entry !== 'object') return undefined;
-  if ('isTree' in entry) return entry.isTree && entry.parent !== null ? treeIdOf(entry) : undefined;
+  if ('isPlant' in entry) return entry.isPlant && entry.parent !== null ? plantIdOf(entry) : undefined;
   if (!('slot' in entry) || !('owner' in entry)) return undefined;
-  return treeIdOf(entry);
+  return plantIdOf(entry);
 }
 
 /**
  * Tree Effect: marks the trees in `highlighted` (Trees and Forest trees; mutable, read every frame)
  * by brightening and tinting their pixels and drawing a ring just outside them, the one Tree Effect
  * that also changes pixels next to a tree. At most 64 trees (the rest is ignored with one warning); removed, disposed
- * and undrawn trees are skipped. Needs the Tree ID input (`treeEffectsPass` with `{ treeId: true }`).
+ * and undrawn trees are skipped. Needs the Tree ID input (`plantEffectsPass` with `{ plantId: true }`).
  */
-export function treeHighlight(input: TreeEffectInput, highlighted: readonly (Tree | ForestTree)[], options: TreeHighlightOptions = {}): Node<'vec4'> {
-  return liveTreeHighlight(input, highlighted, options).node;
+export function plantHighlight(input: PlantEffectInput, highlighted: readonly (Plant | ForestPlant)[], options: PlantHighlightOptions = {}): Node<'vec4'> {
+  return livePlantHighlight(input, highlighted, options).node;
 }
 
-/** {@link treeHighlight} with its settings as uniforms. */
-export function liveTreeHighlight(
-  input: TreeEffectInput,
-  highlighted: readonly (Tree | ForestTree)[],
-  options: TreeHighlightOptions = {},
-): LiveTreeEffect<TreeHighlightOptions> {
-  const treeId = requireInput(
-    'treeHighlight',
-    input.treeId,
-    'treeId',
-    'use treeEffectsPass(scene, camera, selection, { treeId: true }), or merge treeIdMRT() into your scene pass and pass its texture node',
+/** {@link plantHighlight} with its settings as uniforms. */
+export function livePlantHighlight(
+  input: PlantEffectInput,
+  highlighted: readonly (Plant | ForestPlant)[],
+  options: PlantHighlightOptions = {},
+): LivePlantEffect<PlantHighlightOptions> {
+  const plantId = requireInput(
+    'plantHighlight',
+    input.plantId,
+    'plantId',
+    'use plantEffectsPass(scene, camera, selection, { plantId: true }), or merge plantIdMRT() into your scene pass and pass its texture node',
   );
 
   const color = uniform(new Color());
@@ -72,7 +72,7 @@ export function liveTreeHighlight(
   const thickness = uniform(0);
   const strength = uniform(0);
   const pulse = uniform(0);
-  const update = (o: TreeHighlightOptions): void => {
+  const update = (o: PlantHighlightOptions): void => {
     color.value.set(o.color ?? '#ffe066');
     outlineColor.value.set(o.outlineColor ?? '#ffd23f');
     tint.value = o.tint ?? 0.25;
@@ -114,7 +114,7 @@ export function liveTreeHighlight(
 
   /** 1 where the tree drawn at `offset` px from this pixel is highlighted, else 0. */
   const isHighlighted = Fn(([offset]: [Node<'vec2'>]) => {
-    const id = treeIdAt(treeId, texelAt(treeId, offset));
+    const id = plantIdAt(plantId, texelAt(plantId, offset));
     const hit = float(0).toVar();
     If(id.notEqual(uint(0)), () => {
       Loop({ start: uint(0), end: count, type: 'uint', condition: '<' }, ({ i }) => {

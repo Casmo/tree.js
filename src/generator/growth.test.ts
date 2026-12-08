@@ -6,7 +6,7 @@ const def = parseDefinition({ schemaVersion: 2 });
 
 describe('Growth timing (per part)', () => {
   const data = generateTree(def, 3);
-  /** Parts with their Growth window (TreeData.growth is parallel to the skeleton arrays). */
+  /** Parts with their Growth window (PlantData.growth is parallel to the skeleton arrays). */
   const timed = (d: typeof data) => ({
     branches: d.skeleton.branches.map((b, i) => ({ ...b, growth: d.growth.branches[i]! })),
     leaves: d.skeleton.leaves.map((l, i) => ({ ...l, growth: d.growth.leaves[i]! })),

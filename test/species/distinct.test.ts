@@ -3,7 +3,7 @@
 // especially for the near-duplicates the spec names: the three oaks, redwood vs sequoia, and the
 // Douglas Fir / Spruce / Hemlock trio.
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, type SpeciesDefinition, type TreeData } from '../../src/index';
+import { parseDefinition, type SpeciesDefinition, type PlantData } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import { SPECIES_NAMES, loadSpecies, type SpeciesName } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
@@ -17,7 +17,7 @@ const species = new Map<SpeciesName, SpeciesDefinition>(await Promise.all(SPECIE
 const grow = (id: SpeciesName, seed: number, style = lowPoly) => generateTree(parseDefinition(style.apply(species.get(id)!)), seed);
 
 /** Tree height, crown width (twice the widest reach of a leaf from the trunk axis) and trunk base radius. */
-function measure(tree: TreeData) {
+function measure(tree: PlantData) {
   const points = tree.skeleton.branches.flatMap((b) => b.points.map((p) => p.position));
   const height = Math.max(...points.map((p) => p[1]));
   const width = 2 * Math.max(...tree.skeleton.leaves.map((l) => Math.hypot(l.position[0], l.position[2])));
@@ -52,7 +52,7 @@ const stumpCrown = crowns(false);
 const ALIKE_WITH_TIP_BRANCHES = ['almond/cherry', 'beech/peach', 'olive/walnut'];
 
 /** What a Species' skeleton is made of: branches per level, leaves, Fruit, and its size to the half metre. */
-function signature(tree: TreeData): string {
+function signature(tree: PlantData): string {
   const perLevel = new Map<number, number>();
   for (const b of tree.skeleton.branches) perLevel.set(b.level, (perLevel.get(b.level) ?? 0) + 1);
   const { height, width } = measure(tree);

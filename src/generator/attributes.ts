@@ -1,5 +1,5 @@
 import type { PartSeason } from '../season/profile';
-import type { GrowthWindow, LeafGrowth, TreeAttributes, Vec3 } from './types';
+import type { GrowthWindow, LeafGrowth, PlantAttributes, Vec3 } from './types';
 import { NO_SWAY, type PartSway } from './wind';
 
 /** The facts shared by every vertex of one part (branch or leaf). */
@@ -18,7 +18,7 @@ export interface PartInfo {
 }
 
 /** Allocates the per-vertex attributes of a wood (or Fruit) mesh for `vertexCount` vertices. */
-export function createAttributes(vertexCount: number): TreeAttributes {
+export function createAttributes(vertexCount: number): PlantAttributes {
   const scalar = () => ({ array: new Float32Array(vertexCount), itemSize: 1 });
   return {
     aLevel: scalar(),
@@ -36,7 +36,7 @@ export function createAttributes(vertexCount: number): TreeAttributes {
  * Allocates the per-vertex attributes of a leaf mesh for `vertexCount` vertices: those of
  * {@link createAttributes} plus the twig a leaf rides on (`aTwigGrowth`, `aTwigOrigin`, ADR 0020).
  */
-export function createLeafAttributes(vertexCount: number): TreeAttributes {
+export function createLeafAttributes(vertexCount: number): PlantAttributes {
   return {
     aTwigGrowth: { array: new Float32Array(vertexCount * 2), itemSize: 2 },
     aTwigOrigin: { array: new Float32Array(vertexCount * 3), itemSize: 3 },
@@ -45,7 +45,7 @@ export function createLeafAttributes(vertexCount: number): TreeAttributes {
 }
 
 /** Writes one vertex's attributes; `radius` = its distance from the part's centre line. */
-export function writePart(attributes: TreeAttributes, v: number, part: PartInfo, along: number, radius = 0): void {
+export function writePart(attributes: PlantAttributes, v: number, part: PartInfo, along: number, radius = 0): void {
   attributes.aLevel.array[v] = part.level;
   attributes.aAlong.array[v] = along;
   attributes.aAttach.array[v] = part.attach;

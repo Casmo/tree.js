@@ -1,7 +1,7 @@
 export { BARK_TYPES, CURRENT_SCHEMA_VERSION, DEFAULT_LEAF_GROWTH_START, DEFAULT_LEAF_MASSES, FRUIT_TYPES, LEAF_TYPES, MAX_BRANCH_LEVELS, MAX_INNER_GLOW, MAX_TIP_BRANCHES, tipBranchesOf, SHADINGS, isPaintedShading, SPINS, TWIST_STYLES } from './types';
 export type {
-  TreeDefinition,
-  TreeDefinitionInput,
+  PlantDefinition,
+  PlantDefinitionInput,
   DeepPartial,
   HexColor,
   Vec3Tuple,
@@ -43,6 +43,6 @@ export {
   parseDefinition,
   extendDefinition,
   fetchDefinition,
-  TreeDefinitionError,
+  DefinitionError,
   type DefinitionPatch,
 } from './parse';

@@ -16,7 +16,7 @@ const backends = [
 ];
 
 for (const backend of backends) {
-  test(`React Three Fiber: <Tree> with useTreeStyle renders on ${backend.name}`, async ({ page }) => {
+  test(`React Three Fiber: <Tree> with useStyle renders on ${backend.name}`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`/examples/react/?season=0.37${backend.query}`);
@@ -26,7 +26,7 @@ for (const backend of backends) {
   });
 }
 
-test("React Three Fiber: useTreeStyle('painterly') renders Painterly trees and a Species", async ({ page }) => {
+test("React Three Fiber: useStyle('painterly') renders Painterly trees and a Species", async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/examples/react/?style=painterly&season=0.37');

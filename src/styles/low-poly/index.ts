@@ -1,16 +1,16 @@
 // @casmo/tree.js/styles/low-poly: faceted geometry, flat vertex colours, no image files.
 // Pure data plus `apply` (shared with the other Styles), fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 
 /**
  * Low-poly broadleaf: a short, stout trunk and a few branches, crowned by faceted foliage
  * clumps. Deciduous Season Profile: fresh green in spring, autumn colours, bare in winter.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Low-poly broadleaf',
   trunk: { length: 3, radius: 0.22, taper: 0.5, sides: 5, sections: 3, lengthVariation: 0.15, bend: 0.12, flareSections: 2 },
@@ -34,7 +34,7 @@ export const broadleaf: TreeDefinition = {
  * Low-poly conifer: a straight trunk with drooping whorls that shrink towards the top
  * (a cone Crown Shape), covered in faceted needle tufts. Evergreen Season Profile: it only darkens a little in winter.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Low-poly conifer',
   trunk: { length: 5, radius: 0.2, taper: 0.15, sides: 5, sections: 4, lengthVariation: 0.15, bend: 0.03, flareSections: 2 },
@@ -56,5 +56,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The low-poly Style. */
-const lowPoly: TreeStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides) => applyStyle('low-poly', source, overrides) };
+const lowPoly: PlantStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides) => applyStyle('low-poly', source, overrides) };
 export default lowPoly;

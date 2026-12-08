@@ -63,7 +63,7 @@ export interface LeafTranslucencyValues {
 
 /**
  * The term for a leaf material: `values` the settings of `materials.leaf.translucency`, `crown` the tree's
- * Crown Volume (`TreeData.crown`, tree space, fully grown) and `growth` the Growth node the material
+ * Crown Volume (`PlantData.crown`, tree space, fully grown) and `growth` the Growth node the material
  * grows with (the Tree's uniform, or a Forest's per-instance Growth).
  *
  * Thinness is the Crown Volume distance (`crownNodes`): measured in the tree's own space on the grown

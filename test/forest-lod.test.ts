@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, PerspectiveCamera, Vector3, Vector4, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { createForest, DetailLevel, selectDetailLevel, Wind, type Forest, type ForestOptions, type ForestPlacement, type TreeDefinitionInput } from '../src/index';
+import { createForest, DetailLevel, selectDetailLevel, Wind, type Forest, type ForestOptions, type ForestPlacement, type PlantDefinitionInput } from '../src/index';
 import { ditherThreshold, showsPixel } from '../src/forest/lod';
 import { windMotionOf } from '../src/wind/motion';
 import { uniform } from 'three/tsl';
@@ -67,7 +67,7 @@ describe('selectDetailLevel', () => {
 });
 
 // A small tree with a straight trunk exactly 5 m tall keeps Variant generation fast.
-const definition: TreeDefinitionInput = {
+const definition: PlantDefinitionInput = {
   schemaVersion: 3,
   trunk: { length: 5, lengthVariation: 0, bend: 0 },
   branches: [{ count: 3 }],
@@ -438,7 +438,7 @@ describe('Detail Levels on WebGPU', () => {
     drawLevels(forest, renderer, {}, view);
     drawLevels(forest, renderer, {}, view);
     expect(renderer.compute).toHaveBeenCalledTimes(1);
-    forest.addTree({ id: 'late', position: [0, 0, 50] });
+    forest.addPlant({ id: 'late', position: [0, 0, 50] });
     drawLevels(forest, renderer, {}, view);
     expect(renderer.compute).toHaveBeenCalledTimes(2);
     forest.get(3)!.growth = 0.5;
@@ -479,7 +479,7 @@ describe('Detail Levels on WebGPU', () => {
     const meshes = levelMeshes(forest);
     const variant = forest.variants[0]!;
     const capacity = variant.capacity;
-    for (let i = 0; variant.trees.length <= capacity; i++) forest.addTree({ id: `extra ${i}`, position: [i, 0, 100] });
+    for (let i = 0; variant.plants.length <= capacity; i++) forest.addPlant({ id: `extra ${i}`, position: [i, 0, 100] });
     expect(variant.capacity).toBeGreaterThan(capacity);
     expect(levelMeshes(forest)).toEqual(meshes);
     // The new instanced meshes are hidden as well.

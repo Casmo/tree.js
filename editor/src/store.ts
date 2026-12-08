@@ -2,11 +2,11 @@
 // Seed, Growth and Season. Every panel writes through this store and every view subscribes to it.
 // States are immutable snapshots (a new object per change; `definition` is replaced, never
 // mutated), so undo/redo can keep a list of them and autosave can serialise one.
-import { extendDefinition, parseDefinition, type DefinitionPatch, type TreeDefinition } from '@casmo/tree.js';
+import { extendDefinition, parseDefinition, type DefinitionPatch, type PlantDefinition } from '@casmo/tree.js';
 
 export interface EditorState {
   /** The Tree Definition being designed (always complete and valid). */
-  readonly definition: TreeDefinition;
+  readonly definition: PlantDefinition;
   /** The preview's Seed (non-negative integer). Not part of the Definition. */
   readonly seed: number;
   /** The preview's Growth, 0..1. */
@@ -26,7 +26,7 @@ export interface EditorStore {
   subscribe(listener: EditorListener): () => void;
   /**
    * Replaces any fields of the state. Seed is floored to a non-negative integer, Growth and
-   * Season are clamped to 0..1, a Definition is validated (throws TreeDefinitionError).
+   * Season are clamped to 0..1, a Definition is validated (throws DefinitionError).
    * This is also how undo/redo restores a snapshot.
    */
   set(partial: Partial<EditorState>): void;
@@ -37,7 +37,7 @@ export interface EditorStore {
 }
 
 export interface EditorStoreInit {
-  definition: TreeDefinition;
+  definition: PlantDefinition;
   seed?: number;
   growth?: number;
   season?: number;

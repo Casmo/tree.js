@@ -43,7 +43,7 @@ describe('<Wind>', () => {
       </>,
       { gl },
     );
-    const tree = renderer.scene.children.find((c) => c.instance.name === 'Tree')!.instance as unknown as { wind: WindObject };
+    const tree = renderer.scene.children.find((c) => c.instance.name === 'Plant')!.instance as unknown as { wind: WindObject };
     expect(tree.wind).toBe(gusts);
     expect(gusts.strength).toBe(2);
     expect(sceneWind.strength).toBe(0);

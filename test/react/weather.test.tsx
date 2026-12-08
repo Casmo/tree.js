@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRef } from 'react';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { getSceneShaderHooks, setSceneShaderHooks, type TreeShaderHook } from '../../src/index';
+import { getSceneShaderHooks, setSceneShaderHooks, type PlantShaderHook } from '../../src/index';
 import { sceneSnow, sceneWetness, Snow, type SnowCoverHooks, type WetnessHooks } from '../../src/weather';
 import { SceneShaderHooks, SnowCover, Wetness } from '../../src/react';
 
@@ -10,7 +10,7 @@ import { SceneShaderHooks, SnowCover, Wetness } from '../../src/react';
 type Renderer = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 const gl = async () => ({ render() {}, setSize() {}, setPixelRatio() {}, isWebGPURenderer: true }) as never;
 
-const mine: TreeShaderHook = ({ color }) => color.mul(1.1);
+const mine: PlantShaderHook = ({ color }) => color.mul(1.1);
 
 let renderer: Renderer | undefined;
 afterEach(async () => {

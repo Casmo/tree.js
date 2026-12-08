@@ -1,4 +1,4 @@
-import { extendDefinition, type DefinitionPatch, type TreeDefinition } from '../definition';
+import { extendDefinition, type DefinitionPatch, type PlantDefinition } from '../definition';
 import { createRandom, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { growStemsAndBranches } from './branches';
@@ -14,7 +14,7 @@ import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
-import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, TreeData } from './types';
+import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData } from './types';
 import { branchSway, writeTrunkSway } from './wind';
 
 /** Fewest sides around a part of the Light level (a triangle). */
@@ -44,14 +44,14 @@ const halfSections = (sections: number) => Math.max(MIN_SECTIONS, Math.round(sec
  * Then `override` is merged on top (like {@link extendDefinition}: objects deeply, arrays replace) and the
  * result is validated. Pure and deterministic; never mutates `definition`.
  */
-export function lightDefinition(definition: TreeDefinition, override: DefinitionPatch = {}): TreeDefinition {
+export function lightDefinition(definition: PlantDefinition, override: DefinitionPatch = {}): PlantDefinition {
   const { trunk, branches, leaves, fruit, roots } = definition;
   const deepest = branches[branches.length - 1];
   const drop = branches.length >= 2 && deepest!.count > 0;
   const halved = drop ? leaves.count : Math.max(1, Math.round(leaves.count / 2));
   const growth = drop ? Math.min(Math.sqrt(deepest!.count), MAX_LEAF_GROWTH) : leaves.count > 0 ? Math.sqrt(leaves.count / halved) : 1;
 
-  const derived: TreeDefinition = {
+  const derived: PlantDefinition = {
     ...definition,
     trunk: {
       ...trunk,
@@ -88,7 +88,7 @@ export function lightDefinition(definition: TreeDefinition, override: Definition
  * Full one (`leafWindow`: from Leaf Start, riding on the nearest Full twig, see {@link lightLeafGrowth}). Leaves and Fruit keep the Full `aLevel`. With `materials.occlusion` the meshes carry
  * `aOcclusion` like Full, so the Light meshes can share the Variant's materials. Pure and deterministic.
  */
-export function generateLightTree(definition: TreeDefinition, seed: number, override?: DefinitionPatch): TreeData {
+export function generateLightTree(definition: PlantDefinition, seed: number, override?: DefinitionPatch): PlantData {
   const light = lightDefinition(definition, override);
   const random = createRandom(seed);
 
@@ -111,7 +111,7 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
   }
 
   // The Light skeleton: the Light shape grown on the Full sections.
-  const shape: TreeDefinition = {
+  const shape: PlantDefinition = {
     ...light,
     trunk: { ...light.trunk, sections: definition.trunk.sections },
     branches: light.branches.map((level, i) => ({ ...level, sections: definition.branches[i]?.sections ?? level.sections })),

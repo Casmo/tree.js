@@ -9,7 +9,7 @@ import type {
   WetnessHooks,
   WetnessSettings,
 } from '../weather';
-import type { TreeShaderHooks } from '../materials/shader-hooks';
+import type { PlantShaderHooks } from '../materials/shader-hooks';
 import { useSceneShaderHooks } from './SceneShaderHooks';
 
 type WeatherModule = typeof import('../weather');
@@ -68,7 +68,7 @@ function useSettings<S>(hooks: { readonly settings: object; set(settings: S): un
  * What `<SnowCover>` and `<Wetness>` share: the ready-made hooks with `settings` applied, `amount` written
  * to `source`, the hooks set scene-wide while mounted and handed to `ref`.
  */
-function useWeatherHooks<H extends TreeShaderHooks & { readonly settings: object; set(settings: S): unknown }, S>(
+function useWeatherHooks<H extends PlantShaderHooks & { readonly settings: object; set(settings: S): unknown }, S>(
   hooks: H,
   source: Amount,
   amount: number | undefined,

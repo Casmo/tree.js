@@ -15,7 +15,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 import { GLTFExporter, type GLTFExporterPlugin, type GLTFWriter } from 'three/addons/exporters/GLTFExporter.js';
-import { DEFAULT_LEAF_MASSES, isPaintedShading, type InnerGlowDefinition, type MaterialFeatures, type TranslucencyDefinition, type TreeDefinition } from '../definition';
+import { DEFAULT_LEAF_MASSES, isPaintedShading, type InnerGlowDefinition, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import { crownDistance, crownNormal, type CrownVolume, type GeometryBuffers } from '../generator';
 import { clampGrowth, growPositions, treeScale } from '../growth';
 import { groundTintAmount } from '../materials/ground-tint';
@@ -28,7 +28,7 @@ import { crownEdgeGlowAt, INNER_GLOW_PERIOD, LEAF_GAIN, PULSE_LOW, STEADY_PULSE,
 import { accentOf, STRIPE_EDGE, STRIPE_TURNS, STRIPE_WIDTH, STRIPES } from '../materials/whimsical';
 import { definitionForSeed, evaluateSeason, fruitSeason, hexToLinear, leafSeason, partSeasonAt, wrapSeason } from '../season';
 import { srgbToLinear } from '../season/profile';
-import type { Tree } from '../tree';
+import type { Plant } from '../plant';
 
 /**
  * Baked Tree: one tree frozen at a Seed, Growth and Season as plain static geometry with
@@ -38,7 +38,7 @@ import type { Tree } from '../tree';
  *
  * Material Features (ADR 0008) are baked into standard glTF channels: Crown Normals blended into the normals,
  * Structural Occlusion as a `_occlusion` attribute (glTF `_OCCLUSION`, strength already applied; optionally also in the vertex
- * colours), Leaf Translucency as `KHR_materials_diffuse_transmission` (written by `exportBakedTree`),
+ * colours), Leaf Translucency as `KHR_materials_diffuse_transmission` (written by `exportBakedPlant`),
  * and the settings with the Crown Volume in `userData.treejs` of the leaf and bark materials (glTF
  * `extras`). With no Material Feature set, the result is exactly as without them.
  *
@@ -185,7 +185,7 @@ function area2(p: Float32Array, a: number, b: number, c: number): number {
  * With a Ground Tint the vertex colours carry the whole bark colour (the material is white), tinted
  * near the ground on the grown positions, like the bark colorNode.
  */
-function bakeWood(definition: TreeDefinition, wood: GeometryBuffers, growth: number, occlusion: BakedOcclusion): BufferGeometry | null {
+function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, growth: number, occlusion: BakedOcclusion): BufferGeometry | null {
   const flat = isFlatShading(definition.materials.shading);
   const { color, groundTint } = definition.materials.bark;
   const positions = growPositions(wood, growth);
@@ -211,7 +211,7 @@ function bakeWood(definition: TreeDefinition, wood: GeometryBuffers, growth: num
  * Leaf Translucency glows in.
  */
 function bakeLeaves(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   leaves: GeometryBuffers,
   growth: number,
   season: number,
@@ -282,7 +282,7 @@ function meanEdgeGlow(colors: Float32Array, shown: Uint8Array, grown: Float32Arr
  * - `custom`: `aMass` and `aPaint` as `_MASS_NORMAL` / `_PAINT`, for engines that rebuild the shading.
  * Null for other leaves.
  */
-function paintedMasses(definition: TreeDefinition, leaves: GeometryBuffers) {
+function paintedMasses(definition: PlantDefinition, leaves: GeometryBuffers) {
   const { aMass, aPaint } = leaves.attributes;
   if (!paintsLeafMasses(definition) || !aMass || !aPaint) return null;
   const count = leaves.positions.length / 3;
@@ -400,7 +400,7 @@ function darken(colors: Float32Array, occlusion: Float32Array): Float32Array {
  * shown), then grown; the Fruit colour × the Seed's tint as vertex colours. Same order as the shader.
  */
 function bakeFruit(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   fruit: GeometryBuffers,
   growth: number,
   season: number,
@@ -448,9 +448,9 @@ function bakedMap(texture: Texture | null | undefined, repeat?: readonly [number
  * meshes `wood`, `leaves` and `fruit` (a mesh with nothing to show is left out) with standard PBR
  * materials: no node materials, no Growth/Season/Wind attributes, no animation. Material Features
  * are baked in (see the top of this module). The result is
- * independent of `tree`; call `disposeBakedTree` when done with it.
+ * independent of `tree`; call `disposeBakedPlant` when done with it.
  */
-export function bakeTree(tree: Tree, options: BakeOptions = {}): Group {
+export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
   const { data } = tree;
   // The tree's Definition with its Seed's Leaf Palette colours (as the tree draws it).
   const definition = definitionForSeed(tree.definition, tree.seed);
@@ -476,7 +476,7 @@ export function bakeTree(tree: Tree, options: BakeOptions = {}): Group {
   };
 
   const group = new Group();
-  group.name = definition.name || 'Tree';
+  group.name = definition.name || 'Plant';
   group.userData = { seed: tree.seed, growth, season };
 
   const woodGeometry = bakeWood(definition, data.wood, growth, occlusion);
@@ -578,7 +578,7 @@ export interface PaintedExtras {
   };
 }
 
-function paintedSettings(definition: TreeDefinition, paintValue: number | null): PaintedExtras {
+function paintedSettings(definition: PlantDefinition, paintValue: number | null): PaintedExtras {
   const { masses, massLayering } = definition.leaves;
   return {
     wrap: WRAP,
@@ -643,7 +643,7 @@ function veinMap(texture: Texture | null | undefined): Texture | null {
 }
 
 /** Whether the bark is drawn with Whimsical's candy stripes (baked into a map). */
-const stripesBark = (definition: TreeDefinition) => definition.materials.shading === 'whimsical';
+const stripesBark = (definition: PlantDefinition) => definition.materials.shading === 'whimsical';
 
 /** Texels across the candy stripe map (one tile: the stripes repeat in whole periods across uv 0..1). */
 const STRIPE_MAP_SIZE = 64;
@@ -652,7 +652,7 @@ const STRIPE_MAP_SIZE = 64;
  * Whimsical's candy stripes as a bark map (sRGB, repeating): the bark colour with stripes in the tree's accent
  * colour, laid out over uv exactly as `candyStripes` draws them (`uv.x` round the branch, `uv.y` along it).
  */
-function candyStripesMap(definition: TreeDefinition): DataTexture {
+function candyStripesMap(definition: PlantDefinition): DataTexture {
   const base = hexToLinear(definition.materials.bark.color);
   const accent = hexToLinear(accentOf(definition));
   const n = STRIPE_MAP_SIZE;
@@ -813,7 +813,7 @@ function bakedMesh(name: string, geometry: BufferGeometry, material: MeshStandar
 }
 
 /** Frees the geometries, materials and texture copies of a baked tree. */
-export function disposeBakedTree(baked: Group): void {
+export function disposeBakedPlant(baked: Group): void {
   baked.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     object.geometry.dispose();
@@ -825,30 +825,30 @@ export function disposeBakedTree(baked: Group): void {
   });
 }
 
-export interface ExportBakedTreeOptions extends BakeOptions {
+export interface ExportBakedPlantOptions extends BakeOptions {
   /** `.glb` (ArrayBuffer, default) or `.gltf` JSON with embedded buffers. */
   binary?: boolean;
 }
 
 /**
- * Bakes a tree (see {@link bakeTree}) and writes it as glTF 2.0: a `.glb` ArrayBuffer by default,
+ * Bakes a tree (see {@link bakePlant}) and writes it as glTF 2.0: a `.glb` ArrayBuffer by default,
  * or the `.gltf` JSON object with `binary: false`. Waits for the tree's textures first. In Node,
  * three's GLTFExporter needs a `FileReader` global.
  */
-export function exportBakedTree(tree: Tree, options?: ExportBakedTreeOptions & { binary?: true }): Promise<ArrayBuffer>;
-export function exportBakedTree(tree: Tree, options: ExportBakedTreeOptions & { binary: false }): Promise<Record<string, unknown>>;
-export function exportBakedTree(tree: Tree, options?: ExportBakedTreeOptions): Promise<ArrayBuffer | Record<string, unknown>>;
-export async function exportBakedTree(
-  tree: Tree,
-  options: ExportBakedTreeOptions = {},
+export function exportBakedPlant(tree: Plant, options?: ExportBakedPlantOptions & { binary?: true }): Promise<ArrayBuffer>;
+export function exportBakedPlant(tree: Plant, options: ExportBakedPlantOptions & { binary: false }): Promise<Record<string, unknown>>;
+export function exportBakedPlant(tree: Plant, options?: ExportBakedPlantOptions): Promise<ArrayBuffer | Record<string, unknown>>;
+export async function exportBakedPlant(
+  tree: Plant,
+  options: ExportBakedPlantOptions = {},
 ): Promise<ArrayBuffer | Record<string, unknown>> {
   await tree.ready;
-  const baked = bakeTree(tree, options);
+  const baked = bakePlant(tree, options);
   try {
     const exporter = new GLTFExporter().register((writer) => new DiffuseTransmissionExtension(writer));
     const result = await exporter.parseAsync(baked, { binary: options.binary ?? true });
     return result as ArrayBuffer | Record<string, unknown>;
   } finally {
-    disposeBakedTree(baked);
+    disposeBakedPlant(baked);
   }
 }

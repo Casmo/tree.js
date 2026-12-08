@@ -8,7 +8,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    return { status, error, definition: store!.state.definition, treeId: preview?.tree?.id };
+    return { status, error, definition: store!.state.definition, plantId: preview?.tree?.id };
   });
 }
 
@@ -59,7 +59,7 @@ const expected = (field: Field, value: string): unknown => {
 test('every Definition field can be edited and the preview regenerates', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
-  let { definition, treeId } = await waitForEditor(page);
+  let { definition, plantId } = await waitForEditor(page);
   const fields = [
     ...PARAMETER_GROUPS.flatMap((group) => group.fields.map((field) => [field, field.path] as const)),
     ...branchLevelFields().map((field) => [field, `branches.0.${field.path}`] as const),
@@ -72,12 +72,12 @@ test('every Definition field can be edited and the preview regenerates', async (
     const edited = await waitForEditor(page);
     expect(edited.error, path).toBeUndefined();
     expect(at(edited.definition, path), path).toEqual(expected(field, value));
-    expect(edited.treeId, `${path} regenerates the preview`).not.toBe(treeId);
-    ({ definition, treeId } = edited);
+    expect(edited.plantId, `${path} regenerates the preview`).not.toBe(plantId);
+    ({ definition, plantId } = edited);
     if (field.kind === 'url') {
       await byId(page, path).fill('');
       await byId(page, path).press('Enter');
-      ({ definition, treeId } = await waitForEditor(page));
+      ({ definition, plantId } = await waitForEditor(page));
       expect(at(definition, path), `${path} cleared`).toBeNull();
     }
   }
@@ -91,7 +91,7 @@ test('sliders update the preview live while dragging', async ({ page }) => {
   await slider.fill('6');
   const after = await waitForEditor(page);
   expect(after.definition.trunk.length).toBe(6);
-  expect(after.treeId).not.toBe(before.treeId);
+  expect(after.plantId).not.toBe(before.plantId);
   await expect(byId(page, 'trunk.length')).toHaveValue('6');
 });
 

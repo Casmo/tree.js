@@ -1,10 +1,10 @@
 // @casmo/tree.js/styles/stylized: soft toon shading, rounded leaf clumps, blossom in early spring, no image files.
 // Pure data plus `apply` (shared with the other Styles), fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 
 /**
  * Deciduous with blossom: bright, saturated colours for the toon look. Pink blossom covers
@@ -52,7 +52,7 @@ const evergreen: SeasonProfileDefinition = {
  * Stylized broadleaf: a curvy trunk with a round crown of big, soft foliage clumps.
  * Flowers pink in early spring, then follows the deciduous year.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized broadleaf',
   trunk: { length: 3.2, radius: 0.24, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.25, flareSections: 3 },
@@ -77,7 +77,7 @@ export const broadleaf: TreeDefinition = {
  * (a cone Crown Shape), each carrying a few rounded clumps, so the tree reads as a stack of puffs.
  * Evergreen: it only darkens a little in winter.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized conifer',
   trunk: { length: 5, radius: 0.2, taper: 0.2, sides: 8, sections: 6, lengthVariation: 0.15, bend: 0.05, flareSections: 3 },
@@ -99,5 +99,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The stylized Style. */
-const stylized: TreeStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides) => applyStyle('stylized', source, overrides) };
+const stylized: PlantStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides) => applyStyle('stylized', source, overrides) };
 export default stylized;

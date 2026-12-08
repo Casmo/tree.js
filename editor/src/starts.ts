@@ -3,7 +3,7 @@
 // broadleaf/conifer Definitions; old "<style>/<form>" ids (e.g. "low-poly/conifer") still work.
 // Species come from the collection (SPECIES_NAMES), so a new Species shows up without a change
 // here; each Style is fetched with `loadStyle` (its own chunk, as for any app using the library).
-import { loadStyle, STYLE_NAMES, styleLabel, type StyleName, type TreeDefinition, type TreeForm } from '@casmo/tree.js';
+import { loadStyle, STYLE_NAMES, styleLabel, type StyleName, type PlantDefinition, type TreeForm } from '@casmo/tree.js';
 import { SPECIES_BY_NAME, SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
 
 const FORMS: TreeForm[] = ['broadleaf', 'conifer'];
@@ -72,7 +72,7 @@ export function parseStartId(id: string): Start | null {
 }
 
 /** The Definition of a starting point (a fresh copy, safe to edit). */
-export async function loadStart(id: string): Promise<TreeDefinition> {
+export async function loadStart(id: string): Promise<PlantDefinition> {
   const start = parseStartId(id);
   if (!start) throw new Error(`Unknown starting point "${id}"`);
   const style = await loadStyle(start.style);

@@ -6,7 +6,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   loadStyle,
   STYLE_NAMES,
-  hashTreeData,
+  hashPlantData,
   createTree,
   DEFAULT_BRANCH_LEVEL,
   DEFAULT_DEFINITION,
@@ -14,9 +14,9 @@ import {
   extendDefinition,
   fetchDefinition,
   parseDefinition,
-  TreeDefinitionError,
+  DefinitionError,
   tipBranchesOf,
-  type TreeDefinitionInput,
+  type PlantDefinitionInput,
 } from '../src/index';
 import { withoutTipBranches } from './definitions';
 
@@ -27,10 +27,10 @@ function fieldOf(fn: () => unknown): string {
   try {
     fn();
   } catch (e) {
-    expect(e).toBeInstanceOf(TreeDefinitionError);
-    return (e as TreeDefinitionError).field;
+    expect(e).toBeInstanceOf(DefinitionError);
+    return (e as DefinitionError).field;
   }
-  throw new Error('expected a TreeDefinitionError');
+  throw new Error('expected a DefinitionError');
 }
 
 describe('Definition migration', () => {
@@ -49,7 +49,7 @@ describe('Definition migration', () => {
   });
 
   it('createTree accepts a v1 file', () => {
-    expect(createTree(fixture('definition-v1.json') as TreeDefinitionInput, { seed: 3 }).definition.schemaVersion).toBe(3);
+    expect(createTree(fixture('definition-v1.json') as PlantDefinitionInput, { seed: 3 }).definition.schemaVersion).toBe(3);
   });
 
   it('migrates a schemaVersion 2 broadleaf: `form` is dropped, nothing else changes', () => {
@@ -107,7 +107,7 @@ describe('Definition migration', () => {
     it(`a migrated v2 ${form} grows exactly the same tree as before (geometry hash)`, () => {
       const def = parseDefinition(fixture(`definition-v2-${form}.json`));
       for (const [seed, hash] of Object.entries(hashes)) {
-        expect(hashTreeData(generateTree(withoutTipBranches(def), Number(seed)))).toBe(hash);
+        expect(hashPlantData(generateTree(withoutTipBranches(def), Number(seed)))).toBe(hash);
       }
     });
   }
@@ -315,13 +315,13 @@ describe('Definition validation names the bad field', () => {
 
   it('puts the field path and the received value in the message', () => {
     expect(() => parseDefinition({ schemaVersion: 2, trunk: { radius: -1 } })).toThrow(
-      'Invalid Tree Definition: trunk.radius must be a number > 0, got -1',
+      'Invalid Plant Definition: trunk.radius must be a number > 0, got -1',
     );
   });
 
   it('rejects non-objects', () => {
-    expect(() => parseDefinition(null)).toThrow(TreeDefinitionError);
-    expect(() => parseDefinition([])).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition(null)).toThrow(DefinitionError);
+    expect(() => parseDefinition([])).toThrow(DefinitionError);
   });
 });
 
@@ -329,7 +329,7 @@ describe('loading Definitions from JSON', () => {
   const json = JSON.stringify({ schemaVersion: 2, name: 'oak', trunk: { length: 6 } });
 
   it('createTree accepts a Definition from parsed JSON', () => {
-    const tree = createTree(JSON.parse(json) as unknown as TreeDefinitionInput, { seed: 1 });
+    const tree = createTree(JSON.parse(json) as unknown as PlantDefinitionInput, { seed: 1 });
     expect(tree.definition.name).toBe('oak');
     expect(tree.definition.trunk.length).toBe(6);
   });

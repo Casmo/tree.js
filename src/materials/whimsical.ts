@@ -6,7 +6,7 @@ import {
   type PhysicalLightingModel,
 } from 'three/webgpu';
 import { BRDF_Lambert, color, diffuseColor, float, fract, mix, normalView, positionViewDirection, smoothstep, uv, vec3 } from 'three/tsl';
-import type { HexColor, TreeDefinition } from '../definition';
+import type { HexColor, PlantDefinition } from '../definition';
 import { translucencyDirect, translucencyIndirect, type LeafTranslucencyTerm } from './leaf-translucency';
 
 // TSL node types are loosely typed in @types/three; keep our own alias.
@@ -86,14 +86,14 @@ export const STRIPE_EDGE = 0.04;
  * The tree's accent colour: its Leaf Palette's (from the per-tree Definition, `definitionForSeed`), or
  * without Leaf Palettes its first leaf colour.
  */
-export const accentOf = (definition: TreeDefinition): HexColor =>
+export const accentOf = (definition: PlantDefinition): HexColor =>
   definition.season.leafPalettes?.[0]?.accent ?? definition.season.leafColor[0]!.value;
 
 /**
  * The `whimsical` bark colour: `base` with candy stripes in the tree's accent colour. The bark's `uv.x`
  * goes round the branch in its frame, which a Corkscrew rolls (ADR 0016), so the stripes wind with it.
  */
-export function candyStripes(base: Node, definition: TreeDefinition): Node {
+export function candyStripes(base: Node, definition: PlantDefinition): Node {
   const along = fract(uv().x.add(uv().y.mul(STRIPE_TURNS)).mul(STRIPES));
   const stripe = smoothstep(0, STRIPE_EDGE, along).mul(float(1).sub(smoothstep(STRIPE_WIDTH, STRIPE_WIDTH + STRIPE_EDGE, along)));
   return mix(base, color(accentOf(definition)), stripe);

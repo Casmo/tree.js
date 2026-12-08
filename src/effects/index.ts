@@ -1,19 +1,19 @@
 // Tree Effects (`@casmo/tree.js/effects`): opt-in TSL post-processing that only changes tree pixels.
-export { TREE_MASK, createTreeMask, treeMaskMRT, treePartOf, type TreeEffectInput, type TreePart } from './mask';
-export { treeEffectsPass, type TreeEffectsChannels, type TreeEffectsPass } from './pass';
-export { treeOutline, type TreeOutlineOptions } from './outline';
-export { innerLines, TREE_NORMAL, treeNormalMRT, type InnerLinesOptions } from './inner-lines';
+export { PLANT_MASK, createPlantMask, plantMaskMRT, plantPartOf, type PlantEffectInput, type PlantPart } from './mask';
+export { plantEffectsPass, type PlantEffectsChannels, type PlantEffectsPass } from './pass';
+export { plantOutline, type PlantOutlineOptions } from './outline';
+export { innerLines, PLANT_NORMAL, plantNormalMRT, type InnerLinesOptions } from './inner-lines';
 export { leafGlow, type LeafGlowOptions } from './glow';
-export { treeColorGrade, type TreeColorGradeOptions } from './grade';
-export { treeHighlight, type TreeHighlightOptions } from './highlight';
-export { TREE_ID, readTreeId, treeFromId, treeIdMRT, treeIdOf, treeIdTexture } from './tree-id';
-export { SUGGESTED_TREE_EFFECTS, type TreeEffectsSettings } from './suggested';
-export { type CustomTreeEffect, type CustomTreeEffectOptions, type TreeEffectName, type TreeEffectPlace } from './custom';
-export { type LiveTreeEffect } from './live';
+export { plantColorGrade, type PlantColorGradeOptions } from './grade';
+export { plantHighlight, type PlantHighlightOptions } from './highlight';
+export { PLANT_ID, readPlantId, plantFromId, plantIdMRT, plantIdOf, plantIdTexture } from './plant-id';
+export { SUGGESTED_PLANT_EFFECTS, type PlantEffectsSettings } from './suggested';
+export { type CustomPlantEffect, type CustomPlantEffectOptions, type PlantEffectName, type PlantEffectPlace } from './custom';
+export { type LivePlantEffect } from './live';
 export {
-  applyTreeEffects,
-  createTreeEffects,
-  TreeEffects,
-  type TreeEffectsChoice,
-  type TreeEffectsOptions,
+  applyPlantEffects,
+  createPlantEffects,
+  PlantEffects,
+  type PlantEffectsChoice,
+  type PlantEffectsOptions,
 } from './effects';

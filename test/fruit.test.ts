@@ -6,13 +6,13 @@ import {
   fruitSeason,
   parseDefinition,
   partSeasonAt,
-  TreeDefinitionError,
+  DefinitionError,
   type SeasonProfileDefinition,
-  type TreeDefinitionInput,
+  type PlantDefinitionInput,
 } from '../src/index';
 import { generateTree } from '../src/generator';
 
-const fruitTree: TreeDefinitionInput = {
+const fruitTree: PlantDefinitionInput = {
   schemaVersion: 3,
   branches: [{ count: 5 }, { count: 3, start: 0.2 }],
   fruit: { type: 'round', count: 2, size: 0.12, hang: 0.7 },
@@ -40,7 +40,7 @@ function fieldOf(fn: () => unknown): string | undefined {
   try {
     fn();
   } catch (e) {
-    if (e instanceof TreeDefinitionError) return e.field;
+    if (e instanceof DefinitionError) return e.field;
     throw e;
   }
   return undefined;
@@ -176,7 +176,7 @@ describe('Tree.fruit', () => {
       expect(tree.fruit.geometry.getAttribute('position').count).toBe(tree.data.fruit.positions.length / 3);
       expect(tree.fruit.geometry.getAttribute('position').count).toBeGreaterThan(0);
       const material = tree.fruit.material;
-      expect(material.userData.treePart).toBe('fruit');
+      expect(material.userData.plantPart).toBe('fruit');
       expect(material.map).toBeNull();
       expect(material.flatShading).toBe(shading === 'flat');
       expect(material.colorNode).not.toBeNull();

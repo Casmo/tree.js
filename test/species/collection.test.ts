@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hashTreeData, parseDefinition, type SpeciesDefinition, type TreeData } from '../../src/index';
+import { hashPlantData, parseDefinition, type SpeciesDefinition, type PlantData } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import { withoutTipBranches } from '../definitions';
 import * as collection from '../../src/species';
@@ -19,7 +19,7 @@ const styles = { 'low-poly': lowPoly, stylized, realistic, painterly, whimsical,
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const dataDir = new URL('../../src/species/data/', import.meta.url);
 const json = (id: string) => JSON.parse(readFileSync(new URL(`${id}.json`, dataDir), 'utf8')) as SpeciesDefinition;
-const triangles = (tree: TreeData) => (tree.wood.indices.length + tree.leaves.indices.length + tree.fruit.indices.length) / 3;
+const triangles = (tree: PlantData) => (tree.wood.indices.length + tree.leaves.indices.length + tree.fruit.indices.length) / 3;
 const SEEDS = [1, 7, 42];
 
 describe('the Species collection', () => {
@@ -165,8 +165,8 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
       });
 
       it('generates deterministically (geometry hash snapshot)', async () => {
-        const hashes = SEEDS.map((seed) => hashTreeData(generateTree(parseDefinition(definition), seed)));
-        expect(SEEDS.map((seed) => hashTreeData(generateTree(parseDefinition(definition), seed)))).toEqual(hashes);
+        const hashes = SEEDS.map((seed) => hashPlantData(generateTree(parseDefinition(definition), seed)));
+        expect(SEEDS.map((seed) => hashPlantData(generateTree(parseDefinition(definition), seed)))).toEqual(hashes);
         // One snapshot file per Species, so Species authored in parallel never touch the same file.
         await expect(JSON.stringify({ seeds: SEEDS, hashes }, null, 2) + '\n').toMatchFileSnapshot(`./__snapshots__/${id}.${name}.json`);
       });
@@ -190,7 +190,7 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
 
       it('gives different but recognisable trees for different Seeds', () => {
         const trees = SEEDS.map((seed) => generateTree(parseDefinition(definition), seed));
-        expect(new Set(trees.map(hashTreeData)).size).toBe(SEEDS.length);
+        expect(new Set(trees.map(hashPlantData)).size).toBe(SEEDS.length);
         // Same Species: every Seed keeps the trunk structure and the overall size within the variation ranges.
         const heights = trees.map((t) => Math.max(...t.skeleton.branches.flatMap((b) => b.points.map((p) => p.position[1]))));
         const leaves = trees.map((t) => t.skeleton.leaves.length);

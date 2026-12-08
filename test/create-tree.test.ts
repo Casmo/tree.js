@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DoubleSide, Mesh, Object3D, type BufferGeometry, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { createTree, hashGeometry, TreeDefinitionError, UnsupportedRendererError, type Tree, type TreeAttributes } from '../src/index';
+import { createTree, hashGeometry, DefinitionError, UnsupportedRendererError, type Plant, type PlantAttributes } from '../src/index';
 
 const definition = { schemaVersion: 2 } as const;
 
-function meshes(tree: Tree): Mesh[] {
+function meshes(tree: Plant): Mesh[] {
   const out: Mesh[] = [];
   tree.traverse((o) => {
     if (o instanceof Mesh) out.push(o);
@@ -13,7 +13,7 @@ function meshes(tree: Tree): Mesh[] {
 }
 
 /** Hash of what actually ends up on the GPU: the BufferGeometry attributes of every mesh. */
-function sceneGeometryHash(tree: Tree): string {
+function sceneGeometryHash(tree: Plant): string {
   return meshes(tree)
     .map((m) => {
       const g = m.geometry as BufferGeometry;
@@ -33,7 +33,7 @@ function sceneGeometryHash(tree: Tree): string {
         indices: g.getIndex()!.array as Uint32Array,
         attributes: Object.fromEntries(
           custom.map((name) => [name, { array: array(name), itemSize: g.getAttribute(name).itemSize }]),
-        ) as TreeAttributes,
+        ) as PlantAttributes,
       });
     })
     .join('/');
@@ -121,7 +121,7 @@ describe('createTree', () => {
   });
 
   it('rejects an invalid Definition with an error naming the field', () => {
-    expect(() => createTree({ schemaVersion: 1, trunk: { sides: 2 } })).toThrow(TreeDefinitionError);
+    expect(() => createTree({ schemaVersion: 1, trunk: { sides: 2 } })).toThrow(DefinitionError);
     expect(() => createTree({ schemaVersion: 1, trunk: { sides: 2 } })).toThrow(/trunk\.sides/);
   });
 

@@ -4,10 +4,10 @@
 // referenced by relative URLs that resolve against the texture base path (`setTextureOptions`,
 // or `createTree(definition, { textures: { basePath } })`), so an app can host them on its own CDN.
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 import { BARK_TEXTURES, LEAF_TEXTURES, TEXTURES } from './textures';
 
 export { BARK_TEXTURES, LEAF_TEXTURES, TEXTURES };
@@ -16,7 +16,7 @@ export { BARK_TEXTURES, LEAF_TEXTURES, TEXTURES };
  * Realistic broadleaf: a tall, slightly leaning trunk with three branching levels and many
  * leaf-spray cards. Deciduous Season Profile: fresh green in spring, autumn colours, bare in winter.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Realistic broadleaf',
   trunk: { length: 5, radius: 0.28, taper: 0.35, sides: 12, sections: 10, lengthVariation: 0.15, bend: 0.1, flareSections: 3 },
@@ -41,7 +41,7 @@ export const broadleaf: TreeDefinition = {
  * Realistic conifer: a straight trunk with dense, drooping whorls that shrink towards the top
  * (a cone Crown Shape), covered in needle-spray cards. Evergreen Season Profile.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Realistic conifer',
   trunk: { length: 7, radius: 0.24, taper: 0.08, sides: 10, sections: 10, lengthVariation: 0.12, bend: 0.03, flareSections: 3 },
@@ -64,5 +64,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The realistic Style. */
-const realistic: TreeStyle = { name: 'realistic', broadleaf, conifer, apply: (source, overrides) => applyStyle('realistic', source, overrides) };
+const realistic: PlantStyle = { name: 'realistic', broadleaf, conifer, apply: (source, overrides) => applyStyle('realistic', source, overrides) };
 export default realistic;

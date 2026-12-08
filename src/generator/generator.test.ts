@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generateTree, hashTreeData, type GeometryBuffers, type SkeletonBranch, type Vec3 } from './index';
+import { generateTree, hashPlantData, type GeometryBuffers, type SkeletonBranch, type Vec3 } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
 
 describe('generateTree', () => {
   it('gives an identical geometry hash for the same Definition and Seed', () => {
-    expect(hashTreeData(generateTree(def, 1))).toBe(hashTreeData(generateTree(def, 1)));
+    expect(hashPlantData(generateTree(def, 1))).toBe(hashPlantData(generateTree(def, 1)));
   });
 
   it('gives a different geometry hash for a different Seed', () => {
-    expect(hashTreeData(generateTree(def, 1))).not.toBe(hashTreeData(generateTree(def, 2)));
+    expect(hashPlantData(generateTree(def, 1))).not.toBe(hashPlantData(generateTree(def, 2)));
   });
 
   it('builds a closed-index, well-formed trunk mesh', () => {
@@ -55,7 +55,7 @@ describe('generateTree', () => {
   });
 
   it('matches the golden geometry hash for the default Definition (determinism across releases)', () => {
-    expect(hashTreeData(generateTree(def, 42))).toMatchSnapshot();
+    expect(hashPlantData(generateTree(def, 42))).toMatchSnapshot();
   });
 });
 
@@ -301,7 +301,7 @@ describe('per-vertex attributes', () => {
   it('changing an attribute changes the hash', () => {
     const copy = generateTree(def, 8);
     copy.wood.attributes.aRandom.array[0] = 0.123;
-    expect(hashTreeData(copy)).not.toBe(hashTreeData(data));
+    expect(hashPlantData(copy)).not.toBe(hashPlantData(data));
   });
 });
 
@@ -427,7 +427,7 @@ describe('Crown Shape curves', () => {
   it('flat curves (multiplier 1) grow exactly the tree without curves', () => {
     const flat = [{ t: 0, value: 1 }];
     for (const seed of [1, 4, 42]) {
-      expect(hashTreeData(grow({ lengthProfile: flat, angleProfile: flat }, seed))).toBe(hashTreeData(grow({}, seed)));
+      expect(hashPlantData(grow({ lengthProfile: flat, angleProfile: flat }, seed))).toBe(hashPlantData(grow({}, seed)));
     }
   });
 

@@ -39,11 +39,11 @@
 //   ?appFog=1  the app sets its own scene.fogNode first; ?dispose=1  dispose() the pipeline after
 //              rendering: `scenePipelineExample.fog` says whether scene.fogNode was the app's while
 //              the pipeline rendered and after dispose() (the pipeline restores the app's value)
-//   ?treeEffects=style  with ?scene=none: the Style's suggested Tree Effects only (no Scene Effects)
-//   ?via=tree-effects  render ?scene=none&treeEffects=... through createTreeEffects instead (the
+//   ?plantEffects=style  with ?scene=none: the Style's suggested Tree Effects only (no Scene Effects)
+//   ?via=tree-effects  render ?scene=none&plantEffects=... through createPlantEffects instead (the
 //                      Scene Pipeline must give the same image, the same pick and the same highlight)
 //   ?selection=tree  outline only the front tree (the `selection` option)
-//   ?pick=tree|f0|f1  the Tree ID channel on (`treeId: true`): after rendering, pick() at that tree's
+//   ?pick=tree|f0|f1  the Tree ID channel on (`plantId: true`): after rendering, pick() at that tree's
 //                     trunk; the result is in `scenePipelineExample.picked`
 //   ?highlight=1  with ?pick: the Highlight added to the Tree Effects, marking the picked tree (`highlighted`)
 //   ?custom=on|pass-through  with ?scene=none|style: a foliage-only custom Tree Effect added to the
@@ -61,11 +61,11 @@ import {
   sceneWind,
   SUGGESTED_MATERIAL_FEATURES,
   withMaterialFeatures,
-  type ForestTree,
+  type ForestPlant,
   type StyleName,
-  type Tree,
+  type Plant,
 } from '@casmo/tree.js';
-import { createTreeEffects, SUGGESTED_TREE_EFFECTS, type CustomTreeEffect, type TreeEffectsSettings } from '@casmo/tree.js/effects';
+import { createPlantEffects, SUGGESTED_PLANT_EFFECTS, type CustomPlantEffect, type PlantEffectsSettings } from '@casmo/tree.js/effects';
 import {
   createScenePipeline,
   sceneAO,
@@ -123,7 +123,7 @@ if (windTime !== null) sceneWind.time = Number(windTime);
  * A foliage-only custom Tree Effect (see examples/custom-effect): the tree mask's `g` is 1 on leaf
  * pixels only, so the look (a warm tint, or the colour itself for the pass-through) touches nothing else.
  */
-function foliageOnly(demo: boolean): CustomTreeEffect<{ strength: number }> {
+function foliageOnly(demo: boolean): CustomPlantEffect<{ strength: number }> {
   return {
     before: 'outline',
     build(input, options) {
@@ -241,8 +241,8 @@ async function main(): Promise<void> {
   const selection = params.get('selection') === 'tree' ? [tree] : undefined;
 
   let render: () => void;
-  let pick: ((x: number, y: number) => Promise<Tree | ForestTree | undefined>) | undefined;
-  let highlighted: (Tree | ForestTree)[] | undefined;
+  let pick: ((x: number, y: number) => Promise<Plant | ForestPlant | undefined>) | undefined;
+  let highlighted: (Plant | ForestPlant)[] | undefined;
   let switchAntialias: ((mode: SceneAntialiasMode | null) => void) | undefined;
   let dispose: (() => void) | undefined;
   /** The output node of the pipeline on show, for {@link smaaLoaded} (when it may be SMAA). */
@@ -319,18 +319,18 @@ async function main(): Promise<void> {
     render = () => renderer.render(scene, camera);
   } else if (sceneParam === 'none' || sceneParam === 'style') {
     // The Style's suggested Tree Effects (with the Highlight for ?highlight=1), or none.
-    const suggested = params.get('treeEffects') === 'style' || (sceneParam === 'style' && highlight);
-    const treeEffects: TreeEffectsSettings | null = suggested ? { ...SUGGESTED_TREE_EFFECTS[styleName], ...(highlight && { highlight: {} }) } : null;
-    const common = { selection, treeId: pickName !== null };
+    const suggested = params.get('plantEffects') === 'style' || (sceneParam === 'style' && highlight);
+    const plantEffects: PlantEffectsSettings | null = suggested ? { ...SUGGESTED_PLANT_EFFECTS[styleName], ...(highlight && { highlight: {} }) } : null;
+    const common = { selection, plantId: pickName !== null };
     if (params.get('via') === 'tree-effects') {
-      const effects = createTreeEffects(renderer, scene, camera, { ...common, effects: treeEffects });
+      const effects = createPlantEffects(renderer, scene, camera, { ...common, effects: plantEffects });
       render = () => effects.render();
       pick = (x, y) => effects.pick(x, y);
       highlighted = effects.highlighted;
     } else {
       const options: ScenePipelineOptions = { ...common, sun, velocity: params.get('velocity') === '1' };
       if (sceneParam === 'style') options.style = styleName;
-      if (treeEffects) options.treeEffects = treeEffects;
+      if (plantEffects) options.plantEffects = plantEffects;
       const pipeline = createScenePipeline(renderer, scene, camera, options);
       render = () => pipeline.render();
       const custom = params.get('custom');

@@ -18,7 +18,7 @@ import {
   type HexColor,
   type Keyframe,
   type MaterialFeatures,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '@casmo/tree.js';
 
 /**
@@ -283,7 +283,7 @@ export const BRANCH_LEVEL_CURVES: {
   { key: 'angleProfile', label: 'Angle curve', min: 0, max: 2, absent: FLAT_CURVE },
 ];
 
-type SeasonTrackKey = Exclude<keyof TreeDefinition['season'], 'blossomColor'>;
+type SeasonTrackKey = Exclude<keyof PlantDefinition['season'], 'blossomColor'>;
 
 /**
  * The Season Profile keyframe tracks; `kind` is the type of a keyframe's value. Optional tracks have

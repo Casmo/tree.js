@@ -1,5 +1,5 @@
 import { cos, sin } from '../math';
-import type { FruitType, TreeDefinition, VariationDefinition } from '../definition';
+import type { FruitType, PlantDefinition, VariationDefinition } from '../definition';
 import { fruitSeasonAttribute } from '../season/profile';
 import type { Random } from '../random';
 import { seedRandom } from '../random';
@@ -25,7 +25,7 @@ const FRUIT_GROWTH_JITTER = 0.05;
  * per branch (a fraction = a chance of one more). `random` is the Generator's `fork('fruit')`: each Fruit draws from its own
  * `random.fork(fruitId)`, so Fruit never shifts the branches or leaves (ADR 0006).
  */
-export function placeFruit(definition: TreeDefinition, branches: SkeletonBranch[], random: Random): SkeletonFruit[] {
+export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch[], random: Random): SkeletonFruit[] {
   const { fruit } = definition;
   if (!fruit || fruit.count === 0) return [];
   const outermost = definition.branches.length;

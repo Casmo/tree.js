@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, TreeDefinitionError, type DefinitionPatch } from '../definition';
+import { extendDefinition, parseDefinition, DefinitionError, type DefinitionPatch } from '../definition';
 import { angleBetween, apart, DEG, expectNoKinks, segments, sub, turnAbout } from '../../test/branch-geometry';
-import { generateTree, hashTreeData, trunkHeight, type SkeletonBranch, type Vec3 } from './index';
+import { generateTree, hashPlantData, trunkHeight, type SkeletonBranch, type Vec3 } from './index';
 
 const base = parseDefinition({ schemaVersion: 3, branches: [{ count: 4 }, { count: 2 }], leaves: { count: 3 } });
 const grow = (trunk: DefinitionPatch['trunk'], seed = 5) => generateTree(extendDefinition(base, { trunk }), seed);
@@ -47,7 +47,7 @@ describe('Stems', () => {
     // Different Seeds lean the Stems differently; the same Seed always the same.
     expect(stemsOf(grow({ stems: 4, spread: 20 }, 6)).map(tiltOf)).not.toEqual(stems.map(tiltOf));
     expect(stemsOf(grow({ stems: 4, spread: 20 })).map(tiltOf)).toEqual(stems.map(tiltOf));
-    expect(hashTreeData(grow({ stems: 4, spread: 20 }))).toBe(hashTreeData(data));
+    expect(hashPlantData(grow({ stems: 4, spread: 20 }))).toBe(hashPlantData(data));
   });
 
   it('spread 0 keeps every Stem upright', () => {
@@ -58,7 +58,7 @@ describe('Stems', () => {
     const plain = generateTree(base, 5);
     const explicit = grow({ stems: 1, spread: 0, gravity: 0 });
     expect(explicit.skeleton).toEqual(plain.skeleton);
-    expect(hashTreeData(explicit)).toBe(hashTreeData(plain));
+    expect(hashPlantData(explicit)).toBe(hashPlantData(plain));
     // The fields are optional: absent means one upright Stem without gravity.
     expect(base.trunk).not.toHaveProperty('stems');
   });
@@ -80,7 +80,7 @@ describe('Stems', () => {
 
   it('validates stems (integer >= 1) and spread (0..90 degrees)', () => {
     for (const trunk of [{ stems: 0 }, { stems: 1.5 }, { spread: -1 }, { spread: 91 }]) {
-      expect(() => parseDefinition({ schemaVersion: 3, trunk })).toThrow(TreeDefinitionError);
+      expect(() => parseDefinition({ schemaVersion: 3, trunk })).toThrow(DefinitionError);
     }
   });
 });
@@ -113,11 +113,11 @@ describe('trunk gravity (the leader)', () => {
   });
 
   it('gravity 0 leaves the tree identical', () => {
-    expect(hashTreeData(grow({ gravity: 0 }))).toBe(hashTreeData(generateTree(base, 5)));
+    expect(hashPlantData(grow({ gravity: 0 }))).toBe(hashPlantData(generateTree(base, 5)));
   });
 
   it('validates gravity (-1..1)', () => {
-    for (const gravity of [-1.5, 2]) expect(() => parseDefinition({ schemaVersion: 3, trunk: { gravity } })).toThrow(TreeDefinitionError);
+    for (const gravity of [-1.5, 2]) expect(() => parseDefinition({ schemaVersion: 3, trunk: { gravity } })).toThrow(DefinitionError);
   });
 });
 
@@ -157,7 +157,7 @@ describe('Twist on the trunk', () => {
     for (const trunk of [{ twist: 0 }, { twist: 0, twists: 7 }, { stems: 1, twist: 0, twists: 1 }]) {
       const data = grow(trunk);
       expect(data.skeleton).toEqual(plain.skeleton);
-      expect(hashTreeData(data)).toBe(hashTreeData(plain));
+      expect(hashPlantData(data)).toBe(hashPlantData(plain));
     }
   });
 
@@ -240,7 +240,7 @@ describe('Twist on the trunk', () => {
     const trunk = { ...straight, stems: 3, twist: 0.7, twists: 2 };
     const data = grow(trunk);
     expect(grow(trunk).skeleton).toEqual(data.skeleton);
-    expect(hashTreeData(grow(trunk))).toBe(hashTreeData(data));
+    expect(hashPlantData(grow(trunk))).toBe(hashPlantData(data));
     // Each Stem's own snake: how its segments swing away from upright differs (no copies).
     const snakes = stemsOf(data).map((stem) => segments(stem).map((d) => angleBetween(d, [0, 1, 0]).toFixed(3) + d.map((v) => v.toFixed(3)).join()).join('|'));
     expect(new Set(snakes).size).toBe(3);
@@ -283,12 +283,12 @@ describe('Corkscrew on the trunk', () => {
     for (const trunk of [{ twistStyle: 'corkscrew' as const, twistCurve: 1, spin: 'clockwise' as const }, { twistStyle: 'corkscrew' as const, twist: 0, twists: 5 }]) {
       const data = grow(trunk);
       expect(data.skeleton).toEqual(plain.skeleton);
-      expect(hashTreeData(data)).toBe(hashTreeData(plain));
+      expect(hashPlantData(data)).toBe(hashPlantData(plain));
     }
     const snake = { twist: 0.7, twists: 3, stems: 2 };
     const written = grow({ ...snake, twistStyle: 'snake', spin: 'counterclockwise', twistCurve: 0.8 });
     expect(written.skeleton).toEqual(grow(snake).skeleton);
-    expect(hashTreeData(written)).toBe(hashTreeData(grow(snake)));
+    expect(hashPlantData(written)).toBe(hashPlantData(grow(snake)));
   });
 
   it('keeps its base in place and starts upright, then spirals around its course: Twist × 45° off it, Twists full turns in the Spin direction', () => {
@@ -348,7 +348,7 @@ describe('Corkscrew on the trunk', () => {
     const trunk = corkscrew(0.5, 2, { stems: 4 });
     const data = grow(trunk);
     expect(grow(trunk).skeleton).toEqual(data.skeleton);
-    expect(hashTreeData(grow(trunk))).toBe(hashTreeData(data));
+    expect(hashPlantData(grow(trunk))).toBe(hashPlantData(data));
     const spins = [5, 6, 7].flatMap((seed) => stemsOf(grow(trunk, seed)).map((s) => Math.sign(turnsAround(s))));
     expect(spins).toContain(1);
     expect(spins).toContain(-1);

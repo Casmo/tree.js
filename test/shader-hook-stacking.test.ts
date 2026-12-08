@@ -10,8 +10,8 @@ import {
   getSceneShaderHooks,
   setSceneShaderHooks,
   stackShaderHooks,
-  type TreeShaderHook,
-  type TreeShaderHooks,
+  type PlantShaderHook,
+  type PlantShaderHooks,
 } from '../src/index';
 import { readyMadeShaderHook } from '../src/materials/shader-hooks';
 import { pear } from '../src/species';
@@ -22,7 +22,7 @@ afterEach(() => setSceneShaderHooks({}));
 /** Hooks that log, in run order, which of them shaded which part. */
 function recorder() {
   const log: string[] = [];
-  const hook = (name: string): TreeShaderHook => ({ color, part }) => {
+  const hook = (name: string): PlantShaderHook => ({ color, part }) => {
     log.push(`${name}:${part}`);
     return color;
   };
@@ -91,7 +91,7 @@ describe('the scene-wide default Tree Shader Hooks', () => {
 });
 
 describe('the stacking order of Tree Shader Hooks', () => {
-  const snow = readyMadeShaderHook((({ color }) => color) as TreeShaderHook);
+  const snow = readyMadeShaderHook((({ color }) => color) as PlantShaderHook);
 
   it('runs ready-made hooks first, then the app’s: scene-wide default before own within each', () => {
     const { log, hook } = recorder();
@@ -106,8 +106,8 @@ describe('the stacking order of Tree Shader Hooks', () => {
 
   it('chains each hook’s colour and roughness into the next', () => {
     const seen: Node[] = [];
-    const first: TreeShaderHook = ({ color, roughness }) => ({ color: color.mul(0.5), roughness: roughness.mul(0.5) });
-    const second: TreeShaderHook = ({ color, roughness }) => {
+    const first: PlantShaderHook = ({ color, roughness }) => ({ color: color.mul(0.5), roughness: roughness.mul(0.5) });
+    const second: PlantShaderHook = ({ color, roughness }) => {
       seen.push(color, roughness);
       return color;
     };
@@ -142,9 +142,9 @@ describe('the stacking order of Tree Shader Hooks', () => {
   });
 
   it('stackShaderHooks joins sets of hooks per part, in order', () => {
-    const a = (({ color }) => color) as TreeShaderHook;
-    const b = (({ color }) => color.mul(float(2))) as TreeShaderHook;
-    const sets: TreeShaderHooks[] = [{ leaves: snow, bark: snow }, { leaves: [a, b] }, { fruit: null }];
+    const a = (({ color }) => color) as PlantShaderHook;
+    const b = (({ color }) => color.mul(float(2))) as PlantShaderHook;
+    const sets: PlantShaderHooks[] = [{ leaves: snow, bark: snow }, { leaves: [a, b] }, { fruit: null }];
     expect(stackShaderHooks(...sets)).toEqual({ leaves: [snow, a, b], bark: [snow], fruit: null });
     expect(stackShaderHooks()).toEqual({});
   });

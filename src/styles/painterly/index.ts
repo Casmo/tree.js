@@ -3,10 +3,10 @@
 // made of alpha-cut painted spray cards, smooth painted bark. Pure data plus `apply` (shared with the
 // other Styles), fetched only when imported. Textures: dist/textures/painterly/*.png (see ../realistic).
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type PlantDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 import { BARK_TEXTURES, LEAF_TEXTURES } from './textures';
 
 export { BARK_TEXTURES, LEAF_TEXTURES };
@@ -16,7 +16,7 @@ export { BARK_TEXTURES, LEAF_TEXTURES };
  * round crown of eight ragged Leaf Masses, dark and cool inside, warm yellow-green on the sunlit tops.
  * Deciduous Season Profile.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Painterly broadleaf',
   styleScale: 1,
@@ -45,7 +45,7 @@ export const broadleaf: TreeDefinition = {
  * (`massLayering`), each a ragged clump of painted needle sprays (ADR 0014: no Tier geometry).
  * Evergreen Season Profile.
  */
-export const conifer: TreeDefinition = {
+export const conifer: PlantDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Painterly conifer',
   styleScale: 1,
@@ -68,5 +68,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The painterly Style. */
-const painterly: TreeStyle = { name: 'painterly', broadleaf, conifer, apply: (source, overrides) => applyStyle('painterly', source, overrides) };
+const painterly: PlantStyle = { name: 'painterly', broadleaf, conifer, apply: (source, overrides) => applyStyle('painterly', source, overrides) };
 export default painterly;

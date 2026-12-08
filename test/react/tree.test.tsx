@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { sceneWind, Wind as WindObject, type Tree as TreeObject } from '../../src/index';
+import { sceneWind, Wind as WindObject, type Plant as TreeObject } from '../../src/index';
 import { Tree } from '../../src/react';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,7 +20,7 @@ afterEach(async () => {
 
 /** The tree.js Tree object currently in the scene. */
 function sceneTree(r: Renderer): TreeObject {
-  const trees = r.scene.children.map((c) => c.instance).filter((o) => (o as Partial<TreeObject>).isTree);
+  const trees = r.scene.children.map((c) => c.instance).filter((o) => (o as Partial<TreeObject>).isPlant);
   expect(trees).toHaveLength(1);
   return trees[0] as TreeObject;
 }

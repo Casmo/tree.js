@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { vec4 } from 'three/tsl';
 import { PassNode, PerspectiveCamera, Scene, type Node, type Renderer } from 'three/webgpu';
 import GTAONode from 'three/addons/tsl/display/GTAONode.js';
-import { SUGGESTED_TREE_EFFECTS, TREE_ID, TREE_MASK } from '../../src/effects';
+import { SUGGESTED_PLANT_EFFECTS, PLANT_ID, PLANT_MASK } from '../../src/effects';
 import {
   applySceneEffects,
   createScenePipeline,
@@ -65,10 +65,10 @@ describe('SUGGESTED_SCENE_EFFECTS', () => {
 describe('ScenePipeline settings', () => {
   it('adds nothing without a style or overrides: the scene pass colour with the normal output transform', () => {
     const pipeline = create();
-    expect(pipeline.settings).toEqual({ treeEffects: {}, sceneEffects: {} });
+    expect(pipeline.settings).toEqual({ plantEffects: {}, sceneEffects: {} });
     expect(pipeline.pipeline.outputNode).toBe(pipeline.scenePass.color);
     expect(pipeline.pipeline.outputColorTransform).toBe(true);
-    expect(outputsOf(pipeline)).toEqual(['output', TREE_MASK]);
+    expect(outputsOf(pipeline)).toEqual(['output', PLANT_MASK]);
   });
 
   it('renders with renderer.render(scene, camera) itself while nothing is on (pixel-identical by construction)', () => {
@@ -85,7 +85,7 @@ describe('ScenePipeline settings', () => {
     expect(pipelineRender).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledTimes(1);
     // The Tree ID channel (for pick()) needs the scene pass, even without effects.
-    const picking = createScenePipeline(fake, scene, camera, { treeId: true });
+    const picking = createScenePipeline(fake, scene, camera, { plantId: true });
     vi.spyOn(picking.pipeline, 'render').mockImplementation(() => {});
     picking.render();
     expect(render).toHaveBeenCalledTimes(1);
@@ -98,7 +98,7 @@ describe('ScenePipeline settings', () => {
     const pipelineRender = vi.spyOn(pipeline.pipeline, 'render').mockImplementation(() => {});
     pipeline.render();
     pipeline.set({ style: 'stylized' });
-    pipeline.set({ treeEffects: {}, sceneEffects: { antialias: null, bloom: undefined } });
+    pipeline.set({ plantEffects: {}, sceneEffects: { antialias: null, bloom: undefined } });
     pipeline.render();
     expect(render).toHaveBeenCalledTimes(2);
     expect(pipelineRender).not.toHaveBeenCalled();
@@ -107,22 +107,22 @@ describe('ScenePipeline settings', () => {
   it('picks both the suggested Tree Effects and the suggested Scene Effects of a Style', () => {
     for (const style of ['low-poly', 'stylized', 'realistic', 'painterly', 'whimsical', 'enchanted'] as const) {
       const pipeline = create({ style });
-      expect(pipeline.settings.treeEffects).toBe(SUGGESTED_TREE_EFFECTS[style]);
+      expect(pipeline.settings.plantEffects).toBe(SUGGESTED_PLANT_EFFECTS[style]);
       expect(pipeline.settings.sceneEffects).toBe(SUGGESTED_SCENE_EFFECTS[style]);
       // Tone mapping and the output colour space are applied inside the pipeline.
       expect(pipeline.pipeline.outputColorTransform).toBe(false);
     }
   });
 
-  it('replaces a whole group with treeEffects or sceneEffects: a Style name, settings or null', () => {
+  it('replaces a whole group with plantEffects or sceneEffects: a Style name, settings or null', () => {
     const own = { toneMapping: { mapping: 'aces' as const, exposure: 1.2 } };
-    expect(create({ style: 'stylized', treeEffects: null }).settings).toEqual({ treeEffects: {}, sceneEffects: SUGGESTED_SCENE_EFFECTS.stylized });
-    expect(create({ style: 'stylized', sceneEffects: null }).settings).toEqual({ treeEffects: SUGGESTED_TREE_EFFECTS.stylized, sceneEffects: {} });
-    const mixed = create({ style: 'realistic', treeEffects: 'low-poly', sceneEffects: own });
-    expect(mixed.settings.treeEffects).toBe(SUGGESTED_TREE_EFFECTS['low-poly']);
+    expect(create({ style: 'stylized', plantEffects: null }).settings).toEqual({ plantEffects: {}, sceneEffects: SUGGESTED_SCENE_EFFECTS.stylized });
+    expect(create({ style: 'stylized', sceneEffects: null }).settings).toEqual({ plantEffects: SUGGESTED_PLANT_EFFECTS.stylized, sceneEffects: {} });
+    const mixed = create({ style: 'realistic', plantEffects: 'low-poly', sceneEffects: own });
+    expect(mixed.settings.plantEffects).toBe(SUGGESTED_PLANT_EFFECTS['low-poly']);
     expect(mixed.settings.sceneEffects).toBe(own);
     // Without a style, an override is the only part that is on.
-    expect(create({ sceneEffects: 'low-poly' }).settings).toEqual({ treeEffects: {}, sceneEffects: SUGGESTED_SCENE_EFFECTS['low-poly'] });
+    expect(create({ sceneEffects: 'low-poly' }).settings).toEqual({ plantEffects: {}, sceneEffects: SUGGESTED_SCENE_EFFECTS['low-poly'] });
   });
 
   it('rejects an unknown Style', () => {
@@ -134,10 +134,10 @@ describe('ScenePipeline settings', () => {
     const pipeline = create({ style: 'low-poly' });
     pipeline.set({ style: 'stylized' });
     expect(pipeline.settings.sceneEffects).toBe(SUGGESTED_SCENE_EFFECTS.stylized);
-    pipeline.set({ treeEffects: null, sceneEffects: 'realistic' });
-    expect(pipeline.settings).toEqual({ treeEffects: {}, sceneEffects: SUGGESTED_SCENE_EFFECTS.realistic });
+    pipeline.set({ plantEffects: null, sceneEffects: 'realistic' });
+    expect(pipeline.settings).toEqual({ plantEffects: {}, sceneEffects: SUGGESTED_SCENE_EFFECTS.realistic });
     pipeline.set({});
-    expect(pipeline.settings).toEqual({ treeEffects: {}, sceneEffects: {} });
+    expect(pipeline.settings).toEqual({ plantEffects: {}, sceneEffects: {} });
     expect(pipeline.pipeline.outputNode).toBe(pipeline.scenePass.color);
     expect(pipeline.pipeline.outputColorTransform).toBe(true);
   });
@@ -147,7 +147,7 @@ describe('ScenePipeline set(): rebuild versus uniform-only update', () => {
   it('keeps the graph when only colours and numbers change', () => {
     const pipeline = create({ style: 'stylized' });
     const before = pipeline.pipeline.outputNode;
-    pipeline.set({ treeEffects: 'stylized', sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.stylized, toneMapping: { mapping: 'agx', exposure: 1.6 } } });
+    pipeline.set({ plantEffects: 'stylized', sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.stylized, toneMapping: { mapping: 'agx', exposure: 1.6 } } });
     expect(pipeline.pipeline.outputNode).toBe(before);
     pipeline.set({ style: 'stylized' });
     expect(pipeline.pipeline.outputNode).toBe(before);
@@ -156,39 +156,39 @@ describe('ScenePipeline set(): rebuild versus uniform-only update', () => {
   it('builds a new graph when the tone mapping curve or an effect switches', () => {
     const pipeline = create({ style: 'stylized' });
     const outputs = new Set([pipeline.pipeline.outputNode]);
-    pipeline.set({ treeEffects: 'stylized', sceneEffects: { toneMapping: { mapping: 'neutral' } } });
+    pipeline.set({ plantEffects: 'stylized', sceneEffects: { toneMapping: { mapping: 'neutral' } } });
     outputs.add(pipeline.pipeline.outputNode);
-    pipeline.set({ treeEffects: 'stylized', sceneEffects: null });
+    pipeline.set({ plantEffects: 'stylized', sceneEffects: null });
     outputs.add(pipeline.pipeline.outputNode);
     expect(pipeline.pipeline.outputColorTransform).toBe(true);
-    pipeline.set({ treeEffects: null, sceneEffects: null });
+    pipeline.set({ plantEffects: null, sceneEffects: null });
     outputs.add(pipeline.pipeline.outputNode);
     expect(outputs.size).toBe(4);
   });
 
   it('frees the render-target nodes of the old graph on a rebuild, not on an update', () => {
-    const pipeline = create({ treeEffects: { glow: { radius: 4 } }, sceneEffects: 'realistic' });
+    const pipeline = create({ plantEffects: { glow: { radius: 4 } }, sceneEffects: 'realistic' });
     const blurs = findNodes(pipeline.pipeline.outputNode, (node) => 'isGaussianBlurNode' in node);
     expect(blurs.length).toBeGreaterThan(0);
     const disposed = vi.fn();
     for (const blur of blurs) blur.addEventListener('dispose', disposed);
-    pipeline.set({ treeEffects: { glow: { radius: 4, intensity: 2 } }, sceneEffects: 'realistic' });
+    pipeline.set({ plantEffects: { glow: { radius: 4, intensity: 2 } }, sceneEffects: 'realistic' });
     expect(disposed).not.toHaveBeenCalled();
-    pipeline.set({ treeEffects: { glow: { radius: 4 } }, sceneEffects: 'low-poly' });
+    pipeline.set({ plantEffects: { glow: { radius: 4 } }, sceneEffects: 'low-poly' });
     expect(disposed).toHaveBeenCalledTimes(blurs.length);
   });
 
   it('updates bloom numbers as uniforms and frees the bloom render targets when bloom goes off', () => {
-    const pipeline = create({ treeEffects: null, sceneEffects: { bloom: { strength: 0.3 } } });
+    const pipeline = create({ plantEffects: null, sceneEffects: { bloom: { strength: 0.3 } } });
     const before = pipeline.pipeline.outputNode;
     const blooms = findNodes(before, (node) => node.constructor.name === 'BloomNode');
     expect(blooms).toHaveLength(1);
     const disposed = vi.fn();
     blooms[0]!.addEventListener('dispose', disposed);
-    pipeline.set({ treeEffects: null, sceneEffects: { bloom: { strength: 0.8, radius: 0.6, threshold: 0.5 } } });
+    pipeline.set({ plantEffects: null, sceneEffects: { bloom: { strength: 0.8, radius: 0.6, threshold: 0.5 } } });
     expect(pipeline.pipeline.outputNode).toBe(before);
     expect(disposed).not.toHaveBeenCalled();
-    pipeline.set({ treeEffects: null, sceneEffects: {} });
+    pipeline.set({ plantEffects: null, sceneEffects: {} });
     expect(disposed).toHaveBeenCalledTimes(1);
   });
 
@@ -199,7 +199,7 @@ describe('ScenePipeline set(): rebuild versus uniform-only update', () => {
     expect(pipeline.scenePass).toBe(plain);
     pipeline.set({ style: 'low-poly' }); // Inner Lines and lines between trees: normal and Tree ID channels
     expect(pipeline.scenePass).not.toBe(plain);
-    expect(outputsOf(pipeline).sort()).toEqual(['normal', 'output', TREE_ID, TREE_MASK].sort());
+    expect(outputsOf(pipeline).sort()).toEqual(['normal', 'output', PLANT_ID, PLANT_MASK].sort());
     expect(pipeline.scenePass.pass.options.samples).toBe(0);
   });
 });
@@ -242,10 +242,10 @@ describe('ScenePipeline anti-aliasing', () => {
   });
 });
 
-describe('ScenePipeline: the TreeEffects surface', () => {
-  it('keeps the Tree ID channel on with treeId: true, and pick() needs it', () => {
-    expect(() => create({ style: 'stylized' }).pick(0, 0)).toThrow(/treeId/);
-    expect(outputsOf(create({ style: 'realistic', treeId: true }))).toEqual(['output', TREE_MASK, TREE_ID]);
+describe('ScenePipeline: the PlantEffects surface', () => {
+  it('keeps the Tree ID channel on with plantId: true, and pick() needs it', () => {
+    expect(() => create({ style: 'stylized' }).pick(0, 0)).toThrow(/plantId/);
+    expect(outputsOf(create({ style: 'realistic', plantId: true }))).toEqual(['output', PLANT_MASK, PLANT_ID]);
   });
 
   it('shares the highlighted list it was given, or starts an empty one', () => {

@@ -15,7 +15,7 @@ async function waitForEditor(page: Page) {
       status,
       error,
       definition: store!.state.definition,
-      treeId: preview?.tree?.id,
+      plantId: preview?.tree?.id,
       fruitVertices: preview?.tree?.fruit.geometry.getAttribute('position')?.count ?? 0,
       woodVertices: preview?.tree?.wood.geometry.getAttribute('position')?.count ?? 0,
     };
@@ -54,7 +54,7 @@ test('Stems, Stem spread, trunk gravity, Leaf Type and Bark Type edit the Defini
   expect(edited.definition.trunk).toMatchObject({ stems: 3, spread: 25, gravity: -0.4 });
   expect(edited.definition.leaves.type).toBe('lobed');
   expect(edited.definition.materials.bark.type).toBe('papery');
-  expect(edited.treeId).not.toBe(initial.treeId);
+  expect(edited.plantId).not.toBe(initial.plantId);
 
   // "not set" removes an optional choice again.
   await byId(page, 'leaves.type').selectOption('');
@@ -81,7 +81,7 @@ test('the Root Flare slider widens the trunk into the ground, exports in the JSO
   await expect(byId(page, 'trunk.flare')).toHaveValue('0.6');
   // The low-poly Style puts 2 extra rings in the flare: the trunk's wood gains 2 rings of (sides + 1) vertices.
   expect(flared.woodVertices - initial.woodVertices).toBe(2 * (initial.definition.trunk.sides + 1));
-  expect(flared.treeId).not.toBe(initial.treeId);
+  expect(flared.plantId).not.toBe(initial.plantId);
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
@@ -104,7 +104,7 @@ test('one-click Crown Shapes write curves the editor shows and lets you fine-tun
   const curves = vase.definition.branches[0]!;
   expect(curves.lengthProfile!.length).toBeGreaterThan(1);
   expect(curves.angleProfile!.length).toBeGreaterThan(1);
-  expect(vase.treeId).not.toBe(initial.treeId);
+  expect(vase.plantId).not.toBe(initial.plantId);
   // The curve editors show the keys.
   await expect(byId(page, 'branches.0.lengthProfile.0.t')).toHaveValue(String(curves.lengthProfile![0]!.t));
   await expect(byId(page, 'branches.0.angleProfile.1.value')).toHaveValue(String(curves.angleProfile![1]!.value));
@@ -156,7 +156,7 @@ test('Fruit can be added, tuned with its Season tracks, removed, and exports', a
   await fill(page, 'fruit.hang', '0.9');
   const tuned = await waitForEditor(page);
   expect(tuned.definition.fruit).toEqual({ type: 'pear', count: 4, size: 0.2, sizeVariation: 0.1, hang: 0.9 });
-  expect(tuned.treeId).not.toBe(added.treeId);
+  expect(tuned.plantId).not.toBe(added.plantId);
 
   // Fruit amount and colour tracks: the first edit writes the track.
   await byId(page, 'season.fruitColor.0.value').fill('#ddaa22');

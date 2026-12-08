@@ -1,7 +1,7 @@
 import { DoubleSide, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { color, mix, uv, float } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { isPaintedShading, type TreeDefinition } from '../definition';
+import { isPaintedShading, type PlantDefinition } from '../definition';
 import { fruitTracks } from '../season/profile';
 import type { TextureOptions } from '../textures';
 import { applyGroundTint } from './ground-tint';
@@ -26,13 +26,13 @@ export { EnchantedNodeMaterial } from './enchanted';
  * A Ground Tint (`materials.bark.groundTint`) is measured on that grown position; without one it is unused.
  */
 export function createBarkMaterial(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   textures?: TextureOptions,
   growth: Node<'float'> = float(1),
 ): MeshStandardNodeMaterial {
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js bark';
-  material.userData.treePart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it
+  material.userData.plantPart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it
   // Whimsical bark: candy stripes in the tree's accent colour, winding with a Corkscrew (pass the per-tree Definition).
   const plain = color(definition.materials.bark.color);
   const base = definition.materials.shading === 'whimsical' ? candyStripes(plain, definition) : plain;
@@ -58,13 +58,13 @@ export function createBarkMaterial(
  * painted Leaf Masses bend their normals towards the mass with it. Default: tree space is object space.
  */
 export function createLeafMaterial(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   textures?: TextureOptions,
   { toObject }: { toObject?: (normal: Node<'vec3'>) => Node<'vec3'> } = {},
 ): MeshStandardNodeMaterial {
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js leaves';
-  material.userData.treePart = 'leaves';
+  material.userData.plantPart = 'leaves';
   material.color.set(definition.season.leafColor[0]!.value);
   material.vertexColors = true;
   material.side = DoubleSide;
@@ -76,7 +76,7 @@ export function createLeafMaterial(
 }
 
 /** Whether the Definition's leaves are painted Leaf Masses (painted shading, leaf shape 'mass'): see `paintLeafMasses`. */
-export function paintsLeafMasses(definition: TreeDefinition): boolean {
+export function paintsLeafMasses(definition: PlantDefinition): boolean {
   return isPaintedShading(definition.materials.shading) && definition.leaves.shape === 'mass';
 }
 
@@ -85,10 +85,10 @@ export function paintsLeafMasses(definition: TreeDefinition): boolean {
  * smooth PBR in realistic), no textures. `.color` is the Fruit colour at Season 0; `Tree` sets the
  * Season colour (`createFruitSeasonNodes`), multiplied by the per-Fruit vertex colours (the Seed's tint).
  */
-export function createFruitMaterial(definition: TreeDefinition): MeshStandardNodeMaterial {
+export function createFruitMaterial(definition: PlantDefinition): MeshStandardNodeMaterial {
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js fruit';
-  material.userData.treePart = 'fruit';
+  material.userData.plantPart = 'fruit';
   material.color.set(fruitTracks(definition.season).fruitColor[0]!.value);
   material.vertexColors = true;
   material.roughness = FRUIT_ROUGHNESS;

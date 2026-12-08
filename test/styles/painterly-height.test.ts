@@ -1,7 +1,7 @@
 // Painterly compresses tree heights (ADR 0013): every Species is scaled uniformly so its fully grown
 // height maps from its real height (over the catalogue) into 2-4 m, keeping the order between Species.
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, type TreeDefinition } from '../../src/index';
+import { parseDefinition, type PlantDefinition } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
 import painterly from '../../src/styles/painterly';
@@ -12,13 +12,13 @@ import { CATALOGUE_HEIGHTS, scaleDefinition } from '../../src/styles/painterly/h
 const SEEDS = [1, 7, 42];
 
 /** Top of the grown tree (wood, leaves and Fruit), metres. */
-function top(definition: TreeDefinition, seed: number): number {
+function top(definition: PlantDefinition, seed: number): number {
   const data = generateTree(parseDefinition(definition), seed);
   let y = 0;
   for (const { positions } of [data.wood, data.leaves, data.fruit]) for (let i = 1; i < positions.length; i += 3) y = Math.max(y, positions[i]!);
   return y;
 }
-const meanTop = (definition: TreeDefinition) => SEEDS.reduce((sum, seed) => sum + top(definition, seed), 0) / SEEDS.length;
+const meanTop = (definition: PlantDefinition) => SEEDS.reduce((sum, seed) => sum + top(definition, seed), 0) / SEEDS.length;
 
 // The two catalogue-wide tests generate every Species for several Seeds (Tip Branches add wood): slow on CI runners.
 describe('Painterly height compression (ADR 0013)', () => {

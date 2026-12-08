@@ -1,8 +1,8 @@
 // Small DOM controls bound to the editor store: they write through the store and re-read on every
 // change (so undo, imports and other panels keep them in sync). Parameter panels build on these.
-// A rejected value (TreeDefinitionError) marks the input aria-invalid and shows the message under
+// A rejected value (DefinitionError) marks the input aria-invalid and shows the message under
 // the control (and in the status line) until the value is fixed or changed elsewhere.
-import { TreeDefinitionError } from '@casmo/tree.js';
+import { DefinitionError } from '@casmo/tree.js';
 import { getAt, setAt } from '../definition-path';
 import type { EditorState, EditorStore } from '../store';
 import type { Field } from './fields';
@@ -170,7 +170,7 @@ export function definitionNumber(
   });
 }
 
-/** Replaces the parameter at `path` (throws TreeDefinitionError when the result is invalid). */
+/** Replaces the parameter at `path` (throws DefinitionError when the result is invalid). */
 export function setDefinitionValue(store: EditorStore, path: string, value: unknown): void {
   store.set({ definition: setAt(store.state.definition, path, value) });
 }
@@ -317,7 +317,7 @@ function bareFieldControl(context: PanelContext, field: Field, path: string): HT
 }
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof TreeDefinitionError) return error.message.replace(/^Invalid Tree Definition: /, '');
+  if (error instanceof DefinitionError) return error.message.replace(/^Invalid Plant Definition: /, '');
   return error instanceof Error ? error.message : String(error);
 }
 

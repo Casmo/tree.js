@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, type SpeciesDefinition, type TreeDefinition } from '../src/index';
-import { generateLightTree, generateTree, hashTreeData, lightDefinition, type GeometryBuffers } from '../src/generator';
+import { parseDefinition, type SpeciesDefinition, type PlantDefinition } from '../src/index';
+import { generateLightTree, generateTree, hashPlantData, lightDefinition, type GeometryBuffers } from '../src/generator';
 import * as collection from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import stylized from '../src/styles/stylized';
@@ -81,9 +81,9 @@ describe('lightDefinition', () => {
 const triangles = (g: GeometryBuffers) => g.indices.length / 3;
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 /** Every bundled Species in every Style. */
-const bundled: [string, TreeDefinition][] = collection.SPECIES_NAMES.flatMap((id) => {
+const bundled: [string, PlantDefinition][] = collection.SPECIES_NAMES.flatMap((id) => {
   const species = (collection as unknown as Record<string, SpeciesDefinition>)[camelCase(id)]!;
-  return [lowPoly, stylized, realistic].map((style) => [`${id} (${style.name})`, style.apply(species)] as [string, TreeDefinition]);
+  return [lowPoly, stylized, realistic].map((style) => [`${id} (${style.name})`, style.apply(species)] as [string, PlantDefinition]);
 });
 
 describe('generateLightTree', () => {
@@ -100,8 +100,8 @@ describe('generateLightTree', () => {
   const fir = realistic.apply(collection.douglasFir);
 
   it('is deterministic per Definition and Seed', () => {
-    expect(hashTreeData(generateLightTree(oak, 3))).toBe(hashTreeData(generateLightTree(oak, 3)));
-    expect(hashTreeData(generateLightTree(oak, 3))).not.toBe(hashTreeData(generateLightTree(oak, 4)));
+    expect(hashPlantData(generateLightTree(oak, 3))).toBe(hashPlantData(generateLightTree(oak, 3)));
+    expect(hashPlantData(generateLightTree(oak, 3))).not.toBe(hashPlantData(generateLightTree(oak, 4)));
   });
 
   it.each([

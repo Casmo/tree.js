@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { createForest, createTree, setSceneShaderHooks, stackShaderHooks, type TreeShaderHook } from '../src/index';
+import { createForest, createTree, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '../src/index';
 import { pear } from '../src/species';
 import stylized from '../src/styles/stylized';
 import { sceneWetness, Wetness, wetnessHooks } from '../src/weather';
@@ -43,7 +43,7 @@ describe('the Wetness hooks', () => {
   it('run before the app’s own hooks on every part, whatever order they are stacked in', () => {
     for (const [part, mesh] of [['bark', 'wood'], ['leaves', 'leaves'], ['fruit', 'fruit']] as const) {
       const seen: Node[] = [];
-      const app: TreeShaderHook = ({ color, roughness }) => {
+      const app: PlantShaderHook = ({ color, roughness }) => {
         seen.push(roughness);
         return color;
       };

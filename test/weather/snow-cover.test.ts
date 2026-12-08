@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { vec3 } from 'three/tsl';
 import type { MeshStandardNodeMaterial, Node } from 'three/webgpu';
-import { createTree, setSceneShaderHooks, stackShaderHooks, type Tree, type TreeShaderHook } from '../../src/index';
+import { createTree, setSceneShaderHooks, stackShaderHooks, type Plant, type PlantShaderHook } from '../../src/index';
 import { pear } from '../../src/species';
 import stylized from '../../src/styles/stylized';
 import { sceneSnow, Snow, snowCoverHooks } from '../../src/weather';
@@ -13,7 +13,7 @@ import { sceneSnow, Snow, snowCoverHooks } from '../../src/weather';
 afterEach(() => setSceneShaderHooks({}));
 
 const PARTS = ['bark', 'leaves', 'fruit'] as const;
-const materialsOf = (tree: Tree) => ({ bark: tree.wood.material as MeshStandardNodeMaterial, leaves: tree.leaves.material, fruit: tree.fruit.material });
+const materialsOf = (tree: Plant) => ({ bark: tree.wood.material as MeshStandardNodeMaterial, leaves: tree.leaves.material, fruit: tree.fruit.material });
 
 /** Whether a node graph reads `target`. */
 function reads(root: Node, target: Node): boolean {
@@ -75,7 +75,7 @@ describe('Snow Cover', () => {
 
   it("is ready-made: it runs before the app's own hooks, in whatever order they are stacked or set", () => {
     const snow = snowCoverHooks();
-    const app = vi.fn<TreeShaderHook>(({ color }) => color.mul(vec3(1, 0, 1)));
+    const app = vi.fn<PlantShaderHook>(({ color }) => color.mul(vec3(1, 0, 1)));
     const tree = createTree(stylized.apply(pear), { seed: 2, shaderHooks: stackShaderHooks({ leaves: app }, snow) });
     expect(reads(app.mock.calls[0]![0].color, sceneSnow.uniforms.amount)).toBe(true); // the app sees the snowed colour
     tree.shaderHooks = { leaves: app };

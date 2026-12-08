@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, createTree, extendDefinition, hashTreeData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, TreeDefinitionError, type SpeciesDefinition } from '../../src/index';
+import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, type SpeciesDefinition } from '../../src/index';
 import { generateTree } from '../../src/generator';
 import lowPoly from '../../src/styles/low-poly';
 import stylized from '../../src/styles/stylized';
@@ -64,7 +64,7 @@ describe('Leaf Types and Bark Types in the Tree Definition', () => {
   });
 
   it('rejects an unknown Leaf Type or Bark Type', () => {
-    expect(() => parseDefinition({ schemaVersion: 3, leaves: { type: 'spiky' } })).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition({ schemaVersion: 3, leaves: { type: 'spiky' } })).toThrow(DefinitionError);
     expect(() => parseDefinition({ schemaVersion: 3, materials: { bark: { type: 'glass' } } })).toThrow(/materials\.bark\.type/);
   });
 });
@@ -195,7 +195,7 @@ describe('Style.apply: each Style draws the Leaf Type and Bark Type its own way'
     delete unlabelled.species;
     delete unlabelled.leaves.type;
     delete unlabelled.materials.bark.type;
-    expect(hashTreeData(generateTree(parseDefinition(unlabelled), 3))).toBe(hashTreeData(generateTree(d, 3)));
+    expect(hashPlantData(generateTree(parseDefinition(unlabelled), 3))).toBe(hashPlantData(generateTree(d, 3)));
   });
 });
 
@@ -396,7 +396,7 @@ describe('createTree(style.apply(species), { seed })', () => {
     for (const style of Object.values(styles)) {
       const a = createTree(style.apply(testOak), { seed: 42 });
       const b = createTree(style.apply(testOak), { seed: 42 });
-      expect(hashTreeData(a.data)).toBe(hashTreeData(b.data));
+      expect(hashPlantData(a.data)).toBe(hashPlantData(b.data));
       expect(a.data.skeleton.leaves.length).toBeGreaterThan(10);
       a.dispose();
       b.dispose();

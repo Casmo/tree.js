@@ -3,7 +3,7 @@
 // like `occlusionStrength`; switching a feature on still needs a new tree.
 import { describe, expect, it } from 'vitest';
 import { Mesh } from 'three/webgpu';
-import { bakeTree, createForest, createTree, withMaterialFeatures, type TreeDefinition } from '../src/index';
+import { bakePlant, createForest, createTree, withMaterialFeatures, type PlantDefinition } from '../src/index';
 import { oak } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import stylized from '../src/styles/stylized';
@@ -12,7 +12,7 @@ const TRANSLUCENCY = { strength: 0.6, edge: 0.7, ambient: 0.3 };
 const ON = withMaterialFeatures(stylized.apply(oak), { crownNormals: 0.5, translucency: TRANSLUCENCY });
 const OFF = stylized.apply(oak);
 
-const forestOf = (definition: TreeDefinition) => createForest(definition, [{ position: [0, 0, 0] }], { variants: 2, seed: 3 });
+const forestOf = (definition: PlantDefinition) => createForest(definition, [{ position: [0, 0, 0] }], { variants: 2, seed: 3 });
 
 describe('Crown Normals amount, live', () => {
   it('reads the amount of the Definition, null when the feature is off', () => {
@@ -67,9 +67,9 @@ describe('Crown Normals amount, live', () => {
     tuned.crownNormals = 1;
     const fresh = createTree(withMaterialFeatures(card, { crownNormals: 1 }), { seed: 2 });
     const normals = (tree: typeof fresh) =>
-      Array.from((bakeTree(tree).getObjectByName('leaves') as Mesh).geometry.getAttribute('normal').array);
+      Array.from((bakePlant(tree).getObjectByName('leaves') as Mesh).geometry.getAttribute('normal').array);
     expect(normals(tuned)).toEqual(normals(fresh));
-    expect((bakeTree(tuned).getObjectByName('leaves') as Mesh).material).toMatchObject({ userData: { treejs: { crownNormals: 1 } } });
+    expect((bakePlant(tuned).getObjectByName('leaves') as Mesh).material).toMatchObject({ userData: { treejs: { crownNormals: 1 } } });
     for (const t of [tuned, fresh]) t.dispose();
   });
 });
@@ -127,7 +127,7 @@ describe('Leaf Translucency settings, live', () => {
   it('a Baked Tree is baked with the settings as tuned', () => {
     const tree = createTree(ON, { seed: 3 });
     tree.translucency = { strength: 0.25 };
-    const leaves = bakeTree(tree).getObjectByName('leaves') as Mesh;
+    const leaves = bakePlant(tree).getObjectByName('leaves') as Mesh;
     expect(leaves.material).toMatchObject({ userData: { treejs: { translucency: { ...TRANSLUCENCY, strength: 0.25 } } } });
     tree.dispose();
   });

@@ -1,7 +1,7 @@
 import { Euler, Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, type Sculpt } from '../definition';
-import { generateTree, hashTreeData, trunkHeight, type Vec3 } from './index';
+import { generateTree, hashPlantData, trunkHeight, type Vec3 } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
 const sculpted = (...sculpts: Sculpt[]) => extendDefinition(def, { sculpts });
@@ -9,9 +9,9 @@ const sculpted = (...sculpts: Sculpt[]) => extendDefinition(def, { sculpts });
 describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
   it('apply only on their Seed: every other Seed gives the unsculpted tree', () => {
     const withSculpt = sculpted({ seed: 7, path: '0.1', action: 'delete' });
-    expect(hashTreeData(generateTree(withSculpt, 7))).not.toBe(hashTreeData(generateTree(def, 7)));
+    expect(hashPlantData(generateTree(withSculpt, 7))).not.toBe(hashPlantData(generateTree(def, 7)));
     for (const seed of [0, 1, 6, 8, 42]) {
-      expect(hashTreeData(generateTree(withSculpt, seed))).toBe(hashTreeData(generateTree(def, seed)));
+      expect(hashPlantData(generateTree(withSculpt, seed))).toBe(hashPlantData(generateTree(def, seed)));
     }
   });
 
@@ -142,7 +142,7 @@ describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
       { seed: 7, path: '0.1.2.3.4', action: 'move', rotation: [1, 0, 0], scale: 2 },
       { seed: 7, path: '0.42', action: 'leaves', coverage: 0 },
     );
-    expect(hashTreeData(generateTree(missing, 7))).toBe(hashTreeData(generateTree(def, 7)));
+    expect(hashPlantData(generateTree(missing, 7))).toBe(hashPlantData(generateTree(def, 7)));
   });
 });
 

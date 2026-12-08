@@ -4,11 +4,11 @@ import {
   createTree,
   evaluateSeason,
   extendDefinition,
-  hashTreeData,
+  hashPlantData,
   leafSeason,
   partSeasonAt,
   parseDefinition,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '../../src/index';
 import { generateTree } from '../../src/generator';
 
@@ -16,7 +16,7 @@ const stylized = await import('../../src/styles/stylized');
 const forms = { broadleaf: stylized.broadleaf, conifer: stylized.conifer };
 
 /** Share of a tree's leaves (Seed 42) shown as blossom at Season s, via the CPU twin of the leaf shader. */
-function blossomShare(definition: TreeDefinition, season: number): number {
+function blossomShare(definition: PlantDefinition, season: number): number {
   const { attributes } = generateTree(parseDefinition(definition), 42).leaves;
   const aSeason = attributes.aSeason!.array;
   const vertices = aSeason.length / 3;
@@ -62,7 +62,7 @@ describe('stylized Style (dynamic import of the /styles/stylized subpath)', () =
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashTreeData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

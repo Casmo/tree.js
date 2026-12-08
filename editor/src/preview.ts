@@ -5,7 +5,7 @@
 // Rendering is on demand (one frame per change, or while the camera moves).
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createTree, type Tree } from '@casmo/tree.js';
+import { createTree, type Plant } from '@casmo/tree.js';
 import { framingBox } from './framing';
 import { liveInnerGlowChange } from './inner-glow';
 import { liveMaterialFeatureChange } from './material-features';
@@ -29,7 +29,7 @@ export class Preview {
   readonly camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
   readonly controls: OrbitControls;
   /** The tree on show (replaced when the Definition or Seed changes). */
-  tree: Tree | null = null;
+  tree: Plant | null = null;
   /** The preview's sun (casts shadows only while asked to, see {@link setSunShadows}). */
   readonly sun = new THREE.DirectionalLight('#ffffff', 2.5);
   /** The camera's distance from the framed tree (see {@link frame}), in metres. */
@@ -182,7 +182,7 @@ export class Preview {
   }
 
   /** Points the camera at the whole tree above the ground at its full size (the generated geometry; Growth is a shader effect). */
-  frame(tree: Tree): void {
+  frame(tree: Plant): void {
     const box = framingBox(tree);
     const size = box.getSize(new THREE.Vector3());
     const centre = box.getCenter(new THREE.Vector3());

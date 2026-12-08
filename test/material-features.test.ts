@@ -8,7 +8,7 @@ import {
   DEFAULT_TRANSLUCENCY,
   extendDefinition,
   parseDefinition,
-  TreeDefinitionError,
+  DefinitionError,
   type MaterialFeatures,
 } from '../src/index';
 import * as allSpecies from '../src/species';
@@ -70,7 +70,7 @@ describe('Material Feature validation', () => {
     ['occlusion.strength', { occlusion: { strength: -0.2 } }],
     ['occlusion', { occlusion: 0.5 }],
   ])('rejects an invalid materials.%s', (field, materials) => {
-    expect(() => parseDefinition(withMaterials(materials))).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition(withMaterials(materials))).toThrow(DefinitionError);
     expect(() => parseDefinition(withMaterials(materials))).toThrow(`materials.${field} `);
   });
 

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Suspense } from 'react';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import type { Tree as TreeObject, TreeStyle } from '../../src/index';
-import { Tree, useTreeStyle } from '../../src/react';
+import type { Plant as TreeObject, PlantStyle } from '../../src/index';
+import { Tree, useStyle } from '../../src/react';
 import { oak } from '../../src/species';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,7 +18,7 @@ vi.mock('../../src/styles/low-poly', async (importOriginal) => {
 });
 
 function Forest() {
-  const lowPoly = useTreeStyle('low-poly');
+  const lowPoly = useStyle('low-poly');
   return (
     <>
       <Tree style={lowPoly} form="conifer" seed={1} />
@@ -29,7 +29,7 @@ function Forest() {
 
 const names = (r: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>) => r.scene.children.map((c) => c.instance.name);
 
-describe('useTreeStyle', () => {
+describe('useStyle', () => {
   it('suspends while the Style downloads, then grows its Definitions', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <Suspense fallback={<group name="loading" />}>
@@ -46,11 +46,11 @@ describe('useTreeStyle', () => {
           <Forest />
         </Suspense>,
       );
-      expect(names(renderer)).toEqual(['Tree', 'Tree']);
+      expect(names(renderer)).toEqual(['Plant', 'Plant']);
     });
 
     const [conifer, broadleaf] = renderer.scene.children.map((c) => c.instance as TreeObject);
-    const lowPoly = (await import('../../src/styles/low-poly')).default as TreeStyle;
+    const lowPoly = (await import('../../src/styles/low-poly')).default as PlantStyle;
     expect(conifer!.definition).toEqual(lowPoly.conifer);
     expect(conifer!.seed).toBe(1);
     expect(broadleaf!.definition).toEqual(lowPoly.broadleaf);
@@ -58,9 +58,9 @@ describe('useTreeStyle', () => {
   });
 
   it('returns the same Style object on every render (loaded once)', async () => {
-    const seen: TreeStyle[] = [];
+    const seen: PlantStyle[] = [];
     function Probe() {
-      seen.push(useTreeStyle('low-poly'));
+      seen.push(useStyle('low-poly'));
       return null;
     }
     const renderer = await ReactThreeTestRenderer.create(
@@ -80,9 +80,9 @@ describe('useTreeStyle', () => {
     await renderer.unmount();
   });
 
-  it("loads Painterly: useTreeStyle('painterly') grows a Painterly Species and Form, and <Tree style=\"painterly\"> too", async () => {
+  it("loads Painterly: useStyle('painterly') grows a Painterly Species and Form, and <Tree style=\"painterly\"> too", async () => {
     function Painterly() {
-      const painterly = useTreeStyle('painterly');
+      const painterly = useStyle('painterly');
       return (
         <>
           <Tree species={oak} style={painterly} seed={7} />
@@ -102,10 +102,10 @@ describe('useTreeStyle', () => {
           <Painterly />
         </Suspense>,
       );
-      expect(names(renderer)).toEqual(['Tree', 'Tree']);
+      expect(names(renderer)).toEqual(['Plant', 'Plant']);
     });
 
-    const painterly = (await import('../../src/styles/painterly')).default as TreeStyle;
+    const painterly = (await import('../../src/styles/painterly')).default as PlantStyle;
     const [species, conifer] = renderer.scene.children.map((c) => c.instance as TreeObject);
     expect(species!.definition).toEqual(painterly.apply(oak));
     expect(species!.definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
