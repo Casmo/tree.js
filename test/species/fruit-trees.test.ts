@@ -2,7 +2,7 @@
 // Flowers, ripens green -> its colour over summer/autumn and drops before winter. Checked on generated
 // trees through the CPU twins of the Season shaders (leafSeason / flowerSeason / fruitSeason on the aSeason attributes).
 import { describe, expect, it } from 'vitest';
-import { flowerSeason, fruitSeason, leafSeason, parseDefinition, partSeasonAt, type FlowerType, type FruitType, type RGB, type PlantData } from '../../src/index';
+import { flowerSeason, fruitSeason, leafSeason, parseDefinition, partSeasonAt, type FlowerType, type FruitType, type RGB, type PlantData, type TreeSpeciesDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import { loadSpecies, type SpeciesName } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
@@ -47,7 +47,7 @@ function seasonOf(tree: PlantData, profile: Parameters<typeof leafSeason>[0]) {
 
 describe.each(Object.entries(FRUIT_TREES))('the %s Species through the year', (id, expected) => {
   it('is in the collection with its Fruit Type and Flower Type', async () => {
-    const species = await loadSpecies(id as SpeciesName);
+    const species = (await loadSpecies(id as SpeciesName)) as TreeSpeciesDefinition;
     expect(species.fruit?.type).toBe(expected.fruit);
     expect(species.flowers?.type).toBe(expected.flowers);
     expect((species.trunk.stems ?? 1) > 1).toBe(expected.stems ?? false);

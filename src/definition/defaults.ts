@@ -9,6 +9,7 @@ import {
   type Keyframe,
   type OcclusionDefinition,
   type RootsDefinition,
+  type ShrubDefinition,
   type TranslucencyDefinition,
   type TreeDefinition,
 } from './types';
@@ -152,4 +153,37 @@ export const DEFAULT_DEFINITION: TreeDefinition = {
   },
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.8, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
+};
+
+/**
+ * The documented defaults of a Shrub: a rounded, deciduous clump about 1.2 m high of thin arching Stems
+ * with one branch level. Anything a Shrub Definition leaves out is taken from here (its `shrub` Habit Block
+ * included); the look is the same as {@link DEFAULT_DEFINITION}'s.
+ */
+export const DEFAULT_SHRUB_DEFINITION: ShrubDefinition = {
+  schemaVersion: CURRENT_SCHEMA_VERSION,
+  name: '',
+  habit: 'shrub',
+  shrub: {
+    stems: {
+      count: [8, 14],
+      length: 1.2,
+      lengthVariation: 0.2,
+      radius: 0.012,
+      taper: 0.4,
+      sides: 5,
+      sections: 6,
+      bend: 0.1,
+      clumpRadius: 0.15,
+      fan: 45,
+      arch: 0.3,
+    },
+    branches: [{ ...DEFAULT_BRANCH_LEVEL, count: 4, start: 0.3, angle: 40, length: 0.35, radius: 0.7, sides: 4, sections: 3 }],
+    sculpts: [],
+  },
+  leaves: { ...DEFAULT_DEFINITION.leaves, count: 6, size: 0.08 },
+  materials: DEFAULT_DEFINITION.materials,
+  season: DEFAULT_DEFINITION.season,
+  wind: { trunk: 0.1, branches: 0.6, leaves: 0.8, frequency: 1.2 },
+  variation: DEFAULT_DEFINITION.variation,
 };

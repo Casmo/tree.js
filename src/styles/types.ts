@@ -1,5 +1,5 @@
-import type { DefinitionPatch, PlantDefinition, TreeDefinition } from '../definition';
-import type { StyleSource } from './apply';
+import type { DefinitionPatch, TreeDefinition } from '../definition';
+import type { StyledDefinition, StyleSource } from './apply';
 
 /**
  * A Style: a visual look shipped with the library. It turns any Species into a Tree Definition
@@ -29,5 +29,5 @@ export interface PlantStyle {
    * createTree(lowPoly.apply(oak, { tree: { trunk: { length: 8 } } }), { seed: 42 });
    * ```
    */
-  apply(source: StyleSource, overrides?: DefinitionPatch): PlantDefinition;
+  apply<S extends StyleSource>(source: S, overrides?: DefinitionPatch): StyledDefinition<S>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, FRUIT_TYPES, type FruitType, type SpeciesDefinition } from '../../src/index';
+import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, FRUIT_TYPES, type FruitType, type SpeciesDefinition, type TreeDefinition, type TreeSpeciesDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import lowPoly from '../../src/styles/low-poly';
 import stylized from '../../src/styles/stylized';
@@ -10,7 +10,7 @@ import enchanted from '../../src/styles/enchanted';
 import stylizedPainterly from '../../src/styles/stylized-painterly';
 
 /** A small test Species: a short broadleaf with lobed leaves and plated bark. */
-const testOak: SpeciesDefinition = {
+const testOak: TreeSpeciesDefinition = {
   id: 'test-oak',
   habit: 'tree',
   speciesVersion: 1,
@@ -204,7 +204,7 @@ describe('Style.apply: each Style draws the Leaf Type and Bark Type its own way'
 });
 
 describe('Style.apply draws Fruit the Style\'s way', () => {
-  const withFruit = (type: FruitType): SpeciesDefinition => ({
+  const withFruit = (type: FruitType): TreeSpeciesDefinition => ({
     ...testOak,
     fruit: { type, count: 1, size: 0.2, sizeVariation: 0.1, hang: 0.8 },
   });
@@ -252,7 +252,7 @@ describe('Style.apply draws Fruit the Style\'s way', () => {
 describe('Style.apply draws the Root Flare the Style\'s way', () => {
   const flared = { ...testOak, trunk: { ...testOak.trunk, flare: 0.6 } };
   /** Rings of the trunk's sweep, Root Flare included (the trunk is the first part of the wood). */
-  const trunkRings = (definition: ReturnType<typeof parseDefinition>) => {
+  const trunkRings = (definition: TreeDefinition) => {
     const { wood } = generatePlant(definition, 1);
     let count = 0;
     while (wood.attributes.aLevel.array[count] === 0 && wood.attributes.aAlong.array[count]! < 1) count++;
@@ -311,7 +311,7 @@ describe('Style.apply draws Roots the Style\'s way', () => {
 });
 
 describe('Style.apply on a Tree Definition re-applies only the look', () => {
-  const shapeOf = (d: ReturnType<typeof parseDefinition>) => ({
+  const shapeOf = (d: TreeDefinition) => ({
     trunk: { ...d.tree.trunk, sides: 0, sections: 0, flareSections: 0 },
     branches: d.tree.branches.map((b) => ({ ...b, sides: 0, sections: 0 })),
     season: d.season,

@@ -4,6 +4,12 @@ export type {
   PlantDefinitionInput,
   TreeDefinition,
   TreeDefinitionInput,
+  ShrubDefinition,
+  ShrubDefinitionInput,
+  DefinitionOf,
+  ShrubBlock,
+  ShrubSculpt,
+  StemsDefinition,
   Habit,
   PlantLook,
   TreeBlock,
@@ -47,11 +53,12 @@ export type {
   LeavesSculpt,
 } from './types';
 export { coneCurve } from './crown-shape';
-export { DEFAULT_DEFINITION, DEFAULT_BRANCH_LEVEL, DEFAULT_FLOWERS, DEFAULT_FRUIT, DEFAULT_GROUND_TINT, DEFAULT_INNER_GLOW, DEFAULT_OCCLUSION, DEFAULT_ROOTS, DEFAULT_TRANSLUCENCY, DEFAULT_FRUIT_AMOUNT, DEFAULT_FRUIT_COLOR, DEFAULT_FLOWER_AMOUNT, DEFAULT_FLOWER_COLOR } from './defaults';
+export { DEFAULT_DEFINITION, DEFAULT_SHRUB_DEFINITION, DEFAULT_BRANCH_LEVEL, DEFAULT_FLOWERS, DEFAULT_FRUIT, DEFAULT_GROUND_TINT, DEFAULT_INNER_GLOW, DEFAULT_OCCLUSION, DEFAULT_ROOTS, DEFAULT_TRANSLUCENCY, DEFAULT_FRUIT_AMOUNT, DEFAULT_FRUIT_COLOR, DEFAULT_FLOWER_AMOUNT, DEFAULT_FLOWER_COLOR } from './defaults';
 export {
   parseDefinition,
   extendDefinition,
   fetchDefinition,
   DefinitionError,
   type DefinitionPatch,
+  type DefinitionPatchOf,
 } from './parse';

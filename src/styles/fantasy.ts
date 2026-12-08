@@ -149,12 +149,18 @@ export function applyFantasy(recipe: FantasyRecipe, definition: PlantDefinition,
  */
 export function applyTwist(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: PlantDefinition, form: TreeForm): PlantDefinition {
   const twist = recipe[form];
+  const levels = (branches: BranchLevelDefinition[]) => branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) }));
+  // A Shrub's Stems take the trunk's Twist, its branch levels the branches' (the full recipe, ADR 0028).
+  if (definition.habit === 'shrub') {
+    const { shrub } = definition;
+    return { ...definition, shrub: { ...shrub, stems: { ...shrub.stems, ...twist.trunk }, branches: levels(shrub.branches) } };
+  }
   return {
     ...definition,
     tree: {
       ...definition.tree,
       trunk: { ...definition.tree.trunk, ...twist.trunk },
-      branches: definition.tree.branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) })),
+      branches: levels(definition.tree.branches),
     },
   };
 }

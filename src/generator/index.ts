@@ -9,6 +9,7 @@ import type { HabitSkeleton, SkeletonBuilder } from './habit';
 import { shapedLeafGeometry } from './leaf-shapes';
 import { mergeBuffers, sweepBranch } from './mesh';
 import { bakeOcclusion } from './occlusion';
+import { buildShrubSkeleton } from './shrub';
 import { buildTreeSkeleton } from './tree';
 import { branchSway, writeTrunkSway } from './wind';
 import type { GeometryBuffers, PlantData, PlantSkeleton } from './types';
@@ -17,11 +18,12 @@ export { growthTiming } from './growth';
 export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export type { HabitSkeleton, SkeletonBuilder, WoodPart } from './habit';
-export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, TreeSkeleton, Vec3 } from './types';
+export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, TreeSkeleton, Vec3 } from './types';
 
 /** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
 const SKELETON_BUILDERS: { [H in Habit]: SkeletonBuilder<Extract<PlantDefinition, { habit: H }>> } = {
   tree: buildTreeSkeleton,
+  shrub: buildShrubSkeleton,
 };
 
 /**
@@ -41,9 +43,9 @@ export function generatePlant(definition: PlantDefinition, seed: number): PlantD
  * attributes, and adds Trunk sway, the Crown Volume and Structural Occlusion. Only the look of
  * `definition` (outside its Habit Block) is read here.
  */
-function meshPlant(definition: PlantDefinition, seed: number, { skeleton, growth, wood: parts, levels }: HabitSkeleton): PlantData {
+function meshPlant(definition: PlantDefinition, seed: number, { skeleton, growth, wood: parts, levels, swayingStems }: HabitSkeleton): PlantData {
   const { branches, leaves, fruit, flowers } = skeleton;
-  const sway = branchSway(branches, levels);
+  const sway = branchSway(branches, levels, swayingStems);
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
   // Only branches sway; a part without an entry (a Root) gets no branch sway and no flutter.
   const wood = mergeBuffers(parts.map(({ part, sides, growth: window, stem }) => sweepBranch(part, sides, seedRandom(seed, part.path), woodSeason, window, sway.get(part.path), stem)));

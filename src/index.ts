@@ -13,6 +13,7 @@ export {
   type GrowthWindow,
   type PlantSkeleton,
   type TreeSkeleton,
+  type ShrubSkeleton,
   type SkeletonBranch,
   type SkeletonPoint,
   type SkeletonLeaf,
@@ -64,6 +65,9 @@ export { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError } from './species/p
 export type {
   SpeciesDefinition,
   SpeciesDefinitionInput,
+  TreeSpeciesDefinition,
+  ShrubSpeciesDefinition,
+  SpeciesStemsDefinition,
   SpeciesTrunkDefinition,
   SpeciesBranchLevelDefinition,
   SpeciesFoliageDefinition,

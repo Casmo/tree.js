@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type PlantDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
+import { SPECIES_BY_NAME, speciesNames } from '../../src/species';
+
+/** Painterly compresses Trees only: a Shrub keeps its real size (ADR 0028). */
+const SPECIES_NAMES = speciesNames('tree');
 import painterly from '../../src/styles/painterly';
 import realistic from '../../src/styles/realistic';
 import lowPoly from '../../src/styles/low-poly';

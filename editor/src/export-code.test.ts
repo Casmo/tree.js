@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DEFINITION, extendDefinition, parseDefinition, type PlantDefinition } from '@casmo/tree.js';
+import { DEFAULT_DEFINITION, extendDefinition, parseDefinition, type TreeDefinition } from '@casmo/tree.js';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import { treeCodeSnippet } from './export-code';
 import { loadStart } from './starts';
@@ -11,7 +11,7 @@ function inlinedDefinition(snippet: string): unknown {
   return new Function(`return (${match![1]});`)();
 }
 
-const sculpted: PlantDefinition = extendDefinition(lowPoly.broadleaf, {
+const sculpted: TreeDefinition = extendDefinition(lowPoly.broadleaf, {
   name: 'My "quoted" oak',
   tree: {
     trunk: { length: 6.25 },
@@ -46,7 +46,7 @@ describe('Copy code snippet', () => {
   it.each(['three', 'react'] as const)('%s: keeps each level\'s Tip Branches, 0 included', (target) => {
     const branches = sculpted.tree.branches.map((level, i) => ({ ...level, tipBranches: i === 0 ? 2 : 0 }));
     const snippet = treeCodeSnippet({ ...state, definition: { ...sculpted, tree: { ...sculpted.tree, branches } } }, target);
-    expect(parseDefinition(inlinedDefinition(snippet)).tree.branches.map((level) => level.tipBranches)).toEqual(branches.map((level) => level.tipBranches));
+    expect((parseDefinition(inlinedDefinition(snippet)) as TreeDefinition).tree.branches.map((level) => level.tipBranches)).toEqual(branches.map((level) => level.tipBranches));
   });
 
   it('writes identifier keys unquoted and keeps other keys and strings intact', () => {

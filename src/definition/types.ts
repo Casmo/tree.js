@@ -15,9 +15,9 @@
 export const CURRENT_SCHEMA_VERSION = 4;
 
 /** Habit (GLOSSARY.md): the growth form of a Plant, which decides its Habit Block and skeleton builder. */
-export type Habit = 'tree';
+export type Habit = 'tree' | 'shrub';
 /** Every Habit this version of the library grows. */
-export const HABITS: readonly Habit[] = ['tree'];
+export const HABITS: readonly Habit[] = ['tree', 'shrub'];
 
 /** `#rrggbb` colour string. */
 export type HexColor = string;
@@ -599,6 +599,59 @@ export interface TreeBlock {
   sculpts: TreeSculpt[];
 }
 
+/**
+ * The Stems of a Shrub (ADR 0027): a clump of many thin Stems growing from the ground, with no trunk,
+ * Root Flare or Roots. The Seed picks how many, where each stands in the clump and when each sprouts.
+ * A Stem's place in the clump runs from 0 (the centre) to 1 (the edge): it stands that far out on the
+ * clump and leans that share of `fan` out. The Crown Shape curves (ADR 0004) scale a Stem's length and
+ * lean by its place, so the Stems fit a mound or a ball outline.
+ */
+export interface StemsDefinition extends TwistSettings {
+  /** Stem count range `[min, max]` (integers, 1 <= min <= max): the Seed picks the number of Stems in it. */
+  count: [number, number];
+  /** Stem length at full Growth, metres (> 0), before the length curve and variation. */
+  length: number;
+  /** Seed range: the Seed scales each Stem's length by up to ± this fraction (0..1). */
+  lengthVariation: number;
+  /** Radius at the base, metres (> 0). */
+  radius: number;
+  /** Tip radius as a fraction of the base radius (0 = point, 1 = cylinder). */
+  taper: number;
+  /** Number of sides around a Stem (integer >= 3). */
+  sides: number;
+  /** Number of sections along a Stem (integer >= 1). */
+  sections: number;
+  /** Seed range: random wander of a Stem's course at every Section (0..1), as a branch level's `bend`. */
+  bend: number;
+  /** Clump radius, metres (>= 0): how far from the centre the outermost Stems stand at the ground. */
+  clumpRadius: number;
+  /** Fan, degrees (0..90): how far the outermost Stems lean out from upright; inner Stems lean less. */
+  fan: number;
+  /** Arch (0..1): how far gravity bends the Stems over towards their tips; 0 = straight, 1 = arching over. */
+  arch: number;
+  /**
+   * Crown Shape length curve over a Stem's place in the clump (0 = centre .. 1 = edge): multiplies its
+   * length. Absent = flat (1). A mound or a ball has long centre Stems and shorter edge ones.
+   */
+  lengthProfile?: Keyframe<number>[];
+  /** Crown Shape angle curve over a Stem's place in the clump (0 = centre .. 1 = edge): multiplies its lean. Absent = flat (1). */
+  angleProfile?: Keyframe<number>[];
+}
+
+/** A Sculpt on a Shrub: the same as on a Tree, addressed by branch path (a Stem is "0", "1", ...). */
+export type ShrubSculpt = TreeSculpt;
+
+/**
+ * The Habit Block of a Shrub (ADR 0027): its clump of Stems, the Tree's branch levels hung on them and
+ * the Sculpts made on it.
+ */
+export interface ShrubBlock {
+  stems: StemsDefinition;
+  /** Branching levels on the Stems (0..{@link MAX_BRANCH_LEVELS} entries), as on a Tree. */
+  branches: BranchLevelDefinition[];
+  sculpts: ShrubSculpt[];
+}
+
 /** The look every Habit shares (ADR 0023): everything in a Plant Definition outside its Habit Block. */
 export interface PlantLook {
   schemaVersion: typeof CURRENT_SCHEMA_VERSION;
@@ -634,11 +687,17 @@ export interface TreeDefinition extends PlantLook {
   tree: TreeBlock;
 }
 
+/** A Shrub Definition: a Plant Definition of Habit Shrub, whose shape is in its `shrub` Habit Block. */
+export interface ShrubDefinition extends PlantLook {
+  habit: 'shrub';
+  shrub: ShrubBlock;
+}
+
 /**
  * The full parameter set that describes how a Plant is generated, independent of any Seed: the shared
  * look plus exactly one Habit Block, named after its `habit` (ADR 0035). Narrow it on `habit`.
  */
-export type PlantDefinition = TreeDefinition;
+export type PlantDefinition = TreeDefinition | ShrubDefinition;
 
 /**
  * Deep partial for Definition input. Objects may omit fields (they get defaults); arrays
@@ -666,3 +725,22 @@ type DefinitionInputOf<D extends PlantDefinition> = D extends PlantDefinition
 export type PlantDefinitionInput = DefinitionInputOf<PlantDefinition>;
 /** {@link PlantDefinitionInput} of Habit Tree. */
 export type TreeDefinitionInput = DefinitionInputOf<TreeDefinition>;
+/**
+ * The Plant Definition that a parse of `I` gives: narrowed by its `habit` when its type says it, a Tree for
+ * a Definition from before Habits (Schema Version 1-3, no `habit`), and any Plant Definition otherwise
+ * (unknown input such as a JSON string).
+ */
+export type DefinitionOf<I> = I extends { habit: infer H }
+  ? H extends PlantDefinition['habit']
+    ? Extract<PlantDefinition, { habit: H }>
+    : PlantDefinition
+  : I extends string
+    ? PlantDefinition
+    : I extends Record<string, unknown> | object
+      ? unknown extends I
+        ? PlantDefinition
+        : TreeDefinition
+      : PlantDefinition;
+
+/** {@link PlantDefinitionInput} of Habit Shrub. */
+export type ShrubDefinitionInput = DefinitionInputOf<ShrubDefinition>;

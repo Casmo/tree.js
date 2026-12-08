@@ -3,7 +3,7 @@
 // parent, so they follow) so that its fully grown height maps linearly from its real height into the
 // Painterly range, keeping the order between Species. Only the overall size changes, never the shape.
 import { parseDefinition } from '../../definition/parse';
-import type { PlantDefinition } from '../../definition/types';
+import type { PlantDefinition, TreeDefinition } from '../../definition/types';
 import { generatePlant } from '../../generator';
 
 /**
@@ -58,7 +58,7 @@ export function painterlyHeight(height: number): number {
 }
 
 /** Scales a tree uniformly by `factor`: every length in metres; every other length is a fraction of one. Pure. */
-export function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
+export function scaleDefinition(definition: TreeDefinition, factor: number): PlantDefinition {
   const { leaves, flowers, fruit, materials } = definition;
   const { trunk } = definition.tree;
   const { groundTint } = materials.bark;
@@ -78,7 +78,8 @@ export function scaleDefinition(definition: PlantDefinition, factor: number): Pl
  * possibly drawn in another Style since) and is kept as is: Painterly never shrinks a tree twice.
  */
 export function compressHeight(definition: PlantDefinition): PlantDefinition {
-  if (definition.styleScale !== undefined) return definition;
+  // Only Trees are compressed: a Shrub is drawn at its real size in every Style (ADR 0028).
+  if (definition.styleScale !== undefined || definition.habit !== 'tree') return definition;
   const height = treeHeight(definition);
   const factor = painterlyHeight(height) / height;
   return { ...scaleDefinition(definition, factor), styleScale: factor };

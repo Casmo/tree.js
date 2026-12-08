@@ -39,10 +39,10 @@ export function speciesTitle(species: SpeciesDefinition): string {
   return species.scientificName ? `${species.name} (${species.scientificName}) - tree.js` : `${species.name} - tree.js`;
 }
 
-/** The facts: Form, Leaf Type, Bark Type and Fruit Type ('None' without Fruit). */
+/** The facts: Form (a Tree's; a Shrub shows its Habit), Leaf Type, Bark Type and Fruit Type ('None' without Fruit). */
 export function speciesFacts(species: SpeciesDefinition): SpeciesFact[] {
   return [
-    { label: 'Form', value: FORM_LABELS[species.form] },
+    species.habit === 'tree' ? { label: 'Form', value: FORM_LABELS[species.form] } : { label: 'Habit', value: 'Shrub' },
     { label: 'Leaf Type', value: leafTypeLabel(species.foliage.type) },
     { label: 'Bark Type', value: barkTypeLabel(species.bark.type) },
     { label: 'Fruit Type', value: fruitTypeLabel(species.fruit?.type) },
