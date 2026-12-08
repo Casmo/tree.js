@@ -53,7 +53,8 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
     sides: block.sides,
     radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
     segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
-    sway: strand.nodes.map((node) => Math.min(node.free / CURTAIN_SWAY, 1)),
+    // Parts on the Host ride it (a Scrambler leaning on a face too); free parts sway by their distance from the last hold.
+    sway: strand.nodes.map((node) => (node.normal ? 0 : Math.min(node.free / CURTAIN_SWAY, 1))),
     rides: rides[s]!,
   }));
 

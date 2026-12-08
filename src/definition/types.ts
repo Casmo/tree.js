@@ -602,12 +602,13 @@ export interface TreeBlock {
 }
 
 /**
- * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy). Twiners (`twine`) and
- * Scramblers (`scramble`) join later.
+ * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy); `scramble` leans on its Host,
+ * arches over edges and tops and holds fast only where an Attachment Point ties it in (a Scrambler: the
+ * climbing rose). Twiners (`twine`) join later.
  */
-export type ClimbingWay = 'cling';
+export type ClimbingWay = 'cling' | 'scramble';
 /** Every way of climbing this version of the library grows. */
-export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling'];
+export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling', 'scramble'];
 
 /**
  * A Climber Sculpt (ADR 0031). Climber Sculpts come with their own ticket; until then a Climber's
@@ -620,7 +621,7 @@ export type ClimberSculpt = never;
  * is never part of the Definition: the app gives it at `createPlant`.
  */
 export interface ClimberBlock {
-  /** How it climbs: `'cling'` (any surface, like ivy). */
+  /** How it climbs: `'cling'` (any surface, like ivy) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
   climbs: ClimbingWay;
   /**
    * Reach range `[min, max]`, metres (> 0, min <= max): how far its Strands grow from the Rooting Point
