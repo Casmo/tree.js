@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 29 Species (`oak`, `douglasFir`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 30 Species (`oak`, `douglasFir`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -305,10 +305,10 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 29).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 30).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
-Every Species has a `habit` (all 29 are `'tree'`) and a `speciesVersion` (`1`, apart from a Definition's
+Every Species has a `habit` (the 29 trees are `'tree'`, Common Ivy is `'climber'`, see [Climbers](#climbers)) and a `speciesVersion` (`1`, apart from a Definition's
 `schemaVersion`). `speciesNames()` lists every Species and `speciesNames('tree')` only those of one Habit,
 without loading them (`SPECIES_HABITS` maps each id to its Habit). Ids are unique across Habits.
 `loadSpecies` and `Style.apply` validate a Species with `parseSpecies`, which also migrates pre-1.0 Species
@@ -317,6 +317,47 @@ Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/spec
 `https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/tree/douglas-fir.json`); the Tree Site publishes
 them at the same `species/<habit>/<id>.json` paths. In React:
 `<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).
+
+## Climbers
+
+A Plant of Habit **Climber** grows over a **Host** that your app gives it at runtime: any three.js objects,
+walked for meshes (Mesh, InstancedMesh, BatchedMesh, SkinnedMesh and groups of them). Invisible objects count,
+so a light collision proxy can stand in for a heavy render mesh; a tree.js Plant is climbed on its wood only;
+other Climbers are ignored. The Host is never part of the Definition, and the Climber never adds, moves or
+alters it. The same Definition, Seed and Host always give the same Climber.
+
+```ts
+import { createPlant, loadStyle } from '@casmo/tree.js';
+import { commonIvy } from '@casmo/tree.js/species';
+import { BoxGeometry, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+
+const wall = new Mesh(new BoxGeometry(4, 3, 0.3), new MeshStandardNodeMaterial());
+wall.position.set(0, 1.5, -0.3);
+const ivy = createPlant((await loadStyle('realistic')).apply(commonIvy), { seed: 7, host: { objects: [wall] }, reach: 4 });
+scene.add(wall, ivy);
+ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
+```
+
+- **Rooting Point**: the Climber starts at its own position (its origin when it is created), settled on the
+  nearest Host surface. The first route is synchronous, inside `createPlant`.
+- **Reach**: how far its Strands grow from the Rooting Point, picked by the Seed in the Species' range
+  (`climber.reach`); the `reach` option lowers it per Climber, so one Species covers a porch or a facade.
+- **Leaders and Side Strands**: a few Leaders (`climber.leaders`) head up the Host by its Climbing Tendency;
+  Side Strands branch off every `sideSpacing` metres, as many as its Density keeps. Every Strand grows step by
+  step with its own random stream from the Seed and its id.
+- **Curtains**: a Strand leaves the Host only at an edge or an overhang, by the Species' Hang, and hangs down as a
+  Curtain. Clinging parts ride the Host; Curtains sway in the Wind, more the further they hang from their last cling.
+- **Growth** extends the tips along the Host, segment by segment (never scaled about the Rooting Point); Side
+  Strands start Leader Lag after their Leader passed. **Leaves** are counted per metre (`leafSpacing`): on
+  clinging parts they lie flat facing out, tilted up by Leaf Lift; on Curtains they hang free, turned to the light.
+- **No Host** (or nothing within Reach): it spreads as ground cover on the ground plane instead of throwing.
+
+The `climber` Habit Block holds `climbs` (`'cling'`), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`,
+`density`, `hang`, `leaderLag`, `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the
+juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the Style's polygon detail) and `sculpts`.
+`plant.data.skeleton` (narrow it on `habit === 'climber'`) has the routed `strands` with their nodes.
+Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
+a private copy of its index, three's prototypes untouched), which only the Climber path imports.
 
 ## Tree Definitions and Seeds
 
