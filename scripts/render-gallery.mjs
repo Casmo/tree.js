@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DATA_DIR, exportName, speciesIds } from './generate-species.mjs';
+import { exportName, speciesIds, speciesPath } from './generate-species.mjs';
 import { startSpeciesRenderer, STYLES, SUMMER } from './species-renderer.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
@@ -24,7 +24,7 @@ const SIZE = 400;
 const QUALITY = 80;
 const SEED = 1;
 
-const load = (id) => JSON.parse(readFileSync(resolve(DATA_DIR, `${id}.json`), 'utf8'));
+const load = (id) => JSON.parse(readFileSync(speciesPath(id), 'utf8'));
 
 /** The Fruit shot: for Species whose Fruit comes and goes over the year, when the Fruit is ripe (its last colour). */
 function fruitShot(species) {
@@ -113,7 +113,7 @@ export function galleryPage(list) {
       '',
       `## ${species.name}`,
       '',
-      `\`${name}\` · ${traits(species)} · [${species.id}.json](../../src/species/data/${species.id}.json)`,
+      `\`${name}\` · ${traits(species)} · [${species.id}.json](../../src/species/data/${species.habit}/${species.id}.json)`,
       '',
       `| | ${STYLES.join(' | ')} |`,
       `| --- |${' --- |'.repeat(STYLES.length)}`,

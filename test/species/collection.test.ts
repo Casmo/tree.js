@@ -18,7 +18,7 @@ const { SPECIES_NAMES, loadSpecies } = collection;
 const styles = { 'low-poly': lowPoly, stylized, realistic, painterly, whimsical, enchanted };
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const dataDir = new URL('../../src/species/data/', import.meta.url);
-const json = (id: string) => JSON.parse(readFileSync(new URL(`${id}.json`, dataDir), 'utf8')) as SpeciesDefinition;
+const json = (id: string) => JSON.parse(readFileSync(new URL(`${collection.SPECIES_HABITS[id as keyof typeof collection.SPECIES_HABITS]}/${id}.json`, dataDir), 'utf8')) as SpeciesDefinition;
 const triangles = (tree: PlantData) => (tree.wood.indices.length + tree.leaves.indices.length + tree.fruit.indices.length) / 3;
 const SEEDS = [1, 7, 42];
 
@@ -29,8 +29,8 @@ describe('the Species collection', () => {
     expect([...SPECIES_NAMES]).toEqual([...SPECIES_NAMES].sort());
   });
 
-  it('has exactly one Species per JSON file in src/species/data (generated catalog up to date)', () => {
-    const files = readdirSync(dataDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+  it('has exactly one Species per JSON file in src/species/data/<habit>/ (generated catalog up to date)', () => {
+    const files = readdirSync(dataDir).flatMap((habit) => readdirSync(new URL(`${habit}/`, dataDir)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)));
     expect([...SPECIES_NAMES]).toEqual(files.sort());
     expect(() => execFileSync('node', ['scripts/generate-species.mjs', '--check'], { cwd: new URL('../..', import.meta.url), stdio: 'pipe' })).not.toThrow();
   });

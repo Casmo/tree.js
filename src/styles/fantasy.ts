@@ -113,7 +113,7 @@ function leafColorOf(palette: FantasyPalette, { full, fall, bare }: LeafTiming):
 
 /**
  * The Season Profile of `season` in a Fantasy Style: its Leaf Palettes and leaf colours replaced by the
- * recipe's, timed to its own leaf coverage; coverage, blossom and Fruit are kept.
+ * recipe's, timed to its own leaf coverage; coverage, Flowers and Fruit are kept.
  */
 export function fantasySeason(recipe: FantasyRecipe, season: PlantDefinition['season']): PlantDefinition['season'] {
   const timing = leafTiming(season.leafCoverage);

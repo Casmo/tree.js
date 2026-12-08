@@ -60,8 +60,10 @@ export {
 } from './wind';
 export type { PlantStyle } from './styles/types';
 export type { StyleSource } from './styles/apply';
+export { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError } from './species/parse';
 export type {
   SpeciesDefinition,
+  SpeciesDefinitionInput,
   SpeciesTrunkDefinition,
   SpeciesBranchLevelDefinition,
   SpeciesFoliageDefinition,

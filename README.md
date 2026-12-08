@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 29 Species (`oak`, `douglasFir`, ...), `loadSpecies`, `SPECIES_NAMES`; JSON files |
+| `@casmo/tree.js/species` | the 29 Species (`oak`, `douglasFir`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -308,8 +308,14 @@ scene.add(tallFir, orchard, birch);
 `SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 29).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
-Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/species/<id>.json` (for example
-`https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/douglas-fir.json`). In React:
+Every Species has a `habit` (all 29 are `'tree'`) and a `speciesVersion` (`1`, apart from a Definition's
+`schemaVersion`). `speciesNames()` lists every Species and `speciesNames('tree')` only those of one Habit,
+without loading them (`SPECIES_HABITS` maps each id to its Habit). Ids are unique across Habits.
+`loadSpecies` and `Style.apply` validate a Species with `parseSpecies`, which also migrates pre-1.0 Species
+data (no `speciesVersion`, no `habit`: a Tree) and throws a `SpeciesError` naming the bad field.
+Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/species/<habit>/<id>.json` (for example
+`https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/tree/douglas-fir.json`); the Tree Site publishes
+them at the same `species/<habit>/<id>.json` paths. In React:
 `<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).
 
 ## Tree Definitions and Seeds
@@ -552,13 +558,17 @@ const inside = crownDistance(crown, [0, 4, 0]) <= 1; // is this point within the
 const outward = crownNormal(crown, [0, 4, 0]); // unit normal of the ellipsoid through the point
 ```
 
-**Fruit** is an optional `fruit` block: `type` (`'round'`, `'pear'`, `'nut'`, `'cone'` or `'berry'`),
-`count` per outermost twig, `size`, `sizeVariation` and `hang` (0 = sits on the twig .. 1 = hangs
+**Fruit** is an optional `fruit` block: `type` (`'round'`, `'pear'`, `'nut'`, `'cone'`, `'berry'`, `'pod'`
+or `'seedhead'`), `count` per outermost twig, `size`, `sizeVariation` and `hang` (0 = sits on the twig .. 1 = hangs
 straight down). A fractional `count` is a chance per twig: `0.3` puts one Fruit on about 30% of the
 twigs, `1.5` one on every twig and a second on about half (the Seed picks which). The optional `sides`
 (3..16) is its polygon detail, set by `Style.apply`: low-poly draws a few flat facets (5 or fewer sides
 also coarsen the profile), stylized and realistic smoother shapes; absent = each Fruit Type's own detail.
-It is drawn in its own mesh in the Definition's shading, only on a fully grown tree, and sways with its twig:
+A `pod` (wisteria) is a long, flat, curved bean pod, bumpy where the seeds sit (`size` is its length, e.g.
+`0.13` with `hang: 1` and `count: 2`). A `seedhead` (clematis) is a small core with 16 curling tails, sitting
+at its twig's end (e.g. `size: 0.05`, `hang: 0`, `count: 1`); low-poly draws it as a lumpy ball. Both are
+solid geometry, and like every Fruit they ripen and stay or drop by the Season's `fruit`/`fruitColor` tracks.
+Fruit is drawn in its own mesh in the Definition's shading, only on a fully grown tree, and sways with its twig:
 
 ```ts
 import { createTree } from '@casmo/tree.js';

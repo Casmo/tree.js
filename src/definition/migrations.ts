@@ -79,7 +79,7 @@ function cutForDelete(sculpt: unknown): unknown {
  * colour as the flower colour. An all-zero or missing blossom gives no Flowers; both fields are dropped.
  * A malformed track is moved as is so validation reports it.
  */
-function flowersForBlossom(season: unknown): Raw {
+export function flowersForBlossom(season: unknown): Raw {
   if (typeof season !== 'object' || season === null || Array.isArray(season)) return {};
   const { blossom, blossomColor, ...rest } = season as Raw;
   const blooms = !Array.isArray(blossom) || blossom.length === 0 || blossom.some((key) => !(typeof key === 'object' && key !== null && (key as Raw).value === 0));

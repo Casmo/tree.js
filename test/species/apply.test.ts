@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, type SpeciesDefinition } from '../../src/index';
+import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, FRUIT_TYPES, type FruitType, type SpeciesDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import lowPoly from '../../src/styles/low-poly';
 import stylized from '../../src/styles/stylized';
@@ -12,6 +12,8 @@ import stylizedPainterly from '../../src/styles/stylized-painterly';
 /** A small test Species: a short broadleaf with lobed leaves and plated bark. */
 const testOak: SpeciesDefinition = {
   id: 'test-oak',
+  habit: 'tree',
+  speciesVersion: 1,
   name: 'Test oak',
   form: 'broadleaf',
   trunk: { length: 3.5, radius: 0.3, taper: 0.5, lengthVariation: 0.15, bend: 0.12 },
@@ -30,6 +32,8 @@ const testOak: SpeciesDefinition = {
 /** A small needle-leaved test Species. */
 const testFir: SpeciesDefinition = {
   id: 'test-fir',
+  habit: 'tree',
+  speciesVersion: 1,
   name: 'Test fir',
   form: 'conifer',
   trunk: { length: 6, radius: 0.22, taper: 0.1, lengthVariation: 0.12, bend: 0.03 },
@@ -200,7 +204,7 @@ describe('Style.apply: each Style draws the Leaf Type and Bark Type its own way'
 });
 
 describe('Style.apply draws Fruit the Style\'s way', () => {
-  const withFruit = (type: 'round' | 'pear' | 'nut' | 'cone' | 'berry'): SpeciesDefinition => ({
+  const withFruit = (type: FruitType): SpeciesDefinition => ({
     ...testOak,
     fruit: { type, count: 1, size: 0.2, sizeVariation: 0.1, hang: 0.8 },
   });
@@ -210,7 +214,7 @@ describe('Style.apply draws Fruit the Style\'s way', () => {
   };
 
   it('low-poly: a few flat facets; stylized smoother; realistic smoothest', () => {
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry'] as const) {
+    for (const type of FRUIT_TYPES) {
       const [low, toon, pbr] = [lowPoly, stylized, realistic].map((style) => trianglesPerFruit(style.apply(withFruit(type))));
       expect(low, type).toBeLessThanOrEqual(24);
       expect(low, type).toBeLessThan(toon!);

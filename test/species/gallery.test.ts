@@ -39,7 +39,7 @@ describe('the Species gallery page', () => {
       const files = targets(text).filter((t) => !t.startsWith('http'));
       for (const file of files) expect(existsSync(resolve(dirname(galleryFile), file)), `${id}: ${file} exists`).toBe(true);
       for (const style of STYLES) expect(files, `${id} summer in ${style}`).toContain(`images/${id}-${style}.jpg`);
-      expect(files).toContain(`../../src/species/data/${id}.json`);
+      expect(files).toContain(`../../src/species/data/${species.habit}/${id}.json`);
       expect(text).toContain(`import { ${camelCase(id)} } from '@casmo/tree.js/species';`);
       expect(text).toMatch(new RegExp(`createTree\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
     });

@@ -1,0 +1,207 @@
+{
+  "id": "baobab",
+  "habit": "tree",
+  "speciesVersion": 1,
+  "name": "Baobab",
+  "scientificName": "Adansonia grandidieri",
+  "description": "The giant baobab of Madagascar, with a smooth, column-like trunk crowned by a flat tuft of branches. It stores water in its swollen trunk to survive the dry season.",
+  "form": "broadleaf",
+  "trunk": {
+    "length": 9.5,
+    "radius": 1.05,
+    "taper": 0.68,
+    "lengthVariation": 0.12,
+    "bend": 0.03,
+    "flare": 0.45
+  },
+  "branches": [
+    {
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "lengthVariation": 0.25,
+      "taper": 0.35,
+      "bend": 0.3,
+      "gravity": 0.4,
+      "angleProfile": [
+        {
+          "t": 0.9,
+          "value": 1.1
+        },
+        {
+          "t": 1.0,
+          "value": 0.7
+        }
+      ],
+      "count": 8,
+      "start": 0.9,
+      "end": 1,
+      "angle": 68,
+      "length": 0.34,
+      "radius": 0.42
+    },
+    {
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "lengthVariation": 0.2,
+      "taper": 0.4,
+      "bend": 0.3,
+      "gravity": 0.35,
+      "count": 3,
+      "start": 0.45,
+      "end": 1,
+      "angle": 42,
+      "length": 0.45,
+      "radius": 0.45
+    }
+  ],
+  "foliage": {
+    "type": "palmate",
+    "density": 0.3,
+    "size": 0.9,
+    "sizeVariation": 0.25,
+    "start": 0.55,
+    "angle": 45
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#b08670"
+  },
+  "flowers": {
+    "type": "cup",
+    "count": 0.3,
+    "size": 0.12,
+    "sizeVariation": 0.2
+  },
+  "fruit": {
+    "type": "pear",
+    "count": 0.25,
+    "size": 0.2,
+    "sizeVariation": 0.2,
+    "hang": 1
+  },
+  "roots": {
+    "count": 5,
+    "length": 0.18,
+    "lengthVariation": 0.3,
+    "radius": 0.32,
+    "angle": 13,
+    "bend": 0.3
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#94ad4c"
+      },
+      {
+        "t": 0.15,
+        "value": "#5e8a36"
+      },
+      {
+        "t": 0.6,
+        "value": "#5e8a36"
+      },
+      {
+        "t": 0.7,
+        "value": "#a68f3e"
+      },
+      {
+        "t": 0.8,
+        "value": "#8a6a34"
+      },
+      {
+        "t": 1,
+        "value": "#94ad4c"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0.3
+      },
+      {
+        "t": 0.1,
+        "value": 1
+      },
+      {
+        "t": 0.7,
+        "value": 1
+      },
+      {
+        "t": 0.84,
+        "value": 0
+      },
+      {
+        "t": 0.96,
+        "value": 0
+      },
+      {
+        "t": 1,
+        "value": 0.3
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0.08,
+        "value": 0
+      },
+      {
+        "t": 0.13,
+        "value": 0.3
+      },
+      {
+        "t": 0.2,
+        "value": 0.3
+      },
+      {
+        "t": 0.26,
+        "value": 0
+      }
+    ],
+    "flowerColor": [
+      {
+        "t": 0,
+        "value": "#f4eedc"
+      }
+    ],
+    "fruit": [
+      {
+        "t": 0.26,
+        "value": 0
+      },
+      {
+        "t": 0.4,
+        "value": 1
+      },
+      {
+        "t": 0.9,
+        "value": 1
+      },
+      {
+        "t": 0.97,
+        "value": 0
+      }
+    ],
+    "fruitColor": [
+      {
+        "t": 0.4,
+        "value": "#6f7d3c"
+      },
+      {
+        "t": 0.75,
+        "value": "#8c7458"
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.02,
+    "branches": 0.25,
+    "leaves": 0.75,
+    "frequency": 0.8
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.1,
+    "season": 0.05
+  }
+}

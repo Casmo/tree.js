@@ -261,13 +261,16 @@ export const DEFAULT_LEAF_MASSES = 8;
 export const DEFAULT_LEAF_GROWTH_START = 0.1;
 
 /**
- * Fruit Type: the kind of Fruit a tree bears. `round` (apple, cherry, plum), `pear`, `nut` (a
- * spiky husk, e.g. chestnut), `cone` (conifer cones) or `berry` (small, e.g. juniper).
+ * Fruit Type: the kind of Fruit a Plant bears. `round` (apple, cherry, plum), `pear`, `nut` (a
+ * spiky husk, e.g. chestnut), `cone` (conifer cones), `berry` (small, e.g. juniper), `pod` (a long,
+ * flat, curved bean pod, bumpy where the seeds sit, e.g. wisteria; `size` is its length) or
+ * `seedhead` (a small core with curling tails radiating out, e.g. clematis; it sits at its twig's
+ * end and a low-poly Style draws it as a lumpy ball). All are solid geometry, no alpha cards.
  */
-export type FruitType = 'round' | 'pear' | 'nut' | 'cone' | 'berry';
+export type FruitType = 'round' | 'pear' | 'nut' | 'cone' | 'berry' | 'pod' | 'seedhead';
 
 /** Every Fruit Type. */
-export const FRUIT_TYPES: readonly FruitType[] = ['round', 'pear', 'nut', 'cone', 'berry'];
+export const FRUIT_TYPES: readonly FruitType[] = ['round', 'pear', 'nut', 'cone', 'berry', 'pod', 'seedhead'];
 
 /**
  * Fruit (ADR 0006): its own tree part, grown on the outermost twigs (the trunk if there are no

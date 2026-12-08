@@ -200,10 +200,10 @@ describe('parameter panels', () => {
       'leaves.type': LEAF_TYPES,
       'materials.shading': ['standard', 'flat', 'toon', 'painted', 'whimsical', 'enchanted', 'stylized-painted'],
       'materials.bark.type': BARK_TYPES,
-      'fruit.type': ['round', 'pear', 'nut', 'cone', 'berry'],
+      'fruit.type': ['round', 'pear', 'nut', 'cone', 'berry', 'pod', 'seedhead'],
     });
     const fruitType = (type: string) => () => parseDefinition({ ...DEFAULT_DEFINITION, fruit: { type } });
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry']) expect(fruitType(type)).not.toThrow();
+    for (const type of ['round', 'pear', 'nut', 'cone', 'berry', 'pod', 'seedhead']) expect(fruitType(type)).not.toThrow();
     expect(fruitType('apple')).toThrow(/fruit.type/);
     const shading = (value: string) => () => parseDefinition({ ...DEFAULT_DEFINITION, materials: { ...DEFAULT_DEFINITION.materials, shading: value } });
     for (const value of ['standard', 'flat', 'toon', 'painted', 'whimsical', 'enchanted', 'stylized-painted']) expect(shading(value)).not.toThrow();

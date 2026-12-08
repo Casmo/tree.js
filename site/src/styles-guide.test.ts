@@ -22,15 +22,15 @@ describe('the Styles page', () => {
       id: 'oak',
       name: 'Oak',
       scientificName: 'Quercus robur',
-      thumbnail: '../trees/thumbnails/oak-low-poly.jpg',
-      href: '../trees/oak/?style=low-poly',
+      thumbnail: '../plants/thumbnails/oak-low-poly.jpg',
+      href: '../plants/oak/?style=low-poly',
     });
     for (const section of styleSections()) {
       expect(section.examples.length).toBeGreaterThanOrEqual(3);
       expect(new Set(section.examples.map((example) => example.id)).size).toBe(section.examples.length);
       for (const example of section.examples) {
         expect(SPECIES_IDS).toContain(example.id);
-        expect(example.href).toBe(`../trees/${example.id}/?style=${section.style}`);
+        expect(example.href).toBe(`../plants/${example.id}/?style=${section.style}`);
         expect(existsSync(resolve(repoRoot, `docs/species/images/${example.id}-${section.style}.jpg`))).toBe(true);
       }
     }
@@ -40,8 +40,8 @@ describe('the Styles page', () => {
     const html = renderStyleSections();
     for (const style of STYLE_NAMES) expect(html).toContain(`<section class="style-section" id="${style}" data-style="${style}" aria-labelledby="style-${style}">`);
     expect(html).toContain('<h2 id="style-stylized-painterly">Stylized Painterly</h2>');
-    expect(html).toContain('<a class="card-link" href="../trees/oak/?style=low-poly">');
-    expect(html).toContain('src="../trees/thumbnails/oak-low-poly.jpg" alt=""');
+    expect(html).toContain('<a class="card-link" href="../plants/oak/?style=low-poly">');
+    expect(html).toContain('src="../plants/thumbnails/oak-low-poly.jpg" alt=""');
     expect(html).not.toContain('data-site-link');
   });
 });
