@@ -323,6 +323,18 @@ export interface ClimberSkeleton {
   fruit: SkeletonFruit[];
   /** Flowers (none yet). */
   flowers: SkeletonFlower[];
+  /** A leaf-stalk Twiner's curled leaf stalks hooked round its Supports (ADR 0037); empty for every other Climber. */
+  hooks: SkeletonHook[];
+}
+
+/** A curled leaf stalk of a leaf-stalk Twiner, hooked round the Support where its leaf grows (ADR 0037). */
+export interface SkeletonHook {
+  /** The Strand it grows on. */
+  strand: string;
+  /** The id of the leaf whose stalk it is. */
+  leaf: string;
+  /** Its centre line, from the Strand round the Support. */
+  points: Vec3[];
 }
 
 /** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */

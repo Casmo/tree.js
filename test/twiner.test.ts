@@ -154,11 +154,48 @@ describe('a stem Twiner on a Support', () => {
   it('flops over as Curtains past the top of its Support', () => {
     const plant = createPlant(wisteria, { seed: 1, host: { objects: [post(0.08, 1.5)] } });
     const leader = skeletonOf(plant).strands[0]!;
-    const last = leader.nodes.findLastIndex(twined);
+    const last = leader.nodes.map(twined).lastIndexOf(true);
     expect(leader.nodes[last]!.position[1]).toBeGreaterThan(1.4);
     const after = leader.nodes.slice(last + 1);
     expect(after.length).toBeGreaterThan(3);
     expect(after.every((n) => n.released && !twined(n))).toBe(true);
     expect(Math.min(...after.map((n) => n.position[1]))).toBeLessThan(1.3);
+  });
+});
+
+describe('a leaf-stalk Twiner on a Support', () => {
+  it('runs along a wire and hooks it with curled leaf stalks', () => {
+    const plant = createPlant(clematis, { seed: 1, host: { objects: [wire(0.35)] } });
+    const skeleton = skeletonOf(plant);
+    const held = nodesOf(plant).filter(twined);
+    expect(held.length).toBeGreaterThan(30);
+    // Along the wire, right by it, without winding round it.
+    for (const node of held) {
+      expect(Math.hypot(node.position[1] - 0.35, node.position[2] + 0.12)).toBeLessThan(0.0015 + 0.02);
+      expect(Math.abs(node.twining!.support!.axis[0])).toBeGreaterThan(0.95);
+    }
+    const run = (nodes: StrandNode[]) => nodes.filter(twined).map((n) => n.position[0]);
+    const xs = skeleton.strands.map((s) => run(s.nodes)).filter((x) => x.length > 10)[0]!;
+    expect(Math.abs(xs[xs.length - 1]! - xs[0]!)).toBeGreaterThan(0.4);
+    // Leaf stalks hook round the wire: each hook circles its axis closely, more than half a turn.
+    expect(skeleton.hooks.length).toBeGreaterThan(5);
+    const leafIds = new Set(skeleton.leaves.map((l) => l.id));
+    for (const hook of skeleton.hooks) {
+      expect(leafIds.has(hook.leaf)).toBe(true);
+      const around = hook.points.map((p) => Math.atan2(p[1] - 0.35, p[2] + 0.12));
+      let turned = 0;
+      for (let i = 1; i < around.length; i++) turned += Math.atan2(Math.sin(around[i]! - around[i - 1]!), Math.cos(around[i]! - around[i - 1]!));
+      expect(Math.abs(turned) / (Math.PI * 2)).toBeGreaterThan(0.6);
+      for (const p of hook.points) expect(Math.hypot(p[1] - 0.35, p[2] + 0.12)).toBeLessThan(0.012);
+    }
+    // A stem Twiner draws no hooks.
+    expect(skeletonOf(createPlant(wisteria, { seed: 1, host: { objects: [wire(0.35)] } })).hooks).toEqual([]);
+  });
+
+  it('lets a Leader go of a level wire to look for a Support higher up', () => {
+    const plant = createPlant({ ...clematis, climber: { ...clematis.climber, reach: [5, 5] } }, { seed: 1, host: { objects: [wire(0.35), wire(0.75)] } });
+    const leaders = skeletonOf(plant).strands.filter((s) => s.level === 0);
+    const onHigher = leaders.flatMap((l) => l.nodes).filter((n) => twined(n) && n.position[1] > 0.7);
+    expect(onHigher.length).toBeGreaterThan(5);
   });
 });

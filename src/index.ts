@@ -18,6 +18,7 @@ export {
   type StrandNode,
   type TwinedSupport,
   type TwineState,
+  type SkeletonHook,
   type ShrubSkeleton,
   type SkeletonBranch,
   type SkeletonPoint,

@@ -18,7 +18,7 @@ const DEG = Math.PI / 180;
 const MOMENTUM = 0.6;
 const WANDER = 0.3;
 const LEAN_UP = { leader: 0.35, side: 0.15 };
-const SEEK = 1.1;
+const SEEK = 1.4;
 /** Down pull on a searching shoot at its stand length (it grows with the square of its free length). */
 const FLOP = 1.6;
 /** Down pull on a Curtain once it has hung {@link CURTAIN_BEND} metres free (as a Clinger's Curtain). */
