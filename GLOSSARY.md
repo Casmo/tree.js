@@ -96,8 +96,24 @@ _Avoid_: Leaf shape, foliage style
 The kind of bark surface a Species has, such as furrowed, smooth, papery, fibrous or plated; each Style decides how to draw it.
 _Avoid_: Bark texture, bark style
 
+**Flower**:
+What a Plant blooms with on its outermost twigs, or along the adult part of a Climber's strands: its own part next to wood, leaves and Fruit, opening and dropping across Season, and only appearing from the Species' Flowering Growth, never before its twig is fully grown (ADR 0026).
+_Avoid_: Blossom (the old leaf recolour), bloom
+
+**Flower Type**:
+The kind of Flower a Species bears: blossom, cup, umbel, raceme, spike or head; it sets how the Flower is posed (hanging, standing or facing out), and each Style decides how to draw it.
+_Avoid_: Flower shape, inflorescence
+
+**Flower Palette**:
+One of several alternative sets of flower colours across Season in a Plant Definition; the Seed picks one per Plant, so a hedge of one Definition can bloom in many colours.
+_Avoid_: Flower colour variant
+
+**Flowering Growth**:
+The Growth from which a Species may first carry Flowers, set per Species and before Fruit appears.
+_Avoid_: Flower delay, maturity
+
 **Fruit**:
-What a tree bears on its outermost twigs after blossom, such as apples, nuts or cones; it swells, ripens and drops across Season, and only appears late in Growth (from about 0.7), never before its twig is fully grown.
+What a tree bears on its outermost twigs after its Flowers, such as apples, nuts or cones; it swells, ripens and drops across Season, and only appears late in Growth (from about 0.7), never before its twig is fully grown.
 _Avoid_: Produce, seeds
 
 **Fruit Type**:
@@ -177,7 +193,7 @@ One of several alternative sets of leaf colours across Season in a Plant Definit
 _Avoid_: Colour scheme, theme, colour variant
 
 **Season Profile**:
-The part of a Plant Definition that says how leaf colour, leaf coverage and blossom change across Season, as keyframes from 0 to 1.
+The part of a Plant Definition that says how leaf colour, leaf coverage, Flowers and Fruit change across Season, as keyframes from 0 to 1.
 _Avoid_: Season preset, season style
 
 **Wind**:
