@@ -52,6 +52,26 @@ _Avoid_: Growth mode, direction
 One continuous stem of a Climber, growing from its Rooting Point or from another Strand (a side shoot); where it clings it follows its Host's surface, and where it hangs, trails or is strung through the air it is free.
 _Avoid_: Vine, tendril, branch
 
+**Leader**:
+One of a Climber's few long Strands that grow first from the Rooting Point and head for Attachment Points and up the Host; Side Strands branch off it.
+_Avoid_: Main strand, trunk, primary
+
+**Side Strand**:
+A Strand branching off a Leader at regular spacing to fill in around it; it clings where the Host is near and hangs as a Curtain where an edge lets it go.
+_Avoid_: Lateral, twig, branch
+
+**Curtain**:
+The free part of a Strand that has left the Host at an edge or overhang and hangs down under gravity, swaying in the Wind; how readily Strands do this is the Species' Hang.
+_Avoid_: Drape, hanging vine
+
+**Density**:
+How full a Climber fills in around its Leaders (how many Side Strands and how often they branch), set by its Species: low reads as a few readable stems, high as a dense mat.
+_Avoid_: Coverage, fullness
+
+**Leader Lag**:
+How long after its Leaders a Climber's Side Strands start growing over Growth 0..1, set by its Species: ivy explores first and thickens later, a fast scrambler fills in almost at once.
+_Avoid_: Delay, branch delay
+
 **Plant Definition**:
 The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus the shape parameters of its Habit.
 _Avoid_: Config, preset, recipe
