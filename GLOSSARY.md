@@ -72,6 +72,30 @@ _Avoid_: Coverage, fullness
 How long after its Leaders a Climber's Side Strands start growing over Growth 0..1, set by its Species: ivy explores first and thickens later, a fast scrambler fills in almost at once.
 _Avoid_: Delay, branch delay
 
+**Twiner**:
+A Climber whose Species climbs by winding round thin Supports (wisteria, clematis) instead of clinging to a surface; with no Support in its Reach it cannot climb and sprawls.
+_Avoid_: Vine, twisting climber
+
+**Support**:
+Any part of a Host (a slat, wire, post, pole, branch or pipe) thinner than the Twiner's Max Support where it is measured, so the Twiner can wind round it; nothing is marked by the app, the Host's shape decides.
+_Avoid_: Trellis (a Demo Host), stake, prop
+
+**Max Support**:
+The thickest Support a Twiner's Species can wind round, as a diameter: about 20 cm for wisteria, about 3 cm for a leaf-stalk twiner like clematis.
+_Avoid_: Support size, max thickness
+
+**Twining Type**:
+How a Twiner holds its Support, set by its Species: stem (the shoot itself winds round as a helix, like wisteria) or leaf stalk (the stem runs along and curled leaf stalks hook round, like clematis).
+_Avoid_: Twine mode, climbing style
+
+**Twining Hand**:
+Which way a stem Twiner winds seen from above, set by its Species: anticlockwise (Chinese Wisteria) or clockwise (Japanese Wisteria).
+_Avoid_: Direction, chirality, handedness
+
+**Pitch**:
+How far a stem Twiner climbs along its Support per full turn, set by its Species.
+_Avoid_: Twist, turn length
+
 **Re-route**:
 Re-growing the parts of a Climber that a Host change touched, so it follows a Host that moved, changed shape or was regrown; once the Host stops changing, the result is the same Climber a fresh start on that Host would give.
 _Avoid_: Recompute, regrow, rebuild
