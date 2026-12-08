@@ -72,6 +72,14 @@ _Avoid_: Coverage, fullness
 How long after its Leaders a Climber's Side Strands start growing over Growth 0..1, set by its Species: ivy explores first and thickens later, a fast scrambler fills in almost at once.
 _Avoid_: Delay, branch delay
 
+**Re-route**:
+Re-growing the parts of a Climber that a Host change touched, so it follows a Host that moved, changed shape or was regrown; once the Host stops changing, the result is the same Climber a fresh start on that Host would give.
+_Avoid_: Recompute, regrow, rebuild
+
+**Host Watch**:
+A Climber's own cheap check, each time it is drawn, whether its Host objects have moved or changed shape since it was last routed, so the app need not report every change.
+_Avoid_: Polling, change detection, listener
+
 **Plant Definition**:
 The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus the shape parameters of its Habit.
 _Avoid_: Config, preset, recipe
