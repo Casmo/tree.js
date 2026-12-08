@@ -69,8 +69,8 @@ export function styleSections(): StyleSection[] {
         id,
         name: species.name,
         scientificName: species.scientificName ?? '',
-        thumbnail: `../trees/${thumbnailPath(id, style)}`,
-        href: `../trees/${id}/?style=${style}`,
+        thumbnail: `../plants/${thumbnailPath(id, style)}`,
+        href: `../plants/${id}/?style=${style}`,
       };
     }),
   }));

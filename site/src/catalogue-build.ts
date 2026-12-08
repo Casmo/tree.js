@@ -1,5 +1,5 @@
 // Build-time side of the Catalogue (loaded by site/vite.config.ts, never shipped to the browser):
-// the Species list from the Species data, the prerendered markup of trees/index.html and the
+// the Species list from the Species data, the prerendered markup of plants/index.html and the
 // thumbnails to copy into the artefact.
 import { STYLE_NAMES } from '@casmo/tree.js';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
@@ -28,6 +28,6 @@ export function prerenderCatalogue(html: string): string {
  */
 export function catalogueThumbnails(): { source: string; file: string }[] {
   return SPECIES_NAMES.flatMap((id) =>
-    STYLE_NAMES.map((style) => ({ source: `docs/species/images/${id}-${style}.jpg`, file: `trees/${thumbnailPath(id, style)}` })),
+    STYLE_NAMES.map((style) => ({ source: `docs/species/images/${id}-${style}.jpg`, file: `plants/${thumbnailPath(id, style)}` })),
   );
 }

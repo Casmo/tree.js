@@ -3,10 +3,10 @@
 // so one artefact holds both. Relative base: everything works under any Pages path (/tree.js/).
 // Every page's `<!-- site-nav -->` placeholder becomes the sticky nav (src/nav.ts), with links
 // relative to that page. Textures are copied to dist/textures/ like the Tree Editor's build, for
-// the live Viewer and Showcase. The Catalogue (trees/index.html) is prerendered from the Species data
-// and its thumbnails (the gallery's summer shots) are copied to trees/thumbnails/. The Styles and Getting
+// the live Viewer and Showcase. The Catalogue (plants/index.html) is prerendered from the Species data
+// and its thumbnails (the gallery's summer shots) are copied to plants/thumbnails/. The Styles and Getting
 // started pages are prerendered too (src/content-build.ts). Every Species gets a prerendered Species
-// Page at trees/<species-id>/index.html, made from src/species-page.html. Every Species' data is published
+// Page at plants/<species-id>/index.html, made from src/species-page.html. Every Species' data is published
 // at species/<habit>/<id>.json (ADR 0035), the same public URL as in the library's dist/.
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -30,7 +30,7 @@ type ContentBuild = typeof import('./src/content-build');
 type SpeciesPageBuild = typeof import('./src/species-page-build');
 
 /** The site's pages (HTML files, relative to site/). A new page is added here and gets the nav automatically. */
-export const SITE_PAGES = ['index.html', 'trees/index.html', 'styles/index.html', 'getting-started/index.html'];
+export const SITE_PAGES = ['index.html', 'plants/index.html', 'styles/index.html', 'getting-started/index.html'];
 
 /** Swaps every page's `<!-- site-nav -->` for the nav markup, with links relative to that page. */
 function siteNav(): Plugin {
@@ -53,7 +53,7 @@ function catalogue(build: CatalogueBuild): Plugin {
   return {
     name: 'tree-site-catalogue',
     transformIndexHtml(html, ctx) {
-      return ctx.path.replace(/^\/+/, '') === 'trees/index.html' ? build.prerenderCatalogue(html) : html;
+      return ctx.path.replace(/^\/+/, '') === 'plants/index.html' ? build.prerenderCatalogue(html) : html;
     },
     configureServer(server) {
       const byUrl = new Map(thumbnails.map(({ source, file }) => [`/${file}`, resolve(repoRoot, source)]));
@@ -75,7 +75,7 @@ function catalogue(build: CatalogueBuild): Plugin {
 }
 
 /**
- * The Species Pages: one per Species, no HTML file on disk. Each `trees/<species-id>/index.html` is
+ * The Species Pages: one per Species, no HTML file on disk. Each `plants/<species-id>/index.html` is
  * a virtual page (the template, prerendered for that Species), built like any other page and served
  * by the dev server.
  */

@@ -79,14 +79,14 @@ test('Escape keeps the work', async ({ page }) => {
   expect((await editorState(page)).definition.tree.trunk.length).toBe(4.2);
 });
 
-test('"Back to trees" leads to the Catalogue under the Pages sub-path', async ({ page }) => {
+test('"Back to plants" leads to the Catalogue under the Pages sub-path', async ({ page }) => {
   const dist = resolve(import.meta.dirname, '../site/dist');
   requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages');
   const SITE = 'https://example.test/tree.js/';
   await serveStatic(page, { [SITE]: dist });
   await page.goto(`${SITE}editor/`);
-  await page.getByRole('link', { name: 'Back to trees' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trees');
+  await page.getByRole('link', { name: 'Back to plants' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plants');
   // The Catalogue writes its Style to the URL (?style=), so only the path is checked.
-  expect(page.url().split('?')[0]).toBe(`${SITE}trees/`);
+  expect(page.url().split('?')[0]).toBe(`${SITE}plants/`);
 });

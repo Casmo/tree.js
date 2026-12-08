@@ -83,7 +83,7 @@ describe('the Showcase backdrop', () => {
 
 describe('a tree’s link', () => {
   it('is its Species Page in the current Style, relative to the home page', () => {
-    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('trees/douglas-fir/?style=whimsical');
+    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('plants/douglas-fir/?style=whimsical');
   });
 });
 

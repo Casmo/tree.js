@@ -50,7 +50,7 @@ main:focus { outline: none; }
 .hero h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.1; margin: 0 0 12px; }
 .lead { color: var(--muted); font-size: 18px; max-width: 40em; margin: 0; }
 
-/* Catalogue (/trees/): filters beside the card grid; on small screens (<= 600px, like the nav) the filters become a bottom sheet. */
+/* Catalogue (/plants/): filters beside the card grid; on small screens (<= 600px, like the nav) the filters become a bottom sheet. */
 .catalogue { display: grid; grid-template-columns: 240px 1fr; grid-template-areas: 'filters bar' 'filters results'; gap: 16px 32px;
   margin-top: 32px; align-items: start; }
 .catalogue-bar { grid-area: bar; display: flex; align-items: center; gap: 12px; }
@@ -113,7 +113,7 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
   .filters-sheet-head h2 { margin: 0; font-size: 18px; }
 }
 
-/* Species Page (/trees/<species-id>/): the stage (the Viewer over its pre-rendered image) and its controls beside the names, facts and snippet; stacked on small screens. */
+/* Species Page (/plants/<species-id>/): the stage (the Viewer over its pre-rendered image) and its controls beside the names, facts and snippet; stacked on small screens. */
 .species-back { margin: 0 0 16px; }
 .species-back a { color: var(--muted); text-decoration: none; }
 .species-back a:hover { color: var(--text); }

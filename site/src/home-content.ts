@@ -19,7 +19,7 @@ const FEATURED = ['oak', 'douglas-fir', 'cherry', 'baobab', 'birch', 'sequoia'];
 
 /** A featured Species' thumbnail in a Style (relative to the home page). */
 export function featuredThumbnail(id: string, style: StyleName): string {
-  return `trees/${thumbnailPath(id, style)}`;
+  return `plants/${thumbnailPath(id, style)}`;
 }
 
 /** The featured Species, in the default Style. */
@@ -27,7 +27,7 @@ export function featuredSpecies(): FeaturedSpecies[] {
   return FEATURED.map((id) => {
     const species = SPECIES_NAMES.map((name) => SPECIES_BY_NAME[name]).find((s) => s.id === id);
     if (!species) throw new Error(`Home page: unknown featured Species "${id}".`);
-    return { id, name: species.name, scientificName: species.scientificName ?? '', href: `trees/${id}/`, thumbnail: featuredThumbnail(id, DEFAULT_STYLE) };
+    return { id, name: species.name, scientificName: species.scientificName ?? '', href: `plants/${id}/`, thumbnail: featuredThumbnail(id, DEFAULT_STYLE) };
   });
 }
 

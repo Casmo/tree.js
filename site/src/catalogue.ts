@@ -1,4 +1,4 @@
-// The Catalogue (/trees/): which Species cards show for a set of filters, grouped by Form, and the
+// The Catalogue (/plants/): which Species cards show for a set of filters, grouped by Form, and the
 // thumbnail and link of each card in the chosen Style. Pure: used at build time to prerender the
 // cards (site/vite.config.ts) and in the browser to filter them (trees-page.ts).
 import { LEAF_TYPES, STYLE_NAMES, type LeafType, type SpeciesDefinition, type StyleName, type TreeForm } from '@casmo/tree.js';

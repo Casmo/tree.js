@@ -1,4 +1,4 @@
-// The Catalogue's markup, as HTML strings: the cards (prerendered into trees/index.html at build time,
+// The Catalogue's markup, as HTML strings: the cards (prerendered into plants/index.html at build time,
 // re-rendered by trees-page.ts whenever the filters change) and the filter controls. Pure.
 import { LEAF_TYPES, STYLE_NAMES, styleLabel, type LeafType, type StyleName } from '@casmo/tree.js';
 import type { CatalogueCard, CatalogueGroup } from './catalogue';

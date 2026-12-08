@@ -11,7 +11,7 @@ import { VIEWER_DEFAULTS } from './viewer-state';
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Path (inside the site) of a Species' page. */
-export const speciesPagePath = (id: string) => `trees/${id}/index.html`;
+export const speciesPagePath = (id: string) => `plants/${id}/index.html`;
 
 /** Every Species Page (paths inside the site), one per Species in the Species data. */
 export const SPECIES_PAGES: string[] = SPECIES_NAMES.map(speciesPagePath);
@@ -30,7 +30,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     .map(({ label, value }) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`)
     .join('');
   const content = [
-    `<p class="species-back"><a href="../" data-site-link><span aria-hidden="true">← </span>All trees</a></p>`,
+    `<p class="species-back"><a href="../" data-site-link><span aria-hidden="true">← </span>All plants</a></p>`,
     '<header class="species-head">',
     '<div class="species-names">',
     `<h1>${escape(species.name)}</h1>`,

@@ -1,4 +1,4 @@
-// A Species Page (/trees/<species-id>/), prerendered in the default Style: starts the Viewer in
+// A Species Page (/plants/<species-id>/), prerendered in the default Style: starts the Viewer in
 // #species-stage (state from the URL, else the remembered Style), shows the snippet (and the fallback
 // image) for the Viewer's Style and Seed and wires the snippet's copy button.
 import { styleLabel, type StyleName } from '@casmo/tree.js';
@@ -25,7 +25,7 @@ const copy = main.querySelector<HTMLButtonElement>('.snippet-copy')!;
 const copyStatus = main.querySelector<HTMLElement>('.snippet-status')!;
 const editorButton = main.querySelector<HTMLAnchorElement>('.species-editor')!;
 
-const site = startPage('trees');
+const site = startPage('plants');
 const handle = Object.assign(site, { species, seed: SPECIES_PAGE_SEED }) as SpeciesPageHandle;
 
 /** Shows the image (when not live) and the snippet for this Style and Seed, and reports them on the handle. */
