@@ -255,6 +255,11 @@ export interface StrandNode {
    * where it runs into the Host, never because the Host is merely near.
    */
   released: boolean;
+  /**
+   * The name of the Attachment Point this Strand last clung at (on that node and every node after it), so it
+   * heads on to the next point instead of turning back. Absent until it reaches one.
+   */
+  attachment?: string;
   /** The Strand's random state after this node: replaying from here continues with it. */
   state: number;
 }
