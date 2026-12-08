@@ -384,6 +384,10 @@ _Avoid_: Billboard, sprite, card
 The web app in which a person designs a Plant Definition of any Habit and exports it; it keeps the project's tree name as a brand.
 _Avoid_: Designer, builder, playground
 
+**Preview Host**:
+What a Climber grows over in the Tree Editor while it is designed: a Demo Host, the person's own model, or nothing (ground cover), with its Attachment Points and Clear Zones; it belongs to the editing session, never to the Plant Definition.
+_Avoid_: Editor host, test host, scene
+
 ## Website
 
 **Tree Site**:
