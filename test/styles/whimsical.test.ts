@@ -253,7 +253,6 @@ describe('the Whimsical showpieces', () => {
   for (const [form, definition] of Object.entries(forms)) {
     it(`${form}: is a complete, valid Definition at real size, in the Style's colours and shading`, () => {
       expect(parseDefinition(definition)).toEqual(definition);
-      expect(definition.styleScale).toBeUndefined();
       expect(definition.tree.trunk.length).toBeGreaterThan(4);
       expect(definition.materials.shading).toBe('whimsical');
       expect(definition.season.leafPalettes).toHaveLength(5);

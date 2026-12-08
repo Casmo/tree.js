@@ -88,7 +88,6 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
       },
     ],
   },
-  "styleScale": 1,
   "tree": {
     "branches": [
       {
@@ -238,7 +237,6 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > con
       },
     ],
   },
-  "styleScale": 1,
   "tree": {
     "branches": [
       {

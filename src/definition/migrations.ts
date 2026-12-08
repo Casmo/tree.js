@@ -51,6 +51,7 @@ export const MIGRATIONS: Record<number, (input: Raw) => Raw> = {
    * v3 -> v4 (ADR 0035): every v3 Definition is a tree. It gets `habit: 'tree'`, its shape (`trunk`, `branches`,
    * `roots`) and its `sculpts` move into the `tree` Habit Block, and the Sculpt action `delete` is now `cut`.
    * The blossom leaf recolour (`season.blossom` / `blossomColor`) becomes Flowers of type `blossom` (ADR 0026).
+   * `styleScale` is dropped (ADR 0028): its lengths are already scaled, so a Painterly-sized tree stays small.
    * Missing fields stay missing (defaulted afterwards); anything malformed is moved as is so validation reports it.
    */
   3: (input) => {
@@ -58,6 +59,7 @@ export const MIGRATIONS: Record<number, (input: Raw) => Raw> = {
       if (input[key] !== undefined) throw new DefinitionError(key, `is not a field of Schema Version 3; a Definition with a Habit Block has schemaVersion 4`);
     }
     const { trunk, branches, roots, sculpts, ...look } = input;
+    delete look.styleScale;
     const tree: Raw = {};
     if (trunk !== undefined) tree.trunk = trunk;
     if (branches !== undefined) tree.branches = branches;

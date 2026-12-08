@@ -163,6 +163,13 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
     for (const [seed, hash] of Object.entries(before)) expect(hashPlantData(generatePlant(def, Number(seed))), seed).toBe(hash);
   });
 
+  it('drops a Painterly-sized v3 tree\'s styleScale and keeps its stored, already small lengths (ADR 0028)', () => {
+    const def = parseDefinition({ ...v3(), styleScale: 0.21 });
+    expect(def).not.toHaveProperty('styleScale');
+    expect(def.tree.trunk.length).toBe(7);
+    expect(def).toEqual(parseDefinition(v3()));
+  });
+
   it('never mutates the v3 input it migrates', () => {
     const input = v3();
     const copy = structuredClone(input);
@@ -192,6 +199,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
     ['a shape field outside its Habit Block', { schemaVersion: 4, habit: 'tree', tree: {}, trunk: {} }, 'trunk', /trunk belongs in the tree Habit Block/],
     ['a bad field inside the Habit Block', { schemaVersion: 4, habit: 'tree', tree: { trunk: { radius: -1 } } }, 'tree.trunk.radius', /must be a number > 0/],
     ['an unknown field in the Habit Block', { schemaVersion: 4, habit: 'tree', tree: { leaves: {} } }, 'tree.leaves', /is not a known field/],
+    ['styleScale in v4 (dropped with Painterly\'s compression)', { schemaVersion: 4, habit: 'tree', tree: {}, styleScale: 0.5 }, 'styleScale', /is not a known field/],
     ['the v3 Sculpt action delete in v4', { schemaVersion: 4, habit: 'tree', tree: { sculpts: [{ seed: 1, path: '0', action: 'delete' }] } }, 'tree.sculpts[0].action', /"cut"/],
   ];
   it.each(refused)('refuses %s with a DefinitionError', (_name, input, field, message) => {

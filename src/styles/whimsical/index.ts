@@ -72,5 +72,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The whimsical Style. */
-const whimsical: PlantStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides) => applyStyle('whimsical', source, overrides) };
+const whimsical: PlantStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('whimsical', source, overrides, options) };
 export default whimsical;
