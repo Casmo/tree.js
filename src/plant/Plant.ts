@@ -218,6 +218,7 @@ export class Plant extends ShaderHookedGroup {
         partHookTarget('bark', bark, this.wood.geometry, inputs),
         partHookTarget('leaves', leaf, this.leaves.geometry, inputs),
         partHookTarget('fruit', fruit, this.fruit.geometry, inputs),
+        partHookTarget('flowers', flowers, this.flowers.geometry, inputs),
       ],
       definition.materials.shading,
       options.shaderHooks,

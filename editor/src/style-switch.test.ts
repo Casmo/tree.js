@@ -70,7 +70,7 @@ describe('Style switch', () => {
     expect(history.canUndo).toBe(false);
   });
 
-  it('to Painterly: the tree shrinks to its Painterly size, keeps its shape, and the export keeps the size', async () => {
+  it('to Painterly: the tree keeps its real size and its shape (ADR 0028), and the export round-trips', async () => {
     const { store, history } = await editor('oak/realistic');
     store.editDefinition({ tree: { trunk: { stems: 2 } } });
     const realistic = store.state.definition;
@@ -80,24 +80,21 @@ describe('Style switch', () => {
     expect(store.state.source).toBe('oak/painterly');
     expect(painterly).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' }, tree: { trunk: { stems: 2 } } });
     expect(painterly).toEqual((await loadStyle('painterly')).apply(realistic));
-    expect(painterly.tree.trunk.length).toBeLessThan(realistic.tree.trunk.length * 0.5); // a ~14 m oak drawn about 3 m tall
+    expect(painterly.tree.trunk).toMatchObject({ length: realistic.tree.trunk.length, radius: realistic.tree.trunk.radius });
 
-    // The exported JSON is the small tree; loaded back (or Painterly applied again) it does not shrink twice.
     const exported = parseDefinition(definitionToJson(painterly)) as TreeDefinition;
     expect(exported).toEqual(painterly);
-    expect((await loadStyle('painterly')).apply(exported).tree.trunk).toEqual(painterly.tree.trunk);
     const imported = createEditorStore({ definition: exported, source: 'oak.tree.json' });
     await switchStyle(imported, 'painterly');
     expect(imported.state.definition).toEqual(exported);
 
-    // Back to another Style: the size stays the Painterly one (accepted), and Painterly again keeps it.
+    // Back to another Style and to Painterly again: the size never changes.
     await switchStyle(store, 'stylized');
     const size = ({ tree: { trunk: { length, radius } }, leaves }: typeof painterly) => ({ length, radius, leaves: leaves.size });
     expect(store.state.definition.materials.shading).toBe('toon');
-    expect(size(store.state.definition)).toMatchObject({ length: painterly.tree.trunk.length, radius: painterly.tree.trunk.radius });
+    expect(size(store.state.definition)).toMatchObject({ length: realistic.tree.trunk.length, radius: realistic.tree.trunk.radius });
     await switchStyle(store, 'painterly');
     expect(size(store.state.definition)).toEqual(size(painterly));
-
     history.undo();
     history.undo();
     history.undo();

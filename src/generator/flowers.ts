@@ -100,7 +100,8 @@ export function flowerGrowth(
  * Flower geometry: one small solid per Flower from its Flower Type's template, standing on its attachment
  * point. Vertex colours carry the Seed's tint; `aSeason` = (timing shift, Flower rank, 0). It sways with its
  * twig at the attachment point (no leaf flutter); a raceme also swings like a pendulum (`aWind.z` from 0 at
- * its stalk to −1 at its tip).
+ * its stalk to −1 at its tip). `coarse` (the Light Detail Level): one vertex per petal around, so no petal
+ * dips, about a third to half of the triangles.
  */
 export function flowerGeometry(
   flowers: SkeletonFlower[],
@@ -110,10 +111,11 @@ export function flowerGeometry(
   variation: Pick<VariationDefinition, 'season'>,
   growth: GrowthWindow[],
   branchSway: ReadonlyMap<string, PartSway>,
+  coarse = false,
 ): GeometryBuffers {
   if (flowers.length === 0) return emptyGeometry();
   const pendulum = type === 'raceme';
-  return solidGeometry(flowerTemplate(type), flowers, (f, i) => {
+  return solidGeometry(flowerTemplate(type, coarse), flowers, (f, i) => {
     const twig = branchSway.get(f.branch) ?? NO_SWAY;
     return {
       level,
@@ -158,14 +160,16 @@ const SHAPES: Record<FlowerType, FlowerShape> = {
   head: { rings: [[0.1, 0.28], [0.3, 0.46], [0.55, 0.5], [0.8, 0.4]], ends: [0, 0.98], petals: 9, depth: 0.12, sides: 18, twist: 0.5 },
 };
 
-const templates = new Map<FlowerType, SolidTemplate>();
+const templates = new Map<string, SolidTemplate>();
 
-/** The template of a Flower Type, cached. */
-function flowerTemplate(type: FlowerType): SolidTemplate {
-  let template = templates.get(type);
+/** The template of a Flower Type (coarse: one vertex per petal around, at least 3), cached. */
+function flowerTemplate(type: FlowerType, coarse = false): SolidTemplate {
+  const key = coarse ? `${type} coarse` : type;
+  let template = templates.get(key);
   if (!template) {
-    template = petalLathe(SHAPES[type]);
-    templates.set(type, template);
+    const shape = SHAPES[type];
+    template = petalLathe(coarse ? { ...shape, sides: Math.max(3, shape.petals) } : shape);
+    templates.set(key, template);
   }
   return template;
 }

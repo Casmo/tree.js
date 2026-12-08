@@ -86,17 +86,15 @@ describe('stylized-painterly Style: the painted look', () => {
     expect(definition.materials.leaf).toEqual(reference.materials.leaf);
     expect(definition.materials.bark).toEqual(reference.materials.bark);
     expect(definition.materials.bark.map).toMatch(/^painterly\//);
-    // (Leaf size aside: Painterly also shrinks the whole tree.)
-    expect({ ...definition.leaves, size: 0 }).toEqual({ ...reference.leaves, size: 0 });
+    expect(definition.leaves).toEqual(reference.leaves);
     // The Species' own colours and Season: no Leaf Palettes, no Inner Glow.
     expect(definition.season).toEqual(reference.season);
     expect(definition.season.leafPalettes).toBeUndefined();
     expect(definition.materials.innerGlow).toBeUndefined();
   });
 
-  it('keeps real sizes (no Painterly height compression)', () => {
+  it('keeps real sizes', () => {
     const definition = stylizedPainterly.apply(oak);
-    expect(definition.styleScale).toBeUndefined();
     expect(definition.tree.trunk.length).toBe(oak.trunk.length);
     expect(definition.tree.trunk.radius).toBe(oak.trunk.radius);
   });
@@ -151,9 +149,9 @@ describe('stylized-painterly Style: Enchanted’s shapes', () => {
     expect(definition.materials.bark.map).toMatch(/^painterly\//);
   });
 
-  it('Painterly re-applied to a Stylized Painterly tree shrinks it (it is not Painterly-sized)', () => {
+  it('Painterly re-applied to a Stylized Painterly tree keeps its real size', () => {
     const definition = painterly.apply(stylizedPainterly.apply(oak));
-    expect(definition.styleScale).toBeLessThan(1);
+    expect(definition.tree.trunk.length).toBe(oak.trunk.length);
   });
 
   it.each(['broadleaf', 'conifer'] as const)('grows its %s with painted Leaf Masses', (form) => {

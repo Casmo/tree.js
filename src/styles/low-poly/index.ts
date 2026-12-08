@@ -62,5 +62,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The low-poly Style. */
-const lowPoly: PlantStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides) => applyStyle('low-poly', source, overrides) };
+const lowPoly: PlantStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('low-poly', source, overrides, options) };
 export default lowPoly;

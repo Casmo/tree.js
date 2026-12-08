@@ -70,5 +70,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The realistic Style. */
-const realistic: PlantStyle = { name: 'realistic', broadleaf, conifer, apply: (source, overrides) => applyStyle('realistic', source, overrides) };
+const realistic: PlantStyle = { name: 'realistic', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('realistic', source, overrides, options) };
 export default realistic;

@@ -296,7 +296,6 @@ const aboutFields = {
   species: optional(text),
   scientificName: optional(text),
   description: optional(text),
-  styleScale: optional(positive),
 } satisfies { [K in LookKey]?: Schema<PlantLook[K]> };
 /** The look every Habit shares: with {@link aboutFields}, the fields of a Plant Definition outside its Habit Block. Mirrors PlantLook in types.ts. */
 const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<PlantLook[K]> } = {

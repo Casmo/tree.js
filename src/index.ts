@@ -60,7 +60,8 @@ export {
   type WindOptions,
 } from './wind';
 export type { PlantStyle } from './styles/types';
-export type { StyleSource } from './styles/apply';
+export type { StyleApplyOptions, StyleSource } from './styles/apply';
+export type { TargetHeight } from './styles/target-height';
 export { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError } from './species/parse';
 export type {
   SpeciesDefinition,

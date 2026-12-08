@@ -120,17 +120,29 @@ A Style is a ready-made look with one Tree Definition per Form (`broadleaf`, `co
 | `low-poly` | faceted (flat shading), solid colours, clump and needle leaves |
 | `stylized` | soft two-tone (toon) shading, round leaf puffs, pink blossom in early spring |
 | `realistic` | textured bark (with normal map) and leaf cards |
-| `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; small trees (2-4 m) for top-down and tycoon cameras |
+| `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; made for top-down and tycoon cameras |
 | `whimsical` | a [Fantasy Style](#fantasy-styles): every tree swirls as one Corkscrew, crisp toon bands with a coloured rim light, big round pom-pom puffs in candy colours (a Leaf Palette per tree), cream bark with a candy stripe |
 | `enchanted` | a [Fantasy Style](#fantasy-styles): sinuous Snake trunks and branches, deep blue-violet bark with glowing veins, sparse glowing leaf cards (teal, magenta in autumn) with an Inner Glow; cool light, made for dark and night scenes |
 | `stylized-painterly` | [Enchanted's shapes in Painterly's paint](#stylized-painterly): sinuous Snake trunks and boughs with Enchanted's twists, spin and gravity, drawn with Painterly's painted light, painted bark and Leaf Masses in the Species' own colours; real sizes |
 
-Painterly is the one Style that also sets a tree's size: it scales every Species uniformly so that its
-height maps from the real one into 2-4 m (keeping the order between Species; its own `broadleaf` and
-`conifer` are 3 m and 3.5 m), so trees stay only a little taller than people in a tycoon view
-([ADR 0013](docs/adr/0013-painterly-compresses-tree-heights.md)). It records the scale in the Definition's
-optional `styleScale`, so applying Painterly again, also after another Style, never shrinks a tree twice.
-The other Styles keep real-world sizes. Its crowns are drawn to read from above as well as from the side
+Every Style draws at real size ([ADR 0028](docs/adr/0028-every-style-draws-every-habit-at-real-size.md)).
+To draw smaller (or larger), ask `apply` for a **Target Height**, in any Style. A height range maps the
+catalogue's real heights into it linearly, keeping the order between Species (the lowest Species lands a tenth
+of the range above its bottom, the tallest a tenth below its top, so every Seed stays inside); a plain scale
+multiplies every length. The Plant is scaled uniformly and the scaled lengths are written into the Definition,
+so it keeps its size in any Style it is drawn in later (and a second Target Height scales it again):
+
+```ts
+import { oak } from '@casmo/tree.js/species';
+import painterly from '@casmo/tree.js/styles/painterly';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+// Trees only a little taller than people in a tycoon view: every Species within 2-4 m.
+const smallOak = painterly.apply(oak, undefined, { targetHeight: [2, 4] });
+const halfOak = realistic.apply(oak, undefined, { targetHeight: { scale: 0.5 } });
+```
+
+Painterly's own `broadleaf` and `conifer` are hand-sized at 3 m and 3.5 m. Painterly's crowns are drawn to read from above as well as from the side
 ([ADR 0014](docs/adr/0014-painterly-leaf-masses-are-clumped-spray-cards.md)):
 
 ![A painterly Forest from a tycoon camera, about 55 degrees down, and a painterly broadleaf from straight above](docs/images/painterly-views.png)
@@ -854,9 +866,12 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 
 Far trees cover a few pixels but still cost their full mesh. With `lod` a Forest draws each tree at a
 **Detail Level** for its distance from the camera: **Full** up close, **Light** (the same Variant
-regenerated with fewer faces and larger leaves, every branch in place) in the middle distance, and an
+regenerated with fewer faces and larger leaves, every branch in place, and about half its Fruit and Flowers,
+a stable pick, drawn coarser) in the middle distance, and an
 **Impostor** far away: one camera-facing card per tree, lit by your lights from baked normals, that still
-follows Season (leaf colour, leaf drop down to bare branches, blossom) and sways in the Wind. Neighbouring
+follows Season (leaf colour, leaf drop down to bare branches, Flowers) and sways in the Wind. Impostors bake
+no flower geometry: as the Flowers open, the leaf texels take the flower colour by their flower rank (the
+share follows the Season's flower amount; `leafFlower` is its CPU twin). Neighbouring
 levels cross-fade with an ordered dither, so trees never pop. A compute pass picks the levels on the GPU
 every frame and fills indirect draws, so there is no per-tree work on the CPU. A tree that is not fully
 grown is never an Impostor.
@@ -1018,7 +1033,7 @@ Material Features are a different thing from [Tree Effects](#tree-effects): thos
 
 A Tree Shader Hook is the one supported way to change how a tree's surface is shaded (snow, rain, drought
 colour, a painterly foliage look) without touching its materials. You hand the library a
-[TSL](https://threejs.org/docs/#api/en/nodes/TSL) function per tree part (`bark`, `leaves` or `fruit`),
+[TSL](https://threejs.org/docs/#api/en/nodes/TSL) function per plant part (`bark`, `leaves`, `fruit` or `flowers`),
 and it applies it inside that part's node materials, which it keeps building and rewiring itself for
 Growth, Season and Wind. Don't patch `tree.leaves.material` yourself; set a hook instead.
 
@@ -1074,7 +1089,7 @@ forest.shaderHooks = {}; // set, change or remove at runtime, as on a Tree
 
 The hook runs at every [Detail Level](#detail-levels): Full and Light trees share the Variant's materials,
 and Impostors apply it while they are drawn, to their baked colour, normals and Season data, with
-`part` set per texel (bark or leaves; Impostors have no Fruit). So far trees follow a hook, and its
+`part` set per texel (bark, leaves, and flowers on the leaf texels its flower rank tints; Impostors have no Fruit). So far trees follow a hook, and its
 uniforms, live: changing a hook never rebakes an Impostor. `season`, `growth` and `plantPosition` are each
 tree's own.
 
@@ -1141,14 +1156,14 @@ snow.set({
   color: '#f4f8ff',  // sRGB, like any three.js colour
   slope: 60,         // the steepest surface (degrees from level, 0..90) that still holds snow
   softness: 25,      // degrees below `slope` over which the snow thins out to none (0: a hard edge)
-  strength: { bark: 1, leaves: 1, fruit: 0.5 }, // how much snow each part takes
+  strength: { bark: 1, leaves: 1, fruit: 0.5, flowers: 1 }, // how much snow each part takes (default 1 each)
 });
 ```
 
 It draws to suit the Style: hard flat caps on low-poly, toon bands on stylized, soft lit snow with a slight
 sparkle on realistic, brushed snow with a ragged edge on painterly, sugar frosting (a thick cap whose crisp
 edge runs down in drips, sparkling with sugar) on whimsical, and faintly glowing frost on enchanted (pale
-rime that glitters; frosted leaves keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
+rime that glitters; frosted leaves and Flowers keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
 winter branches when the leaves are gone, and undersides stay bare. It stacks like any hooks and always runs
 before your own. At amount 0, or without the hooks set, trees look exactly as before.
 `snowCoverHooks({ snow })` follows another `Snow` than `sceneSnow`. For snow of your own, start from
@@ -1176,7 +1191,7 @@ wet.set({
   color: '#d8e0ea',  // the tint wet surfaces take on
   slope: 140,        // the steepest surface (degrees from level, 0..180: facing down) that still gets wet
   softness: 60,      // degrees below `slope` over which it dries out to none (0: a hard edge)
-  strength: { bark: 1, leaves: 0.8, fruit: 0.5 }, // how much each part takes
+  strength: { bark: 1, leaves: 0.8, fruit: 0.5, flowers: 0.5 }, // how much each part takes (these are the defaults)
   darkening: 0.4,    // how much darker a soaked surface gets
   sheen: 0.6,        // how much its roughness drops
 });
@@ -1205,8 +1220,8 @@ than `sceneWetness`. For a look of your own, write your own hook instead, using 
 
 `@casmo/tree.js/effects` has opt-in post-processing (TSL nodes for three.js `RenderPipeline`) that only
 changes the pixels of trees: an **outline**, a **leaf glow** and **colour grading**. Trees look fine
-without them. Every tree.js material (wood, leaves and Fruit, of Trees and Forests) is found automatically (a per-object tree mask in
-an MRT output), so no tree has to be registered.
+without them. Every tree.js material (wood, leaves, Fruit and Flowers, of Trees and Forests) is found automatically (a per-object tree mask in
+an MRT output), so no tree has to be registered. Flowers count as leaves in the mask, so the leaf glow covers them.
 
 ```ts
 import { createPlantEffects } from '@casmo/tree.js/effects';

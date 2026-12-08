@@ -165,6 +165,14 @@ describe('the Shrub Species', () => {
     }
   });
 
+  it('scale with a Target Height: Stems, clump and Flowers together', async () => {
+    const realistic = await loadStyle('realistic');
+    const real = realistic.apply(hydrangea);
+    const big = realistic.apply(hydrangea, undefined, { targetHeight: { scale: 2 } });
+    expect(big.shrub.stems).toMatchObject({ length: real.shrub.stems.length * 2, radius: real.shrub.stems.radius * 2, clumpRadius: real.shrub.stems.clumpRadius * 2 });
+    expect(big.flowers!.size).toBeCloseTo(real.flowers!.size * 2, 9);
+  });
+
   it('Rugosa Rose: pink or white cup Flowers in repeat bloom, red round hips into winter', () => {
     expect(rugosaRose.flowers?.type).toBe('cup');
     expect(rugosaRose.fruit?.type).toBe('round');

@@ -55,6 +55,30 @@ export function leafSeasonNode(profile: SeasonProfileDefinition): (season: Float
   };
 }
 
+/** A leaf's flower tint at one Season (TSL): see {@link leafFlowerNode}. */
+export interface LeafFlowerNode {
+  /** Flower colour (vec3, linear) at the leaf's shifted Season. */
+  color: Node;
+  /** True while the flower amount is above the leaf's flower rank: a far Plant shows the flower colour there. */
+  open: Node;
+}
+
+/**
+ * The Impostor's flower tint (ADR 0026): returns a function that evaluates, for one leaf texel's Season timing
+ * (vec3: shift, coverage rank, flower rank, as `aSeason`), whether its Flowers are open (the flower amount is
+ * above its flower rank, so a far Plant takes its flower colour in rank order as its Flowers open) and the
+ * flower colour. The Profile's uniforms are made once.
+ */
+export function leafFlowerNode(profile: SeasonProfileDefinition): (season: FloatNode<'float'>, part: Node) => LeafFlowerNode {
+  const tracks = flowerTracks(profile);
+  const amount = keyframeSampler(tracks.flowers, (v) => uniform(v));
+  const color = keyframeSampler(tracks.flowerColor, (v) => uniform(new Color(v)));
+  return (season, part) => {
+    const s = shiftedSeason(season, part);
+    return { color: color(s), open: amount(s).greaterThan(part.z) };
+  };
+}
+
 /**
  * The Season Profile's leaf colour (vec3, linear) at a Season node, for the whole tree (no per-leaf timing
  * shift): what the `enchanted` bark veins glow in.

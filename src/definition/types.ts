@@ -663,13 +663,6 @@ export interface PlantLook {
   scientificName?: string;
   /** Short description of that Species (1-2 sentences), copied by `Style.apply`. Optional; never changes geometry. */
   description?: string;
-  /**
-   * The uniform scale a Style gave this tree's real size (> 0), set by Painterly (ADR 0013; 1 on its own
-   * hand-sized Definitions). The lengths here are already scaled, so it never changes geometry: it only
-   * records that the tree is Painterly-sized, so applying Painterly again (also after another Style) does
-   * not shrink it twice. Absent = real size.
-   */
-  styleScale?: number;
   leaves: LeavesDefinition;
   /** Flowers on the outermost twigs; absent = none. */
   flowers?: FlowersDefinition;
