@@ -108,7 +108,7 @@ export function Plant({
   }, [tree, season]);
 
   useLayoutEffect(() => {
-    for (const mesh of [tree.wood, tree.leaves, tree.fruit]) {
+    for (const mesh of [tree.wood, tree.leaves, tree.fruit, tree.flowers]) {
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
     }

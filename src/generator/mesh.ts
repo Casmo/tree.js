@@ -32,7 +32,7 @@ export function sweepBranch(
   branch: SkeletonBranch,
   sides: number,
   random: number,
-  season: PartSeason = { shift: 0, coverageRank: 0, blossomRank: 0 },
+  season: PartSeason = { shift: 0, coverageRank: 0, flowerRank: 0 },
   growth: GrowthWindow = { start: 0, end: 0 },
   sway?: PartSway,
   stem?: StemSweep,

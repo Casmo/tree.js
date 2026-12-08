@@ -1,4 +1,4 @@
-// Pure edits of a Season Profile keyframe track (leaf colour, coverage, blossom). Every edit returns
+// Pure edits of a Season Profile keyframe track (leaf colour, coverage, Fruit). Every edit returns
 // a new track kept sorted by `t` (the schema requires non-decreasing `t`), plus where the edited key ended up.
 import type { Keyframe } from '@casmo/tree.js';
 

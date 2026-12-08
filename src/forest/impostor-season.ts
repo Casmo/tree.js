@@ -3,7 +3,7 @@
 // No three.js at runtime.
 import type { PartSeason } from '../season/profile';
 
-/** A texel: r = timing shift (−1..1 as 0..1), g = coverage rank, b = blossom rank, a = 1 on leaves. */
+/** A texel: r = timing shift (−1..1 as 0..1), g = coverage rank, b = flower rank, a = 1 on leaves. */
 export type SeasonTexel = readonly [number, number, number, number];
 
 /** The leaf timing shift is within ±`variation.season` (at most 1); the atlas keeps it as `shift · SCALE + 0.5`. */
@@ -12,7 +12,7 @@ export const SEASON_SHIFT_SCALE = 0.5;
 /** The texel the bake writes for a leaf (`aSeason`), or for wood (`null`: empty). */
 export function encodeSeasonTexel(part: PartSeason | null): SeasonTexel {
   if (!part) return [0, 0, 0, 0];
-  return [part.shift * SEASON_SHIFT_SCALE + 0.5, part.coverageRank, part.blossomRank, 1];
+  return [part.shift * SEASON_SHIFT_SCALE + 0.5, part.coverageRank, part.flowerRank, 1];
 }
 
 /**
@@ -21,5 +21,5 @@ export function encodeSeasonTexel(part: PartSeason | null): SeasonTexel {
  */
 export function decodeSeasonTexel(texel: SeasonTexel): PartSeason {
   const a = Math.max(texel[3], 1e-4);
-  return { shift: (texel[0] / a - 0.5) / SEASON_SHIFT_SCALE, coverageRank: texel[1] / a, blossomRank: texel[2] / a };
+  return { shift: (texel[0] / a - 0.5) / SEASON_SHIFT_SCALE, coverageRank: texel[1] / a, flowerRank: texel[2] / a };
 }

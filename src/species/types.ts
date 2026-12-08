@@ -1,6 +1,7 @@
 import type {
   BarkType,
   BranchLevelDefinition,
+  FlowersDefinition,
   FruitDefinition,
   HexColor,
   LeafType,
@@ -53,6 +54,12 @@ export interface SpeciesBarkDefinition {
  */
 export type SpeciesFruitDefinition = FruitDefinition;
 
+/**
+ * A Species' Flowers (ADR 0026), copied as is into the Plant Definition's `flowers` block; the Style decides
+ * how each Flower Type is drawn (its shading).
+ */
+export type SpeciesFlowersDefinition = FlowersDefinition;
+
 /** A Species' Roots (ADR 0007): {@link RootsDefinition} without the polygon detail (`sides`, `sections`), which the Style chooses. */
 export type SpeciesRootsDefinition = Omit<RootsDefinition, 'sides' | 'sections'>;
 
@@ -80,12 +87,14 @@ export interface SpeciesDefinition {
   branches: SpeciesBranchLevelDefinition[];
   foliage: SpeciesFoliageDefinition;
   bark: SpeciesBarkDefinition;
+  /** Optional Flowers. */
+  flowers?: SpeciesFlowersDefinition;
   /** Optional Fruit. */
   fruit?: SpeciesFruitDefinition;
   /** Optional Roots. */
   roots?: SpeciesRootsDefinition;
-  /** Season Profile (tracks beyond the four required ones are optional and default like in a Tree Definition). */
-  season: Pick<SeasonProfileDefinition, 'leafColor' | 'leafCoverage' | 'blossom' | 'blossomColor'> & Partial<SeasonProfileDefinition>;
+  /** Season Profile (tracks beyond the two required ones are optional and default like in a Tree Definition). */
+  season: Pick<SeasonProfileDefinition, 'leafColor' | 'leafCoverage'> & Partial<SeasonProfileDefinition>;
   wind: WindResponseDefinition;
   variation: VariationDefinition;
 }

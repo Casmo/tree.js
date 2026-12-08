@@ -22,8 +22,6 @@ const profile: SeasonProfileDefinition = {
     { t: 0.2, value: 1 },
     { t: 0.6, value: 0 },
   ],
-  blossom: [{ t: 0, value: 0 }],
-  blossomColor: '#ffffff',
 };
 
 describe('sampleTrack', () => {
@@ -64,15 +62,16 @@ describe('wrapSeason', () => {
 });
 
 describe('evaluateSeason', () => {
-  it('gives leaf colour (linear RGB), coverage and blossom at a Season', () => {
+  it('gives leaf colour (linear RGB), coverage and the Flower tracks at a Season', () => {
     const s = evaluateSeason(profile, 0.25);
     // halfway between red and blue in linear space
     expect(s.leafColor[0]).toBeCloseTo(0.5, 5);
     expect(s.leafColor[1]).toBeCloseTo(0, 5);
     expect(s.leafColor[2]).toBeCloseTo(0.5, 5);
     expect(s.leafCoverage).toBeCloseTo(0.875, 6);
-    expect(s.blossom).toBe(0);
-    expect(s.blossomColor).toEqual([1, 1, 1]);
+    // No flower tracks: every Flower open, in the default pale pink.
+    expect(s.flowers).toBe(1);
+    expect(s.flowerColor[0]).toBeGreaterThan(s.flowerColor[2]);
   });
   it('applies a Seed timing shift, wrapping around the year', () => {
     expect(evaluateSeason(profile, 0.2, 0.2).leafCoverage).toBeCloseTo(0.5, 6);
@@ -102,12 +101,12 @@ describe('per-leaf Season attributes (aSeason)', () => {
   it('holds a timing shift within the Definition range and two 0..1 ranks per leaf', () => {
     const shifts: number[] = [];
     for (let v = 0; v < aSeason.array.length / 3; v++) {
-      const { shift, coverageRank, blossomRank } = partSeasonAt(aSeason.array, v);
+      const { shift, coverageRank, flowerRank } = partSeasonAt(aSeason.array, v);
       expect(Math.abs(shift)).toBeLessThanOrEqual(0.1 + 1e-6);
       expect(coverageRank).toBeGreaterThanOrEqual(0);
       expect(coverageRank).toBeLessThan(1);
-      expect(blossomRank).toBeGreaterThanOrEqual(0);
-      expect(blossomRank).toBeLessThan(1);
+      expect(flowerRank).toBeGreaterThanOrEqual(0);
+      expect(flowerRank).toBeLessThan(1);
       shifts.push(shift);
     }
     expect(new Set(shifts).size).toBeGreaterThan(1); // leaves do not all turn on the same day
@@ -118,8 +117,8 @@ describe('per-leaf Season attributes (aSeason)', () => {
     expect(Array.from(still.leaves.attributes.aSeason!.array).filter((_, i) => i % 3 === 0).every((x) => x === 0)).toBe(true);
   });
 
-  it('reads as named fields: x = shift, y = coverage rank, z = blossom rank', () => {
-    expect(partSeasonAt([9, 9, 9, 0.1, 0.2, 0.3], 1)).toEqual({ shift: 0.1, coverageRank: 0.2, blossomRank: 0.3 });
+  it('reads as named fields: x = shift, y = coverage rank, z = flower rank', () => {
+    expect(partSeasonAt([9, 9, 9, 0.1, 0.2, 0.3], 1)).toEqual({ shift: 0.1, coverageRank: 0.2, flowerRank: 0.3 });
   });
 
   it('is the same for every vertex of one leaf', () => {
@@ -140,7 +139,7 @@ describe('per-leaf Season attributes (aSeason)', () => {
 });
 
 describe('leafSeason', () => {
-  const ranks = (shift: number, coverageRank: number, blossomRank: number) => ({ shift, coverageRank, blossomRank });
+  const ranks = (shift: number, coverageRank: number, flowerRank: number) => ({ shift, coverageRank, flowerRank });
 
   it('shows a leaf while the coverage is above its rank', () => {
     expect(leafSeason(profile, 0, ranks(0, 0.99, 0.5)).visible).toBe(true); // coverage 1
@@ -149,11 +148,10 @@ describe('leafSeason', () => {
     expect(leafSeason(profile, 0.4, ranks(0, 0.6, 0.5)).visible).toBe(false);
   });
 
-  it('turns a leaf into a blossom (shown, blossom colour) while blossom is above its blossom rank', () => {
-    const blooming = { ...profile, blossom: [{ t: 0, value: 0.5 }], blossomColor: '#ffffff' };
-    const bare = 0.9;
-    expect(leafSeason(blooming, bare, ranks(0, 0.5, 0.2))).toMatchObject({ visible: true, blossom: true, color: [1, 1, 1] });
-    expect(leafSeason(blooming, bare, ranks(0, 0.5, 0.8))).toMatchObject({ visible: false, blossom: false });
+  it('never turns a leaf into a blossom: Flowers are their own part (ADR 0026)', () => {
+    const blooming = { ...profile, flowers: [{ t: 0, value: 1 }], flowerColor: [{ t: 0, value: '#ffffff' }] };
+    expect(leafSeason(blooming, 0.9, ranks(0, 0.5, 0.2)).visible).toBe(false);
+    expect(leafSeason(blooming, 0, ranks(0, 0.5, 0.2)).color).toEqual(leafSeason(profile, 0, ranks(0, 0.5, 0.2)).color);
   });
 
   it('applies the leaf timing shift', () => {

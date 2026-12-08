@@ -16,6 +16,7 @@ export {
   type SkeletonBranch,
   type SkeletonPoint,
   type SkeletonLeaf,
+  type SkeletonFlower,
   type SkeletonFruit,
   type SkeletonRoot,
   type GeometryBuffers,
@@ -65,6 +66,7 @@ export type {
   SpeciesBranchLevelDefinition,
   SpeciesFoliageDefinition,
   SpeciesBarkDefinition,
+  SpeciesFlowersDefinition,
   SpeciesFruitDefinition,
   SpeciesRootsDefinition,
 } from './species/types';

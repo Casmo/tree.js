@@ -156,14 +156,7 @@
         "t": 1,
         "value": 0.3
       }
-    ],
-    "blossom": [
-      {
-        "t": 0,
-        "value": 0
-      }
-    ],
-    "blossomColor": "#d8d48a"
+    ]
   },
   "wind": {
     "trunk": 0.08,

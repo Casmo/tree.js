@@ -2,7 +2,7 @@ import { DoubleSide, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { color, mix, uv, float } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { isPaintedShading, type PlantDefinition } from '../definition';
-import { fruitTracks } from '../season/profile';
+import { flowerTracks, fruitTracks } from '../season/profile';
 import type { TextureOptions } from '../textures';
 import { applyGroundTint } from './ground-tint';
 import { applyBarkMaps, applyLeafMap } from './maps';
@@ -98,3 +98,22 @@ export function createFruitMaterial(definition: PlantDefinition): MeshStandardNo
 
 /** Fruit skin is a little glossier than leaves. */
 const FRUIT_ROUGHNESS = 0.45;
+
+/**
+ * Flower material (ADR 0026): like the Fruit material, the Definition's shading and no textures. `.color` is
+ * the flower colour at Season 0; `Plant` sets the Season colour (`createFlowerSeasonNodes`), multiplied by the
+ * per-Flower vertex colours (the Seed's tint). Draws both sides, so a thin petal shows from behind too.
+ */
+export function createFlowerMaterial(definition: PlantDefinition): MeshStandardNodeMaterial {
+  const material = createShadedMaterial(definition.materials.shading);
+  material.name = 'tree.js flowers';
+  material.userData.plantPart = 'flowers';
+  material.color.set(flowerTracks(definition.season).flowerColor[0]!.value);
+  material.vertexColors = true;
+  material.roughness = FLOWER_ROUGHNESS;
+  material.metalness = 0;
+  return material;
+}
+
+/** Petals are matt. */
+const FLOWER_ROUGHNESS = 0.6;

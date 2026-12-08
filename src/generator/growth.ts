@@ -31,7 +31,7 @@ export function growthTiming(
   seed: number,
   branches: SkeletonBranch[],
   leaves: SkeletonLeaf[],
-): Omit<GrowthTiming, 'fruit' | 'roots'> {
+): Omit<GrowthTiming, 'fruit' | 'flowers' | 'roots'> {
   const raw = new Map<string, GrowthWindow>();
   const branchWindows = branches.map((branch) => {
     let window: GrowthWindow = { start: 0, end: 0 };

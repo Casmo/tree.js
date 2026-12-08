@@ -100,41 +100,45 @@ describe('Wind Bursts are opt-in at the material level', () => {
         .filter((mesh) => !mesh.name.includes('impostor'))
         .map((mesh) => `${mesh.name}: ${shaderOf(mesh, shaderRenderer(true))}`),
     };
-    // Recorded on origin/main (before Wind Bursts): the same shaders, character for character.
+    // Recorded on origin/main (before Wind Bursts): the same shaders, character for character. The leaf and
+    // Impostor shaders were re-recorded once when the blossom leaf recolour was retired for Flowers (ADR 0026, #210),
+    // which also added the (here empty) Tree flowers mesh.
     expect(shaders).toMatchInlineSnapshot(`
       {
         "forest": [
           "forest wood 0: d28d7cd733b263a3",
-          "forest leaves 0: a06bccec8ef37703",
+          "forest leaves 0: 2a5edca79884ebd9",
           "forest fruit 0: 6144f270831e1725",
           "forest wood 0 full: 48c7fc2695581f85",
-          "forest leaves 0 full: b236858b8ad8315f",
+          "forest leaves 0 full: 84a09dabc352e7b4",
           "forest fruit 0 full: 01f90dc58ec2d2e0",
           "forest wood 0 light: 48c7fc2695581f85",
-          "forest leaves 0 light: b236858b8ad8315f",
+          "forest leaves 0 light: 84a09dabc352e7b4",
           "forest fruit 0 light: 01f90dc58ec2d2e0",
-          "forest impostor 0: 70a652d937b51b43",
+          "forest impostor 0: a81fae4121c60295",
         ],
         "forestVelocity": [
           "forest wood 0: 83046b19979446cd",
-          "forest leaves 0: 7c37a4938d147d2a",
+          "forest leaves 0: d849541f5bf8ea60",
           "forest fruit 0: fd61875d3438d21f",
           "forest wood 0 full: 2ab87b78f0e26657",
-          "forest leaves 0 full: d95624fc434c4013",
+          "forest leaves 0 full: 811c0c29ff484fe2",
           "forest fruit 0 full: ff3803db98ddb755",
           "forest wood 0 light: 2ab87b78f0e26657",
-          "forest leaves 0 light: d95624fc434c4013",
+          "forest leaves 0 light: 811c0c29ff484fe2",
           "forest fruit 0 light: ff3803db98ddb755",
         ],
         "tree": [
           "wood: cc51190036007fcb",
-          "leaves: 389d840701ade436",
+          "leaves: cfc6470e308f5037",
           "fruit: e170279d22521126",
+          "flowers: e170279d22521126",
         ],
         "treeVelocity": [
           "wood: fb26cfe2f2a79648",
-          "leaves: 985bcb2787e3a451",
+          "leaves: 29062f0ad16b3a20",
           "fruit: 870bc1701e4eae19",
+          "flowers: 870bc1701e4eae19",
         ],
       }
     `);

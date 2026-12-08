@@ -31,13 +31,6 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
   "name": "Painterly broadleaf",
   "schemaVersion": 4,
   "season": {
-    "blossom": [
-      {
-        "t": 0,
-        "value": 0,
-      },
-    ],
-    "blossomColor": "#f7c6d9",
     "leafColor": [
       {
         "t": 0,
@@ -212,13 +205,6 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > con
   "name": "Painterly conifer",
   "schemaVersion": 4,
   "season": {
-    "blossom": [
-      {
-        "t": 0,
-        "value": 0,
-      },
-    ],
-    "blossomColor": "#f7c6d9",
     "leafColor": [
       {
         "t": 0,

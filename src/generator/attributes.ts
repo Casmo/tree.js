@@ -11,7 +11,7 @@ export interface PartInfo {
   growth: GrowthWindow;
   /** A leaf's twig (its sprout window and base point), written as `aTwigGrowth` / `aTwigOrigin` (leaf buffers only). */
   twig?: { growth: GrowthWindow; origin: Vec3 };
-  /** Season timing, written as `aSeason` (vec3: shift, coverage rank, blossom rank). */
+  /** Season timing, written as `aSeason` (vec3: shift, coverage rank, flower rank). */
   season: PartSeason;
   /** Wind weights of the part (branch sway, leaf flutter); trunk sway is filled in from heights. */
   sway?: PartSway;
@@ -52,14 +52,14 @@ export function writePart(attributes: PlantAttributes, v: number, part: PartInfo
   attributes.aRandom.array[v] = part.random;
   attributes.aOrigin.array.set(part.origin, v * 3);
   attributes.aGrowth.array.set([part.growth.start, part.growth.end, radius], v * 3);
-  attributes.aSeason.array.set([part.season.shift, part.season.coverageRank, part.season.blossomRank], v * 3);
+  attributes.aSeason.array.set([part.season.shift, part.season.coverageRank, part.season.flowerRank], v * 3);
   if (part.twig) {
     attributes.aTwigGrowth!.array.set([part.twig.growth.start, part.twig.growth.end], v * 2);
     attributes.aTwigOrigin!.array.set(part.twig.origin, v * 3);
   }
   const sway = part.sway ?? NO_SWAY;
   attributes.aWind.array[v * 3 + 1] = Math.min(sway.base + sway.gain * along, 1);
-  attributes.aWind.array[v * 3 + 2] = sway.flutter ? along : 0;
+  attributes.aWind.array[v * 3 + 2] = sway.flutter ? along : sway.pendulum ? -along : 0;
 }
 
 /** The Growth facts of one leaf part: its own window, and its twig's (to ride on). Fully grown without `growth`. */

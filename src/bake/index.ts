@@ -26,7 +26,7 @@ import { BEND, bendToMass, GAP_DARK, LEAF_SHADOW, leafMassPoint, paintLeafColor,
 import { isFlatShading } from '../materials/shading';
 import { crownEdgeGlowAt, INNER_GLOW_PERIOD, LEAF_GAIN, PULSE_LOW, STEADY_PULSE, VEIN_GAIN } from '../materials/enchanted';
 import { accentOf, STRIPE_EDGE, STRIPE_TURNS, STRIPE_WIDTH, STRIPES } from '../materials/whimsical';
-import { definitionForSeed, evaluateSeason, fruitSeason, hexToLinear, leafSeason, partSeasonAt, wrapSeason } from '../season';
+import { definitionForSeed, evaluateSeason, flowerSeason, fruitSeason, hexToLinear, leafSeason, partSeasonAt, wrapSeason } from '../season';
 import { srgbToLinear } from '../season/profile';
 import type { Plant } from '../plant';
 
@@ -34,7 +34,7 @@ import type { Plant } from '../plant';
  * Baked Tree: one tree frozen at a Seed, Growth and Season as plain static geometry with
  * standard PBR materials (`MeshStandardMaterial`, no node materials), for glTF export and other tools.
  * Growth and Season are evaluated on the CPU with the same models the shaders run (`growPositions`,
- * `leafSeason`, `fruitSeason`); Wind is left out (a Baked Tree stands still).
+ * `leafSeason`, `fruitSeason`, `flowerSeason`); Wind is left out (a Baked Tree stands still).
  *
  * Material Features (ADR 0008) are baked into standard glTF channels: Crown Normals blended into the normals,
  * Structural Occlusion as a `_occlusion` attribute (glTF `_OCCLUSION`, strength already applied; optionally also in the vertex
@@ -206,7 +206,7 @@ function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, growth: nu
 }
 
 /**
- * Leaves: grown positions; fallen leaves dropped; Season (or blossom) colour × the Seed's tint as vertex
+ * Leaves: grown positions; fallen leaves dropped; Season colour × the Seed's tint as vertex
  * colours. Also returns the mean colour of the shown leaves (linear, before any occlusion), the colour
  * Leaf Translucency glows in.
  */
@@ -396,8 +396,8 @@ function darken(colors: Float32Array, occlusion: Float32Array): Float32Array {
 }
 
 /**
- * Fruit: each Fruit scaled about its attachment point by the Fruit amount (dropped when not
- * shown), then grown; the Fruit colour × the Seed's tint as vertex colours. Same order as the shader.
+ * Fruit (and Flowers, with `flowerSeason`): each Fruit scaled about its attachment point by the Fruit amount
+ * (dropped when not shown), then grown; the Fruit colour × the Seed's tint as vertex colours. Same order as the shader.
  */
 function bakeFruit(
   definition: PlantDefinition,
@@ -405,6 +405,7 @@ function bakeFruit(
   growth: number,
   season: number,
   occlusion: BakedOcclusion,
+  seasonOf: typeof fruitSeason = fruitSeason,
 ): BufferGeometry | null {
   const count = fruit.positions.length / 3;
   if (count === 0) return null;
@@ -414,7 +415,7 @@ function bakeFruit(
   const colors = new Float32Array(count * 3);
   const scaled = new Float32Array(count * 3);
   for (let v = 0; v < count; v++) {
-    const state = fruitSeason(definition.season, season, partSeasonAt(aSeason, v));
+    const state = seasonOf(definition.season, season, partSeasonAt(aSeason, v));
     shown[v] = state.visible ? 1 : 0;
     for (let c = 0; c < 3; c++) {
       const i = v * 3 + c;
@@ -445,7 +446,7 @@ function bakedMap(texture: Texture | null | undefined, repeat?: readonly [number
 
 /**
  * Freezes a tree at a Growth and Season (default: the tree's own) into a static `Group` of
- * meshes `wood`, `leaves` and `fruit` (a mesh with nothing to show is left out) with standard PBR
+ * meshes `wood`, `leaves`, `fruit` and `flowers` (a mesh with nothing to show is left out) with standard PBR
  * materials: no node materials, no Growth/Season/Wind attributes, no animation. Material Features
  * are baked in (see the top of this module). The result is
  * independent of `tree`; call `disposeBakedPlant` when done with it.
@@ -547,6 +548,19 @@ export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
       flatShading: flat,
     });
     group.add(bakedMesh('fruit', fruitGeometry, material));
+  }
+
+  const flowerGeometry = bakeFruit(definition, data.flowers, growth, season, occlusion, flowerSeason);
+  if (flowerGeometry) {
+    const material = new MeshStandardMaterial({
+      name: 'flowers',
+      color: 0xffffff,
+      roughness: tree.flowers.material.roughness,
+      metalness: 0,
+      vertexColors: true,
+      flatShading: flat,
+    });
+    group.add(bakedMesh('flowers', flowerGeometry, material));
   }
   return group;
 }

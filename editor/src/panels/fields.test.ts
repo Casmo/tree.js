@@ -10,7 +10,6 @@ import {
   MATERIAL_FEATURES,
   PARAMETER_GROUPS,
   ROOTS_FIELDS,
-  SEASON_FIELDS,
   SEASON_TRACKS,
   type Field,
 } from './fields';
@@ -81,7 +80,6 @@ const editable = [
   ...allFields().map((field) => field.path),
   ...branchLevelFields().map((field) => `tree.branches.*.${field.path}`),
   ...BRANCH_LEVEL_CURVES.map((curve) => `tree.branches.*.${curve.key}`),
-  ...SEASON_FIELDS.map((field) => field.path),
   ...SEASON_TRACKS.map((track) => `season.${track.key}`),
   LEAF_PALETTES.path,
 ];

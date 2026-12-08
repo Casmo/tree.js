@@ -92,6 +92,12 @@
     "type": "smooth",
     "color": "#a07a6a"
   },
+  "flowers": {
+    "type": "blossom",
+    "count": 4,
+    "size": 0.03,
+    "sizeVariation": 0.2
+  },
   "fruit": {
     "type": "round",
     "count": 0.7,
@@ -156,7 +162,7 @@
         "value": 0
       }
     ],
-    "blossom": [
+    "flowers": [
       {
         "t": 0,
         "value": 0
@@ -178,7 +184,12 @@
         "value": 0
       }
     ],
-    "blossomColor": "#f7c9d6",
+    "flowerColor": [
+      {
+        "t": 0,
+        "value": "#f7c9d6"
+      }
+    ],
     "fruit": [
       {
         "t": 0.16,

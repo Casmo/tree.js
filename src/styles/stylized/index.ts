@@ -1,4 +1,4 @@
-// @casmo/tree.js/styles/stylized: soft toon shading, rounded leaf clumps, blossom in early spring, no image files.
+// @casmo/tree.js/styles/stylized: soft toon shading, rounded leaf clumps, pink blossom Flowers in early spring, no image files.
 // Pure data plus `apply` (shared with the other Styles), fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type TreeDefinition } from '../../definition/types';
@@ -7,10 +7,10 @@ import { applyStyle } from '../apply';
 import type { PlantStyle } from '../types';
 
 /**
- * Deciduous with blossom: bright, saturated colours for the toon look. Pink blossom covers
- * most of the crown in early spring (Season 0 .. ~0.12, opening in the last days of winter),
- * then the leaves take over: fresh green, summer green, orange and red, bare in winter.
- * Drop the blossom with `extendDefinition(broadleaf, { season: { blossom: [{ t: 0, value: 0 }] } })`.
+ * Deciduous with blossom: bright, saturated colours for the toon look. Pink blossom Flowers cover
+ * the crown in early spring (Season 0 .. ~0.12, opening in the last days of winter; the track wraps
+ * across the year's end), then the leaves take over: fresh green, summer green, orange and red, bare in
+ * winter. The broadleaf without Flowers: `const { flowers, ...plain } = broadleaf`.
  */
 const blossoming: SeasonProfileDefinition = {
   leafColor: [
@@ -23,14 +23,14 @@ const blossoming: SeasonProfileDefinition = {
     { t: 1, value: '#a5d65a' },
   ],
   leafCoverage: SEASON_PROFILES.deciduous.leafCoverage,
-  blossom: [
+  flowers: [
     { t: 0, value: 0.75 },
     { t: 0.08, value: 0.75 },
     { t: 0.15, value: 0 },
     { t: 0.95, value: 0 },
     { t: 1, value: 0.75 },
   ],
-  blossomColor: '#ffb3d1',
+  flowerColor: [{ t: 0, value: '#ffb3d1' }],
 };
 
 /** Evergreen in toon colours: full all year, a little darker in winter. */
@@ -44,8 +44,6 @@ const evergreen: SeasonProfileDefinition = {
     { t: 1, value: '#4f9a4a' },
   ],
   leafCoverage: [{ t: 0, value: 1 }],
-  blossom: [{ t: 0, value: 0 }],
-  blossomColor: '#ffb3d1',
 };
 
 /**
@@ -65,6 +63,7 @@ export const broadleaf: TreeDefinition = {
     sculpts: [],
   },
   leaves: { count: 2, shape: 'puff', size: 1.1, sizeVariation: 0.3, start: 0.6, angle: 30 },
+  flowers: { type: 'blossom', count: 4, size: 0.3, sizeVariation: 0.25 },
   materials: {
     shading: 'toon',
     bark: { color: '#8a5a3b', roughness: 1, map: null, normalMap: null },

@@ -165,13 +165,13 @@ export function instanceBurstFrame(): WindBurstFrame {
  * `base`: the tree-space position Growth starts from (default `positionGeometry`); Fruit passes
  * its Season-scaled position here.
  */
-export function forestPosition(wind: WindSource, response: WindResponse, base: Node<'vec3'> = positionGeometry): Node<'vec3'> {
+export function forestPosition(wind: WindSource, response: WindResponse, base: Node<'vec3'> = positionGeometry, pendulum = false): Node<'vec3'> {
   const { scale, growth, windPhase } = instanceState();
   const grown = growthPosition(growth, base);
   // One frame for now and the previous Wind time: both read the same tree base.
   const burst = instanceBurstFrame();
   const offsetAt = (time?: Node<'float'>) =>
-    windOffset(wind, response, { direction: instanceRotate(objectWindDirection(wind), true), phase: windPhase, time, burst });
+    windOffset(wind, response, { direction: instanceRotate(objectWindDirection(wind), true), phase: windPhase, time, burst, ...(pendulum && { pendulum }) });
   const offset = offsetAt();
   const displacement = grown.add(offset).sub(positionGeometry);
   const position = placedPosition().add(instanceRotate(displacement).mul(scale));

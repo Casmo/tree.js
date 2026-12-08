@@ -198,7 +198,7 @@ function present<K extends string, V>(key: K, value: V | undefined): { [P in K]?
 
 /** The Style-neutral content of a source: every non-look field, plus foliage and bark. */
 interface Neutral {
-  /** Definition fields that pass through (the Habit Block with its shape and Sculpts, Season, Wind, Fruit, ...). */
+  /** Definition fields that pass through (the Habit Block with its shape and Sculpts, Season, Wind, Flowers, Fruit, ...). */
   base: Record<string, unknown> & { tree: { trunk: object; branches: object[]; roots?: object; sculpts: object[] } };
   foliage: SpeciesFoliageDefinition;
   /** A Definition's Ground Tint passes through too: it is not part of a Style's look. */
@@ -212,7 +212,7 @@ interface Neutral {
 }
 
 function fromSpecies(species: SpeciesDefinition): Neutral {
-  const { id, name, scientificName, description, trunk, branches, season, wind, variation, fruit, roots, foliage, bark } = species;
+  const { id, name, scientificName, description, trunk, branches, season, wind, variation, flowers, fruit, roots, foliage, bark } = species;
   return {
     base: {
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -225,6 +225,7 @@ function fromSpecies(species: SpeciesDefinition): Neutral {
       season,
       wind,
       variation,
+      ...present('flowers', flowers),
       ...present('fruit', fruit),
     },
     foliage,

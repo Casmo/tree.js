@@ -323,7 +323,7 @@ describe('Style.apply on a Tree Definition re-applies only the look', () => {
       tree: {
         trunk: { length: 5.5 },
       },
-      season: { blossom: [{ t: 0, value: 0.5 }] },
+      season: { flowers: [{ t: 0, value: 0.5 }] },
     });
     const withSculpt = { ...edited, tree: { ...edited.tree, sculpts: [{ action: 'cut' as const, seed: 7, path: '0.1' }] } };
     const { trunk } = withSculpt.tree;

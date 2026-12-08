@@ -21,6 +21,8 @@ const TRUNK_AMPLITUDE = 0.15;
 const BRANCH_AMPLITUDE = 0.1;
 // Leaf flutter, as a fraction of the distance from the leaf base.
 const LEAF_AMPLITUDE = 0.2;
+// A raceme's pendulum swing (ADR 0026), as a fraction of the distance from its stalk.
+const PENDULUM_AMPLITUDE = 0.25;
 // How hard a Wind Burst bends a tree, relative to a Wind of the same strength.
 const BURST_BEND = 3;
 
@@ -37,6 +39,8 @@ export interface WindFrame {
   phase?: Node<'float'>;
   time?: Node<'float'>;
   burst?: WindBurstFrame | false;
+  /** True for raceme Flowers (ADR 0026): `aWind.z` is a pendulum swing (0 .. −1) instead of leaf flutter. */
+  pendulum?: boolean;
 }
 
 /** Anything holding Wind uniforms: a {@link Wind} or a {@link WindBinding} that follows one. */
@@ -58,7 +62,9 @@ export function objectWindDirection(wind: WindSource): Node<'vec3'> {
  * - trunk: leans with the wind and swings slowly, bending from the ground (weight = height²);
  * - branches: swing faster, with a phase that varies smoothly in space so joints stay attached,
  *   plus a little cross-wind motion;
- * - leaves: flutter along their normal, more at the tip.
+ * - leaves: flutter along their normal, more at the tip;
+ * - racemes (`frame.pendulum`, a negative `aWind.z`): swing like a pendulum along and a little across the
+ *   Wind, more at the tip, instead of fluttering.
  * All of it is scaled by slow gusts. Wind Bursts push trunk, branches and leaves the same way, away
  * from each burst point, scaled by the same response (and not by the Wind strength). Wind direction is world space; it is turned into the tree's
  * object space (rotation only, so a scaled-up tree sways proportionally more). `frame` replaces
@@ -73,6 +79,16 @@ export function windOffset(wind: WindSource, response: WindResponse, frame: Wind
   const sway = swayOffset(motion, response, { trunk: weights.x, branches: weights.y, spatialPhase: dot(positionGeometry, vec3(0.9, 0.4, 0.7)) });
 
   const leafLength = positionGeometry.sub(origin).length();
+  if (frame.pendulum) {
+    // Racemes (ADR 0026): `aWind.z` runs from 0 at the stalk to −1 at the tip; they swing along and a little across the Wind.
+    const swing = sin(t.mul(2.3).add(random.mul(6.2832)));
+    const pendulum = motion.direction
+      .add(cross(motion.direction, vec3(0, 1, 0)).mul(0.4))
+      .mul(swing.mul(weights.z.negate()).mul(leafLength).mul(wind.uniforms.strength).mul(gust).mul(PENDULUM_AMPLITUDE));
+    const swung = sway.add(pendulum);
+    if (frame.burst === false) return swung;
+    return withWindBursts(wind, swung, () => swung.add(burstSway(burstMotion(wind, frame), response, weights.x, weights.y)));
+  }
   const flutter = sin(t.mul(9).add(random.mul(6.2832)));
   const leaves = normalGeometry.mul(
     flutter.mul(response.uniforms.leaves).mul(weights.z).mul(leafLength).mul(wind.uniforms.strength).mul(gust).mul(LEAF_AMPLITUDE),

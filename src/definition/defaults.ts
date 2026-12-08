@@ -1,6 +1,7 @@
 import {
   CURRENT_SCHEMA_VERSION,
   type BranchLevelDefinition,
+  type FlowersDefinition,
   type FruitDefinition,
   type GroundTintDefinition,
   type HexColor,
@@ -37,6 +38,14 @@ export const DEFAULT_FRUIT: FruitDefinition = {
   size: 0.12,
   sizeVariation: 0.2,
   hang: 0.7,
+};
+
+/** Defaults for the fields of a `flowers` block (a Definition has no Flowers unless it has the block). */
+export const DEFAULT_FLOWERS: FlowersDefinition = {
+  type: 'blossom',
+  count: 2,
+  size: 0.05,
+  sizeVariation: 0.2,
 };
 
 /** Defaults for the fields of a `tree.roots` block (a Tree has no Roots unless it has the block). */
@@ -79,6 +88,12 @@ export const DEFAULT_FRUIT_AMOUNT: Keyframe<number>[] = [{ t: 0, value: 1 }];
 
 /** Fruit colour when the Season Profile has no `fruitColor` track. */
 export const DEFAULT_FRUIT_COLOR: Keyframe<HexColor>[] = [{ t: 0, value: '#b8322a' }];
+
+/** Flower amount when the Season Profile has no `flowers` track: every Flower open all year. */
+export const DEFAULT_FLOWER_AMOUNT: Keyframe<number>[] = [{ t: 0, value: 1 }];
+
+/** Flower colour when the Season Profile has no `flowerColor` track (and the Flowers have no Flower Palettes). */
+export const DEFAULT_FLOWER_COLOR: Keyframe<HexColor>[] = [{ t: 0, value: '#f7c6d9' }];
 
 /**
  * The documented defaults: a small broadleaf tree with two branching levels.
@@ -134,8 +149,6 @@ export const DEFAULT_DEFINITION: TreeDefinition = {
       { t: 0.97, value: 0 },
       { t: 1, value: 0.3 },
     ],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#f7c6d9',
   },
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.8, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },

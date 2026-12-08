@@ -8,7 +8,8 @@ import type { GeometryBuffers, SkeletonBranch } from './types';
  *   everything above it.
  * - branch sway: 0 on the trunk; along a branch of level L it rises by 1/levels from the value its
  *   parent has at the attach point, so joints never tear and the outermost twigs reach up to 1.
- * - leaf flutter: 0 on wood; along a leaf from 0 at its base to 1 at its tip.
+ * - leaf flutter: 0 on wood; along a leaf from 0 at its base to 1 at its tip. A raceme's pendulum swing
+ *   is the same channel negated: 0 at its stalk to −1 at its tip.
  */
 export interface PartSway {
   /** Branch sway at the base of the part. */
@@ -17,6 +18,11 @@ export interface PartSway {
   gain: number;
   /** True for leaves: leaf flutter = along. */
   flutter: boolean;
+  /**
+   * True for a raceme (ADR 0026): it swings like a pendulum, written as a negative `aWind.z` (−along), which
+   * the Wind reads as a swing along the Wind rather than a flutter along the normal. Absent = false.
+   */
+  pendulum?: boolean;
 }
 
 export const NO_SWAY: PartSway = { base: 0, gain: 0, flutter: false };
