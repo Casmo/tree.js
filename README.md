@@ -402,6 +402,25 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
   Strands start Leader Lag after their Leader passed. **Leaves** are counted per metre (`leafSpacing`): on
   clinging parts they lie flat facing out, tilted up by Leaf Lift; on Curtains they hang free, turned to the light.
 - **No Host** (or nothing within Reach): it spreads as ground cover on the ground plane instead of throwing.
+- **Attachment Points** (`host.points`, `{ name, position, object? }`): attractors, not waypoints. Strands that
+  come near (about 1.5 m on a surface, 3 m in the air) and head their way bend toward a point and cling there, then
+  head on to the next. A point is local to `object` when given (so it moves with it), else in the Climber's parent
+  space. `attachmentPointsFrom(gltf.scene)` reads `attach_*` empties placed in Blender (the name without the
+  prefix). With points and no surface within Reach, Strands are strung through the air from the Rooting Point
+  between the points, sagging slightly.
+- **Clear Zones** (`host.clear`): any Object3Ds (invisible proxies too), read by their world bounds, a box or, for a
+  single sphere-geometry mesh, a sphere. A Strand stops at a zone's edge as if pruned; it does not bend round it,
+  so the rest of the Climber stays as it was.
+- **Climber Mode** (the `mode` option): `auto` (default) climbs, then spills over edges and trails; `climb` never
+  lets go of the Host, so it only covers it; `trail` heads down, spreads across and hangs long Curtains, as from a
+  balcony planter. A mode only changes weights, so each mode is stable per Seed.
+
+```ts
+import { attachmentPointsFrom, createPlant } from '@casmo/tree.js';
+
+const host = { objects: [wall], points: attachmentPointsFrom(gltf.scene), clear: [windowProxy] };
+const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter] }, mode: 'trail' });
+```
 
 The `climber` Habit Block holds `climbs` (`'cling'`), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`,
 `density`, `hang`, `leaderLag`, `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the
