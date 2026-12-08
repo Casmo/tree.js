@@ -209,7 +209,7 @@ test('the Style switch keeps a fantasy tree\'s Twist, palettes and Inner Glow; W
   expect(realistic.status).toBe('rendered');
   expect(realistic.state.definition).toMatchObject({
     materials: { shading: 'standard', innerGlow: { leaf: 2.5, veins: 1 } },
-    trunk: { twist: enchanted.trunk.twist, twistStyle: enchanted.trunk.twistStyle },
+    trunk: { twist: enchanted.tree.trunk.twist, twistStyle: enchanted.tree.trunk.twistStyle },
     season: { leafPalettes: enchanted.season.leafPalettes, leafColor: enchanted.season.leafColor },
   });
   await expect(page.getByLabel('Inner Glow', { exact: true })).toBeHidden();

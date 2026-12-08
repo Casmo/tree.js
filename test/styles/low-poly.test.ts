@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createTree, extendDefinition, hashPlantData, parseDefinition, type PlantDefinition } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 
 const lowPoly = await import('../../src/styles/low-poly');
 const forms = { broadleaf: lowPoly.broadleaf, conifer: lowPoly.conifer };
@@ -23,7 +23,7 @@ describe('low-poly Style (dynamic import of the /styles/low-poly subpath)', () =
     });
 
     it(`${form}: puts 2 extra rings in a Root Flare, like the Style draws a Species`, () => {
-      expect(definition.trunk.flareSections).toBe(2);
+      expect(definition.tree.trunk.flareSections).toBe(2);
     });
 
     it(`${form}: needs no textures and uses flat (faceted) shading`, () => {
@@ -42,7 +42,7 @@ describe('low-poly Style (dynamic import of the /styles/low-poly subpath)', () =
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generatePlant(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

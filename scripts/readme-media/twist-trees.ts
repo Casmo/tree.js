@@ -4,13 +4,15 @@ import { extendDefinition, type BranchLevelDefinition, type DefinitionPatch, typ
 import stylized from '@casmo/tree.js/styles/stylized';
 
 /** A bare demo tree: a straight trunk with a few long, thick branches, so their paths are easy to see. */
-function bare(trunk: DefinitionPatch['trunk'], branch: Partial<BranchLevelDefinition>): PlantDefinition {
+function bare(trunk: NonNullable<DefinitionPatch['tree']>['trunk'], branch: Partial<BranchLevelDefinition>): PlantDefinition {
   return extendDefinition(stylized.broadleaf, {
     name: 'Twist demo',
-    trunk: { length: 3.4, radius: 0.22, bend: 0, lengthVariation: 0, ...trunk },
-    branches: [
-      { count: 4, start: 0.35, end: 0.85, angle: 65, angleVariation: 0.1, spiral: 137.5, length: 0.9, lengthVariation: 0.1, radius: 0.6, taper: 0.6, sides: 8, sections: 24, bend: 0, gravity: 0, ...branch },
-    ],
+    tree: {
+      trunk: { length: 3.4, radius: 0.22, bend: 0, lengthVariation: 0, ...trunk },
+      branches: [
+        { count: 4, start: 0.35, end: 0.85, angle: 65, angleVariation: 0.1, spiral: 137.5, length: 0.9, lengthVariation: 0.1, radius: 0.6, taper: 0.6, sides: 8, sections: 24, bend: 0, gravity: 0, ...branch },
+      ],
+    },
     leaves: { count: 0 },
   });
 }
@@ -32,14 +34,16 @@ export function followTwistTree(followTwist: boolean): PlantDefinition {
 }
 
 /** The extreme stylized example: a Corkscrew trunk with Twist Curve 0.6 and following Corkscrew branches (as in the README). */
-const [first, second] = stylized.broadleaf.branches;
+const [first, second] = stylized.broadleaf.tree.branches;
 const follow = { bend: 0, twists: 2, twistStyle: 'corkscrew', twistCurve: 0.3, followTwist: true } as const;
 export const EXTREME_CORKSCREW: PlantDefinition = extendDefinition(stylized.broadleaf, {
   name: 'Extreme Corkscrew',
-  trunk: { length: 4.5, bend: 0, twist: 0.8, twists: 2, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.6 },
-  branches: [
-    { ...first, ...follow, length: 0.7, twist: 0.9 },
-    { ...second, ...follow, twist: 0.8 },
-  ],
+  tree: {
+    trunk: { length: 4.5, bend: 0, twist: 0.8, twists: 2, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.6 },
+    branches: [
+      { ...first, ...follow, length: 0.7, twist: 0.9 },
+      { ...second, ...follow, twist: 0.8 },
+    ],
+  },
   leaves: { count: 1, size: 0.6 },
 });

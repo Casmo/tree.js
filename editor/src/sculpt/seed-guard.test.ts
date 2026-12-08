@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEFINITION } from '@casmo/tree.js';
 import { createEditorStore } from '../store';
 import { createSeedGuard } from './seed-guard';
-import { deleteBranch } from './sculpts';
+import { cutBranch } from './sculpts';
 
 function setup(sculptSeed: number | null) {
-  const definition = sculptSeed === null ? DEFAULT_DEFINITION : deleteBranch(DEFAULT_DEFINITION, sculptSeed, '0.1');
+  const definition = sculptSeed === null ? DEFAULT_DEFINITION : cutBranch(DEFAULT_DEFINITION, sculptSeed, '0.1');
   const store = createEditorStore({ definition, seed: 5 });
   const asked: string[] = [];
   let answer: (ok: boolean) => void = () => {};
@@ -44,6 +44,6 @@ describe('changing Seed while Sculpts exist', () => {
     expect(await first).toBe(true);
     expect(await second).toBe(true);
     expect(store.state.seed).toBe(8);
-    expect(store.state.definition.sculpts).toEqual([{ seed: 5, path: '0.1', action: 'delete' }]);
+    expect(store.state.definition.tree.sculpts).toEqual([{ seed: 5, path: '0.1', action: 'cut' }]);
   });
 });

@@ -157,44 +157,50 @@ scene.add(ground);
 
 // Broadleaf: the defaults plus a third branching level, fuller foliage and the deciduous Season Profile.
 const broadleaf: PlantDefinitionInput = {
-  schemaVersion: 2,
-  branches: [
-    { count: 7, angle: 50 },
-    { count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
-    {
-      count: 3,
-      start: 0.3,
-      end: 1,
-      angle: 35,
-      length: 0.5,
-      sides: 3,
-      sections: 2,
-    },
-  ],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [
+      { count: 7, angle: 50 },
+      { count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
+      {
+        count: 3,
+        start: 0.3,
+        end: 1,
+        angle: 35,
+        length: 0.5,
+        sides: 3,
+        sections: 2,
+      },
+    ],
+  },
   leaves: { count: 6, size: 0.35 },
   season: SEASON_PROFILES.deciduous,
 };
 // Conifer: a tall trunk with many short, near-horizontal branches and the evergreen Season Profile.
 const conifer: PlantDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 6, radius: 0.18, taper: 0.9 },
-  branches: [
-    {
-      count: 22,
-      start: 0.15,
-      end: 0.95,
-      angle: 80,
-      length: 0.28,
-      gravity: -0.3,
-      // Crown Shape: a cone (full length at the lowest branches, a tenth at the top).
-      lengthProfile: [
-        { t: 0.15, value: 1 },
-        { t: 0.915, value: 0.1 },
-        { t: 1, value: 0.1 },
-      ],
-    },
-    { count: 3, start: 0.2, angle: 45, length: 0.4, sides: 3, sections: 2 },
-  ],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 6, radius: 0.18, taper: 0.9 },
+    branches: [
+      {
+        count: 22,
+        start: 0.15,
+        end: 0.95,
+        angle: 80,
+        length: 0.28,
+        gravity: -0.3,
+        // Crown Shape: a cone (full length at the lowest branches, a tenth at the top).
+        lengthProfile: [
+          { t: 0.15, value: 1 },
+          { t: 0.915, value: 0.1 },
+          { t: 1, value: 0.1 },
+        ],
+      },
+      { count: 3, start: 0.2, angle: 45, length: 0.4, sides: 3, sections: 2 },
+    ],
+  },
   leaves: { count: 8, size: 0.3 },
   season: SEASON_PROFILES.evergreen,
 };

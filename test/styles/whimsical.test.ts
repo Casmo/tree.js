@@ -16,7 +16,7 @@ import {
 } from '../../src/index';
 import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { coneCurve } from '../../src/definition/crown-shape';
 import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
 import stylized from '../../src/styles/stylized';
@@ -66,9 +66,9 @@ describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
     const species = await loadSpecies(id);
     const definition = whimsical.default.apply(species);
     const conifer = species.form === 'conifer';
-    expect(definition.trunk).toMatchObject({ ...corkscrew, twist: conifer ? 0.25 : 0.45, twists: 2 });
-    expect(definition.trunk.twistCurve).toBe(conifer ? 0.1 : 0.35);
-    definition.branches.forEach((level, i) => {
+    expect(definition.tree.trunk).toMatchObject({ ...corkscrew, twist: conifer ? 0.25 : 0.45, twists: 2 });
+    expect(definition.tree.trunk.twistCurve).toBe(conifer ? 0.1 : 0.35);
+    definition.tree.branches.forEach((level, i) => {
       expect(level, `level ${i + 1}`).toMatchObject({ ...corkscrew, followTwist: true });
       if (i === 0) expect(level).toMatchObject({ twist: 0.6, twists: 2, twistCurve: conifer ? 0.2 : 0.5 });
       else expect(level).toMatchObject({ twist: 0.5, twists: 1 });
@@ -78,24 +78,24 @@ describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
   it.each(SPECIES_NAMES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
     const species = await loadSpecies(id);
     const definition = whimsical.default.apply(species);
-    expect(definition.branches).toHaveLength(species.branches.length);
+    expect(definition.tree.branches).toHaveLength(species.branches.length);
     species.branches.forEach((level, i) => {
       const { count, start, end, angle, length, lengthProfile, angleProfile } = level;
-      expect(definition.branches[i]).toMatchObject({ count, start, end, angle, length, ...(lengthProfile && { lengthProfile }), ...(angleProfile && { angleProfile }) });
+      expect(definition.tree.branches[i]).toMatchObject({ count, start, end, angle, length, ...(lengthProfile && { lengthProfile }), ...(angleProfile && { angleProfile }) });
     });
-    expect(definition.trunk).toMatchObject({ length: species.trunk.length, radius: species.trunk.radius, flare: species.trunk.flare });
+    expect(definition.tree.trunk).toMatchObject({ length: species.trunk.length, radius: species.trunk.radius, flare: species.trunk.flare });
     if (species.fruit) expect(definition.fruit).toMatchObject(species.fruit);
-    if (species.roots) expect(definition.roots).toMatchObject(species.roots);
+    if (species.roots) expect(definition.tree.roots).toMatchObject(species.roots);
   });
 
   it('overwrites a source Twist (a Snake Definition becomes the Corkscrew recipe)', () => {
-    const snaking = stylized.apply(oak, { trunk: { twist: 1, twists: 5, twistStyle: 'snake', spin: 'clockwise', twistCurve: 0.9 } });
-    expect(whimsical.default.apply(snaking).trunk).toMatchObject({ twist: 0.45, twists: 2, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.35 });
+    const snaking = stylized.apply(oak, { tree: { trunk: { twist: 1, twists: 5, twistStyle: 'snake', spin: 'clockwise', twistCurve: 0.9 } } });
+    expect(whimsical.default.apply(snaking).tree.trunk).toMatchObject({ twist: 0.45, twists: 2, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.35 });
   });
 
   it('the same Definition and Seed always grow the same tree; other Seeds swirl differently', () => {
     const definition = whimsical.default.apply(oak);
-    const hash = (seed: number) => hashPlantData(generateTree(parseDefinition(definition), seed));
+    const hash = (seed: number) => hashPlantData(generatePlant(parseDefinition(definition), seed));
     expect(hash(5)).toBe(hash(5));
     expect(new Set([1, 2, 3, 4].map(hash)).size).toBe(4);
   });
@@ -164,8 +164,8 @@ describe('whimsical.apply: colours from the Style, Season timing from the source
 
 describe('re-styling a Whimsical Definition (ADR 0017)', () => {
   const twistOf = (d: PlantDefinition) => ({
-    trunk: [d.trunk.twist, d.trunk.twists, d.trunk.twistStyle, d.trunk.spin, d.trunk.twistCurve],
-    branches: d.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
+    trunk: [d.tree.trunk.twist, d.tree.trunk.twists, d.tree.trunk.twistStyle, d.tree.trunk.spin, d.tree.trunk.twistCurve],
+    branches: d.tree.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
   const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
 
@@ -180,9 +180,9 @@ describe('re-styling a Whimsical Definition (ADR 0017)', () => {
   );
 
   it('keeps hand edits to them too', () => {
-    const edited = extendDefinition(whimsical.default.apply(oak), { trunk: { twist: 0.9 }, materials: { bark: { color: '#123456' } } });
+    const edited = extendDefinition(whimsical.default.apply(oak), { tree: { trunk: { twist: 0.9 } }, materials: { bark: { color: '#123456' } } });
     const restyled = stylized.apply(edited);
-    expect(restyled.trunk.twist).toBe(0.9);
+    expect(restyled.tree.trunk.twist).toBe(0.9);
     expect(restyled.materials.bark.color).toBe('#123456');
   });
 
@@ -199,7 +199,7 @@ describe('re-styling a Whimsical Definition (ADR 0017)', () => {
   it('a conifer Definition gets the milder conifer recipe (recognised by its Leaf Type)', async () => {
     const fir = await loadSpecies('douglas-fir');
     expect(whimsical.default.apply(stylized.apply(fir))).toEqual(whimsical.default.apply(fir));
-    expect(whimsical.default.apply(whimsical.default.conifer).trunk.twist).toBe(0.25);
+    expect(whimsical.default.apply(whimsical.default.conifer).tree.trunk.twist).toBe(0.25);
   });
 });
 
@@ -254,31 +254,31 @@ describe('the Whimsical showpieces', () => {
     it(`${form}: is a complete, valid Definition at real size, in the Style's colours and shading`, () => {
       expect(parseDefinition(definition)).toEqual(definition);
       expect(definition.styleScale).toBeUndefined();
-      expect(definition.trunk.length).toBeGreaterThan(4);
+      expect(definition.tree.trunk.length).toBeGreaterThan(4);
       expect(definition.materials.shading).toBe('whimsical');
       expect(definition.season.leafPalettes).toHaveLength(5);
       expect(definition.leaves.shape).toBe('puff');
     });
 
     it(`${form}: corkscrews as one (Follow Twist on every level)`, () => {
-      expect(definition.trunk.twistStyle).toBe('corkscrew');
-      for (const level of definition.branches) expect(level).toMatchObject({ twistStyle: 'corkscrew', followTwist: true });
+      expect(definition.tree.trunk.twistStyle).toBe('corkscrew');
+      for (const level of definition.tree.branches) expect(level).toMatchObject({ twistStyle: 'corkscrew', followTwist: true });
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generatePlant(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 
   it('the broadleaf is a tall, thin Truffula: a strong Twist Curve and a few long branches', () => {
-    const { trunk, branches } = whimsical.broadleaf;
+    const { trunk, branches } = whimsical.broadleaf.tree;
     expect(trunk.length / trunk.radius).toBeGreaterThan(40);
     expect(trunk.twistCurve!).toBeGreaterThanOrEqual(0.35);
     expect(branches[0]!.count).toBeLessThanOrEqual(5);
   });
 
   it('the conifer is a helter-skelter: Twists 8 on the trunk, a cone of whorls', () => {
-    expect(whimsical.conifer.trunk.twists).toBe(8);
-    expect(whimsical.conifer.branches[0]!.lengthProfile).toEqual(coneCurve(whimsical.conifer.branches[0]!.start));
+    expect(whimsical.conifer.tree.trunk.twists).toBe(8);
+    expect(whimsical.conifer.tree.branches[0]!.lengthProfile).toEqual(coneCurve(whimsical.conifer.tree.branches[0]!.start));
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Euler, Quaternion, Vector3 } from 'three/webgpu';
 import { createTree, hashPlantData, parseDefinition, type SkeletonBranch, type PlantDefinition } from '@casmo/tree.js';
-import { clearSculpts, deleteBranch, moveBranch, paintLeaves, removeSculpt } from './sculpts';
+import { clearSculpts, cutBranch, moveBranch, paintLeaves, removeSculpt } from './sculpts';
 
 /** The generated data of a tree (public API: what `createTree` grows). */
 const treeData = (definition: PlantDefinition, seed: number) => createTree(definition, { seed }).data;
@@ -11,7 +11,7 @@ const paths = (definition: typeof def, seed: number) => treeData(definition, see
 
 describe('Sculpt edits', () => {
   it('deleting a branch removes it and everything on it, on the current Seed only', () => {
-    const edited = deleteBranch(def, 3, '0.1');
+    const edited = cutBranch(def, 3, '0.1');
     expect(paths(edited, 3)).not.toContain('0.1');
     expect(paths(edited, 3).some((p) => p.startsWith('0.1.'))).toBe(false);
     expect(paths(edited, 3)).toContain('0.2');
@@ -45,7 +45,7 @@ describe('Sculpt edits', () => {
       }
     }
     // Repeated moves of the same branch stay one Sculpt where that gives the same tree.
-    expect(definition.sculpts.length).toBeLessThan(turns.length);
+    expect(definition.tree.sculpts.length).toBeLessThan(turns.length);
   });
 
   it('painting sets the leaf coverage of branches; painting full coverage back restores the tree', () => {
@@ -62,16 +62,16 @@ describe('Sculpt edits', () => {
     const half = paintLeaves(bare, seed, branches, 0.5);
     expect(on(half)).toBeGreaterThan(0);
     expect(on(half)).toBeLessThan(before);
-    expect(half.sculpts).toHaveLength(branches.length); // repainting replaces, it does not pile up
+    expect(half.tree.sculpts).toHaveLength(branches.length); // repainting replaces, it does not pile up
 
     const restored = paintLeaves(half, seed, branches, 1);
-    expect(restored.sculpts).toEqual([]);
+    expect(restored.tree.sculpts).toEqual([]);
     expect(hashPlantData(treeData(restored, seed))).toBe(hashPlantData(treeData(def, seed)));
   });
 
   it('removes one Sculpt, or clears those of one Seed only', () => {
-    const edited = deleteBranch(deleteBranch(deleteBranch(def, 3, '0.1'), 4, '0.2'), 3, '0.3');
-    expect(removeSculpt(edited, 1).sculpts.map((s) => s.path)).toEqual(['0.1', '0.3']);
-    expect(clearSculpts(edited, 3).sculpts).toEqual([{ seed: 4, path: '0.2', action: 'delete' }]);
+    const edited = cutBranch(cutBranch(cutBranch(def, 3, '0.1'), 4, '0.2'), 3, '0.3');
+    expect(removeSculpt(edited, 1).tree.sculpts.map((s) => s.path)).toEqual(['0.1', '0.3']);
+    expect(clearSculpts(edited, 3).tree.sculpts).toEqual([{ seed: 4, path: '0.2', action: 'cut' }]);
   });
 });

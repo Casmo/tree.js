@@ -1,7 +1,7 @@
 // Crown Volume (#53, GLOSSARY): one axis-aligned ellipsoid around all leaves of the fully grown tree,
 // stored next to the geometry as `PlantData.crown`.
 import { describe, expect, it } from 'vitest';
-import { generateTree } from '../src/generator';
+import { generatePlant } from '../src/generator';
 import {
   crownDistance,
   crownNormal,
@@ -42,14 +42,14 @@ describe('Crown Volume', () => {
   );
 
   it.each(cases)('contains every leaf of the fully grown tree and touches the outermost ones (%s)', (_, definition) => {
-    const data = generateTree(definition, 7);
+    const data = generatePlant(definition, 7);
     const distances = leafVertices(data).map((p) => inUnits(data.crown, p));
     expect(Math.max(...distances)).toBeLessThanOrEqual(1 + 1e-6);
     expect(Math.max(...distances)).toBeGreaterThan(0.999);
   });
 
   it.each(cases)('is tight: each radius is close to the leaf spread, well inside the bounding box\'s ellipsoid (%s)', (_, definition) => {
-    const data = generateTree(definition, 7);
+    const data = generatePlant(definition, 7);
     const spread = halfSpread(leafVertices(data));
     const { radii } = data.crown;
     // The ellipsoid around the bounding box has radii sqrt(3) x the half spread: the Volume is narrower on
@@ -64,17 +64,17 @@ describe('Crown Volume', () => {
 
   it('is deterministic per Definition and Seed', () => {
     const definition = realistic.apply(oak);
-    expect(generateTree(definition, 3).crown).toEqual(generateTree(definition, 3).crown);
-    expect(generateTree(definition, 3).crown).not.toEqual(generateTree(definition, 4).crown);
+    expect(generatePlant(definition, 3).crown).toEqual(generatePlant(definition, 3).crown);
+    expect(generatePlant(definition, 3).crown).not.toEqual(generatePlant(definition, 4).crown);
   });
 
   it.each([juniper, olive])('is one Volume around the leaves of every Stem of a multi-Stem tree (%s)', (species) => {
     const definition = stylized.apply(species);
-    expect(definition.trunk.stems).toBeGreaterThan(1);
-    const data = generateTree(definition, 5);
+    expect(definition.tree.trunk.stems).toBeGreaterThan(1);
+    const data = generatePlant(definition, 5);
     const crown = data.crown;
     const stems = new Set(data.skeleton.leaves.map((l) => l.branch.split('.')[0]));
-    expect(stems.size).toBe(definition.trunk.stems);
+    expect(stems.size).toBe(definition.tree.trunk.stems);
     for (const stem of stems) {
       const leaves = data.skeleton.leaves.filter((l) => l.branch.split('.')[0] === stem);
       expect(leaves.length).toBeGreaterThan(0);
@@ -87,12 +87,12 @@ describe('Crown Volume', () => {
 
   it('is plain numbers next to the geometry: the hash and the attributes do not change', () => {
     const definition = lowPoly.apply(oak);
-    const data = generateTree(definition, 9);
+    const data = generatePlant(definition, 9);
     const { crown, ...rest } = data;
     expect(JSON.parse(JSON.stringify(crown))).toEqual(crown);
     expect(hashPlantData({ ...rest, crown: { center: [0, 0, 0], radii: [1, 1, 1] } })).toBe(hashPlantData(data));
     // Leaves carry the wood's attributes plus the twig they ride on (ADR 0020).
-    expect(Object.keys(data.leaves.attributes).sort()).toEqual([...Object.keys(generateTree(definition, 9).wood.attributes), 'aTwigGrowth', 'aTwigOrigin'].sort());
+    expect(Object.keys(data.leaves.attributes).sort()).toEqual([...Object.keys(generatePlant(definition, 9).wood.attributes), 'aTwigGrowth', 'aTwigOrigin'].sort());
   });
 
   it('does not depend on the Material Features or the Season', () => {
@@ -101,12 +101,12 @@ describe('Crown Volume', () => {
       materials: { leaf: { crownNormals: 1, translucency: { strength: 1 } }, occlusion: { strength: 1 } },
       season: { leafCoverage: [{ t: 0, value: 0.2 }] },
     });
-    expect(generateTree(opted, 2).crown).toEqual(generateTree(definition, 2).crown);
+    expect(generatePlant(opted, 2).crown).toEqual(generatePlant(definition, 2).crown);
   });
 
   it('is still a finite Volume around the branches for a tree without leaves', () => {
     const bare = parseDefinition({ schemaVersion: 3, leaves: { count: 0 } });
-    const data = generateTree(bare, 1);
+    const data = generatePlant(bare, 1);
     expect(data.leaves.positions.length).toBe(0);
     const { center, radii } = data.crown;
     for (const v of [...center, ...radii]) expect(Number.isFinite(v)).toBe(true);

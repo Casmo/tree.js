@@ -97,7 +97,9 @@ export interface SkeletonFruit {
   tint: Vec3;
 }
 
+/** The skeleton of a Tree: Stems and branch levels, with leaves, Fruit and Roots. */
 export interface TreeSkeleton {
+  habit: 'tree';
   /** Stems (trunks) first, then breadth first: all of level 1, all of level 2, ... */
   branches: SkeletonBranch[];
   leaves: SkeletonLeaf[];
@@ -201,9 +203,12 @@ export interface GrowthTiming {
 }
 
 /** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
+/** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */
+export type PlantSkeleton = TreeSkeleton;
+
 export interface PlantData {
   seed: number;
-  skeleton: TreeSkeleton;
+  skeleton: PlantSkeleton;
   /** Wood mesh: trunk and all branches, then the Roots. */
   wood: GeometryBuffers;
   /** Leaf cards, vertex coloured. Empty buffers for a bare tree. */

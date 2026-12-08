@@ -1,85 +1,55 @@
-import type { PlantDefinition } from '../definition';
-import { createRandom, hashBytes, seedRandom } from '../random';
+import type { Habit, PlantDefinition } from '../definition';
+import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
-import { growStemsAndBranches } from './branches';
 import { crownVolume } from './crown';
-import { fruitGeometry, fruitGrowth, placeFruit } from './fruit';
-import { growthTiming, leafGrowth } from './growth';
+import { fruitGeometry } from './fruit';
+import { leafGrowth } from './growth';
+import type { HabitSkeleton, SkeletonBuilder } from './habit';
 import { shapedLeafGeometry } from './leaf-shapes';
-import { placeLeaves } from './leaves';
 import { mergeBuffers, sweepBranch } from './mesh';
 import { bakeOcclusion } from './occlusion';
-import { growRoots, rootSides } from './roots';
-import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
-import { FLARE_SECTIONS } from './trunk';
+import { buildTreeSkeleton } from './tree';
 import { branchSway, writeTrunkSway } from './wind';
-import type { GeometryBuffers, PlantData, TreeSkeleton } from './types';
+import type { GeometryBuffers, PlantData, PlantSkeleton } from './types';
 
 export { growthTiming } from './growth';
 export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
-export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, TreeSkeleton, Vec3 } from './types';
+export type { HabitSkeleton, SkeletonBuilder, WoodPart } from './habit';
+export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, TreeSkeleton, Vec3 } from './types';
+
+/** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
+const SKELETON_BUILDERS: { [H in Habit]: SkeletonBuilder<Extract<PlantDefinition, { habit: H }>> } = {
+  tree: buildTreeSkeleton,
+};
 
 /**
- * The Generator: a pure function from a (parsed) Tree Definition and a Seed to tree data.
+ * The Generator: a pure function from a (parsed) Plant Definition and a Seed to Plant data.
  * No three.js, no GPU, no globals; runs in Node. Same input, same output, on every machine.
  *
- * Each part of the tree draws from its own `random.fork(<part>)` stream so that adding
- * a new part never shifts the numbers of an existing one.
+ * The Definition's Habit picks the skeleton builder that grows the shape (ADR 0035); the shared back end
+ * then makes the meshes and their attributes from it, the same for every Habit.
  */
-export function generateTree(definition: PlantDefinition, seed: number): PlantData {
-  const random = createRandom(seed);
-  const sculpts = sculptsFor(definition, seed);
-  const branches = sculptBranches(growStemsAndBranches(definition, random), sculpts);
-  const sidesOf = (level: number) => (level === 0 ? definition.trunk.sides : definition.branches[level - 1]!.sides);
-  const leaves = sculptLeaves(placeLeaves(definition, branches, random.fork('leaves')), sculpts, seed);
-  const fruit = placeFruit(definition, branches, random.fork('fruit'));
-  // Roots grow from the Stems the Sculpt pass left, as it left them (ADR 0007).
-  const roots = growRoots(
-    definition,
-    branches.filter((b) => b.parent === null),
-    random,
-  );
-  const partGrowth = growthTiming(definition, seed, branches, leaves);
-  const growth = {
-    ...partGrowth,
-    fruit: fruitGrowth(seed, fruit, new Map(branches.map((b, i) => [b.path, partGrowth.branches[i]!]))),
-    // Like the trunk: there from Growth 0, scaled with the whole tree.
-    roots: roots.map(() => ({ start: 0, end: 0 })),
-  };
-  const stemSweep = { flare: definition.trunk.flare ?? 0, sections: definition.trunk.flareSections ?? FLARE_SECTIONS };
-  const sway = branchSway(branches, definition.branches.length);
+export function generatePlant(definition: PlantDefinition, seed: number): PlantData {
+  const build = SKELETON_BUILDERS[definition.habit] as SkeletonBuilder<PlantDefinition>;
+  return meshPlant(definition, seed, build(definition, seed));
+}
+
+/**
+ * The shared back end: sweeps the wood, draws leaves and Fruit with their Growth, Season and Wind
+ * attributes, and adds Trunk sway, the Crown Volume and Structural Occlusion. Only the look of
+ * `definition` (outside its Habit Block) is read here.
+ */
+function meshPlant(definition: PlantDefinition, seed: number, { skeleton, growth, wood: parts, levels }: HabitSkeleton): PlantData {
+  const { branches, leaves, fruit } = skeleton;
+  const sway = branchSway(branches, levels);
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
-  // Roots come after every branch, so the rest of the wood buffer is the same with or without them.
-  // They get no branch sway and no flutter.
-  const wood = mergeBuffers([
-    ...branches.map((b, i) =>
-      sweepBranch(
-        b,
-        sidesOf(b.level),
-        seedRandom(seed, b.path),
-        woodSeason,
-        growth.branches[i],
-        sway.get(b.path),
-        b.parent === null ? stemSweep : undefined,
-      ),
-    ),
-    ...roots.map((root, i) => sweepBranch(root, rootSides(definition), seedRandom(seed, root.path), woodSeason, growth.roots[i])),
-  ]);
-  const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, definition.branches.length + 1, seed, definition.variation, leafGrowth(leaves, growth.leaves, branches, growth.branches), sway);
-  const fruitBuffers = fruitGeometry(
-    fruit,
-    definition.fruit ?? { type: 'round' },
-    definition.branches.length + 2,
-    seed,
-    definition.variation,
-    growth.fruit,
-    sway,
-  );
-  const skeleton = { branches, leaves, fruit, roots };
-  writeTrunkSway(wood, trunkHeight(skeleton));
-  writeTrunkSway(leafBuffers, trunkHeight(skeleton));
-  writeTrunkSway(fruitBuffers, trunkHeight(skeleton));
+  // Only branches sway; a part without an entry (a Root) gets no branch sway and no flutter.
+  const wood = mergeBuffers(parts.map(({ part, sides, growth: window, stem }) => sweepBranch(part, sides, seedRandom(seed, part.path), woodSeason, window, sway.get(part.path), stem)));
+  const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, levels + 1, seed, definition.variation, leafGrowth(leaves, growth.leaves, branches, growth.branches), sway);
+  const fruitBuffers = fruitGeometry(fruit, definition.fruit ?? { type: 'round' }, levels + 2, seed, definition.variation, growth.fruit, sway);
+  const height = trunkHeight(skeleton);
+  for (const buffers of [wood, leafBuffers, fruitBuffers]) writeTrunkSway(buffers, height);
   // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
   const crown = crownVolume(leafBuffers.positions, branches);
   // Structural Occlusion (ADR 0008): only with `materials.occlusion`, so without it the buffers are as before.
@@ -89,9 +59,9 @@ export function generateTree(definition: PlantDefinition, seed: number): PlantDa
 
 /**
  * Height of the tallest (possibly Sculpted) Stem: the scale of a tree's Wind sway. For an upright
- * trunk that is its tip. A Sculpt may delete every Stem (an empty tree, nothing sways); it is then 1.
+ * trunk that is its tip. A Cut may remove every Stem (an empty tree, nothing sways); it is then 1.
  */
-export function trunkHeight(skeleton: Pick<TreeSkeleton, 'branches'>): number {
+export function trunkHeight(skeleton: Pick<PlantSkeleton, 'branches'>): number {
   const stems = skeleton.branches.filter((b) => b.parent === null);
   if (stems.length === 0) return 1;
   return Math.max(...stems.flatMap((stem) => stem.points.map((p) => p.position[1])));

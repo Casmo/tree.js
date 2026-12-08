@@ -2,7 +2,7 @@
 // height maps from its real height (over the catalogue) into 2-4 m, keeping the order between Species.
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type PlantDefinition } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
 import painterly from '../../src/styles/painterly';
 import realistic from '../../src/styles/realistic';
@@ -13,7 +13,7 @@ const SEEDS = [1, 7, 42];
 
 /** Top of the grown tree (wood, leaves and Fruit), metres. */
 function top(definition: PlantDefinition, seed: number): number {
-  const data = generateTree(parseDefinition(definition), seed);
+  const data = generatePlant(parseDefinition(definition), seed);
   let y = 0;
   for (const { positions } of [data.wood, data.leaves, data.fruit]) for (let i = 1; i < positions.length; i += 3) y = Math.max(y, positions[i]!);
   return y;
@@ -57,7 +57,7 @@ describe('Painterly height compression (ADR 0013)', () => {
 
   it('scales uniformly: radii, Fruit and Roots keep their proportions to the trunk', () => {
     const { oak } = SPECIES_BY_NAME;
-    const { trunk, fruit, roots, branches } = painted.oak!;
+    const { fruit, tree: { trunk, roots, branches } } = painted.oak!;
     expect(trunk.length).toBeLessThan(oak.trunk.length / 2);
     expect(trunk.radius / trunk.length).toBeCloseTo(oak.trunk.radius / oak.trunk.length, 6);
     expect(fruit!.size / trunk.length).toBeCloseTo(oak.fruit!.size / oak.trunk.length, 6);
@@ -72,13 +72,13 @@ describe('Painterly size in Tree Definitions', () => {
   it('a Painterly Definition carries the small size, in any Style it is drawn in later', () => {
     const height = meanTop(oak);
     expect(meanTop(realistic.apply(oak))).toBeCloseTo(height, 0);
-    expect(realistic.apply(oak).trunk).toMatchObject({ length: oak.trunk.length, radius: oak.trunk.radius });
+    expect(realistic.apply(oak).tree.trunk).toMatchObject({ length: oak.tree.trunk.length, radius: oak.tree.trunk.radius });
   });
 
   it('re-applying Painterly keeps the size (no shrinking twice, also via another Style)', () => {
-    expect(painterly.apply(oak).trunk.length).toBe(oak.trunk.length);
-    expect(painterly.apply(realistic.apply(oak)).trunk.length).toBe(oak.trunk.length);
-    expect(painterly.apply(painterly.broadleaf).trunk).toEqual(painterly.broadleaf.trunk);
+    expect(painterly.apply(oak).tree.trunk.length).toBe(oak.tree.trunk.length);
+    expect(painterly.apply(realistic.apply(oak)).tree.trunk.length).toBe(oak.tree.trunk.length);
+    expect(painterly.apply(painterly.broadleaf).tree.trunk).toEqual(painterly.broadleaf.tree.trunk);
   });
 
   it('keeps the order for any height: a 3.9 m tree ends no taller than a 4.2 m one', () => {
@@ -96,10 +96,10 @@ describe('Painterly size in Tree Definitions', () => {
   it('a Painterly Definition drawn in another Style and back keeps its size (round trip)', () => {
     for (const style of [realistic, lowPoly]) {
       const back = painterly.apply(style.apply(oak));
-      expect(back.trunk).toMatchObject({ length: oak.trunk.length, radius: oak.trunk.radius });
+      expect(back.tree.trunk).toMatchObject({ length: oak.tree.trunk.length, radius: oak.tree.trunk.radius });
       expect(meanTop(back)).toBeCloseTo(meanTop(oak), 1);
     }
-    expect(painterly.apply(realistic.apply(painterly.conifer)).trunk).toMatchObject({ length: painterly.conifer.trunk.length, radius: painterly.conifer.trunk.radius });
+    expect(painterly.apply(realistic.apply(painterly.conifer)).tree.trunk).toMatchObject({ length: painterly.conifer.tree.trunk.length, radius: painterly.conifer.tree.trunk.radius });
   });
 
   it('a real-sized Definition from another Style shrinks to its Painterly height', () => {
@@ -117,8 +117,8 @@ describe('scaleDefinition (the uniform scale)', () => {
     const small = scaleDefinition(oak, 0.3);
     expect(small.materials.bark.groundTint?.height).toBeCloseTo(0.18, 6);
     for (const seed of SEEDS) {
-      const big = generateTree(parseDefinition(oak), seed);
-      const tree = generateTree(parseDefinition(small), seed);
+      const big = generatePlant(parseDefinition(oak), seed);
+      const tree = generatePlant(parseDefinition(small), seed);
       expect(tree.skeleton.roots.length).toBeGreaterThan(0);
       for (const part of ['wood', 'leaves', 'fruit'] as const) {
         const [a, b] = [big[part].positions, tree[part].positions];

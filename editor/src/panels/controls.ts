@@ -10,7 +10,7 @@ import type { PanelContext } from './types';
 
 export interface NumberControlOptions {
   label: string;
-  /** DOM id (also used by tests), e.g. "trunk.length". */
+  /** DOM id (also used by tests), e.g. "tree.trunk.length". */
   id: string;
   min: number;
   max: number;
@@ -154,7 +154,7 @@ export function numberControl(context: PanelContext, options: NumberControlOptio
   return row.row;
 }
 
-/** A number control for one Definition parameter, addressed by a dotted path ("trunk.length", "branches.0.count"). */
+/** A number control for one Definition parameter, addressed by a dotted path ("tree.trunk.length", "tree.branches.0.count"). */
 export function definitionNumber(
   context: PanelContext,
   path: string,

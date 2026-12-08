@@ -1,5 +1,5 @@
 import { cos, sin } from '../math';
-import { tipBranchesOf, type BranchLevelDefinition, type PlantDefinition } from '../definition';
+import { tipBranchesOf, type BranchLevelDefinition, type TreeDefinition } from '../definition';
 import type { Random } from '../random';
 import { sampleTrack } from '../season/profile';
 import { branchFrames, pathLength, sampleBranch, type BranchSample, type Frame } from './frames';
@@ -16,7 +16,7 @@ const GRAVITY_PER_BRANCH = 1.5;
  * The Stems and then every branch on them, before Sculpts: the Stems from `random` ({@link buildStems}),
  * the branches from `random.fork('branches')`, with each Corkscrew Stem passed on for Follow Twist.
  */
-export function growStemsAndBranches(definition: PlantDefinition, random: Random): SkeletonBranch[] {
+export function growStemsAndBranches(definition: TreeDefinition, random: Random): SkeletonBranch[] {
   const corkscrews = new Map<string, CorkscrewAlong>();
   const stems = buildStems(definition, random, corkscrews);
   return [...stems, ...buildBranches(definition, stems, random.fork('branches'), corkscrews)];
@@ -34,7 +34,7 @@ export function growStemsAndBranches(definition: PlantDefinition, random: Random
  * branches with Follow Twist pick up; a Stem without one is not followed.
  */
 function buildBranches(
-  definition: PlantDefinition,
+  definition: TreeDefinition,
   stems: SkeletonBranch[],
   random: Random,
   stemCorkscrews: ReadonlyMap<string, CorkscrewAlong>,
@@ -45,7 +45,7 @@ function buildBranches(
   const corkscrews = new Map<string, CorkscrewAlong>(stemCorkscrews);
   for (let q = 0; q < queue.length; q++) {
     const parent = queue[q]!;
-    const level = definition.branches[parent.level];
+    const level = definition.tree.branches[parent.level];
     if (!level) continue;
     const children = growChildren(parent, level, random, corkscrews);
     out.push(...children);

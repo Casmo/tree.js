@@ -1,7 +1,7 @@
 // @casmo/tree.js/styles/stylized: soft toon shading, rounded leaf clumps, blossom in early spring, no image files.
 // Pure data plus `apply` (shared with the other Styles), fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
-import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type PlantDefinition } from '../../definition/types';
+import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
 import type { PlantStyle } from '../types';
@@ -52,14 +52,18 @@ const evergreen: SeasonProfileDefinition = {
  * Stylized broadleaf: a curvy trunk with a round crown of big, soft foliage clumps.
  * Flowers pink in early spring, then follows the deciduous year.
  */
-export const broadleaf: PlantDefinition = {
+export const broadleaf: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized broadleaf',
-  trunk: { length: 3.2, radius: 0.24, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.25, flareSections: 3 },
-  branches: [
-    { count: 6, start: 0.45, end: 0.9, angle: 48, angleVariation: 0.2, spiral: 137.5, length: 0.5, lengthVariation: 0.2, radius: 0.55, taper: 0.5, sides: 8, sections: 5, bend: 0.25, gravity: 0.05 },
-    { count: 3, start: 0.4, end: 1, angle: 40, angleVariation: 0.25, spiral: 120, length: 0.5, lengthVariation: 0.25, radius: 0.6, taper: 0.45, sides: 6, sections: 3, bend: 0.2, gravity: 0 },
-  ],
+  habit: 'tree',
+  tree: {
+    trunk: { length: 3.2, radius: 0.24, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.25, flareSections: 3 },
+    branches: [
+      { count: 6, start: 0.45, end: 0.9, angle: 48, angleVariation: 0.2, spiral: 137.5, length: 0.5, lengthVariation: 0.2, radius: 0.55, taper: 0.5, sides: 8, sections: 5, bend: 0.25, gravity: 0.05 },
+      { count: 3, start: 0.4, end: 1, angle: 40, angleVariation: 0.25, spiral: 120, length: 0.5, lengthVariation: 0.25, radius: 0.6, taper: 0.45, sides: 6, sections: 3, bend: 0.2, gravity: 0 },
+    ],
+    sculpts: [],
+  },
   leaves: { count: 2, shape: 'puff', size: 1.1, sizeVariation: 0.3, start: 0.6, angle: 30 },
   materials: {
     shading: 'toon',
@@ -69,7 +73,6 @@ export const broadleaf: PlantDefinition = {
   season: blossoming,
   wind: { trunk: 0.15, branches: 0.45, leaves: 0.6, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /**
@@ -77,15 +80,19 @@ export const broadleaf: PlantDefinition = {
  * (a cone Crown Shape), each carrying a few rounded clumps, so the tree reads as a stack of puffs.
  * Evergreen: it only darkens a little in winter.
  */
-export const conifer: PlantDefinition = {
+export const conifer: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized conifer',
-  trunk: { length: 5, radius: 0.2, taper: 0.2, sides: 8, sections: 6, lengthVariation: 0.15, bend: 0.05, flareSections: 3 },
-  branches: [
-    { count: 18, start: 0.15, end: 0.97, angle: 85, angleVariation: 0.1, spiral: 137.5, length: 0.5, lengthVariation: 0.1, radius: 0.4, taper: 0.35, sides: 5, sections: 3, bend: 0.1, gravity: 0.05,
-      // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
-      lengthProfile: coneCurve(0.15) },
-  ],
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, radius: 0.2, taper: 0.2, sides: 8, sections: 6, lengthVariation: 0.15, bend: 0.05, flareSections: 3 },
+    branches: [
+      { count: 18, start: 0.15, end: 0.97, angle: 85, angleVariation: 0.1, spiral: 137.5, length: 0.5, lengthVariation: 0.1, radius: 0.4, taper: 0.35, sides: 5, sections: 3, bend: 0.1, gravity: 0.05,
+        // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
+        lengthProfile: coneCurve(0.15) },
+    ],
+    sculpts: [],
+  },
   leaves: { count: 4, shape: 'puff', size: 0.6, sizeVariation: 0.2, start: 0.1, angle: 20 },
   materials: {
     shading: 'toon',
@@ -95,7 +102,6 @@ export const conifer: PlantDefinition = {
   season: evergreen,
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /** The stylized Style. */

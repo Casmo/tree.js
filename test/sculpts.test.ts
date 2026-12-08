@@ -3,20 +3,23 @@ import { createTree, hashGeometry, type PlantDefinitionInput } from '../src/inde
 
 /** A Definition as it would be saved by the Tree Editor: hand edits made on Seed 5. */
 const saved = JSON.stringify({
-  schemaVersion: 2,
-  sculpts: [
-    { seed: 5, path: '0.1', action: 'delete' },
-    { seed: 5, path: '0.2', action: 'move', rotation: [0, 0.5, 0.4], scale: 1.2 },
-    { seed: 5, path: '0.3', action: 'leaves', coverage: 0.3 },
-  ],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    sculpts: [
+      { seed: 5, path: '0.1', action: 'cut' },
+      { seed: 5, path: '0.2', action: 'move', rotation: [0, 0.5, 0.4], scale: 1.2 },
+      { seed: 5, path: '0.3', action: 'leaves', coverage: 0.3 },
+    ],
+  },
 });
-const plain: PlantDefinitionInput = { schemaVersion: 2 };
+const plain: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: {} };
 const woodHash = (tree: ReturnType<typeof createTree>) => hashGeometry(tree.data.wood);
 
 describe('Sculpted trees (public API)', () => {
   it('load from a saved Definition and change only the tree of their Seed', () => {
     const sculptedTree = createTree(JSON.parse(saved) as PlantDefinitionInput, { seed: 5 });
-    expect(sculptedTree.definition.sculpts).toHaveLength(3);
+    expect(sculptedTree.definition.tree.sculpts).toHaveLength(3);
     expect(woodHash(sculptedTree)).not.toBe(woodHash(createTree(plain, { seed: 5 })));
     expect(woodHash(createTree(JSON.parse(saved) as PlantDefinitionInput, { seed: 6 }))).toBe(
       woodHash(createTree(plain, { seed: 6 })),

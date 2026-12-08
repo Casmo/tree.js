@@ -9,8 +9,11 @@ const TRANSLUCENCY = { strength: 0.6, edge: 0.7, ambient: 0.3 };
 
 /** A small tree with Fruit, in one shading, optionally with Leaf Translucency. */
 const definition = (shading: Shading, translucency?: typeof TRANSLUCENCY): PlantDefinitionInput => ({
-  schemaVersion: 3,
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round', count: 2, size: 0.12, hang: 0.7 },
   materials: { shading, leaf: translucency ? { translucency } : {} },

@@ -151,7 +151,10 @@ export function applyTwist(recipe: Record<TreeForm, FantasyTwistRecipe>, definit
   const twist = recipe[form];
   return {
     ...definition,
-    trunk: { ...definition.trunk, ...twist.trunk },
-    branches: definition.branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) })),
+    tree: {
+      ...definition.tree,
+      trunk: { ...definition.tree.trunk, ...twist.trunk },
+      branches: definition.tree.branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) })),
+    },
   };
 }

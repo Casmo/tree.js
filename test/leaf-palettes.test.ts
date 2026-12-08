@@ -14,8 +14,11 @@ import {
 
 // A small tree keeps generation fast; leaves green in spring, brown in autumn.
 const base: PlantDefinitionInput = {
-  schemaVersion: 2,
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 3 },
   variation: { color: 0, growth: 0, season: 0 },
   season: {

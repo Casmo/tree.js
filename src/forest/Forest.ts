@@ -20,7 +20,7 @@ import {
 } from 'three/webgpu';
 import { and, positionGeometry, varying } from 'three/tsl';
 import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition } from '../definition';
-import { generateLightTree, generateTree, trunkHeight, type GeometryBuffers, type PlantData } from '../generator';
+import { generateLightTree, generatePlant, trunkHeight, type GeometryBuffers, type PlantData } from '../generator';
 import { createBarkMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
@@ -236,7 +236,7 @@ export class ForestVariant {
     this.leafPalette = pickLeafPalette(definition, seed);
     // What this Seed's tree is drawn with (materials, Impostor): the Definition with its Leaf Palette's colours.
     this.definition = definition = definitionForSeed(definition, seed);
-    this.data = generateTree(definition, seed);
+    this.data = generatePlant(definition, seed);
     const height = trunkHeight(this.data.skeleton);
     this.windResponse = new WindResponse(definition.wind, { height, phase: 0 });
 

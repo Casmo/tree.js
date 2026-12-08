@@ -4,7 +4,7 @@
 // Painterly range, keeping the order between Species. Only the overall size changes, never the shape.
 import { parseDefinition } from '../../definition/parse';
 import type { PlantDefinition } from '../../definition/types';
-import { generateTree } from '../../generator';
+import { generatePlant } from '../../generator';
 
 /**
  * Real heights (metres, see {@link treeHeight}) of the lowest and the tallest Species in the catalogue
@@ -39,7 +39,7 @@ export function treeHeight(definition: PlantDefinition): number {
 function measureHeight(definition: PlantDefinition): number {
   let sum = 0;
   for (const seed of SEEDS) {
-    const data = generateTree(definition, seed);
+    const data = generatePlant(definition, seed);
     let top = 0;
     for (const { positions } of [data.wood, data.leaves, data.fruit]) for (let i = 1; i < positions.length; i += 3) top = Math.max(top, positions[i]!);
     sum += top;
@@ -59,11 +59,12 @@ export function painterlyHeight(height: number): number {
 
 /** Scales a tree uniformly by `factor`: every length in metres; every other length is a fraction of one. Pure. */
 export function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
-  const { trunk, leaves, fruit, materials } = definition;
+  const { leaves, fruit, materials } = definition;
+  const { trunk } = definition.tree;
   const { groundTint } = materials.bark;
   return parseDefinition({
     ...definition,
-    trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor },
+    tree: { ...definition.tree, trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor } },
     leaves: { ...leaves, size: leaves.size * factor },
     ...(fruit && { fruit: { ...fruit, size: fruit.size * factor } }),
     materials: { ...materials, bark: { ...materials.bark, ...(groundTint && { groundTint: { ...groundTint, height: groundTint.height * factor } }) } },

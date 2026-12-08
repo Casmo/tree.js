@@ -1,6 +1,6 @@
 /**
- * Tree Definition schema (see GLOSSARY.md). Plain JSON: it is what the Tree Editor exports
- * and what `createTree` consumes. Every field is documented with its unit and allowed range;
+ * Plant Definition schema (see GLOSSARY.md). Plain JSON: it is what the Tree Editor exports
+ * and what `createPlant` consumes. Every field is documented with its unit and allowed range;
  * the runtime rules live in `schema.ts` and the defaults in `defaults.ts`.
  *
  * Conventions: lengths in metres (scene units), angles in degrees, colours as `#rrggbb`,
@@ -9,10 +9,15 @@
  */
 
 /**
- * Current Tree Definition schema version. Bump it, and add a migration in `migrations.ts`,
- * whenever the format changes or a generator change would alter existing trees (ADR 0003).
+ * Current Schema Version of Plant Definitions. Bump it, and add a migration in `migrations.ts`,
+ * whenever the format changes or a generator change would alter existing Plants (ADR 0003, ADR 0035).
  */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
+
+/** Habit (GLOSSARY.md): the growth form of a Plant, which decides its Habit Block and skeleton builder. */
+export type Habit = 'tree';
+/** Every Habit this version of the library grows. */
+export const HABITS: readonly Habit[] = ['tree'];
 
 /** `#rrggbb` colour string. */
 export type HexColor = string;
@@ -503,9 +508,9 @@ interface SculptBase {
   /** Branch path, e.g. "0" (trunk / first Stem), "1" (second Stem) or "0.3.1". */
   path: string;
 }
-/** Removes a branch and everything growing from it. */
-export interface DeleteSculpt extends SculptBase {
-  action: 'delete';
+/** Cut: removes a branch and everything growing from it. */
+export interface CutSculpt extends SculptBase {
+  action: 'cut';
 }
 /** Rotates (Euler XYZ, radians) and scales a branch around its base. */
 export interface MoveSculpt extends SculptBase {
@@ -519,13 +524,23 @@ export interface LeavesSculpt extends SculptBase {
   action: 'leaves';
   coverage: number;
 }
-/** A hand edit made in the Tree Editor, tied to one Seed. */
-export type Sculpt = DeleteSculpt | MoveSculpt | LeavesSculpt;
+/** A hand edit made in the Tree Editor on a Tree, tied to one Seed and addressed by branch path. */
+export type TreeSculpt = CutSculpt | MoveSculpt | LeavesSculpt;
+/** A Sculpt of any Habit (each Habit Block holds its own kind). */
+export type Sculpt = TreeSculpt;
 
-/**
- * The full parameter set that describes how a tree is generated, independent of any Seed.
- */
-export interface PlantDefinition {
+/** The Habit Block of a Tree (ADR 0035): its shape (a trunk and branch levels) and the Sculpts made on it. */
+export interface TreeBlock {
+  trunk: TrunkDefinition;
+  /** Branching levels below the trunk (0..{@link MAX_BRANCH_LEVELS} entries). */
+  branches: BranchLevelDefinition[];
+  /** Roots on every Stem; absent = none. */
+  roots?: RootsDefinition;
+  sculpts: TreeSculpt[];
+}
+
+/** The look every Habit shares (ADR 0023): everything in a Plant Definition outside its Habit Block. */
+export interface PlantLook {
   schemaVersion: typeof CURRENT_SCHEMA_VERSION;
   /** Optional human-readable name. */
   name: string;
@@ -542,20 +557,26 @@ export interface PlantDefinition {
    * not shrink it twice. Absent = real size.
    */
   styleScale?: number;
-  trunk: TrunkDefinition;
-  /** Branching levels below the trunk (0..{@link MAX_BRANCH_LEVELS} entries). */
-  branches: BranchLevelDefinition[];
   leaves: LeavesDefinition;
   /** Fruit on the outermost twigs; absent = none. */
   fruit?: FruitDefinition;
-  /** Roots on every Stem; absent = none. */
-  roots?: RootsDefinition;
   materials: MaterialsDefinition;
   season: SeasonProfileDefinition;
   wind: WindResponseDefinition;
   variation: VariationDefinition;
-  sculpts: Sculpt[];
 }
+
+/** A Tree Definition: a Plant Definition of Habit Tree, whose shape is in its `tree` Habit Block. */
+export interface TreeDefinition extends PlantLook {
+  habit: 'tree';
+  tree: TreeBlock;
+}
+
+/**
+ * The full parameter set that describes how a Plant is generated, independent of any Seed: the shared
+ * look plus exactly one Habit Block, named after its `habit` (ADR 0035). Narrow it on `habit`.
+ */
+export type PlantDefinition = TreeDefinition;
 
 /**
  * Deep partial for Definition input. Objects may omit fields (they get defaults); arrays
@@ -569,7 +590,17 @@ export type DeepPartial<T> = T extends (infer U)[]
     : T;
 
 /**
- * What callers may pass: `schemaVersion` plus any subset of the fields; the rest is defaulted.
- * Older `schemaVersion`s are accepted and migrated.
+ * What callers may pass for one Habit: `schemaVersion` and `habit`, plus any subset of the other fields
+ * (the Habit Block itself is required, but may be partial); the rest is defaulted.
  */
-export type PlantDefinitionInput = { schemaVersion: number } & DeepPartial<Omit<PlantDefinition, 'schemaVersion'>>;
+type DefinitionInputOf<D extends PlantDefinition> = D extends PlantDefinition
+  ? { schemaVersion: number; habit: D['habit'] } & DeepPartial<Omit<D, 'schemaVersion' | 'habit'>>
+  : never;
+
+/**
+ * What callers may pass: a Definition of any Habit with any subset of its fields; the rest is defaulted.
+ * Older `schemaVersion`s (another shape, e.g. parsed JSON) are accepted at runtime and migrated.
+ */
+export type PlantDefinitionInput = DefinitionInputOf<PlantDefinition>;
+/** {@link PlantDefinitionInput} of Habit Tree. */
+export type TreeDefinitionInput = DefinitionInputOf<TreeDefinition>;

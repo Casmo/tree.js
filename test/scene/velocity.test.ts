@@ -13,8 +13,11 @@ vi.stubGlobal('Image', class {
 
 const renderer = { isWebGPURenderer: true } as unknown as Renderer;
 const definition: PlantDefinitionInput = {
-  schemaVersion: 3,
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round', count: 2, size: 0.12, hang: 0.7 },
 };

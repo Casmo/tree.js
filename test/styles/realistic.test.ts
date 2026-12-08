@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, resolveTextureUrl, type SpeciesDefinition } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 
 const realistic = await import('../../src/styles/realistic');
 const forms = { broadleaf: realistic.broadleaf, conifer: realistic.conifer };
@@ -22,7 +22,7 @@ describe('realistic Style (dynamic import of the /styles/realistic subpath)', ()
     });
 
     it(`${form}: puts 3 extra rings in a Root Flare, like the Style draws a Species`, () => {
-      expect(definition.trunk.flareSections).toBe(3);
+      expect(definition.tree.trunk.flareSections).toBe(3);
     });
 
     it(`${form}: uses smooth shading, textured bark and alpha-cut leaf cards shipped with the package`, () => {
@@ -48,7 +48,7 @@ describe('realistic Style (dynamic import of the /styles/realistic subpath)', ()
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generatePlant(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { float, positionGeometry } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { parseDefinition } from '../definition';
-import { generateTree, type GeometryBuffers } from '../generator';
+import { generatePlant, type GeometryBuffers } from '../generator';
 import { birch, oak } from '../species';
 import painterly from '../styles/painterly';
 import realistic from '../styles/realistic';
@@ -78,8 +78,8 @@ function tslPositions(buffers: GeometryBuffers, g: number, vertices: number[]): 
 
 describe('growthPosition (TSL) matches growPositions (CPU)', () => {
   const cases = [
-    ['realistic oak', generateTree(parseDefinition(realistic.apply(oak)), 3)],
-    ['painterly birch (Leaf Masses)', generateTree(parseDefinition(painterly.apply(birch)), 3)],
+    ['realistic oak', generatePlant(parseDefinition(realistic.apply(oak)), 3)],
+    ['painterly birch (Leaf Masses)', generatePlant(parseDefinition(painterly.apply(birch)), 3)],
   ] as const;
   for (const [name, data] of cases) {
     for (const part of ['wood', 'leaves'] as const) {

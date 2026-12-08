@@ -101,7 +101,7 @@ describe('withMaterialFeatures', () => {
   });
 
   it('accepts a Definition input and returns a full, valid Definition', () => {
-    const result = withMaterialFeatures({ schemaVersion: 1 }, SUGGESTED_MATERIAL_FEATURES.stylized);
+    const result = withMaterialFeatures({ schemaVersion: 4, habit: 'tree', tree: {} }, SUGGESTED_MATERIAL_FEATURES.stylized);
     expect(parseDefinition(result)).toEqual(result);
     expect(featuresOf(result)).toEqual(SUGGESTED_MATERIAL_FEATURES.stylized);
   });
@@ -124,7 +124,9 @@ function oakDefinition(): PlantDefinition {
 describe('materialFeaturesOf', () => {
   it('reads the Material Features a Definition has, in the shape withMaterialFeatures takes', () => {
     const definition = parseDefinition({
-      schemaVersion: 3,
+      schemaVersion: 4,
+      habit: 'tree',
+      tree: {},
       materials: { leaf: { crownNormals: 0.4, translucency: { strength: 0.5, edge: 0.6, ambient: 0.2 } }, occlusion: { strength: 0.7 } },
     });
     expect(materialFeaturesOf(definition)).toEqual({
@@ -136,7 +138,7 @@ describe('materialFeaturesOf', () => {
 
   it('leaves out the features that are off', () => {
     expect(materialFeaturesOf(stylized.broadleaf)).toEqual({});
-    const only = parseDefinition({ schemaVersion: 3, materials: { occlusion: { strength: 0.3 } } });
+    const only = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, materials: { occlusion: { strength: 0.3 } } });
     expect(materialFeaturesOf(only)).toEqual({ occlusion: { strength: 0.3 } });
     expect(Object.keys(materialFeaturesOf(only))).toEqual(['occlusion']);
   });

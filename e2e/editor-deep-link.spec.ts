@@ -16,7 +16,7 @@ async function editSomething(page: Page) {
   await editorState(page);
   await page.getByLabel('Trunk length').fill('4.2');
   await page.getByLabel('Trunk length').press('Enter');
-  expect((await editorState(page)).definition.trunk.length).toBe(4.2);
+  expect((await editorState(page)).definition.tree.trunk.length).toBe(4.2);
 }
 
 const DEEP_LINK = '/editor/?start=oak/realistic&seed=5&growth=0.5&season=0.6';
@@ -62,12 +62,12 @@ test('Keep my work restores the autosave and drops the deep link from the URL', 
   const state = await editorState(page);
   expect(state).toMatchObject({ source: 'pine/low-poly', seed: 2 });
   expect(state.definition.species).toBe('pine');
-  expect(state.definition.trunk.length).toBe(4.2);
+  expect(state.definition.tree.trunk.length).toBe(4.2);
   expect(new URL(page.url()).search).toBe('?backend=webgl');
 
   // A reload continues the kept work without asking again.
   await page.reload();
-  expect((await editorState(page)).definition.trunk.length).toBe(4.2);
+  expect((await editorState(page)).definition.tree.trunk.length).toBe(4.2);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -76,7 +76,7 @@ test('Escape keeps the work', async ({ page }) => {
   await page.goto(DEEP_LINK);
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
-  expect((await editorState(page)).definition.trunk.length).toBe(4.2);
+  expect((await editorState(page)).definition.tree.trunk.length).toBe(4.2);
 });
 
 test('"Back to trees" leads to the Catalogue under the Pages sub-path', async ({ page }) => {

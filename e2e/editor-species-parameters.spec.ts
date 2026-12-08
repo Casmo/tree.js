@@ -38,20 +38,20 @@ async function fill(page: Page, id: string, value: string): Promise<void> {
 test('Stems, Stem spread, trunk gravity, Leaf Type and Bark Type edit the Definition and undo', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const initial = await waitForEditor(page);
-  expect(initial.definition.trunk).not.toHaveProperty('stems');
+  expect(initial.definition.tree.trunk).not.toHaveProperty('stems');
   // Absent optional fields show what they mean.
-  await expect(byId(page, 'trunk.stems')).toHaveValue('1');
-  await expect(byId(page, 'trunk.spread')).toHaveValue('0');
+  await expect(byId(page, 'tree.trunk.stems')).toHaveValue('1');
+  await expect(byId(page, 'tree.trunk.spread')).toHaveValue('0');
   await expect(byId(page, 'leaves.type')).toHaveValue('');
 
-  await fill(page, 'trunk.stems', '3');
-  await fill(page, 'trunk.spread', '25');
-  await fill(page, 'trunk.gravity', '-0.4');
+  await fill(page, 'tree.trunk.stems', '3');
+  await fill(page, 'tree.trunk.spread', '25');
+  await fill(page, 'tree.trunk.gravity', '-0.4');
   await byId(page, 'leaves.type').selectOption('lobed');
   await byId(page, 'materials.bark.type').selectOption('papery');
   const edited = await waitForEditor(page);
   expect(edited.error).toBeUndefined();
-  expect(edited.definition.trunk).toMatchObject({ stems: 3, spread: 25, gravity: -0.4 });
+  expect(edited.definition.tree.trunk).toMatchObject({ stems: 3, spread: 25, gravity: -0.4 });
   expect(edited.definition.leaves.type).toBe('lobed');
   expect(edited.definition.materials.bark.type).toBe('papery');
   expect(edited.plantId).not.toBe(initial.plantId);
@@ -62,73 +62,73 @@ test('Stems, Stem spread, trunk gravity, Leaf Type and Bark Type edit the Defini
 
   await undoAll(page);
   expect((await waitForEditor(page)).definition).toEqual(initial.definition);
-  await expect(byId(page, 'trunk.stems')).toHaveValue('1');
+  await expect(byId(page, 'tree.trunk.stems')).toHaveValue('1');
   await expect(byId(page, 'materials.bark.type')).toHaveValue('');
 });
 
 test('the Root Flare slider widens the trunk into the ground, exports in the JSON and undoes', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const initial = await waitForEditor(page);
-  expect(initial.definition.trunk).not.toHaveProperty('flare');
+  expect(initial.definition.tree.trunk).not.toHaveProperty('flare');
   // Absent, the flare shows what it means: none.
-  await expect(byId(page, 'trunk.flare')).toHaveValue('0');
+  await expect(byId(page, 'tree.trunk.flare')).toHaveValue('0');
 
-  const slider = page.locator('.control.slider', { has: byId(page, 'trunk.flare') }).locator('input[type="range"]');
+  const slider = page.locator('.control.slider', { has: byId(page, 'tree.trunk.flare') }).locator('input[type="range"]');
   await slider.fill('0.6');
-  await expect.poll(async () => (await waitForEditor(page)).definition.trunk.flare).toBe(0.6);
+  await expect.poll(async () => (await waitForEditor(page)).definition.tree.trunk.flare).toBe(0.6);
   const flared = await waitForEditor(page);
   expect(flared.error).toBeUndefined();
-  await expect(byId(page, 'trunk.flare')).toHaveValue('0.6');
+  await expect(byId(page, 'tree.trunk.flare')).toHaveValue('0.6');
   // The low-poly Style puts 2 extra rings in the flare: the trunk's wood gains 2 rings of (sides + 1) vertices.
-  expect(flared.woodVertices - initial.woodVertices).toBe(2 * (initial.definition.trunk.sides + 1));
+  expect(flared.woodVertices - initial.woodVertices).toBe(2 * (initial.definition.tree.trunk.sides + 1));
   expect(flared.plantId).not.toBe(initial.plantId);
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
   const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
-  expect(exported.trunk.flare).toBe(0.6);
+  expect(exported.tree.trunk.flare).toBe(0.6);
 
   await undoAll(page);
   expect((await waitForEditor(page)).definition).toEqual(initial.definition);
-  await expect(byId(page, 'trunk.flare')).toHaveValue('0');
+  await expect(byId(page, 'tree.trunk.flare')).toHaveValue('0');
 });
 
 test('one-click Crown Shapes write curves the editor shows and lets you fine-tune', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const initial = await waitForEditor(page);
-  expect(initial.definition.branches[0]).not.toHaveProperty('lengthProfile');
+  expect(initial.definition.tree.branches[0]).not.toHaveProperty('lengthProfile');
   await expect(page.getByRole('button', { name: 'Flat Length curve, level 1' })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Vase crown, level 1' }).click();
   const vase = await waitForEditor(page);
-  const curves = vase.definition.branches[0]!;
+  const curves = vase.definition.tree.branches[0]!;
   expect(curves.lengthProfile!.length).toBeGreaterThan(1);
   expect(curves.angleProfile!.length).toBeGreaterThan(1);
   expect(vase.plantId).not.toBe(initial.plantId);
   // The curve editors show the keys.
-  await expect(byId(page, 'branches.0.lengthProfile.0.t')).toHaveValue(String(curves.lengthProfile![0]!.t));
-  await expect(byId(page, 'branches.0.angleProfile.1.value')).toHaveValue(String(curves.angleProfile![1]!.value));
+  await expect(byId(page, 'tree.branches.0.lengthProfile.0.t')).toHaveValue(String(curves.lengthProfile![0]!.t));
+  await expect(byId(page, 'tree.branches.0.angleProfile.1.value')).toHaveValue(String(curves.angleProfile![1]!.value));
 
   // Fine-tune: change a value, add a keyframe, remove it.
-  await fill(page, 'branches.0.lengthProfile.1.value', '1.4');
-  expect((await waitForEditor(page)).definition.branches[0]!.lengthProfile![1]!.value).toBe(1.4);
+  await fill(page, 'tree.branches.0.lengthProfile.1.value', '1.4');
+  expect((await waitForEditor(page)).definition.tree.branches[0]!.lengthProfile![1]!.value).toBe(1.4);
   await page.getByRole('button', { name: 'Add Length curve, level 1 keyframe' }).click();
-  const added = (await waitForEditor(page)).definition.branches[0]!.lengthProfile!;
+  const added = (await waitForEditor(page)).definition.tree.branches[0]!.lengthProfile!;
   expect(added).toHaveLength(curves.lengthProfile!.length + 1);
   await page.getByRole('button', { name: `Remove Length curve, level 1 key ${added.length}` }).click();
-  expect((await waitForEditor(page)).definition.branches[0]!.lengthProfile).toHaveLength(curves.lengthProfile!.length);
+  expect((await waitForEditor(page)).definition.tree.branches[0]!.lengthProfile).toHaveLength(curves.lengthProfile!.length);
 
   // A shape replaces both curves (the cone has flat angles); Flat removes a curve.
   await page.getByRole('button', { name: 'Cone crown, level 1' }).click();
-  const cone = (await waitForEditor(page)).definition.branches[0]!;
+  const cone = (await waitForEditor(page)).definition.tree.branches[0]!;
   expect(cone).not.toHaveProperty('angleProfile');
-  await expect(byId(page, 'branches.0.angleProfile.0.value')).toHaveValue('1');
+  await expect(byId(page, 'tree.branches.0.angleProfile.0.value')).toHaveValue('1');
   await page.getByRole('button', { name: 'Flat Length curve, level 1' }).click();
-  expect((await waitForEditor(page)).definition.branches[0]).not.toHaveProperty('lengthProfile');
+  expect((await waitForEditor(page)).definition.tree.branches[0]).not.toHaveProperty('lengthProfile');
 
   // Editing an absent (flat) curve writes it.
-  await fill(page, 'branches.1.angleProfile.0.value', '0.5');
-  expect((await waitForEditor(page)).definition.branches[1]!.angleProfile).toEqual([{ t: 0, value: 0.5 }]);
+  await fill(page, 'tree.branches.1.angleProfile.0.value', '0.5');
+  expect((await waitForEditor(page)).definition.tree.branches[1]!.angleProfile).toEqual([{ t: 0, value: 0.5 }]);
 
   // Undo all the way back.
   await undoAll(page);
@@ -204,26 +204,26 @@ test('Roots can be added right after the Trunk panel, tuned, removed, and export
 
   await page.getByRole('button', { name: 'Add Roots', exact: true }).click();
   const added = await waitForEditor(page);
-  expect(added.definition.roots).toEqual(DEFAULT_ROOTS);
+  expect(added.definition.tree.roots).toEqual(DEFAULT_ROOTS);
   expect(added.woodVertices).toBeGreaterThan(initial.woodVertices);
   // The Style's detail is not offered.
-  await expect(byId(page, 'roots.sides')).toHaveCount(0);
+  await expect(byId(page, 'tree.roots.sides')).toHaveCount(0);
 
-  await fill(page, 'roots.count', '7');
-  await fill(page, 'roots.length', '0.3');
-  await fill(page, 'roots.lengthVariation', '0.1');
-  await fill(page, 'roots.radius', '0.4');
-  await fill(page, 'roots.angle', '20');
-  await fill(page, 'roots.bend', '0.5');
+  await fill(page, 'tree.roots.count', '7');
+  await fill(page, 'tree.roots.length', '0.3');
+  await fill(page, 'tree.roots.lengthVariation', '0.1');
+  await fill(page, 'tree.roots.radius', '0.4');
+  await fill(page, 'tree.roots.angle', '20');
+  await fill(page, 'tree.roots.bend', '0.5');
   const tuned = await waitForEditor(page);
   expect(tuned.error).toBeUndefined();
-  expect(tuned.definition.roots).toEqual({ count: 7, length: 0.3, lengthVariation: 0.1, radius: 0.4, angle: 20, bend: 0.5 });
+  expect(tuned.definition.tree.roots).toEqual({ count: 7, length: 0.3, lengthVariation: 0.1, radius: 0.4, angle: 20, bend: 0.5 });
   expect(tuned.woodVertices).toBeGreaterThan(added.woodVertices);
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
   const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
-  expect(exported.roots).toEqual(tuned.definition.roots);
+  expect(exported.tree.roots).toEqual(tuned.definition.tree.roots);
 
   await page.getByRole('button', { name: 'Remove Roots', exact: true }).click();
   const removed = await waitForEditor(page);
@@ -232,5 +232,5 @@ test('Roots can be added right after the Trunk panel, tuned, removed, and export
   await expect(page.getByRole('button', { name: 'Add Roots', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Undo' }).click();
-  expect((await waitForEditor(page)).definition.roots).toEqual(tuned.definition.roots);
+  expect((await waitForEditor(page)).definition.tree.roots).toEqual(tuned.definition.tree.roots);
 });

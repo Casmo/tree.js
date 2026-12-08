@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type SpeciesDefinition, type PlantDefinition } from '../src/index';
-import { generateLightTree, generateTree, hashPlantData, lightDefinition, type GeometryBuffers } from '../src/generator';
+import { generateLightTree, generatePlant, hashPlantData, lightDefinition, type GeometryBuffers } from '../src/generator';
 import * as collection from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import stylized from '../src/styles/stylized';
@@ -17,8 +17,8 @@ describe('lightDefinition', () => {
         branches: [{ sides: 6, sections: 5 }, { sides: 4, sections: 1 }, { sides: 3, sections: 3 }],
       }),
     );
-    expect([light.trunk.sides, light.trunk.sections]).toEqual([4, 4]);
-    expect(light.branches.map((b) => [b.sides, b.sections])).toEqual([
+    expect([light.tree.trunk.sides, light.tree.trunk.sections]).toEqual([4, 4]);
+    expect(light.tree.branches.map((b) => [b.sides, b.sections])).toEqual([
       [3, 3],
       [3, 1],
     ]);
@@ -27,7 +27,7 @@ describe('lightDefinition', () => {
   it('drops the deepest branch level and enlarges the leaves by the square root of its count, up to 2.5 times', () => {
     const twigs = (count: number) =>
       lightDefinition(parseDefinition({ schemaVersion: 3, leaves: { count: 8, size: 0.2 }, branches: [{}, { count }] }));
-    expect(twigs(4).branches).toHaveLength(1);
+    expect(twigs(4).tree.branches).toHaveLength(1);
     expect(twigs(4).leaves.count).toBe(8);
     expect(twigs(4).leaves.size).toBeCloseTo(0.4, 10);
     expect(twigs(16).leaves.size).toBeCloseTo(0.5, 10);
@@ -35,11 +35,11 @@ describe('lightDefinition', () => {
 
   it('keeps the only branch level (and a deepest level without branches), halving the leaves per branch and enlarging them to the same leaf area', () => {
     const one = lightDefinition(parseDefinition({ schemaVersion: 3, leaves: { count: 7, size: 0.3 }, branches: [{ count: 20 }] }));
-    expect(one.branches).toHaveLength(1);
+    expect(one.tree.branches).toHaveLength(1);
     expect(one.leaves.count).toBe(4);
     expect(one.leaves.size).toBeCloseTo(0.3 * Math.sqrt(7 / 4), 10);
     const empty = lightDefinition(parseDefinition({ schemaVersion: 3, leaves: { count: 1 }, branches: [{}, { count: 0 }] }));
-    expect(empty.branches).toHaveLength(2);
+    expect(empty.tree.branches).toHaveLength(2);
     expect(empty.leaves).toMatchObject({ count: 1, size: 0.25 });
   });
 
@@ -54,26 +54,26 @@ describe('lightDefinition', () => {
 
   it('halves the sides of Roots and the extra rings of the Root Flare', () => {
     const light = lightDefinition(parseDefinition({ schemaVersion: 3, trunk: { sides: 8, flare: 0.5, flareSections: 3 }, roots: { sides: 7 } }));
-    expect(light.roots!.sides).toBe(4);
-    expect(light.trunk.flareSections).toBe(2);
-    expect(lightDefinition(parseDefinition({ schemaVersion: 3, trunk: { sides: 9 }, roots: {} })).roots!.sides).toBe(3);
+    expect(light.tree.roots!.sides).toBe(4);
+    expect(light.tree.trunk.flareSections).toBe(2);
+    expect(lightDefinition(parseDefinition({ schemaVersion: 3, trunk: { sides: 9 }, roots: {} })).tree.roots!.sides).toBe(3);
   });
 
   it('merges the override on top of the reductions', () => {
-    const light = lightDefinition(full, { trunk: { sides: 7 }, leaves: { size: 1 } });
-    expect(light.trunk.sides).toBe(7);
-    expect(light.trunk.sections).toBe(4);
+    const light = lightDefinition(full, { tree: { trunk: { sides: 7 } }, leaves: { size: 1 } });
+    expect(light.tree.trunk.sides).toBe(7);
+    expect(light.tree.trunk.sections).toBe(4);
     expect(light.leaves.size).toBe(1);
-    expect(light.branches).toHaveLength(1);
+    expect(light.tree.branches).toHaveLength(1);
   });
 
   it('rejects an invalid override like extendDefinition does', () => {
-    expect(() => lightDefinition(full, { trunk: { sides: 2 } })).toThrow(/trunk.sides/);
+    expect(() => lightDefinition(full, { tree: { trunk: { sides: 2 } } })).toThrow(/trunk.sides/);
   });
 
   it('never changes the Definition it derives from', () => {
     const copy = structuredClone(full);
-    lightDefinition(full, { trunk: { sides: 7 } });
+    lightDefinition(full, { tree: { trunk: { sides: 7 } } });
     expect(full).toEqual(copy);
   });
 });
@@ -88,7 +88,7 @@ const bundled: [string, PlantDefinition][] = collection.SPECIES_NAMES.flatMap((i
 
 describe('generateLightTree', () => {
   it.each(bundled)('%s: Light wood, leaves and Fruit have fewer triangles than Full', (_, definition) => {
-    const full = generateTree(definition, 7);
+    const full = generatePlant(definition, 7);
     const light = generateLightTree(definition, 7);
     expect(triangles(light.wood)).toBeLessThan(triangles(full.wood));
     expect(triangles(light.leaves)).toBeLessThan(triangles(full.leaves));
@@ -108,10 +108,10 @@ describe('generateLightTree', () => {
     ['oak', oak],
     ['douglas fir', fir],
   ])('%s: every surviving branch starts where it does in the Full tree; only the deepest level is gone', (_, definition) => {
-    const full = generateTree(definition, 11).skeleton.branches;
+    const full = generatePlant(definition, 11).skeleton.branches;
     const light = generateLightTree(definition, 11).skeleton.branches;
-    const deepest = definition.branches.length;
-    const kept = definition.branches.length >= 2 ? full.filter((b) => b.level < deepest) : full;
+    const deepest = definition.tree.branches.length;
+    const kept = definition.tree.branches.length >= 2 ? full.filter((b) => b.level < deepest) : full;
     expect(light.map((b) => b.path)).toEqual(kept.map((b) => b.path));
     light.forEach((b, i) => {
       expect(b.points[0]!.position).toEqual(kept[i]!.points[0]!.position);
@@ -119,18 +119,21 @@ describe('generateLightTree', () => {
     });
   });
 
-  it('keeps branches deleted by a Sculpt deleted, and grows no leaves where the Full tree has none', () => {
-    // Branch 0.1 is deleted; branch 0.0 keeps no twigs, so in the Full tree it bears no leaves.
+  it('keeps branches a Cut removed removed, and grows no leaves where the Full tree has none', () => {
+    // Branch 0.1 is Cut; branch 0.0 keeps no twigs, so in the Full tree it bears no leaves.
     // 0.3 is the trunk's Tip Branch, untouched: its twigs' leaves move onto it.
     const sculpted = parseDefinition({
-      schemaVersion: 3,
-      branches: [{ count: 3 }, { count: 2 }],
-      sculpts: [
-        { seed: 11, path: '0.1', action: 'delete' },
-        { seed: 11, path: '0.0.0', action: 'delete' },
-        { seed: 11, path: '0.0.1', action: 'delete' },
-        { seed: 11, path: '0.0.2', action: 'delete' }, // its Tip Branch
-      ],
+      schemaVersion: 4,
+      habit: 'tree',
+      tree: {
+        branches: [{ count: 3 }, { count: 2 }],
+        sculpts: [
+          { seed: 11, path: '0.1', action: 'cut' },
+          { seed: 11, path: '0.0.0', action: 'cut' },
+          { seed: 11, path: '0.0.1', action: 'cut' },
+          { seed: 11, path: '0.0.2', action: 'cut' }, // its Tip Branch
+        ],
+      },
     });
     const light = generateLightTree(sculpted, 11).skeleton;
     expect(light.branches.map((b) => b.path)).toEqual(['0', '0.0', '0.2', '0.3']);
@@ -141,7 +144,7 @@ describe('generateLightTree', () => {
     ['oak', oak],
     ['douglas fir with Structural Occlusion', parseDefinition({ ...fir, materials: { ...fir.materials, occlusion: { strength: 0.7 } } })],
   ])('%s: carries the same per-vertex attributes as the Full tree', (_, definition) => {
-    const full = generateTree(definition, 5);
+    const full = generatePlant(definition, 5);
     const light = generateLightTree(definition, 5);
     for (const part of ['wood', 'leaves', 'fruit'] as const) {
       expect(Object.keys(light[part].attributes).sort()).toEqual(Object.keys(full[part].attributes).sort());
@@ -153,10 +156,10 @@ describe('generateLightTree', () => {
   });
 
   it('grows, sways and changes with the Season like the Full tree: the trunk carries the same Growth, Wind and Season values', () => {
-    const full = generateTree(oak, 5);
+    const full = generatePlant(oak, 5);
     const light = generateLightTree(oak, 5);
     expect(light.growth.branches.slice(0, light.skeleton.branches.length)).toEqual(
-      full.growth.branches.filter((_, i) => full.skeleton.branches[i]!.level < oak.branches.length),
+      full.growth.branches.filter((_, i) => full.skeleton.branches[i]!.level < oak.tree.branches.length),
     );
     // The trunk's base ring (the first vertex) has the same Growth, Season and Wind in both.
     for (const name of ['aGrowth', 'aSeason', 'aWind', 'aLevel', 'aRandom']) {
@@ -176,7 +179,7 @@ describe('generateLightTree', () => {
 
   it('respects the lightDefinition override', () => {
     const plain = generateLightTree(oak, 5);
-    const finer = generateLightTree(oak, 5, { trunk: { sides: 12 }, leaves: { count: 1 } });
+    const finer = generateLightTree(oak, 5, { tree: { trunk: { sides: 12 } }, leaves: { count: 1 } });
     expect(triangles(finer.wood)).toBeGreaterThan(triangles(plain.wood));
     expect(finer.skeleton.leaves.length).toBeLessThan(plain.skeleton.leaves.length);
     expect(finer.skeleton.branches.map((b) => b.points[0]!.position)).toEqual(plain.skeleton.branches.map((b) => b.points[0]!.position));

@@ -109,7 +109,7 @@ describe('useStyle', () => {
     const [species, conifer] = renderer.scene.children.map((c) => c.instance as TreeObject);
     expect(species!.definition).toEqual(painterly.apply(oak));
     expect(species!.definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
-    expect(species!.definition.trunk.length).toBeLessThan(oak.trunk.length * 0.5); // drawn at its Painterly size
+    expect(species!.definition.tree.trunk.length).toBeLessThan(oak.trunk.length * 0.5); // drawn at its Painterly size
     expect(conifer!.definition).toEqual(painterly.conifer);
     expect(species!.leaves.geometry.getAttribute('position').count).toBeGreaterThan(0);
     await renderer.unmount();

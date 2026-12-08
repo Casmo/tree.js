@@ -7,7 +7,7 @@ import { NearestFilter, PerspectiveCamera, RedIntegerFormat, Scene, UnsignedIntT
 import { PLANT_ID, PLANT_MASK, plantEffectsPass, plantFromId, plantIdMRT, plantIdOf, plantIdTexture, plantMaskMRT } from '../../src/effects';
 
 // A small tree keeps generation fast.
-const definition: PlantDefinitionInput = { schemaVersion: 2, branches: [{ count: 3 }], leaves: { count: 2 } };
+const definition: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: { branches: [{ count: 3 }] }, leaves: { count: 2 } };
 
 function grid(n: number): ForestPlacement[] {
   return Array.from({ length: n }, (_, i) => ({ position: [(i % 10) * 3, 0, Math.floor(i / 10) * 3] as [number, number, number] }));

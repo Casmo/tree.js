@@ -15,10 +15,10 @@ import {
   type Field,
 } from './fields';
 
-/** Every parameter of a Definition as a dotted path; branch levels as "branches.*.<key>", tracks whole. */
+/** Every parameter of a Definition as a dotted path; branch levels as "tree.branches.*.<key>", tracks whole. */
 function parameterPaths(node: unknown, prefix = ''): string[] {
   if (Array.isArray(node)) {
-    if (prefix === 'branches') return parameterPaths(node[0], 'branches.*');
+    if (prefix === 'tree.branches') return parameterPaths(node[0], 'tree.branches.*');
     return [prefix]; // keyframe tracks
   }
   if (typeof node === 'object' && node !== null) {
@@ -31,19 +31,23 @@ function parameterPaths(node: unknown, prefix = ''): string[] {
 const FULL_DEFINITION = parseDefinition({
   ...DEFAULT_DEFINITION,
   species: 'test-oak',
-  trunk: { ...DEFAULT_DEFINITION.trunk, stems: 3, spread: 20, gravity: -0.2, twist: 0.3, twists: 3, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.5, flare: 0.5, flareSections: 2 },
-  branches: DEFAULT_DEFINITION.branches.map((level) => ({
-    ...level,
-    twist: 0.3,
-    twists: 3,
-    twistStyle: 'corkscrew',
-    spin: 'clockwise',
-    twistCurve: 0.5,
-    followTwist: true,
-    tipBranches: 2,
-    lengthProfile: [{ t: 0, value: 1 }],
-    angleProfile: [{ t: 0, value: 1 }],
-  })),
+  tree: {
+    ...DEFAULT_DEFINITION.tree,
+    trunk: { ...DEFAULT_DEFINITION.tree.trunk, stems: 3, spread: 20, gravity: -0.2, twist: 0.3, twists: 3, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.5, flare: 0.5, flareSections: 2 },
+    branches: DEFAULT_DEFINITION.tree.branches.map((level) => ({
+      ...level,
+      twist: 0.3,
+      twists: 3,
+      twistStyle: 'corkscrew',
+      spin: 'clockwise',
+      twistCurve: 0.5,
+      followTwist: true,
+      tipBranches: 2,
+      lengthProfile: [{ t: 0, value: 1 }],
+      angleProfile: [{ t: 0, value: 1 }],
+    })),
+    roots: { count: 4, sides: 6, sections: 4 },
+  },
   leaves: { ...DEFAULT_DEFINITION.leaves, type: 'lobed', growthStart: 0.3 },
   materials: {
     ...DEFAULT_DEFINITION.materials,
@@ -53,7 +57,6 @@ const FULL_DEFINITION = parseDefinition({
     innerGlow: {},
   },
   fruit: { type: 'pear', sides: 6 },
-  roots: { count: 4, sides: 6, sections: 4 },
   season: {
     ...DEFAULT_DEFINITION.season,
     fruit: [{ t: 0, value: 1 }],
@@ -72,33 +75,33 @@ const allFields = (): Field[] => [
 ];
 
 /** Polygon detail of the Roots: always the Style's choice, so no control (ADR 0007, #46). */
-const STYLE_ONLY = ['roots.sides', 'roots.sections'];
+const STYLE_ONLY = ['tree.roots.sides', 'tree.roots.sections'];
 
 const editable = [
   ...allFields().map((field) => field.path),
-  ...branchLevelFields().map((field) => `branches.*.${field.path}`),
-  ...BRANCH_LEVEL_CURVES.map((curve) => `branches.*.${curve.key}`),
+  ...branchLevelFields().map((field) => `tree.branches.*.${field.path}`),
+  ...BRANCH_LEVEL_CURVES.map((curve) => `tree.branches.*.${curve.key}`),
   ...SEASON_FIELDS.map((field) => field.path),
   ...SEASON_TRACKS.map((track) => `season.${track.key}`),
   LEAF_PALETTES.path,
 ];
 
 describe('parameter panels', () => {
-  it('offer a control for every Definition field, optional ones included (Sculpts are edited in the preview, the Species label comes from the Start, Root detail from the Style)', () => {
-    const paths = parameterPaths(FULL_DEFINITION).filter((path) => !['schemaVersion', 'sculpts', 'species', ...STYLE_ONLY].includes(path));
+  it('offer a control for every Definition field, optional ones included (the Habit is fixed, Sculpts are edited in the preview, the Species label comes from the Start, Root detail from the Style)', () => {
+    const paths = parameterPaths(FULL_DEFINITION).filter((path) => !['schemaVersion', 'habit', 'tree.sculpts', 'species', ...STYLE_ONLY].includes(path));
     expect(paths).toContain('materials.bark.normalMap');
-    expect(paths).toContain('branches.*.gravity');
-    expect(paths).toContain('branches.*.angleProfile');
-    expect(paths).toContain('trunk.stems');
+    expect(paths).toContain('tree.branches.*.gravity');
+    expect(paths).toContain('tree.branches.*.angleProfile');
+    expect(paths).toContain('tree.trunk.stems');
     expect(paths).toContain('leaves.growthStart');
-    expect(paths).toContain('trunk.flare');
-    expect(paths).toContain('trunk.flareSections');
+    expect(paths).toContain('tree.trunk.flare');
+    expect(paths).toContain('tree.trunk.flareSections');
     expect(paths).toContain('fruit.hang');
     for (const key of ['color', 'height', 'strength']) expect(paths).toContain(`materials.bark.groundTint.${key}`);
     expect(paths).toContain('materials.leaf.crownNormals');
     for (const key of ['strength', 'edge', 'ambient']) expect(paths).toContain(`materials.leaf.translucency.${key}`);
     expect(paths).toContain('materials.occlusion.strength');
-    for (const key of ['count', 'length', 'lengthVariation', 'radius', 'angle', 'bend']) expect(paths).toContain(`roots.${key}`);
+    for (const key of ['count', 'length', 'lengthVariation', 'radius', 'angle', 'bend']) expect(paths).toContain(`tree.roots.${key}`);
     expect(paths).toContain('season.fruitColor');
     expect(paths).toContain('season.leafPalettes');
     for (const key of ['leaf', 'veins']) expect(paths).toContain(`materials.innerGlow.${key}`);
@@ -108,16 +111,16 @@ describe('parameter panels', () => {
   it('show the value an optional field means while it is absent', () => {
     const shown = Object.fromEntries(allFields().flatMap((field) => ('absent' in field ? [[field.path, field.absent]] : [])));
     expect(shown).toEqual({
-      'trunk.stems': 1,
-      'trunk.spread': 0,
-      'trunk.gravity': 0,
-      'trunk.twistStyle': 'snake',
-      'trunk.twist': 0,
-      'trunk.twists': 2,
-      'trunk.spin': 'random',
-      'trunk.twistCurve': 0,
-      'trunk.flare': 0,
-      'trunk.flareSections': 3,
+      'tree.trunk.stems': 1,
+      'tree.trunk.spread': 0,
+      'tree.trunk.gravity': 0,
+      'tree.trunk.twistStyle': 'snake',
+      'tree.trunk.twist': 0,
+      'tree.trunk.twists': 2,
+      'tree.trunk.spin': 'random',
+      'tree.trunk.twistCurve': 0,
+      'tree.trunk.flare': 0,
+      'tree.trunk.flareSections': 3,
       'leaves.type': '',
       'leaves.growthStart': 0.1,
       'materials.bark.type': '',
@@ -131,7 +134,7 @@ describe('parameter panels', () => {
   it('have slider ranges the schema accepts, around the default values', () => {
     const numbers = [
       ...allFields(),
-      ...branchLevelFields().map((field) => ({ ...field, path: `branches.0.${field.path}` })),
+      ...branchLevelFields().map((field) => ({ ...field, path: `tree.branches.0.${field.path}` })),
     ].filter((field): field is Extract<Field, { kind: 'number' }> => field.kind === 'number');
     for (const field of numbers) {
       const [section, ...rest] = field.path.split('.');
@@ -143,8 +146,8 @@ describe('parameter panels', () => {
         return parseDefinition(patch);
       };
       // start <= end is checked across fields: test start only at its min, end only at its max.
-      if (field.path !== 'branches.0.start') expect(() => set(field.max), field.path).not.toThrow();
-      if (field.path !== 'branches.0.end') expect(() => set(field.min), field.path).not.toThrow();
+      if (field.path !== 'tree.branches.0.start') expect(() => set(field.max), field.path).not.toThrow();
+      if (field.path !== 'tree.branches.0.end') expect(() => set(field.min), field.path).not.toThrow();
     }
   });
 
@@ -193,8 +196,8 @@ describe('parameter panels', () => {
   it('offer exactly the choices the schema accepts', () => {
     const choices = allFields().filter((field) => field.kind === 'choice');
     expect(Object.fromEntries(choices.map((field) => [field.path, field.options]))).toEqual({
-      'trunk.twistStyle': ['snake', 'corkscrew'],
-      'trunk.spin': ['random', 'clockwise', 'counterclockwise'],
+      'tree.trunk.twistStyle': ['snake', 'corkscrew'],
+      'tree.trunk.spin': ['random', 'clockwise', 'counterclockwise'],
       'leaves.shape': ['card', 'clump', 'needle', 'puff'],
       'leaves.type': LEAF_TYPES,
       'materials.shading': ['standard', 'flat', 'toon', 'painted', 'whimsical', 'enchanted', 'stylized-painted'],
@@ -207,8 +210,8 @@ describe('parameter panels', () => {
     const shading = (value: string) => () => parseDefinition({ ...DEFAULT_DEFINITION, materials: { ...DEFAULT_DEFINITION.materials, shading: value } });
     for (const value of ['standard', 'flat', 'toon', 'painted', 'whimsical', 'enchanted', 'stylized-painted']) expect(shading(value)).not.toThrow();
     expect(shading('glow')).toThrow(/materials.shading/);
-    expect(() => parseDefinition({ ...DEFAULT_DEFINITION, trunk: { ...DEFAULT_DEFINITION.trunk, twistStyle: 'helix' } })).toThrow(/trunk.twistStyle/);
-    expect(() => parseDefinition({ ...DEFAULT_DEFINITION, trunk: { ...DEFAULT_DEFINITION.trunk, spin: 'left' } })).toThrow(/trunk.spin/);
+    expect(() => parseDefinition({ ...DEFAULT_DEFINITION, tree: { ...DEFAULT_DEFINITION.tree, trunk: { ...DEFAULT_DEFINITION.tree.trunk, twistStyle: 'helix' } } })).toThrow(/tree.trunk.twistStyle/);
+    expect(() => parseDefinition({ ...DEFAULT_DEFINITION, tree: { ...DEFAULT_DEFINITION.tree, trunk: { ...DEFAULT_DEFINITION.tree.trunk, spin: 'left' } } })).toThrow(/tree.trunk.spin/);
   });
 
   it('offer a Tip Branches slider (0-4, whole numbers) right after Count on each branch level, with its tooltip, showing 1 while absent on every level (ADR 0021)', () => {
@@ -240,7 +243,7 @@ describe('parameter panels', () => {
     expect(TWIST_STYLES).toEqual(['snake', 'corkscrew']);
     expect(SPINS).toEqual(['random', 'clockwise', 'counterclockwise']);
     for (const [path, value] of [['twistStyle', 'helix'], ['spin', 'left']]) {
-      expect(() => parseDefinition({ ...DEFAULT_DEFINITION, branches: [{ ...DEFAULT_DEFINITION.branches[0]!, [path!]: value }] })).toThrow(`branches[0].${path}`);
+      expect(() => parseDefinition({ ...DEFAULT_DEFINITION, tree: { ...DEFAULT_DEFINITION.tree, branches: [{ ...DEFAULT_DEFINITION.tree.branches[0]!, [path!]: value }] } })).toThrow(`tree.branches[0].${path}`);
     }
   });
 
@@ -248,14 +251,14 @@ describe('parameter panels', () => {
     const fields = PARAMETER_GROUPS.find((group) => group.id === 'trunk')!.fields;
     const paths = fields.map((field) => field.path);
     expect(allFields().filter((field) => field.path.endsWith('followTwist'))).toEqual([]);
-    const at = paths.indexOf('trunk.gravity');
-    expect(paths.slice(at, at + 6)).toEqual(['trunk.gravity', 'trunk.twistStyle', 'trunk.twist', 'trunk.twists', 'trunk.spin', 'trunk.twistCurve']);
+    const at = paths.indexOf('tree.trunk.gravity');
+    expect(paths.slice(at, at + 6)).toEqual(['tree.trunk.gravity', 'tree.trunk.twistStyle', 'tree.trunk.twist', 'tree.trunk.twists', 'tree.trunk.spin', 'tree.trunk.twistCurve']);
     const field = (path: string) => fields.find((f) => f.path === path);
-    expect(field('trunk.twistStyle')).toEqual({ kind: 'choice', path: 'trunk.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: { snake: 'Snake', corkscrew: 'Corkscrew' }, absent: 'snake' });
-    expect(field('trunk.twist')).toEqual({ kind: 'number', path: 'trunk.twist', label: 'Twist', min: 0, max: 1, step: 0.01, absent: 0 });
-    expect(field('trunk.twists')).toEqual({ kind: 'number', path: 'trunk.twists', label: 'Twists', min: 1, max: 8, step: 1, absent: 2 });
-    expect(field('trunk.spin')).toEqual({ kind: 'choice', path: 'trunk.spin', label: 'Spin', options: SPINS, labels: { random: 'Random', clockwise: 'Clockwise', counterclockwise: 'Counter-clockwise' }, absent: 'random', hint: 'Corkscrew only' });
-    expect(field('trunk.twistCurve')).toEqual({ kind: 'number', path: 'trunk.twistCurve', label: 'Twist curve', min: 0, max: 1, step: 0.01, absent: 0, hint: 'Corkscrew only' });
+    expect(field('tree.trunk.twistStyle')).toEqual({ kind: 'choice', path: 'tree.trunk.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: { snake: 'Snake', corkscrew: 'Corkscrew' }, absent: 'snake' });
+    expect(field('tree.trunk.twist')).toEqual({ kind: 'number', path: 'tree.trunk.twist', label: 'Twist', min: 0, max: 1, step: 0.01, absent: 0 });
+    expect(field('tree.trunk.twists')).toEqual({ kind: 'number', path: 'tree.trunk.twists', label: 'Twists', min: 1, max: 8, step: 1, absent: 2 });
+    expect(field('tree.trunk.spin')).toEqual({ kind: 'choice', path: 'tree.trunk.spin', label: 'Spin', options: SPINS, labels: { random: 'Random', clockwise: 'Clockwise', counterclockwise: 'Counter-clockwise' }, absent: 'random', hint: 'Corkscrew only' });
+    expect(field('tree.trunk.twistCurve')).toEqual({ kind: 'number', path: 'tree.trunk.twistCurve', label: 'Twist curve', min: 0, max: 1, step: 0.01, absent: 0, hint: 'Corkscrew only' });
     // The trunk has no Follow Twist.
     expect(paths.filter((path) => path.includes('follow'))).toEqual([]);
   });
@@ -265,7 +268,7 @@ describe('parameter panels', () => {
       expect(curve.min).toBe(0);
       expect(curve.max).toBeGreaterThan(1);
       const level = (value: number) => () =>
-        parseDefinition({ ...DEFAULT_DEFINITION, branches: [{ ...DEFAULT_DEFINITION.branches[0]!, [curve.key]: [{ t: 0, value }] }] });
+        parseDefinition({ ...DEFAULT_DEFINITION, tree: { ...DEFAULT_DEFINITION.tree, branches: [{ ...DEFAULT_DEFINITION.tree.branches[0]!, [curve.key]: [{ t: 0, value }] }] } });
       expect(level(curve.max)).not.toThrow();
       expect(level(-0.1)).toThrow();
     }

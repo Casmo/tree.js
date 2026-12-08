@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { Object3D } from 'three/webgpu';
 import * as core from '../src/index';
 import * as effects from '../src/effects';
 import * as react from '../src/react';
-import { createPlant, createTree, hashPlantData, Plant } from '../src/index';
+import { createPlant, createTree, hashPlantData, Plant, type PlantDefinition, type PlantSkeleton, type TreeDefinition, type TreeSkeleton } from '../src/index';
 
-const definition = { schemaVersion: 3 } as const;
+const definition = { schemaVersion: 4, habit: 'tree', tree: {} } as const;
 
 describe('createPlant', () => {
   it('grows a Plant: a three.js object marked isPlant', () => {
@@ -23,6 +23,18 @@ describe('createPlant', () => {
     expect(tree).toBeInstanceOf(Plant);
     expect(hashPlantData(tree.data)).toBe(hashPlantData(plant.data));
     expect(tree.growth).toBe(plant.growth);
+  });
+});
+
+describe('Habit-narrowed types', () => {
+  it('narrow a Plant Definition and its skeleton on `habit` to the Tree shape', () => {
+    const plant = createPlant(definition, { seed: 2 });
+    const def: PlantDefinition = plant.definition;
+    const skeleton: PlantSkeleton = plant.data.skeleton;
+    expect([def.habit, skeleton.habit]).toEqual(['tree', 'tree']);
+    if (def.habit === 'tree') expectTypeOf(def).toEqualTypeOf<TreeDefinition>();
+    if (skeleton.habit === 'tree') expectTypeOf(skeleton).toEqualTypeOf<TreeSkeleton>();
+    expectTypeOf<TreeDefinition['tree']['trunk']['length']>().toEqualTypeOf<number>();
   });
 });
 

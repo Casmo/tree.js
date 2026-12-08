@@ -103,12 +103,15 @@ function ground(stage: Stage, radius: number): THREE.Mesh {
 
 /** The README's broadleaf: the defaults plus a third branching level and the deciduous Season Profile. */
 const broadleaf: PlantDefinitionInput = {
-  schemaVersion: 2,
-  branches: [
-    { count: 7, angle: 50 },
-    { count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
-    { count: 3, start: 0.3, end: 1, angle: 35, length: 0.5, sides: 3, sections: 2 },
-  ],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [
+      { count: 7, angle: 50 },
+      { count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
+      { count: 3, start: 0.3, end: 1, angle: 35, length: 0.5, sides: 3, sections: 2 },
+    ],
+  },
   leaves: { count: 6, size: 0.35 },
   season: SEASON_PROFILES.deciduous,
 };
@@ -227,12 +230,15 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
   /** Tree Definitions and Seeds: the README's birch, five Seeds. */
   async seeds({ scene, camera }) {
     const birch: PlantDefinitionInput = {
-      schemaVersion: 3,
-      trunk: { length: 6, radius: 0.15 },
-      branches: [
-        { count: 6, angle: 45 },
-        { count: 4, length: 0.5 },
-      ],
+      schemaVersion: 4,
+      habit: 'tree',
+      tree: {
+        trunk: { length: 6, radius: 0.15 },
+        branches: [
+          { count: 6, angle: 45 },
+          { count: 4, length: 0.5 },
+        ],
+      },
       leaves: { count: 6, shape: 'card', size: 0.3 },
       materials: { bark: { color: '#d8d2c4' } },
     };

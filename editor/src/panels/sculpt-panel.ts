@@ -1,7 +1,7 @@
 // Sculpt tools (ADR 0003): pick a tool for the viewport, set the leaf brush, and review the Sculpts
 // of the current Seed (remove one, or clear them). Sculpts made on other Seeds are listed with a
 // button to go to their Seed.
-import type { Sculpt } from '@casmo/tree.js';
+import type { TreeSculpt } from '@casmo/tree.js';
 import { seedGuard } from '../sculpt/seed-dialog';
 import { clearSculpts, removeSculpt } from '../sculpt/sculpts';
 import { SculptViewport, type SculptTool } from '../sculpt/viewport';
@@ -10,7 +10,7 @@ import type { Panel, PanelContext } from './types';
 const TOOLS: { tool: SculptTool; label: string; hint: string }[] = [
   { tool: 'none', label: 'Orbit', hint: 'Drag to orbit the camera.' },
   { tool: 'move', label: 'Move', hint: 'Drag a branch to turn it about its base (hold Shift to also stretch it).' },
-  { tool: 'delete', label: 'Delete', hint: 'Click a branch to delete it and everything on it.' },
+  { tool: 'cut', label: 'Cut', hint: 'Click a branch to cut it off, with everything on it.' },
   { tool: 'paint', label: 'Paint leaves', hint: 'Brush over the crown to set its leaf coverage.' },
 ];
 
@@ -79,9 +79,9 @@ function brushControls(viewport: SculptViewport): HTMLElement {
   return root;
 }
 
-function describe(sculpt: Sculpt): string {
+function describe(sculpt: TreeSculpt): string {
   const where = sculpt.path === '0' ? 'trunk' : sculpt.path.includes('.') ? `branch ${sculpt.path}` : `stem ${sculpt.path}`;
-  if (sculpt.action === 'delete') return `Delete ${where}`;
+  if (sculpt.action === 'cut') return `Cut ${where}`;
   if (sculpt.action === 'move') return `Move ${where}${sculpt.scale !== 1 ? ` (× ${sculpt.scale.toFixed(2)})` : ''}`;
   return `Leaves ${Math.round(sculpt.coverage * 100)}% on ${where}`;
 }
@@ -98,7 +98,7 @@ function sculptList(context: PanelContext): HTMLElement {
     const list = document.createElement('ul');
     list.className = 'sculpts';
     let count = 0;
-    definition.sculpts.forEach((sculpt, index) => {
+    definition.tree.sculpts.forEach((sculpt, index) => {
       if (sculpt.seed !== seed) return;
       count++;
       const item = document.createElement('li');
@@ -124,7 +124,7 @@ function sculptList(context: PanelContext): HTMLElement {
       children.push(list, clear);
     }
     const others = new Map<number, number>();
-    for (const sculpt of definition.sculpts) if (sculpt.seed !== seed) others.set(sculpt.seed, (others.get(sculpt.seed) ?? 0) + 1);
+    for (const sculpt of definition.tree.sculpts) if (sculpt.seed !== seed) others.set(sculpt.seed, (others.get(sculpt.seed) ?? 0) + 1);
     for (const [other, n] of [...others].sort((a, b) => a[0] - b[0])) {
       const row = document.createElement('p');
       row.className = 'hint';
@@ -139,7 +139,7 @@ function sculptList(context: PanelContext): HTMLElement {
     root.replaceChildren(...children);
   };
   store.subscribe((state, previous) => {
-    if (state.definition.sculpts !== previous.definition.sculpts || state.seed !== previous.seed) render();
+    if (state.definition.tree.sculpts !== previous.definition.tree.sculpts || state.seed !== previous.seed) render();
   });
   render();
   return root;

@@ -107,11 +107,14 @@ const windTime = params.get('windTime');
 if (windTime !== null) sceneWind.time = Number(windTime);
 
 const definition: PlantDefinitionInput = {
-  schemaVersion: 2,
-  branches: [
-    { count: 6, angle: 50 },
-    { count: 3, start: 0.25, angle: 40, length: 0.45, sides: 4, sections: 3 },
-  ],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [
+      { count: 6, angle: 50 },
+      { count: 3, start: 0.25, angle: 40, length: 0.45, sides: 4, sections: 3 },
+    ],
+  },
   leaves: { count: 6, size: 0.4 },
   season: SEASON_PROFILES.deciduous,
 };

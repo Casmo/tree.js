@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generateTree, type GeometryBuffers } from './index';
+import { generatePlant, type GeometryBuffers } from './index';
 
 const def = parseDefinition({
   schemaVersion: 2,
   branches: [{ count: 5 }, { count: 3, start: 0.2 }, { count: 2, start: 0.3 }],
   leaves: { count: 4 },
 });
-const data = generateTree(def, 3);
+const data = generatePlant(def, 3);
 
 /** Per-vertex view of the Wind weights: [trunk sway, branch sway, leaf flutter]. */
 function weights(buffers: GeometryBuffers) {
@@ -85,13 +85,13 @@ describe('per-vertex Wind attributes (aWind = trunk sway, branch sway, leaf flut
   });
 
   it('leaves on a bare trunk only follow the trunk sway', () => {
-    const bare = generateTree(parseDefinition({ schemaVersion: 2, branches: [], leaves: { count: 5 } }), 1);
+    const bare = generatePlant(parseDefinition({ schemaVersion: 2, branches: [], leaves: { count: 5 } }), 1);
     for (const w of weights(bare.leaves)) expect(w.branch).toBe(0);
   });
 
   for (const shape of ['clump', 'needle'] as const) {
     it(`solid '${shape}' leaves flutter too: weights within 0..1, growing from base to tip, riding their twig`, () => {
-      const solid = generateTree(parseDefinition({ ...def, leaves: { ...def.leaves, shape } }), 3);
+      const solid = generatePlant(parseDefinition({ ...def, leaves: { ...def.leaves, shape } }), 3);
       const leaves = weights(solid.leaves);
       expect(solid.leaves.attributes.aWind.array.length).toBe(solid.leaves.positions.length);
       for (const w of leaves) {

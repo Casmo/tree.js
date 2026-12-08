@@ -25,7 +25,7 @@ describe('editor autosave', () => {
     const storage = memoryStorage();
     const store = createEditorStore({ definition: DEFAULT_DEFINITION, source: 'broadleaf/low-poly' });
     startAutosave(store, storage);
-    store.editDefinition({ name: 'My oak', trunk: { length: 4.2 } });
+    store.editDefinition({ name: 'My oak', tree: { trunk: { length: 4.2 } } });
     store.set({ seed: 7, growth: 0.4, season: 0.8 });
 
     const restored = createEditorStore(loadAutosave(storage)!);
@@ -78,7 +78,7 @@ describe('editor autosave', () => {
     storage.setItem(AUTOSAVE_KEY, JSON.stringify({ state: { definition: old, seed: 3, growth: 0.5, season: 0.2, source: 'old.json' } }));
     const init = loadAutosave(storage)!;
     expect(init).toMatchObject({ seed: 3, growth: 0.5, season: 0.2, source: 'old.json' });
-    expect(init.definition).toMatchObject({ schemaVersion: CURRENT_SCHEMA_VERSION, trunk: { length: 3.5 } });
+    expect(init.definition).toMatchObject({ schemaVersion: CURRENT_SCHEMA_VERSION, habit: 'tree', tree: { trunk: { length: 3.5 } } });
   });
 
   it('keeps editing when the browser refuses to store (quota, private mode)', () => {

@@ -3,7 +3,7 @@
 // trees through the CPU twins of the Season shaders (leafSeason / fruitSeason on the aSeason attributes).
 import { describe, expect, it } from 'vitest';
 import { fruitSeason, leafSeason, parseDefinition, partSeasonAt, type FruitType, type RGB, type PlantData } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { loadSpecies, type SpeciesName } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
 
@@ -52,7 +52,7 @@ describe.each(Object.entries(FRUIT_TREES))('the %s Species through the year', (i
 
   describe('on a generated tree', async () => {
     const definition = parseDefinition(lowPoly.apply(await loadSpecies(id as SpeciesName)));
-    const year = seasonOf(generateTree(definition, 1), definition.season);
+    const year = seasonOf(generatePlant(definition, 1), definition.season);
 
     it('blossoms in spring, and only in spring', () => {
       const peak = Math.max(...SPRING.map(year.blossom));

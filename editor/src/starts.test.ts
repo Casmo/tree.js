@@ -38,7 +38,7 @@ describe('starting points', () => {
     const definition = await loadStart('oak/painterly');
     expect(definition).toEqual((await loadStyle('painterly')).apply(oak));
     expect(definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
-    expect(definition.trunk.length).toBeLessThan(oak.trunk.length * 0.5);
+    expect(definition.tree.trunk.length).toBeLessThan(oak.trunk.length * 0.5);
   });
 
   it.each(STYLE_NAMES.flatMap((style) => (['broadleaf', 'conifer'] as const).map((form) => [style, form] as const)))(

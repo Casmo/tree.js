@@ -9,7 +9,7 @@ import { createForest, createTree, Wind, type Forest, type PlantDefinitionInput 
 import { windVelocityMRT } from '../src/scene';
 import { withoutTipBranches } from './definitions';
 
-const definition: PlantDefinitionInput = { schemaVersion: 3, fruit: { type: 'round', count: 2 } };
+const definition: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: {}, fruit: { type: 'round', count: 2 } };
 const placements = [{ position: [0, 0, 0] as [number, number, number] }, { position: [60, 0, 0] as [number, number, number] }];
 
 /** A WebGPURenderer that only builds shaders (no GPU, no canvas). */

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createForest, createTree, extendDefinition, hashPlantData, parseDefinition, type Shading, type PlantDefinition } from '../src/index';
-import { generateTree } from '../src/generator';
+import { generatePlant } from '../src/generator';
 import { oak } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 
@@ -56,7 +56,7 @@ describe.each(SHADINGS)('Crown Normals in %s shading', (shading) => {
 
 describe('Crown Normals and the Generator', () => {
   it('changing the amount does not change the generated tree (no regeneration needed)', () => {
-    const hash = (crownNormals?: number) => hashPlantData(generateTree(define('standard', crownNormals), 5));
+    const hash = (crownNormals?: number) => hashPlantData(generatePlant(define('standard', crownNormals), 5));
     expect(hash(0.3)).toBe(hash());
     expect(hash(1)).toBe(hash());
   });

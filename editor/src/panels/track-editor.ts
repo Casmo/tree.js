@@ -12,7 +12,7 @@ import type { PanelContext } from './types';
 type Track = Keyframe<HexColor | number>[];
 
 export interface TrackSpec {
-  /** Definition path of the track, e.g. "season.blossom" or "branches.0.lengthProfile". */
+  /** Definition path of the track, e.g. "season.blossom" or "tree.branches.0.lengthProfile". */
   path: string;
   /** DOM id of the editor root. */
   id: string;

@@ -12,7 +12,7 @@ type Renderer = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 /** A stand-in WebGPURenderer: the test renderer's default is the classic WebGLRenderer, which tree.js refuses (ADR 0002). */
 const gl = async () => ({ render() {}, setSize() {}, setPixelRatio() {}, isWebGPURenderer: true }) as never;
 
-const definition = { schemaVersion: 2, branches: [{ count: 2 }], leaves: { count: 2 } };
+const definition = { schemaVersion: 4, habit: 'tree' as const, tree: { branches: [{ count: 2 }] }, leaves: { count: 2 } };
 
 let renderer: Renderer | undefined;
 afterEach(async () => {
@@ -185,7 +185,7 @@ describe('<Forest> (React Three Fiber)', () => {
   });
 
   it('renders Fruit on every tree with a third mesh per Variant, which follows the shadow props', async () => {
-    const fruiting = { ...definition, schemaVersion: 3, fruit: { type: 'round' as const, count: 2 } };
+    const fruiting = { ...definition, schemaVersion: 4, fruit: { type: 'round' as const, count: 2 } };
     const placements = Array.from({ length: 40 }, (_, i) => ({ position: [i * 2, 0, 0] as Vec3 }));
     renderer = await ReactThreeTestRenderer.create(
       <Forest definition={fruiting} variants={1} placements={placements} castShadow={false} />,

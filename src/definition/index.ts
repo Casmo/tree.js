@@ -1,7 +1,12 @@
-export { BARK_TYPES, CURRENT_SCHEMA_VERSION, DEFAULT_LEAF_GROWTH_START, DEFAULT_LEAF_MASSES, FRUIT_TYPES, LEAF_TYPES, MAX_BRANCH_LEVELS, MAX_INNER_GLOW, MAX_TIP_BRANCHES, tipBranchesOf, SHADINGS, isPaintedShading, SPINS, TWIST_STYLES } from './types';
+export { BARK_TYPES, CURRENT_SCHEMA_VERSION, HABITS, DEFAULT_LEAF_GROWTH_START, DEFAULT_LEAF_MASSES, FRUIT_TYPES, LEAF_TYPES, MAX_BRANCH_LEVELS, MAX_INNER_GLOW, MAX_TIP_BRANCHES, tipBranchesOf, SHADINGS, isPaintedShading, SPINS, TWIST_STYLES } from './types';
 export type {
   PlantDefinition,
   PlantDefinitionInput,
+  TreeDefinition,
+  TreeDefinitionInput,
+  Habit,
+  PlantLook,
+  TreeBlock,
   DeepPartial,
   HexColor,
   Vec3Tuple,
@@ -33,7 +38,8 @@ export type {
   WindResponseDefinition,
   VariationDefinition,
   Sculpt,
-  DeleteSculpt,
+  TreeSculpt,
+  CutSculpt,
   MoveSculpt,
   LeavesSculpt,
 } from './types';
