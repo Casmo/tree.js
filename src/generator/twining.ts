@@ -55,6 +55,10 @@ const LEVEL_RUN = 0.5;
 const LET_GO_PER_METRE = 1.2;
 /** ... and looks for a Support at least this far above where it let go. */
 const LET_GO_RISE = 0.1;
+/** A free tip takes hold of a Support this close to its surface (beyond its clearance), metres. */
+const TAKE_HOLD = 0.06;
+/** A held Strand looks for its Support this far off the Support's surface (and finds it within four times that), metres. */
+const HELD_PROBE = 0.003;
 /** A Side Strand takes hold of no Support in its first this many metres (it grows away from its Leader's). */
 const SIDE_HOLD_OFF = 0.15;
 /** A leaf-stalk Twiner's stem wanders round its Support this much per step, radians (either way). */
@@ -137,18 +141,63 @@ export function twineStep(node: StrandNode, random: RandomStream, rules: TwinerR
   return freeStep({ ...node, released }, random, rules, host, step);
 }
 
-/** The Support the node touches (within reach of its tip), measured; null where it touches nothing thin enough. */
+/**
+ * The Support the node touches, measured; null where it touches nothing thin enough. A free tip asks for the
+ * Host surface nearest to it. A held one also asks right beside the Support it holds (level with the node,
+ * all round it, just off its measured radius), so a wall or a
+ * crossing slat behind the helix never makes it let go: it lets go only where that Support ends or grows too thick.
+ */
 function supportNear(node: StrandNode, rules: TwinerRules, host: HostSurface): TwinedSupport | null {
   const state = node.twining!;
-  const reach = rules.clearance + (state.support ? state.support.radius : 0) + 0.06;
-  const near = host.closest(node.position, reach);
-  if (!near || (state.above !== null && near.point[1] < state.above)) return null;
-  const thickness = measureThickness(host, near, rules.twining.maxSupport);
+  const held = state.support;
+  const near = host.closest(node.position, rules.clearance + (held ? held.radius : 0) + TAKE_HOLD);
+  if (!held) return near && (state.above === null || near.point[1] >= state.above) ? measureSupport(host, near, node, rules) : null;
+  // Still inside the held Support level with the node: rays across from its axis find its sides.
+  const level = add(held.centre, scale(held.axis, dot(sub(node.position, held.centre), held.axis)));
+  const inside = section(host, level, held.axis, perpendicular(held.axis), rules.twining.maxSupport);
+  if (inside) {
+    const support = levelSupport(host, inside.centre, held.axis, inside.radius, node);
+    if (support) return support;
+  }
+  const touched = near && measureSupport(host, near, node, rules);
+  if (touched) return touched;
+  // Right beside the held Support, all round it (another Support may cross it on one side).
+  let out = sub(node.position, held.centre);
+  out = sub(out, scale(held.axis, dot(out, held.axis)));
+  out = length(out) > 1e-6 ? normalize(out) : perpendicular(held.axis);
+  for (let k = 0; k < 4; k++) {
+    const probe = add(held.centre, scale(rotate(out, held.axis, k * 90 * DEG), held.radius + HELD_PROBE));
+    const beside = host.closest(probe, held.radius + HELD_PROBE * 4);
+    const support = beside && measureSupport(host, beside, node, rules);
+    if (support) return support;
+  }
+  return null;
+}
+
+/**
+ * Measures the Host where the node touches it (`near`, a surface point): one ray across for the thickness,
+ * on first contact rays along for the axis (the held Support's axis after that), then rays across the axis
+ * for its centre and radius. Null where it is thicker or wider than Max Support.
+ */
+function measureSupport(host: HostSurface, near: SurfaceHit, node: StrandNode, rules: TwinerRules): TwinedSupport | null {
+  const state = node.twining!;
+  const max = rules.twining.maxSupport;
+  const thickness = measureThickness(host, near, max);
   if (thickness === null) return null;
-  const centre = sub(near.point, scale(near.normal, thickness / 2));
-  const prefer = state.support?.axis ?? (state.leader ? UP : node.heading);
-  const axis = state.support ? state.support.axis : measureAxis(host, centre, near.normal, prefer);
-  return { centre, axis: orient(axis, node.heading), radius: thickness / 2 };
+  const middle = sub(near.point, scale(near.normal, thickness / 2));
+  const axis = orient(state.support ? state.support.axis : measureAxis(host, middle, near.normal, state.leader ? UP : node.heading), node.heading);
+  const across = section(host, middle, axis, near.normal, max);
+  if (!across) return null;
+  return levelSupport(host, across.centre, axis, across.radius, node);
+}
+
+/**
+ * The Support with its centre moved along its axis level with the node, so the Strand always moves on along
+ * it; null where that point is not within the Support (past its end, or off it along a skew axis).
+ */
+function levelSupport(host: HostSurface, centre: Vec3, axis: Vec3, radius: number, node: StrandNode): TwinedSupport | null {
+  const level = add(centre, scale(axis, dot(sub(node.position, centre), axis)));
+  return host.closest(level, radius * 1.5 + 1e-3) ? { centre: level, axis, radius } : null;
 }
 
 /** The Host's thickness across at a surface point (one ray in along the normal), or null when thicker than `max`. */
@@ -156,6 +205,27 @@ function measureThickness(host: HostSurface, at: SurfaceHit, max: number): numbe
   const inside = sub(at.point, scale(at.normal, 1e-4));
   const across = host.hit(inside, sub(at.point, scale(at.normal, max)));
   return across ? across.distance + 1e-4 : null;
+}
+
+/**
+ * A Support's cross-section through `middle` (a point inside it): rays both ways across the axis, along the
+ * normal and side to side, give its centre and its radius (half its widest extent, so a helix clears the
+ * corners of a slat); null when it is wider than `max` either way.
+ */
+function section(host: HostSurface, middle: Vec3, axis: Vec3, normal: Vec3, max: number): { centre: Vec3; radius: number } | null {
+  const side = cross(axis, normal);
+  if (length(side) < 1e-6) return null;
+  const w = normalize(side);
+  let centre = middle;
+  let widest = 0;
+  for (const direction of [w, cross(w, axis)]) {
+    const there = host.hit(centre, add(centre, scale(direction, max)))?.distance;
+    const back = host.hit(centre, sub(centre, scale(direction, max)))?.distance;
+    if (there === undefined || back === undefined || there + back > max) return null;
+    centre = add(centre, scale(direction, (there - back) / 2));
+    widest = Math.max(widest, there + back);
+  }
+  return { centre, radius: widest / 2 };
 }
 
 /**
@@ -280,8 +350,9 @@ function freeStep(node: StrandNode, random: RandomStream, rules: TwinerRules, ho
     const again = surface.hit(blocked.point, position);
     if (again) position = add(again.point, scale(again.normal, rules.clearance));
   }
-  // Something below carries it: it lies there (sprawls), and its free length starts again.
-  const below = surface.closest(position, rules.clearance + step * 0.3);
+  // Something below carries it: it lies there (sprawls), and its free length starts again. Never under the ground.
+  let below = surface.closest(position, rules.clearance + step * 0.3);
+  if (position[1] < rules.clearance) below = { point: [position[0], 0, position[2]], normal: UP, distance: Math.max(position[1], 0) };
   const lying = !!below && below.normal[1] > LYING;
   if (lying) position = add(below!.point, scale(below!.normal, rules.clearance));
   const moved = sub(position, node.position);

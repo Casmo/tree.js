@@ -199,3 +199,51 @@ describe('a leaf-stalk Twiner on a Support', () => {
     expect(onHigher.length).toBeGreaterThan(5);
   });
 });
+
+/** The turns a Strand makes round the upright Supports it holds, seen from above (positive = anticlockwise). */
+function uprightTurns(nodes: StrandNode[]): number {
+  let angle = 0;
+  for (let i = 1; i < nodes.length; i++) {
+    const a = nodes[i - 1]!.twining?.support;
+    const b = nodes[i]!.twining?.support;
+    if (!a || !b || a.axis[1] < 0.9 || b.axis[1] < 0.9) continue;
+    const u = [nodes[i - 1]!.position[0] - a.centre[0], nodes[i - 1]!.position[2] - a.centre[2]];
+    const v = [nodes[i]!.position[0] - b.centre[0], nodes[i]!.position[2] - b.centre[2]];
+    angle += Math.atan2(u[1]! * v[0]! - u[0]! * v[1]!, u[0]! * v[0]! + u[1]! * v[1]!);
+  }
+  return angle / (Math.PI * 2);
+}
+
+describe('Twiners on the Trellis Demo Host', () => {
+  it('Wisteria climbs the trellis, winding anticlockwise round its slats, and never holds the wall', () => {
+    const plant = createPlant(wisteria, { seed: 4, host: { objects: [trellis()] } });
+    const nodes = nodesOf(plant);
+    const held = nodes.filter(twined);
+    expect(held.length).toBeGreaterThan(nodes.length / 4);
+    expect(Math.max(...held.map((n) => n.position[1]))).toBeGreaterThan(1.5);
+    // Held only by slats and wires (thinner than 20 cm), never by the 50 cm wall behind them.
+    for (const node of held) expect(node.twining!.support!.radius * 2).toBeLessThan(0.2);
+    for (const node of held) expect(node.position[2]).toBeGreaterThan(-0.2);
+    const turns = skeletonOf(plant).strands.filter((s) => s.level === 0).map((s) => uprightTurns(s.nodes));
+    expect(turns.some((t) => t > 2)).toBe(true);
+    expect(turns.every((t) => t > -0.5)).toBe(true);
+  });
+
+  it('Clematis twines the trellis with hooked leaf stalks, and its Side Strands find Supports of their own', () => {
+    const plant = createPlant(clematis, { seed: 4, host: { objects: [trellis()] } });
+    const skeleton = skeletonOf(plant);
+    const held = nodesOf(plant).filter(twined);
+    expect(held.length).toBeGreaterThan(nodesOf(plant).length / 4);
+    expect(Math.max(...held.map((n) => n.position[1]))).toBeGreaterThan(1);
+    for (const node of held) expect(node.twining!.support!.radius * 2).toBeLessThan(0.03);
+    expect(skeleton.hooks.length).toBeGreaterThan(20);
+    const sides = skeleton.strands.filter((s) => s.level === 1);
+    expect(sides.some((s) => s.nodes.slice(4).some(twined))).toBe(true);
+  });
+
+  it('is the same Twiner for the same Seed and Host, and another for another Seed', () => {
+    const a = createPlant(wisteria, { seed: 4, host: { objects: [trellis()] } });
+    expect(hashPlantData(createPlant(wisteria, { seed: 4, host: { objects: [trellis()] } }).data)).toBe(hashPlantData(a.data));
+    expect(hashPlantData(createPlant(wisteria, { seed: 5, host: { objects: [trellis()] } }).data)).not.toBe(hashPlantData(a.data));
+  });
+});
