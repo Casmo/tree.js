@@ -17,7 +17,7 @@ A Plant whose Habit is to grow over a Host, climbing up it and trailing down and
 _Avoid_: Vine, creeper (as a general term), ivy (that is one Species)
 
 **Shrub**:
-A Plant whose Habit is to grow many Stems from the ground with no single trunk and no Host, such as a rose bush.
+A Plant whose Habit is to grow a clump of many thin Stems from the ground, with no single trunk and no Host, such as a rose bush or a hydrangea; its Stems sway like branches and more of them sprout as it grows.
 _Avoid_: Bush, hedge
 
 **Host**:
@@ -125,8 +125,8 @@ One of the few large, ragged masses a Painterly crown is drawn as: a clump of pa
 _Avoid_: Blob, puff
 
 **Stem**:
-One of the trunks a tree grows from the ground; most trees have a single Stem, a juniper or an olive may have several.
-_Avoid_: Trunk copy, multi-trunk
+One of the trunks a tree grows from the ground; most trees have a single Stem, a juniper or an olive may have several. A Shrub grows many thin Stems from a clump, with no Root Flare or Roots.
+_Avoid_: Trunk copy, multi-trunk, cane
 
 **Root Flare**:
 The widening of a Stem towards the ground, where it sinks into the soil instead of standing on it like a post pushed into the ground.
