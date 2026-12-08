@@ -4,6 +4,7 @@ import {
   cross,
   dot,
   float,
+  modelWorldMatrix,
   modelWorldMatrixInverse,
   normalGeometry,
   positionGeometry,
@@ -103,6 +104,43 @@ export function windOffset(wind: WindSource, response: WindResponse, frame: Wind
     const burstLeaves = normalGeometry.mul(flutter.mul(response.uniforms.leaves).mul(weights.z).mul(leafLength).mul(push.length()).mul(LEAF_AMPLITUDE));
     return offset.add(burstSway(push, response, weights.x, weights.y)).add(burstLeaves);
   });
+}
+
+/** Where a ridden Host Tree sits relative to the Climber riding it (ADR 0025), as uniforms. */
+export interface RideFrame {
+  /** Climber space → the Tree's space. */
+  toHost: Node<'mat4'>;
+  /** The Tree's space → Climber space. */
+  toClimber: Node<'mat4'>;
+}
+
+/**
+ * TSL node: the Wind displacement (vec3, the Climber's space) a riding Climber's vertex takes from the Host
+ * Tree it clings to (ADR 0025): the Tree's own trunk and branch sway there, from the copied `aHostWind`
+ * weights and the Tree's Wind phase at the copied point (`aHostPhase`), with the Tree's Wind Response and
+ * Wind (`wind`, `response`: the Tree's). Worked out in the Tree's space, as the Tree's own vertex there sways,
+ * and turned into the Climber's, so the ivy sways exactly with its branch. 0 where a vertex rides nothing (and
+ * only for a geometry with ride attributes). `time` as in {@link WindFrame}. Add the Climber's own
+ * {@link windOffset} for its free parts' looser sway.
+ */
+export function rideWindOffset(wind: WindSource, response: WindResponse, ride: RideFrame, time?: Node<'float'>): Node<'vec3'> {
+  const weights = attribute('aHostWind', 'vec3');
+  const rides = attribute('aHostGrowth', 'vec3').z;
+  const direction = ride.toHost.mul(vec4(objectWindDirection(wind), 0)).xyz.normalize();
+  const motion = windMotion(wind, response, { direction, time });
+  const sway = swayOffset(motion, response, { trunk: weights.x, branches: weights.y, spatialPhase: dot(attribute('aHostPhase', 'vec3'), vec3(0.9, 0.4, 0.7)) });
+  const toClimber = (offset: Node<'vec3'>) => ride.toClimber.mul(vec4(offset, 0)).xyz.mul(rides);
+  // The Tree's Wind Burst frame: its base in the world, and the world turned into the Tree's space.
+  const burst: WindBurstFrame = {
+    origin: modelWorldMatrix.mul(ride.toClimber.mul(vec4(0, 0, 0, 1))).xz,
+    toTree: (world) => {
+      const local = ride.toHost.mul(modelWorldMatrixInverse.mul(vec4(world, 0))).xyz;
+      return local.mul(world.length().div(local.length().max(1e-6)));
+    },
+  };
+  return withWindBursts(wind, toClimber(sway), () =>
+    toClimber(sway.add(burstSway(burstMotion(wind, { burst, time }), response, weights.x, weights.y))),
+  );
 }
 
 /** The Wind clock, direction and gusts one tree sways with. */

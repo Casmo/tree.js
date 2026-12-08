@@ -20,6 +20,30 @@ export interface HostSurface {
   closest(point: Vec3, maxDistance: number): SurfaceHit | null;
   /** The first surface the segment `from` → `to` runs into, or null. */
   hit(from: Vec3, to: Vec3): SurfaceHit | null;
+  /**
+   * What a Climber copies where it clings to the Host Tree it Rides (ADR 0025): the Tree's Wind and Growth
+   * at the surface point nearest `point` (within `maxDistance`), or null when that nearest surface is not
+   * the ridden Tree's wood (a wall, another object) or there is none. Absent = the Host has no Tree to ride.
+   */
+  ride?(point: Vec3, maxDistance: number): RideSample | null;
+}
+
+/**
+ * The Host Tree's per-vertex Wind and Growth at one point of its wood (ADR 0025), interpolated over the
+ * triangle it lies on: a clinging Climber vertex copies these, so it sways and grows with its branch on the
+ * GPU. Everything is in the Climber's space except `phase`, which is in the Tree's own space.
+ */
+export interface RideSample {
+  /** The Tree's `aWind` there (trunk sway, branch sway, flutter = 0 on wood). */
+  wind: Vec3;
+  /** The base point its branch sprouts from (the Tree's `aOrigin`). */
+  origin: Vec3;
+  /** The branch's Growth window (`aGrowth.xy`). */
+  window: [start: number, end: number];
+  /** How far the surface moves in as the branch thins: the Tree's vertex normal × its radius (`aGrowth.z`). */
+  thicken: Vec3;
+  /** The point in the Tree's own space: the Tree's Wind phase varies with it, so the copy swings in step. */
+  phase: Vec3;
 }
 
 /** The ground plane (y = 0) as a Host surface, seen from above: where a Climber with no Host spreads as ground cover. */

@@ -8,6 +8,7 @@ import ashData from './data/tree/ash.json';
 import baobabData from './data/tree/baobab.json';
 import beechData from './data/tree/beech.json';
 import birchData from './data/tree/birch.json';
+import bostonIvyData from './data/climber/boston-ivy.json';
 import cedarData from './data/tree/cedar.json';
 import cherryData from './data/tree/cherry.json';
 import chestnutData from './data/tree/chestnut.json';
@@ -33,6 +34,7 @@ import rugosaRoseData from './data/shrub/rugosa-rose.json';
 import sequoiaData from './data/tree/sequoia.json';
 import spruceData from './data/tree/spruce.json';
 import teakData from './data/tree/teak.json';
+import virginiaCreeperData from './data/climber/virginia-creeper.json';
 import walnutData from './data/tree/walnut.json';
 import whiteOakData from './data/tree/white-oak.json';
 
@@ -54,6 +56,9 @@ export const beech = beechData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Birch, Betula pendula (broadleaf). A slender, graceful tree with papery white bark and small leaves on drooping twigs. It is one of the first trees to colonise open ground. */
 export const birch = birchData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
+/** Boston Ivy, Parthenocissus tricuspidata (climber). A deciduous clinger that covers walls in a flat, dense mat, holding on with tendrils ending in sticky pads. Its glossy three-lobed leaves are green all summer and turn scarlet to burgundy in autumn before they fall, leaving blue-black berries on the bare stems. */
+export const bostonIvy = bostonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
+
 /** Cedar, Cedrus libani (conifer). The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches. */
 export const cedar = cedarData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
@@ -66,7 +71,7 @@ export const chestnut = chestnutData as Extract<SpeciesDefinition, { habit: 'tre
 /** Climbing Rose 'New Dawn', Rosa 'New Dawn' (climber). A vigorous climbing rose that scrambles: its long, arching canes lean on walls and fences, arch over their tops and are tied in to hold them up. Shell-pink cup flowers come in a heavy flush in June and again through summer into autumn, followed by red hips among glossy compound leaves. */
 export const climbingRose = climbingRoseData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
-/** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. */
+/** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. Its adult shoots, high up, flower in yellow-green umbels in autumn and carry black berries through winter into spring. */
 export const commonIvy = commonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
 /** Douglas Fir, Pseudotsuga menziesii (conifer). A towering conifer of western North America with soft needles and a narrow, conical crown. Its hanging cones have distinctive three-pointed bracts. */
@@ -129,6 +134,9 @@ export const spruce = spruceData as Extract<SpeciesDefinition, { habit: 'tree' }
 /** Teak, Tectona grandis (broadleaf). A tropical hardwood from South and Southeast Asia with a tall trunk and very large, broad leaves. Its durable, golden-brown timber is prized for ships and furniture. */
 export const teak = teakData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
+/** Virginia Creeper, Parthenocissus quinquefolia (climber). A deciduous clinger that climbs walls and trees with tendrils ending in sticky pads, and drapes over their edges. Its leaves of five toothed leaflets unfold purple-bronze, turn dull green in summer and flare purple to crimson in autumn before they fall, leaving blue-black berries on the bare stems. */
+export const virginiaCreeper = virginiaCreeperData as Extract<SpeciesDefinition, { habit: 'climber' }>;
+
 /** Walnut, Juglans regia (broadleaf). The common walnut, a broad, spreading tree with aromatic compound leaves. Its green husks hold the familiar walnut in autumn. */
 export const walnut = walnutData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
@@ -146,6 +154,7 @@ export const SPECIES_BY_NAME = {
   'baobab': baobab,
   'beech': beech,
   'birch': birch,
+  'boston-ivy': bostonIvy,
   'cedar': cedar,
   'cherry': cherry,
   'chestnut': chestnut,
@@ -171,6 +180,7 @@ export const SPECIES_BY_NAME = {
   'sequoia': sequoia,
   'spruce': spruce,
   'teak': teak,
+  'virginia-creeper': virginiaCreeper,
   'walnut': walnut,
   'white-oak': whiteOak,
 } satisfies Readonly<Record<SpeciesName, SpeciesDefinition>>;

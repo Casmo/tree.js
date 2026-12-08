@@ -2,6 +2,8 @@ import type { ClimberDefinition } from '../definition';
 import { pow } from '../math';
 import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
+import { strandRides } from './ride';
+import { strandFlowers, strandFruit } from './strand-parts';
 import { routeClimber, STRAND_STEP } from './strands';
 import type { ClimberSkeleton, ClimberStrand, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
@@ -42,15 +44,18 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const rules = { block, reach, clearance: block.radius * CLEARANCE, points: context.points, clear: context.clear, mode: context.mode };
   const routing = routeClimber(rules, seed, context.host);
   const { strands } = routing;
+  // Riding a Host Tree (ADR 0025): what each node copies from the Tree's wood where it clings.
+  const rides = strandRides(strands, context.host, block.radius * CLEARANCE + STRAND_STEP);
 
   const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);
-  const wood: StrandWood[] = strands.map((strand) => ({
+  const wood: StrandWood[] = strands.map((strand, s) => ({
     strand,
     sides: block.sides,
     radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
     segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
     // Parts on the Host ride it (a Scrambler leaning on a face too); free parts sway by their distance from the last hold.
     sway: strand.nodes.map((node) => (node.normal ? 0 : Math.min(node.free / CURTAIN_SWAY, 1))),
+    rides: rides[s]!,
   }));
 
   const leaves: SkeletonLeaf[] = [];
@@ -59,26 +64,32 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const tintRandom = createRandom(seed).fork('leaves').fork('tint');
   const half = definition.variation.color / 2;
   const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
-  wood.forEach(({ strand, segments, sway, radii }) => {
+  wood.forEach(({ strand, segments, sway, radii, rides }) => {
     for (const leaf of strandLeaves(definition, seed, strand, radii, tint)) {
       const { segment, f } = leaf;
       const window = segments[segment]!;
       const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);
       leaves.push(leaf.leaf);
       leafGrowth.push({ leaf: { start, end: Math.min(start + LEAF_UNFOLD, 1) }, twig: window, twigOrigin: strand.nodes[segment]!.position });
-      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true });
+      const ride = rides?.[f < 0.5 ? segment : segment + 1];
+      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true, ...(ride && { ride }) });
     }
   });
 
-  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: [], flowers: [] };
+  // Flowers and Fruit on the adult part of the Strands, each from its own stream (ADR 0026).
+  const random = createRandom(seed);
+  const fruit = strandFruit(definition, seed, wood, reach, random.fork('fruit'));
+  const flowers = strandFlowers(definition, seed, wood, reach, random.fork('flowers'));
+
+  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts };
   return {
     skeleton,
-    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: [], flowers: [], roots: [] },
+    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: fruit.growth, flowers: flowers.growth, roots: [] },
     wood,
     leafGrowth,
     leafSway,
-    fruitSway: [],
-    flowerSway: [],
+    fruitSway: fruit.sway,
+    flowerSway: flowers.sway,
     levels: 1,
     // Clinging parts ride the Host: no trunk sway; Curtains sway by their distance from the last cling.
     wind: { height: CURTAIN_SWAY, trunk: false },

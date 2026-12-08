@@ -98,3 +98,32 @@ export function growPositions(buffers: GeometryBuffers, growth: number, options:
   }
   return out;
 }
+
+/**
+ * A riding Climber's vertex positions at its Host Tree's Growth `hostGrowth` (ADR 0025), on the CPU (the
+ * TSL twin is `rideGrowthPosition`). `positions` are the Climber's own grown positions (`growPositions`
+ * with `{ plantScale: false }`); `hostBase` is the Tree's base point (its origin) in the Climber's space.
+ * Every riding vertex (`aHostGrowth.z` = 1) moves as the Tree's wood where it clings: it thins in with the
+ * branch (`aHostThicken`), sprouts with it about its base (`aHostOrigin`, window `aHostGrowth.xy`) and is
+ * scaled with the whole Tree about its base, as steps 1-3 of `growPositions` do to the Tree. Other vertices
+ * (and buffers without ride attributes) are returned as they are. Returns a new array.
+ */
+export function rideGrowPositions(buffers: GeometryBuffers, positions: Float32Array, hostGrowth: number, hostBase: readonly number[]): Float32Array {
+  const out = new Float32Array(positions);
+  const { aHostGrowth, aHostOrigin, aHostThicken } = buffers.attributes;
+  if (!aHostGrowth || !aHostOrigin || !aHostThicken) return out;
+  const g = clampGrowth(hostGrowth);
+  const scale = treeScale(g);
+  const thin = 1 - thickness(g);
+  for (let v = 0; v < positions.length / 3; v++) {
+    if (aHostGrowth.array[v * 3 + 2]! < 0.5) continue;
+    const shrink = 1 - partProgress(g, aHostGrowth.array[v * 3]!, aHostGrowth.array[v * 3 + 1]!);
+    for (let k = 0; k < 3; k++) {
+      const i = v * 3 + k;
+      const thick = positions[i]! - aHostThicken.array[i]! * thin;
+      const sprouted = thick - (thick - aHostOrigin.array[i]!) * shrink;
+      out[i] = sprouted - (sprouted - hostBase[k]!) * (1 - scale);
+    }
+  }
+  return out;
+}

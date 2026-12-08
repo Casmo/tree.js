@@ -1,0 +1,157 @@
+{
+  "id": "virginia-creeper",
+  "habit": "climber",
+  "speciesVersion": 1,
+  "name": "Virginia Creeper",
+  "scientificName": "Parthenocissus quinquefolia",
+  "description": "A deciduous clinger that climbs walls and trees with tendrils ending in sticky pads, and drapes over their edges. Its leaves of five toothed leaflets unfold purple-bronze, turn dull green in summer and flare purple to crimson in autumn before they fall, leaving blue-black berries on the bare stems.",
+  "climber": {
+    "climbs": "cling",
+    "reach": [
+      4,
+      7
+    ],
+    "leaders": 3,
+    "sideSpacing": 0.3,
+    "density": 0.6,
+    "hang": 0.5,
+    "leaderLag": 0.3,
+    "climbingTendency": 0.7,
+    "leafLift": 20,
+    "leafSpacing": 0.11,
+    "adultFrom": 0.4,
+    "radius": 0.014
+  },
+  "foliage": {
+    "type": "palmate",
+    "density": 0.8,
+    "size": 0.12,
+    "sizeVariation": 0.25,
+    "start": 0,
+    "angle": 60
+  },
+  "bark": {
+    "type": "fibrous",
+    "color": "#6b5a48"
+  },
+  "fruit": {
+    "type": "round",
+    "count": 4,
+    "size": 0.009,
+    "sizeVariation": 0.15,
+    "hang": 0.5
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#6b3a3a"
+      },
+      {
+        "t": 0.1,
+        "value": "#6b3a3a"
+      },
+      {
+        "t": 0.2,
+        "value": "#3d6a2a"
+      },
+      {
+        "t": 0.5,
+        "value": "#3d6a2a"
+      },
+      {
+        "t": 0.58,
+        "value": "#a3162a"
+      },
+      {
+        "t": 0.65,
+        "value": "#8a1438"
+      },
+      {
+        "t": 1,
+        "value": "#8a1438"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.08,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 1
+      },
+      {
+        "t": 0.7,
+        "value": 0
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "fruit": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.38,
+        "value": 0
+      },
+      {
+        "t": 0.45,
+        "value": 1
+      },
+      {
+        "t": 0.75,
+        "value": 1
+      },
+      {
+        "t": 0.85,
+        "value": 0
+      }
+    ],
+    "fruitColor": [
+      {
+        "t": 0,
+        "value": "#1f2338"
+      },
+      {
+        "t": 0.38,
+        "value": "#6f8a3a"
+      },
+      {
+        "t": 0.42,
+        "value": "#6f8a3a"
+      },
+      {
+        "t": 0.5,
+        "value": "#1f2338"
+      },
+      {
+        "t": 1,
+        "value": "#1f2338"
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0,
+    "branches": 0.7,
+    "leaves": 0.7,
+    "frequency": 1.1
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.1,
+    "season": 0.05
+  }
+}

@@ -154,6 +154,9 @@ describe("Climbing Rose 'New Dawn'", () => {
       expect(hashPlantData(a.data), name).toBe(hashPlantData(b.data));
       expect(hashPlantData(a.data), name).not.toBe(hashPlantData(createPlant(definition, { seed: 4, host: host() }).data));
       expect(a.data.leaves.positions.length, name).toBeGreaterThan(0);
+      // Roses flower on new wood: cup Flowers and hips along most of its canes.
+      expect(skeletonOf(a).flowers.length, name).toBeGreaterThan(3);
+      expect(skeletonOf(a).fruit.length, name).toBeGreaterThan(0);
     }
   });
 });

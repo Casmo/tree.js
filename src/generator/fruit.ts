@@ -33,8 +33,6 @@ export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch
   const half = definition.variation.color / 2;
   const tintRandom = random.fork('tint');
   const treeTint = [0, 1, 2].map(() => tintRandom.range(-half, half));
-  const tilt = FRUIT_TILT * DEG;
-  const down: Vec3 = [0, -1, 0];
 
   // A fractional count is a chance of one more Fruit per twig, drawn from the twig's own fork (so a
   // higher chance keeps the Fruit a lower one had, and whole counts draw nothing extra).
@@ -54,9 +52,7 @@ export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch
       const at = sampleBranch(branch, frames, t);
       const azimuth = r.range(0, Math.PI * 2);
       const across = add(scale(at.normal, cos(azimuth)), scale(at.binormal, sin(azimuth)));
-      const outward = normalize(add(scale(at.tangent, cos(tilt)), scale(across, sin(tilt))));
-      const hanging = lerp(outward, down, fruit.hang);
-      const direction = length(hanging) > 1e-3 ? normalize(hanging) : across;
+      const direction = fruitDirection(at.tangent, across, fruit.hang);
       const side0 = cross(direction, [0, 1, 0]);
       const normal = dot(side0, side0) > 1e-6 ? normalize(cross(normalize(side0), direction)) : perpendicular(direction);
       const size = fruit.size * (1 + r.range(-fruit.sizeVariation, fruit.sizeVariation));
@@ -66,6 +62,17 @@ export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch
     }
   }
   return out;
+}
+
+/**
+ * The direction a Fruit hangs in from a twig running along `tangent`, `across` being the unit direction around
+ * the twig it sits on: out from the twig at {@link FRUIT_TILT}, lowered towards straight down by `hang`.
+ */
+export function fruitDirection(tangent: Vec3, across: Vec3, hang: number): Vec3 {
+  const tilt = FRUIT_TILT * DEG;
+  const outward = normalize(add(scale(tangent, cos(tilt)), scale(across, sin(tilt))));
+  const hanging = lerp(outward, [0, -1, 0], hang);
+  return length(hanging) > 1e-3 ? normalize(hanging) : across;
 }
 
 /**

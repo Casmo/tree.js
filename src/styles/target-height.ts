@@ -90,17 +90,19 @@ function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantD
 /**
  * Scales a Plant uniformly by `factor`: every length in metres (a Tree's trunk, a Shrub's Stems and clump, leaf,
  * Flower and Fruit size, Ground Tint); every other length is a fraction of one. Pure. A Climber's Reach, Strand radius
- * and spacings scale too (ADR 0028).
+ * and spacings scale too, and its Flower and Fruit counts per metre inversely (ADR 0028).
  */
 function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
   const { leaves, flowers, fruit, materials } = definition;
   const { groundTint } = materials.bark;
+  // A Climber counts its Flowers and Fruit per metre of Strand: as many per Strand at any scale.
+  const perMetre = definition.habit === 'climber' ? 1 / factor : 1;
   return parseDefinition({
     ...definition,
     ...scaleBlock(definition, factor),
     leaves: { ...leaves, size: leaves.size * factor },
-    ...(flowers && { flowers: { ...flowers, size: flowers.size * factor } }),
-    ...(fruit && { fruit: { ...fruit, size: fruit.size * factor } }),
+    ...(flowers && { flowers: { ...flowers, size: flowers.size * factor, count: flowers.count * perMetre } }),
+    ...(fruit && { fruit: { ...fruit, size: fruit.size * factor, count: fruit.count * perMetre } }),
     materials: { ...materials, bark: { ...materials.bark, ...(groundTint && { groundTint: { ...groundTint, height: groundTint.height * factor } }) } },
   });
 }

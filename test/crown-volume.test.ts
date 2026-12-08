@@ -20,7 +20,8 @@ import realistic from '../src/styles/realistic';
 import stylized from '../src/styles/stylized';
 
 const STYLES = [lowPoly, stylized, realistic];
-const SPECIES = Object.values(allSpecies).filter((v): v is SpeciesDefinition => typeof v === 'object' && v !== null && 'bark' in v);
+// Climbers spread over a Host (here none: a flat ground cover), so their Crown Volume is not a crown's.
+const SPECIES = Object.values(allSpecies).filter((v): v is SpeciesDefinition => typeof v === 'object' && v !== null && 'bark' in v && v.habit !== 'climber');
 
 /** Every leaf vertex of the fully grown tree. */
 function leafVertices(data: PlantData): Vec3[] {
