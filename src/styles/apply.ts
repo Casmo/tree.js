@@ -18,7 +18,8 @@ import {
   type PlantDefinition,
   type PlantDefinitionInput,
 } from '../definition/types';
-import type { SpeciesBarkDefinition, SpeciesDefinition, SpeciesFoliageDefinition } from '../species/types';
+import { parseSpecies } from '../species/parse';
+import type { SpeciesBarkDefinition, SpeciesDefinition, SpeciesDefinitionInput, SpeciesFoliageDefinition } from '../species/types';
 import { styleOfShading, styleShading, type StyleName } from './names';
 import { materialFeaturesOf } from './material-features';
 import { BARK_TEXTURES, LEAF_TEXTURES } from './realistic/textures';
@@ -188,8 +189,8 @@ const LOOKS = {
   },
 } satisfies Record<StyleName, StyleLook>;
 
-/** What `Style.apply` accepts: a Species, or a Tree Definition to re-style. */
-export type StyleSource = SpeciesDefinition | PlantDefinition | PlantDefinitionInput;
+/** What `Style.apply` accepts: a Species (also pre-1.0 Species data, migrated), or a Plant Definition to re-style. */
+export type StyleSource = SpeciesDefinition | SpeciesDefinitionInput | PlantDefinition | PlantDefinitionInput;
 
 /** `{ [key]: value }` for an optional block that is present, `{}` when it is absent (to spread). */
 function present<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
@@ -212,7 +213,7 @@ interface Neutral {
 }
 
 function fromSpecies(species: SpeciesDefinition): Neutral {
-  const { id, name, scientificName, description, trunk, branches, season, wind, variation, fruit, roots, foliage, bark } = species;
+  const { id, name, habit, scientificName, description, trunk, branches, season, wind, variation, fruit, roots, foliage, bark } = species;
   return {
     base: {
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -220,7 +221,7 @@ function fromSpecies(species: SpeciesDefinition): Neutral {
       species: id,
       ...present('scientificName', scientificName),
       ...present('description', description),
-      habit: 'tree',
+      habit,
       tree: { trunk, branches, sculpts: [], ...present('roots', roots) },
       season,
       wind,
@@ -301,12 +302,14 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
  */
 export function applyStyle(name: StyleName, source: StyleSource, overrides?: DefinitionPatch): PlantDefinition {
   const isDefinition = 'schemaVersion' in source;
-  const neutral = isDefinition ? fromDefinition(source) : fromSpecies(source);
+  // A Species is validated and migrated to the current Species Version first (ADR 0035).
+  const species = isDefinition ? undefined : parseSpecies(source);
+  const neutral = species ? fromSpecies(species) : fromDefinition(source as PlantDefinition | PlantDefinitionInput);
   let definition = draw(name, neutral);
   // A Fantasy Style writes its Twist and colours (ADR 0017), milder for conifers: a Species' Form, or a
   // Definition's from its Leaf Type. Other Styles keep the ones a Fantasy Style wrote: `draw` passes them through.
   const { fantasy, twist } = LOOKS[name] as StyleLook;
-  const form = isDefinition ? formOfLeafType(neutral.foliage.type) : source.form;
+  const form = species ? species.form : formOfLeafType(neutral.foliage.type);
   if (fantasy) definition = parseDefinition(applyFantasy(fantasy, definition, form));
   // Stylized Painterly writes Enchanted's Twist only and keeps the source's colours and Season.
   if (twist) definition = parseDefinition(applyTwist(twist, definition, form));
