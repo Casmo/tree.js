@@ -24,7 +24,6 @@ const FLOWER_GROWTH_JITTER = 0.05;
 
 /** How each Flower Type is posed (ADR 0026): blossom, cup and umbel face out or up, raceme hangs, spike and head stand. */
 const POSE: Record<FlowerType, 'face' | 'hang' | 'stand'> = { blossom: 'face', cup: 'face', umbel: 'face', raceme: 'hang', spike: 'stand', head: 'stand' };
-export { POSE as FLOWER_POSE };
 
 /**
  * Places Flowers on the outermost branches, those of level `outermost` (the trunk if there are no branch levels),
@@ -38,8 +37,6 @@ export function placeFlowers(definition: PlantDefinition, branches: SkeletonBran
   const half = definition.variation.color / 2;
   const tintRandom = random.fork('tint');
   const plantTint = [0, 1, 2].map(() => tintRandom.range(-half, half));
-  const tilt = FLOWER_TILT * DEG;
-  const pose = POSE[flowers.type];
   const start = FLOWER_START[flowers.type];
 
   const whole = Math.floor(flowers.count);
@@ -57,27 +54,39 @@ export function placeFlowers(definition: PlantDefinition, branches: SkeletonBran
       const at = sampleBranch(branch, frames, t);
       const azimuth = r.range(0, Math.PI * 2);
       const across = add(scale(at.normal, cos(azimuth)), scale(at.binormal, sin(azimuth)));
-      let direction: Vec3;
-      if (pose === 'face') {
-        // Out from the twig (never down), turned up by a Seed-picked amount.
-        const outward = add(scale(at.tangent, cos(tilt)), scale(across, sin(tilt)));
-        const level: Vec3 = [outward[0], Math.max(outward[1], 0), outward[2]];
-        const facing: Vec3 = length(level) > 1e-3 ? normalize(level) : [1, 0, 0];
-        const up = r.range(FACE_UP[0], FACE_UP[1]);
-        direction = normalize(add(scale(facing, 1 - up), [0, up, 0]));
-      } else {
-        const vertical: Vec3 = pose === 'hang' ? [0, -1, 0] : [0, 1, 0];
-        direction = normalize(add(vertical, scale(across, r.range(0, LEAN))));
-      }
-      const side0 = cross(direction, [0, 1, 0]);
-      const normal = dot(side0, side0) > 1e-6 ? normalize(cross(normalize(side0), direction)) : perpendicular(direction);
+      const direction = flowerDirection(flowers.type, at.tangent, across, r);
       const size = flowers.size * (1 + r.range(-flowers.sizeVariation, flowers.sizeVariation));
       const brightness = r.range(-half, half);
       const tint = plantTint.map((c) => 1 + c + brightness) as Vec3;
-      out.push({ id, branch: branch.path, index: i, attach: t, position: at.position, direction, normal, size, tint });
+      out.push({ id, branch: branch.path, index: i, attach: t, position: at.position, direction, normal: partNormal(direction), size, tint });
     }
   }
   return out;
+}
+
+/**
+ * The direction a Flower of `type` grows in from a twig running along `tangent`, `across` being the unit
+ * direction around the twig it sits on: blossom, cup and umbel face out from the twig (never down), turned up
+ * by a Seed-picked amount; a raceme hangs and a spike or head stands, leaning a little towards `across`.
+ */
+export function flowerDirection(type: FlowerType, tangent: Vec3, across: Vec3, r: Random): Vec3 {
+  const pose = POSE[type];
+  if (pose === 'face') {
+    const tilt = FLOWER_TILT * DEG;
+    const outward = add(scale(tangent, cos(tilt)), scale(across, sin(tilt)));
+    const level: Vec3 = [outward[0], Math.max(outward[1], 0), outward[2]];
+    const facing: Vec3 = length(level) > 1e-3 ? normalize(level) : [1, 0, 0];
+    const up = r.range(FACE_UP[0], FACE_UP[1]);
+    return normalize(add(scale(facing, 1 - up), [0, up, 0]));
+  }
+  const vertical: Vec3 = pose === 'hang' ? [0, -1, 0] : [0, 1, 0];
+  return normalize(add(vertical, scale(across, r.range(0, LEAN))));
+}
+
+/** A unit vector perpendicular to a Flower's or Fruit's `direction` that orients its shape (level where it can be). */
+export function partNormal(direction: Vec3): Vec3 {
+  const side0 = cross(direction, [0, 1, 0]);
+  return dot(side0, side0) > 1e-6 ? normalize(cross(normalize(side0), direction)) : perpendicular(direction);
 }
 
 /**

@@ -2,7 +2,7 @@ import type { ClimberDefinition } from '../definition';
 import { cos, pow, sin } from '../math';
 import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
-import { placeOnStrands } from './strand-parts';
+import { strandFlowers, strandFruit } from './strand-parts';
 import { routeClimber, STRAND_STEP } from './strands';
 import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
@@ -44,7 +44,8 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const [min, max] = block.reach;
   const picked = min + (max - min) * seedRandom(seed, 'reach');
   const reach = Math.max(Math.min(picked, context.reach ?? Infinity), STRAND_STEP);
-  const routing = routeClimber({ block, reach, clearance: block.radius * CLEARANCE }, seed, context.host);
+  const rules = { block, reach, clearance: block.radius * CLEARANCE, points: context.points, clear: context.clear, mode: context.mode };
+  const routing = routeClimber(rules, seed, context.host);
   const { strands } = routing;
 
   const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);
@@ -83,8 +84,11 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
     }
   });
 
-  const flowers = placeOnStrands('flowers', definition, wood, reach, seed);
-  const fruit = placeOnStrands('fruit', definition, wood, reach, seed);
+  // Flowers and Fruit on the adult part of the Strands, each from its own stream (ADR 0026).
+  const random = createRandom(seed);
+  const fruit = strandFruit(definition, seed, wood, reach, random.fork('fruit'));
+  const flowers = strandFlowers(definition, seed, wood, reach, random.fork('flowers'));
+
   const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts, hooks };
   return {
     skeleton,

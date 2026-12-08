@@ -255,6 +255,11 @@ export interface StrandNode {
    * where it runs into the Host, never because the Host is merely near.
    */
   released: boolean;
+  /**
+   * The name of the Attachment Point this Strand last clung at (on that node and every node after it), so it
+   * heads on to the next point instead of turning back. Absent until it reaches one.
+   */
+  attachment?: string;
   /** The Strand's random state after this node: replaying from here continues with it. */
   state: number;
   /** A Twiner's own state here (ADR 0037); absent for every other Climber. */
@@ -319,9 +324,9 @@ export interface ClimberSkeleton {
   strands: ClimberStrand[];
   /** Leaves along the Strands, counted per metre; `branch` is the Strand id. */
   leaves: SkeletonLeaf[];
-  /** Fruit on its adult Strands, counted per metre (`branch` is the Strand id; empty without a `fruit` block). */
+  /** Fruit on the adult part of the Strands, counted per metre; `branch` is the Strand id. */
   fruit: SkeletonFruit[];
-  /** Flowers on its adult Strands, counted per metre (`branch` is the Strand id; empty without a `flowers` block). */
+  /** Flowers on the adult part of the Strands, counted per metre; `branch` is the Strand id. */
   flowers: SkeletonFlower[];
   /** A leaf-stalk Twiner's curled leaf stalks hooked round its Supports (ADR 0037); empty for every other Climber. */
   hooks: SkeletonHook[];

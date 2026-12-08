@@ -9,6 +9,7 @@ export type SpeciesName =
   | 'baobab'
   | 'beech'
   | 'birch'
+  | 'boston-ivy'
   | 'cedar'
   | 'cherry'
   | 'chestnut'
@@ -35,6 +36,7 @@ export type SpeciesName =
   | 'sequoia'
   | 'spruce'
   | 'teak'
+  | 'virginia-creeper'
   | 'walnut'
   | 'white-oak';
 
@@ -46,6 +48,7 @@ export const SPECIES_HABITS = {
   'baobab': 'tree',
   'beech': 'tree',
   'birch': 'tree',
+  'boston-ivy': 'climber',
   'cedar': 'tree',
   'cherry': 'tree',
   'chestnut': 'tree',
@@ -72,6 +75,7 @@ export const SPECIES_HABITS = {
   'sequoia': 'tree',
   'spruce': 'tree',
   'teak': 'tree',
+  'virginia-creeper': 'climber',
   'walnut': 'tree',
   'white-oak': 'tree',
 } as const satisfies Record<SpeciesName, Habit>;
@@ -84,6 +88,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'baobab': () => import('./data/tree/baobab.json'),
   'beech': () => import('./data/tree/beech.json'),
   'birch': () => import('./data/tree/birch.json'),
+  'boston-ivy': () => import('./data/climber/boston-ivy.json'),
   'cedar': () => import('./data/tree/cedar.json'),
   'cherry': () => import('./data/tree/cherry.json'),
   'chestnut': () => import('./data/tree/chestnut.json'),
@@ -110,6 +115,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'sequoia': () => import('./data/tree/sequoia.json'),
   'spruce': () => import('./data/tree/spruce.json'),
   'teak': () => import('./data/tree/teak.json'),
+  'virginia-creeper': () => import('./data/climber/virginia-creeper.json'),
   'walnut': () => import('./data/tree/walnut.json'),
   'white-oak': () => import('./data/tree/white-oak.json'),
 };

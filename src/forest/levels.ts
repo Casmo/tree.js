@@ -18,6 +18,7 @@ import {
   type UniformNode,
 } from 'three/webgpu';
 import { atomicAdd, atomicLoad, atomicStore, float, Fn, If, instanceIndex, screenCoordinate, select, storage, uint, uniform, varying, vec4 } from 'three/tsl';
+import { isShadowPass } from '../renderer';
 import { DetailLevel, DITHER_SIZE, MIN_LOD_SCALE } from './lod';
 import { drawsDetailLevel, INSTANCE_STRIDE, type LevelInstance } from './nodes';
 
@@ -371,11 +372,6 @@ export class VariantLevels {
 
     return [reset, select_, copyCounts];
   }
-}
-
-/** Whether a render is a shadow pass (three draws shadow maps with a shadow override material). */
-function isShadowPass(scene: Scene | null): boolean {
-  return (scene?.overrideMaterial as { isShadowPassMaterial?: boolean } | null | undefined)?.isShadowPassMaterial === true;
 }
 
 /**

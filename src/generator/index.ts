@@ -1,7 +1,8 @@
-import type { Habit, PlantDefinition } from '../definition';
+import type { ClimberDefinition, Habit, PlantDefinition } from '../definition';
 import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { buildClimberSkeleton } from './climber';
+import { lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
 import { crownVolume } from './crown';
 import { flowerGeometry } from './flowers';
 import { fruitGeometry } from './fruit';
@@ -13,14 +14,16 @@ import { sweepStrand } from './strand-mesh';
 import { buildShrubSkeleton } from './shrub';
 import { buildTreeSkeleton } from './tree';
 import { writeTrunkSway } from './wind';
-import type { GeometryBuffers, PlantData, SkeletonOf } from './types';
+import type { ClimberSkeleton, GeometryBuffers, PlantData, SkeletonOf } from './types';
 import type { PartSeason } from '../season/profile';
 
 export { growthTiming } from './growth';
+export type { ClimberLevel, ClimberLevels, IndexRange, PlantPart, StrandChunks } from './climber-levels';
 export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export { trunkHeight } from './tree';
-export { GROUND, type HostSurface, type SurfaceHit } from './host-surface';
+export { GROUND, type ClearZone, type HostPoint, type HostSurface, type SurfaceHit } from './host-surface';
+export { CLIMBER_MODES, type ClimberMode } from './strands';
 export type { BranchWood, GrowContext, HabitSkeleton, SkeletonBuilder, StrandWood, WoodPart } from './habit';
 export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonHook, SkeletonOf, StrandNode, TreeSkeleton, TwinedSupport, TwineState, Vec3 } from './types';
 /** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
@@ -43,24 +46,53 @@ export function generatePlant<D extends PlantDefinition>(definition: D, seed: nu
 }
 
 /**
+ * A standalone Climber's two Detail Levels (ADR 0032), routed once: `full` is exactly what
+ * {@link generatePlant} gives for the same input, and `light()` makes the Light level of the same routing
+ * (see {@link lightClimberSkeleton}). Each level says where every Strand lies in its meshes, so the level
+ * can be picked per Strand.
+ */
+export function generateClimberLevels(definition: ClimberDefinition, seed: number, context: GrowContext = {}): ClimberLevels {
+  const built = buildClimberSkeleton(definition, seed, context);
+  const full = meshPlantParts(definition, seed, built);
+  return {
+    full: { data: full.data as PlantData<ClimberSkeleton>, chunks: strandChunks(built, full.woodIndices, full.data) },
+    light: () => {
+      const { built: light, definition: look } = lightClimberSkeleton(built, definition, seed);
+      const parts = meshPlantParts(look, seed, light, true);
+      return { data: parts.data as PlantData<ClimberSkeleton>, chunks: strandChunks(light, parts.woodIndices, parts.data) };
+    },
+  };
+}
+
+/**
  * The shared back end: sweeps the wood, draws leaves, Fruit and Flowers with their Growth, Season and Wind
  * attributes, and adds Trunk sway, the Crown Volume and Structural Occlusion. Only the look of
  * `definition` (outside its Habit Block) is read here.
  */
 function meshPlant(definition: PlantDefinition, seed: number, built: HabitSkeleton): PlantData {
+  return meshPlantParts(definition, seed, built).data;
+}
+
+/**
+ * {@link meshPlant}, also saying how many indices each wood part (in `built.wood` order) has in the wood
+ * mesh. `coarseFlowers` draws the Flowers coarser (a Light Detail Level).
+ */
+function meshPlantParts(definition: PlantDefinition, seed: number, built: HabitSkeleton, coarseFlowers = false): { data: PlantData; woodIndices: number[] } {
   const { skeleton, growth, levels } = built;
   const { leaves, fruit, flowers } = skeleton;
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
-  const wood = mergeBuffers(built.wood.map((part) => sweepWood(part, seed, woodSeason)));
+  const woodParts = built.wood.map((part) => sweepWood(part, seed, woodSeason));
+  const wood = mergeBuffers(woodParts);
   const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, levels + 1, seed, definition.variation, built.leafGrowth, built.leafSway);
   const fruitBuffers = fruitGeometry(fruit, definition.fruit ?? { type: 'round' }, levels + 2, seed, definition.variation, growth.fruit, built.fruitSway);
-  const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, built.flowerSway);
+  const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, built.flowerSway, coarseFlowers);
   if (built.wind.trunk) for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, built.wind.height);
   // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
   const crown = crownVolume(leafBuffers.positions, skeleton.habit === 'climber' ? [] : skeleton.branches);
   // Structural Occlusion (ADR 0008): only with `materials.occlusion`, so without it the buffers are as before.
   if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: built.wind.height };
+  const data = { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: built.wind.height };
+  return { data, woodIndices: woodParts.map((part) => part.indices.length) };
 }
 
 /** One woody part's mesh: a branch or Root swept as one part, or a Strand segment by segment. */

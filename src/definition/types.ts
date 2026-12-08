@@ -283,6 +283,7 @@ export interface FruitDefinition {
   /**
    * Fruit per outermost twig (>= 0). A fraction is a chance: 0.3 = one Fruit on about 30% of the
    * twigs, 1.5 = one on every twig and a second on about half (which twigs comes from the Seed).
+   * On a Climber: Fruit per metre of adult Strand (past `climber.adultFrom`).
    */
   count: number;
   /** Fruit length (and about its diameter), metres (> 0). */
@@ -332,6 +333,7 @@ export interface FlowersDefinition {
   /**
    * Flowers per outermost twig (>= 0). A fraction is a chance: 0.3 = one Flower on about 30% of the twigs,
    * 1.5 = one on every twig and a second on about half (which twigs comes from the Seed).
+   * On a Climber: Flowers per metre of adult Strand (past `climber.adultFrom`).
    */
   count: number;
   /** Flower size (its diameter; the length of a raceme or spike), metres (> 0). */

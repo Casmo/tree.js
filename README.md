@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 34 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 36 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -295,11 +295,11 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
 - **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
-- **Climber**: `chineseWisteria`, `clematisMontana`, `commonIvy` (see [Climbers](#climbers) and [Twiners](#twiners); not in the gallery images yet, which need a Demo Host)
+- **Climber**: `bostonIvy`, `chineseWisteria`, `clematisMontana`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers) and [Twiners](#twiners); not in the gallery images yet, which need a Demo Host)
 
 `style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
-importing two doesn't bundle the other 32.
+importing two doesn't bundle the other 34.
 
 ```ts
 import { createForest, createTree } from '@casmo/tree.js';
@@ -319,7 +319,7 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 32).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 34).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
 Every Species has a `habit` (`'tree'`, `'shrub'` or `'climber'`) and a `speciesVersion` (`1`, apart from a Definition's
@@ -401,10 +401,35 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
 - **Growth** extends the tips along the Host, segment by segment (never scaled about the Rooting Point); Side
   Strands start Leader Lag after their Leader passed. **Leaves** are counted per metre (`leafSpacing`): on
   clinging parts they lie flat facing out, tilted up by Leaf Lift; on Curtains they hang free, turned to the light.
+- **Flowers and Fruit** grow only on the adult part of the Strands, past `climber.adultFrom` of the Reach (the
+  far, upper part): `flowers.count` and `fruit.count` are per metre of adult Strand. Common Ivy flowers in
+  umbels in autumn and keeps black berries through winter; Virginia Creeper and Boston Ivy turn red and drop
+  their leaves in autumn, leaving blue-black berries on the bare Strands.
 - **No Host** (or nothing within Reach): it spreads as ground cover on the ground plane instead of throwing.
+- **Attachment Points** (`host.points`, `{ name, position, object? }`): attractors, not waypoints. Strands that
+  come near (about 1.5 m on a surface, 3 m in the air) and head their way bend toward a point and cling there, then
+  head on to the next. A point is local to `object` when given (so it moves with it), else in the Climber's parent
+  space. `attachmentPointsFrom(gltf.scene)` reads `attach_*` empties placed in Blender (the name without the
+  prefix). With points and no surface within Reach, Strands are strung through the air from the Rooting Point
+  between the points, sagging slightly.
+- **Clear Zones** (`host.clear`): any Object3Ds (invisible proxies too), read by their world bounds, a box or, for a
+  single sphere-geometry mesh, a sphere. A Strand stops at a zone's edge as if pruned; it does not bend round it,
+  so the rest of the Climber stays as it was.
+- **Climber Mode** (the `mode` option): `auto` (default) climbs, then spills over edges and trails; `climb` never
+  lets go of the Host, so it only covers it; `trail` heads down, spreads across and hangs long Curtains, as from a
+  balcony planter. A mode only changes weights, so each mode is stable per Seed.
 
-- **Flowers and Fruit** grow on the adult part of the Strands only (past `adultFrom` of the Reach from the
-  Rooting Point), `count` per metre of adult Strand; racemes and hanging Fruit hang from it.
+```ts
+import { attachmentPointsFrom, createPlant, type PlantDefinition } from '@casmo/tree.js';
+import type { Object3D } from 'three/webgpu';
+
+declare const wall: Object3D, planter: Object3D, windowProxy: Object3D, gltf: { scene: Object3D };
+declare const ivyDefinition: PlantDefinition;
+
+const host = { objects: [wall], points: attachmentPointsFrom(gltf.scene), clear: [windowProxy] };
+const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter] }, mode: 'trail' });
+```
+
 
 The `climber` Habit Block holds `climbs` (`'cling'` or `'twine'`), `twining` (Twiners only, see below), `reach`
 (`[min, max]` metres), `leaders`, `sideSpacing`, `density`, `hang`, `leaderLag`, `climbingTendency`, `leafLift`
@@ -446,6 +471,14 @@ scene.add(post, wisteria);
 Support (the Host keeps its size).
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
+
+A Climber on a wall or props stands alone: it is never instanced and has no Impostor. With `lod` (opt-in, WebGPU
+only, like a Forest's) it gets Detail Levels **per Strand**: a Strand whose nearest point is `light` metres or
+more from the camera (default 10) draws Light (the same routing with half the sides, half the leaves made larger,
+about half the Flowers and Fruit), the others Full, so the far end of a long ivy wall thins while the near end
+stays full. The levels switch without a cross-fade. `plant.lod = { light, camera }` changes them live; without
+`lod` nothing changes, and on WebGPURenderer's WebGL2 fallback it is ignored with one console warning. For
+example `createPlant(ivy, { host, lod: { light: 15 } })`.
 
 ## Tree Definitions and Seeds
 

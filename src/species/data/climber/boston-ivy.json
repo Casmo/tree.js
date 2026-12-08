@@ -1,0 +1,157 @@
+{
+  "id": "boston-ivy",
+  "habit": "climber",
+  "speciesVersion": 1,
+  "name": "Boston Ivy",
+  "scientificName": "Parthenocissus tricuspidata",
+  "description": "A deciduous clinger that covers walls in a flat, dense mat, holding on with tendrils ending in sticky pads. Its glossy three-lobed leaves are green all summer and turn scarlet to burgundy in autumn before they fall, leaving blue-black berries on the bare stems.",
+  "climber": {
+    "climbs": "cling",
+    "reach": [
+      4,
+      7
+    ],
+    "leaders": 4,
+    "sideSpacing": 0.22,
+    "density": 0.85,
+    "hang": 0.15,
+    "leaderLag": 0.3,
+    "climbingTendency": 0.8,
+    "leafLift": 8,
+    "leafSpacing": 0.1,
+    "adultFrom": 0.4,
+    "radius": 0.014
+  },
+  "foliage": {
+    "type": "lobed",
+    "density": 0.8,
+    "size": 0.13,
+    "sizeVariation": 0.25,
+    "start": 0,
+    "angle": 60
+  },
+  "bark": {
+    "type": "fibrous",
+    "color": "#6b5a48"
+  },
+  "fruit": {
+    "type": "round",
+    "count": 4,
+    "size": 0.009,
+    "sizeVariation": 0.15,
+    "hang": 0.5
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#7a5a35"
+      },
+      {
+        "t": 0.1,
+        "value": "#7a5a35"
+      },
+      {
+        "t": 0.2,
+        "value": "#2f5f26"
+      },
+      {
+        "t": 0.5,
+        "value": "#2f5f26"
+      },
+      {
+        "t": 0.56,
+        "value": "#b8361e"
+      },
+      {
+        "t": 0.64,
+        "value": "#7d1626"
+      },
+      {
+        "t": 1,
+        "value": "#7d1626"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.08,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 1
+      },
+      {
+        "t": 0.7,
+        "value": 0
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "fruit": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.38,
+        "value": 0
+      },
+      {
+        "t": 0.45,
+        "value": 1
+      },
+      {
+        "t": 0.75,
+        "value": 1
+      },
+      {
+        "t": 0.85,
+        "value": 0
+      }
+    ],
+    "fruitColor": [
+      {
+        "t": 0,
+        "value": "#1f2338"
+      },
+      {
+        "t": 0.38,
+        "value": "#6f8a3a"
+      },
+      {
+        "t": 0.42,
+        "value": "#6f8a3a"
+      },
+      {
+        "t": 0.5,
+        "value": "#1f2338"
+      },
+      {
+        "t": 1,
+        "value": "#1f2338"
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0,
+    "branches": 0.6,
+    "leaves": 0.7,
+    "frequency": 1.1
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.1,
+    "season": 0.05
+  }
+}
