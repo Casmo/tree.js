@@ -40,7 +40,8 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const [min, max] = block.reach;
   const picked = min + (max - min) * seedRandom(seed, 'reach');
   const reach = Math.max(Math.min(picked, context.reach ?? Infinity), STRAND_STEP);
-  const routing = routeClimber({ block, reach, clearance: block.radius * CLEARANCE }, seed, context.host);
+  const rules = { block, reach, clearance: block.radius * CLEARANCE, points: context.points, clear: context.clear, mode: context.mode };
+  const routing = routeClimber(rules, seed, context.host);
   const { strands } = routing;
 
   const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);

@@ -1,7 +1,7 @@
 import type { ClimberBlock } from '../definition';
 import { cos, pow, sin } from '../math';
 import { randomStream, resumeRandom, seedRandom, type RandomStream } from '../random';
-import { GROUND, type HostSurface, type SurfaceHit } from './host-surface';
+import { entersZone, GROUND, type ClearZone, type HostPoint, type HostSurface, type SurfaceHit } from './host-surface';
 import type { ClimberStrand, StrandNode, Vec3 } from './types';
 import { add, cross, dot, length, normalize, perpendicular, rotate, scale, sub } from './vec';
 
@@ -31,9 +31,32 @@ const SIDE_ANGLE = [35, 75] as const;
 const SIDE_SHARE = 0.35;
 /** How far Leaders fan out round "up the surface" at the Rooting Point, degrees either side. */
 const LEADER_FAN = 70;
+/**
+ * Attachment Points pull a Strand that heads their way from this far, metres: a clinging Strand, and a free
+ * one (in the air it reaches for the nearest hold, so twice as far). The pull grows as it comes nearer.
+ */
+const ATTRACT_RADIUS = 1.5;
+const AIR_ATTRACT_RADIUS = 3;
+/** Weight of the pull toward an Attachment Point at the point itself, on a surface and in the air. */
+const ATTRACT = 1.5;
+const AIR_ATTRACT = 3;
+/** Share of gravity on a Strand strung toward an Attachment Point: it sags slightly. */
+const SAG = 0.25;
+/** A point pulls only Strands not heading away from it (cosine of the angle to the heading). */
+const AHEAD = -0.2;
+/** How long a Curtain may hang in Climber Mode trail, metres. */
+const TRAIL_CURTAIN = 3;
 
 const DEG = Math.PI / 180;
 const UP: Vec3 = [0, 1, 0];
+
+/**
+ * A Climber Mode (ADR 0024), picked by the app: `auto` climbs, then spills over and trails; `climb` never lets
+ * go of the Host (no Curtains); `trail` heads down, spreads across and hangs long Curtains (a balcony planter).
+ * It only changes weights, so each mode is stable per Seed.
+ */
+export type ClimberMode = 'auto' | 'climb' | 'trail';
+export const CLIMBER_MODES: readonly ClimberMode[] = ['auto', 'climb', 'trail'];
 
 /** What the step needs from a Climber Definition and its Plant. */
 export interface StrandRules {
@@ -42,6 +65,33 @@ export interface StrandRules {
   reach: number;
   /** How far a clinging Strand's centre line sits off the surface, metres. */
   clearance: number;
+  /** The Host's Attachment Points, in the Climber's space. */
+  points?: readonly HostPoint[];
+  /** The Host's Clear Zones, in the Climber's space: a Strand stops where it would enter one. */
+  clear?: readonly ClearZone[];
+  mode?: ClimberMode;
+}
+
+/** The step's weights from the Species and the Climber Mode. */
+interface Weights {
+  /** Weight of "up the surface" (negative: down it). */
+  climb: number;
+  /** Chance to let go at an edge or overhang. */
+  hang: number;
+  /** How long a Curtain may hang, metres. */
+  curtain: number;
+}
+
+function weightsOf(rules: StrandRules): Weights {
+  const { climbingTendency, hang } = rules.block;
+  switch (rules.mode ?? 'auto') {
+    case 'climb':
+      return { climb: 0.5 + 0.5 * climbingTendency, hang: 0, curtain: 0 };
+    case 'trail':
+      return { climb: -0.5, hang: 1, curtain: TRAIL_CURTAIN };
+    default:
+      return { climb: climbingTendency, hang, curtain: CURTAIN_MIN + (CURTAIN_MAX - CURTAIN_MIN) * hang };
+  }
 }
 
 /** The routed Strands of one Climber, before leaves and meshes. */
@@ -59,24 +109,42 @@ export interface Routing {
  */
 export function routeClimber(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
   const near = host?.closest([0, 0, 0], rules.reach);
-  const surface = near ? host! : GROUND;
+  const points = rules.points ?? [];
+  // Points and no surface within Reach: strung through the air from the Plant's own position.
+  const strung = !near && points.length > 0;
+  const surface = near ? host! : strung ? (host ?? NOTHING) : GROUND;
   const root = near ?? GROUND.closest([0, 0, 0], Infinity)!;
-  const rootingPoint = settle(root, rules.clearance, [0, 0, 0]);
+  const rootingPoint: Vec3 = strung ? [0, 0, 0] : settle(root, rules.clearance, [0, 0, 0]);
+  const weights = weightsOf(rules);
   const strands: ClimberStrand[] = [];
   const { leaders } = rules.block;
   for (let k = 0; k < leaders; k++) {
     const id = String(k);
     const random = randomStream(seed, `strand/${id}`);
-    const heading = leaderHeading(root.normal, k, leaders, random, rules.block.climbingTendency);
-    const first: StrandNode = { position: rootingPoint, heading, normal: root.normal, distance: 0, free: 0, released: false, state: random.state };
+    const heading = strung ? airHeading(points, random) : leaderHeading(root.normal, k, leaders, random, weights.climb);
+    const first: StrandNode = {
+      position: rootingPoint,
+      heading,
+      normal: strung ? null : root.normal,
+      distance: 0,
+      free: 0,
+      released: false,
+      state: random.state,
+    };
     const leader: ClimberStrand = { id, parent: null, level: 0, nodes: grow(first, rules.reach, rules, surface) };
     strands.push(leader, ...sideStrands(leader, rules, seed, surface));
   }
-  return { rootingPoint, groundCover: !near, strands };
+  return { rootingPoint, groundCover: !near && !strung, strands };
 }
 
-/** A Leader's first heading: along the surface, fanned round "up the surface" (or round the ground plane). */
-function leaderHeading(normal: Vec3, k: number, count: number, random: RandomStream, tendency: number): Vec3 {
+/** A Host with no surfaces at all (Attachment Points only). */
+const NOTHING: HostSurface = { closest: () => null, hit: () => null };
+
+/**
+ * A Leader's first heading: along the surface, fanned round "up the surface" (or round the ground plane);
+ * round "down the surface" when `climb` is negative (Climber Mode trail).
+ */
+function leaderHeading(normal: Vec3, k: number, count: number, random: RandomStream, climb: number): Vec3 {
   const upAlong = sub(UP, scale(normal, dot(UP, normal)));
   const jitter = random.range(-0.5, 0.5);
   if (length(upAlong) < 0.2) {
@@ -86,7 +154,16 @@ function leaderHeading(normal: Vec3, k: number, count: number, random: RandomStr
   }
   const fan = count > 1 ? ((k / (count - 1)) * 2 - 1) * LEADER_FAN : 0;
   // A weak Climbing Tendency fans out wider.
-  return rotate(normalize(upAlong), normal, (fan * (1.4 - 0.4 * tendency) + jitter * 20) * DEG);
+  return rotate(scale(normalize(upAlong), climb < 0 ? -1 : 1), normal, (fan * (1.4 - 0.4 * Math.max(climb, 0)) + jitter * 20) * DEG);
+}
+
+/** A Leader's first heading with only Attachment Points: toward the nearest one, a little jittered. */
+function airHeading(points: readonly HostPoint[], random: RandomStream): Vec3 {
+  let nearest = points[0]!.position;
+  for (const point of points) if (length(point.position) < length(nearest)) nearest = point.position;
+  const jitter = scale(randomUnit(random), 0.3);
+  const toward = length(nearest) > 1e-6 ? normalize(nearest) : UP;
+  return normalize(add(toward, jitter));
 }
 
 /** Side Strands off a Leader: one per Side Strand place (every `sideSpacing` metres) that its Density keeps. */
@@ -119,15 +196,71 @@ function sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, ho
 export function grow(from: StrandNode, reach: number, rules: StrandRules, host: HostSurface): StrandNode[] {
   const nodes = [from];
   const random = resumeRandom(from.state);
-  const curtain = CURTAIN_MIN + (CURTAIN_MAX - CURTAIN_MIN) * rules.block.hang;
+  const weights = weightsOf(rules);
+  const clear = rules.clear ?? [];
   let node = from;
   while (node.distance + STRAND_STEP <= reach + 1e-9) {
-    const next = node.normal ? clingStep(node, random, rules, host) : freeStep(node, random, rules, host);
-    if (!next.normal && next.free > curtain) break;
+    const toward = pull(node, rules.points);
+    let next: StrandNode;
+    if (toward && toward.distance <= STRAND_STEP * 1.5) next = attach(node, toward.point, rules, host, random);
+    else if (node.normal) next = clingStep(node, random, rules, weights, host, toward);
+    else next = freeStep(node, random, rules, host, toward);
+    // A Curtain stops once it has hung its length; a Strand strung toward a point does not give up.
+    if (!next.normal && next.free > weights.curtain && !toward) break;
+    // A Clear Zone prunes it where it would enter.
+    if (clear.some((zone) => entersZone(zone, node.position, next.position))) break;
     nodes.push(next);
     node = next;
   }
   return nodes;
+}
+
+/** The Attachment Point pulling a Strand at `node`: the nearest one in range ahead of it, other than the last it clung at. */
+interface Pull {
+  point: HostPoint;
+  /** Unit direction from the node to the point. */
+  direction: Vec3;
+  distance: number;
+  /** Weight of the pull: grows from 0 at the edge of its range. */
+  weight: number;
+}
+
+function pull(node: StrandNode, points: readonly HostPoint[] | undefined): Pull | null {
+  if (!points?.length) return null;
+  const radius = node.normal ? ATTRACT_RADIUS : AIR_ATTRACT_RADIUS;
+  let best: Pull | null = null;
+  for (const point of points) {
+    if (point.name === node.attachment) continue;
+    const offset = sub(point.position, node.position);
+    const distance = length(offset);
+    if (distance < 1e-6 || distance > radius || (best && distance >= best.distance)) continue;
+    const direction = scale(offset, 1 / distance);
+    if (dot(direction, node.heading) < AHEAD) continue;
+    best = { point, direction, distance, weight: (node.normal ? ATTRACT : AIR_ATTRACT) * (1 - distance / radius) };
+  }
+  return best;
+}
+
+/**
+ * The Strand reaches an Attachment Point and clings there: on the Host surface at the point when there is
+ * one, else at the point itself in the air (held, so it sways from there).
+ */
+function attach(node: StrandNode, point: HostPoint, rules: StrandRules, host: HostSurface, random: RandomStream): StrandNode {
+  const surface = host.closest(point.position, rules.clearance + STRAND_STEP);
+  const position = surface ? settle(surface, rules.clearance, point.position) : point.position;
+  const normal = surface?.normal ?? null;
+  const moved = sub(position, node.position);
+  const heading = length(moved) > 1e-6 ? normalize(normal ? along(moved, normal) : moved) : node.heading;
+  return {
+    position,
+    heading: length(heading) > 1e-6 ? normalize(heading) : node.heading,
+    normal,
+    distance: node.distance + STRAND_STEP,
+    free: 0,
+    released: false,
+    attachment: point.name,
+    state: random.state,
+  };
 }
 
 /** A random unit vector from the stream. */
@@ -149,10 +282,18 @@ function settle(hit: SurfaceHit, clearance: number, from?: Vec3): Vec3 {
   return add(hit.point, scale(direction, clearance));
 }
 
-/** One step of a clinging Strand: along the surface, up by its Climbing Tendency; at an edge or overhang it may let go. */
-function clingStep(node: StrandNode, random: RandomStream, rules: StrandRules, host: HostSurface): StrandNode {
+/**
+ * One step of a clinging Strand: along the surface, up by its Climbing Tendency and toward a pulling
+ * Attachment Point; at an edge or overhang it may let go, and it leaves the surface for a point off it.
+ */
+function clingStep(node: StrandNode, random: RandomStream, rules: StrandRules, weights: Weights, host: HostSurface, toward: Pull | null): StrandNode {
   const normal = node.normal!;
-  const wish = add(add(scale(node.heading, MOMENTUM), scale(randomUnit(random), WANDER)), scale(UP, CLIMB * rules.block.climbingTendency));
+  if (toward && dot(sub(toward.point.position, node.position), normal) > rules.clearance + STRAND_STEP) {
+    // The point lies off the surface: strung through the air toward it.
+    return freeStep(node, random, rules, host, toward);
+  }
+  let wish = add(add(scale(node.heading, MOMENTUM), scale(randomUnit(random), WANDER)), scale(UP, CLIMB * weights.climb));
+  if (toward) wish = add(wish, scale(toward.direction, toward.weight));
   let direction = along(wish, normal);
   if (length(direction) < 1e-3) direction = along(node.heading, normal);
   if (length(direction) < 1e-3) direction = perpendicular(normal);
@@ -167,20 +308,24 @@ function clingStep(node: StrandNode, random: RandomStream, rules: StrandRules, h
   const fellAway = !below || below.distance > clearance + STRAND_STEP * 0.2;
   const overhang = !!below && below.normal[1] < OVERHANG && normal[1] >= OVERHANG;
   // At an edge (the surface fell away under the tip) or entering an overhang, it lets go by Hang.
-  if ((fellAway || overhang) && (!below || random.next() < rules.block.hang)) {
+  if ((fellAway || overhang) && (!below || random.next() < weights.hang)) {
     return { ...free(node, target, random), released: true };
   }
   return clinging(node, settle(below!, clearance, target), below!.normal, random);
 }
 
-/** One step of a free Strand (a Curtain, or in the air): momentum, a little random, gravity by free length. */
-function freeStep(node: StrandNode, random: RandomStream, rules: StrandRules, host: HostSurface): StrandNode {
-  const wish = add(scale(node.heading, MOMENTUM), scale(randomUnit(random), FREE_WANDER));
-  wish[1] -= GRAVITY * pow(Math.min(node.free / CURTAIN_BEND, 1), 0.7);
+/**
+ * One step of a free Strand (a Curtain, or in the air): momentum, a little random, gravity by free length.
+ * Strung toward a pulling Attachment Point, it bends to it and gravity only makes it sag.
+ */
+function freeStep(node: StrandNode, random: RandomStream, rules: StrandRules, host: HostSurface, toward: Pull | null): StrandNode {
+  let wish = add(scale(node.heading, MOMENTUM), scale(randomUnit(random), FREE_WANDER));
+  if (toward) wish = add(wish, scale(toward.direction, toward.weight));
+  wish[1] -= GRAVITY * (toward ? SAG : 1) * pow(Math.min(node.free / CURTAIN_BEND, 1), 0.7);
   const target = add(node.position, scale(normalize(wish), STRAND_STEP));
   const wall = host.hit(node.position, target);
   if (wall) return clinging(node, settle(wall, rules.clearance), wall.normal, random);
-  if (!node.released) {
+  if (!node.released && !toward) {
     const near = host.closest(target, rules.clearance + STRAND_STEP * 0.5);
     if (near) return clinging(node, settle(near, rules.clearance, target), near.normal, random);
   }
@@ -190,8 +335,11 @@ function freeStep(node: StrandNode, random: RandomStream, rules: StrandRules, ho
 function clinging(node: StrandNode, position: Vec3, normal: Vec3, random: RandomStream): StrandNode {
   const moved = sub(position, node.position);
   const heading = length(moved) > 1e-6 ? normalize(along(moved, normal)) : node.heading;
-  return { position, heading, normal, distance: node.distance + STRAND_STEP, free: 0, released: false, state: random.state };
+  return { position, heading, normal, distance: node.distance + STRAND_STEP, free: 0, released: false, ...attachmentOf(node), state: random.state };
 }
+
+/** Carries the last Attachment Point a Strand clung at on to its next node. */
+const attachmentOf = (node: StrandNode) => (node.attachment === undefined ? {} : { attachment: node.attachment });
 
 function free(node: StrandNode, position: Vec3, random: RandomStream): StrandNode {
   return {
@@ -201,6 +349,7 @@ function free(node: StrandNode, position: Vec3, random: RandomStream): StrandNod
     distance: node.distance + STRAND_STEP,
     free: node.free + STRAND_STEP,
     released: false,
+    ...attachmentOf(node),
     state: random.state,
   };
 }

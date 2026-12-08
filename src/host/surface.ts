@@ -4,6 +4,7 @@
 import { MeshBVH } from 'three-mesh-bvh';
 import {
   BatchedMesh,
+  Box3,
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
@@ -14,10 +15,13 @@ import {
   Object3D,
   Ray,
   SkinnedMesh,
+  type SphereGeometry,
   Triangle,
   Vector3,
+  type Vector3Like,
 } from 'three/webgpu';
-import type { HostSurface, SurfaceHit, Vec3 } from '../generator';
+import type { ClearZone, HostPoint, HostSurface, SurfaceHit, Vec3 } from '../generator';
+import type { AttachmentPoint } from './points';
 
 /**
  * A Climber's Host (ADR 0024): what the app gives each Climber to grow over, at `createPlant`. It is never
@@ -30,6 +34,76 @@ export interface Host {
    * tree.js Plant is climbed on its wood only; Climbers (other ones and the Climber itself) are ignored.
    */
   objects?: readonly Object3D[];
+  /**
+   * Attachment Points: named places that attract nearby Strands to cling there (see
+   * {@link attachmentPointsFrom}). With points and no surfaces, Strands are strung through the air between them.
+   */
+  points?: readonly AttachmentPoint[];
+  /**
+   * Clear Zones (ADR 0031): any Object3Ds (invisible proxies too), read by their world bounds, a box (or a
+   * sphere for a sphere geometry). A Strand stops where it would enter one, as if pruned.
+   */
+  clear?: readonly Object3D[];
+}
+
+/** What routing reads of a Host, in the Climber's space (see {@link hostSurface}). */
+export interface HostContext {
+  host?: HostSurface;
+  points?: HostPoint[];
+  clear?: ClearZone[];
+}
+
+/**
+ * Everything routing reads of a Host, in the space of `climber` (or in world space without one, as at
+ * createPlant): its surfaces, its Attachment Points and its Clear Zones. Nothing is written to any object.
+ */
+export function hostContext(host: Host | undefined, climber?: Object3D): HostContext {
+  const context: HostContext = {};
+  const surface = hostSurface(host, climber);
+  if (surface) context.host = surface;
+  const toClimber = climber ? worldMatrix(climber).invert() : new Matrix4();
+  if (host?.points?.length) context.points = host.points.map((point) => attachmentPoint(point, toClimber, climber));
+  const zones = (host?.clear ?? []).flatMap((object) => clearZone(object, toClimber) ?? []);
+  if (zones.length) context.clear = zones;
+  return context;
+}
+
+/** An Attachment Point in Climber space: local to its object, or else in the Climber's parent space. */
+function attachmentPoint(point: AttachmentPoint, toClimber: Matrix4, climber: Object3D | undefined): HostPoint {
+  const { position } = point;
+  const local = Array.isArray(position) ? new Vector3(position[0], position[1], position[2]) : new Vector3().copy(position as Vector3Like);
+  const space = point.object ? worldMatrix(point.object) : climber?.parent ? worldMatrix(climber.parent) : new Matrix4();
+  return { name: point.name, position: v(local.applyMatrix4(space).applyMatrix4(toClimber)) };
+}
+
+/**
+ * A Clear Zone from an object's world bounds: a sphere when it is one sphere-geometry mesh, else the
+ * world box round all its meshes (null when it has none), turned into the Climber's space.
+ */
+function clearZone(object: Object3D, toClimber: Matrix4): ClearZone | null {
+  const meshes: { mesh: Mesh; world: Matrix4 }[] = [];
+  const visit = (o: Object3D, parentWorld: Matrix4) => {
+    const world = new Matrix4().multiplyMatrices(parentWorld, localMatrix(o));
+    if (o instanceof Mesh) meshes.push({ mesh: o, world });
+    for (const child of o.children) visit(child, world);
+  };
+  visit(object, object.parent ? worldMatrix(object.parent) : new Matrix4());
+  if (meshes.length === 0) return null;
+  const sphere = meshes.length === 1 && (meshes[0]!.mesh.geometry as SphereGeometry).type === 'SphereGeometry';
+  if (sphere) {
+    const { mesh, world } = meshes[0]!;
+    const toZone = new Matrix4().multiplyMatrices(toClimber, world);
+    const radius = (mesh.geometry as SphereGeometry).parameters.radius * toZone.getMaxScaleOnAxis();
+    return { shape: 'sphere', center: v(new Vector3().setFromMatrixPosition(toZone)), radius };
+  }
+  const box = new Box3();
+  for (const { mesh, world } of meshes) {
+    const geometry = mesh.geometry as BufferGeometry;
+    const bounds = geometry.boundingBox?.clone() ?? new Box3().setFromBufferAttribute(geometry.getAttribute('position') as BufferAttribute);
+    box.union(bounds.applyMatrix4(world));
+  }
+  // The box is in world space: the Climber's space reaches it by the Climber's world matrix.
+  return { shape: 'box', min: v(box.min), max: v(box.max), toZone: toClimber.clone().invert().elements };
 }
 
 /** One triangle set to query: a BVH and where it sits in the Climber's space. */

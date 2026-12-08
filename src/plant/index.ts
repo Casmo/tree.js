@@ -1,10 +1,11 @@
 import { parseDefinition, type DefinitionOf, type PlantDefinition, type PlantDefinitionInput, type TreeDefinition } from '../definition';
-import { generatePlant } from '../generator';
-import { hostSurface, type Host } from '../host';
+import { CLIMBER_MODES, generatePlant, type ClimberMode } from '../generator';
+import { hostContext, type Host } from '../host';
 import { Plant, type PlantOptions } from './Plant';
 
 export { Plant, type PlantOptions } from './Plant';
-export type { Host } from '../host';
+export type { AttachmentPoint, Host } from '../host';
+export type { ClimberMode } from '../generator';
 
 export interface CreatePlantOptions extends PlantOptions {
   /** Picks one individual plant within the Definition's ranges. Default 0. */
@@ -20,6 +21,13 @@ export interface CreatePlantOptions extends PlantOptions {
    * Species can cover a small porch or a big facade. Other Habits ignore it.
    */
   reach?: number;
+  /**
+   * A Climber's Climber Mode (ADR 0024): `auto` (default) climbs, then spills over edges and trails; `climb`
+   * never lets go of the Host, so it only covers it; `trail` heads down, spreads across and hangs long
+   * Curtains, as from a balcony planter. It only changes weights, so each mode is stable per Seed. Other
+   * Habits ignore it.
+   */
+  mode?: ClimberMode;
 }
 
 /**
@@ -35,8 +43,11 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
   const parsed = parseDefinition(definition) as PlantDefinition;
   const seed = options.seed ?? 0;
   if (options.reach !== undefined && !(options.reach > 0)) throw new RangeError(`A Climber's reach must be a number > 0, got ${options.reach}`);
+  if (options.mode !== undefined && !CLIMBER_MODES.includes(options.mode)) {
+    throw new RangeError(`A Climber Mode must be one of ${CLIMBER_MODES.join(', ')}, got ${String(options.mode)}`);
+  }
   // Only a Climber reads its Host (and so loads the Host queries' acceleration structures).
-  const context = parsed.habit === 'climber' ? { host: hostSurface(options.host), reach: options.reach } : {};
+  const context = parsed.habit === 'climber' ? { ...hostContext(options.host), reach: options.reach, mode: options.mode } : {};
   return new Plant(parsed, generatePlant(parsed, seed, context), {
     growth: options.growth,
     wind: options.wind,
