@@ -14,7 +14,7 @@ async function waitForEditor(page: Page) {
     return {
       status,
       error,
-      definition: store!.state.definition,
+      definition: store!.state.definition as TreeDefinition,
       plantId: preview?.tree?.id,
       fruitVertices: preview?.tree?.fruit.geometry.getAttribute('position')?.count ?? 0,
       woodVertices: preview?.tree?.wood.geometry.getAttribute('position')?.count ?? 0,
@@ -199,7 +199,7 @@ test('Roots can be added right after the Trunk panel, tuned, removed, and export
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const initial = await waitForEditor(page);
   expect(initial.definition).not.toHaveProperty('roots');
-  const panelIds = await page.locator('section[id^="panel-"]').evaluateAll((sections) => sections.map((section) => section.id));
+  const panelIds = await page.locator('section[id^="panel-"]:not([hidden])').evaluateAll((sections) => sections.map((section) => section.id));
   expect(panelIds[panelIds.indexOf('panel-trunk') + 1]).toBe('panel-roots');
 
   await page.getByRole('button', { name: 'Add Roots', exact: true }).click();

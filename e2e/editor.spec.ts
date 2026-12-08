@@ -4,6 +4,7 @@ import { validateBytes } from 'gltf-validator';
 import type { Mesh } from 'three/webgpu';
 import { bakePlant, createTree, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
 import { STYLE_NAMES } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -12,7 +13,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, backend, error, store, preview } = window.treeEditor;
-    return { status, backend, error, state: store?.state, plantId: preview?.tree?.id };
+    return { status, backend, error, state: store?.state as TreeEditorState | undefined, plantId: preview?.tree?.id };
   });
 }
 
@@ -33,7 +34,7 @@ test('smoke: load, edit a parameter, export JSON that the library loads', async 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe('my-oak.tree.json');
+  expect(download.suggestedFilename()).toBe('my-oak.plant.json');
   const json = await readFile((await download.path())!, 'utf8');
 
   const exported = JSON.parse(json);
@@ -76,9 +77,9 @@ test('pick a Species and a Style, switch Style keeping shape edits, undo; reload
   const species = page.getByLabel('Species', { exact: true });
   const style = page.getByLabel('Style', { exact: true });
   const groups = await species.locator('optgroup').evaluateAll((elements) => elements.map((element) => (element as HTMLOptGroupElement).label));
-  expect(groups.slice(0, 2)).toEqual(['Generic', 'Broadleaf']);
-  await expect(species.locator('optgroup[label="Generic"] option')).toHaveText(['Generic broadleaf', 'Generic conifer']);
-  await expect(species.locator('optgroup[label="Broadleaf"] option[value="oak"]')).toHaveText('Oak');
+  expect(groups).toEqual(['Trees: Generic', 'Trees: Broadleaf', 'Trees: Conifer', 'Shrubs']);
+  await expect(species.locator('optgroup[label="Trees: Generic"] option')).toHaveText(['Generic broadleaf', 'Generic conifer']);
+  await expect(species.locator('optgroup[label="Trees: Broadleaf"] option[value="oak"]')).toHaveText('Oak');
 
   await style.selectOption('realistic');
   await species.selectOption('oak');

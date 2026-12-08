@@ -366,7 +366,7 @@ scene.add(rose, winter, createPlant(mound, { seed: 3, growth: 0.4 }));
 **Rugosa Rose** has cup Flowers in pink or white Flower Palettes that bloom in June and again on and off until
 autumn, red round hips from late summer into winter and yellow-orange autumn leaves. **Hydrangea** has mophead
 `head` Flowers in white, pink or blue Palettes that fade to a papery brown and stay on the bare Stems through
-winter. Shrubs do not form Forests yet, and the Tree Editor starts from Trees only.
+winter. Shrubs do not form Forests yet. The [Tree Editor](#tree-editor) starts a Shrub from either Species.
 
 ## Tree Definitions and Seeds
 
@@ -1960,10 +1960,21 @@ await tree.ready;
 
 ![The Tree Editor: a parameter sidebar next to a live preview of a stylized broadleaf](docs/images/editor.png)
 
-The Tree Editor is a web app for designing Tree Definitions: start from a Style, change every parameter with
+The Tree Editor is a web app for designing Plant Definitions of every Habit: start from a Species (or a
+generic Tree Form) in a Style, change every parameter with
 a live preview (Seed, Growth, Season, Wind, Tree Effects), sculpt single branches and leaf areas of one Seed
-(move, cut, paint leaves), undo/redo, and export the Definition as JSON for
-`createTree(definition)` (or a Baked Tree as `.glb`). The Shading field offers all six shadings. A
+(move, cut, paint leaves), undo/redo, and save the Definition as `<name>.plant.json` (Schema Version 4) for
+`createPlant(definition)` (or a Baked Tree as `.glb`). The Start picker is grouped by Habit: Trees (Generic,
+Broadleaf, Conifer), then Shrubs, which start from a Species only. Picking a start of another Habit replaces the
+design (after asking, if it was edited): a design is never converted between Habits. Only the panels a Habit has
+are shown: a Shrub has a **Stems** panel (Stem count range, length, Fan, Arch, and the Crown Shape curves of
+the clump outline) instead of Trunk and Roots. A **Flowers** panel next to Fruit (every Habit) holds the Flower
+Type, size, count per twig, Flowering Growth and the Flower Palettes ([Flowers](#tree-definitions-and-seeds)); the flower amount and colour
+tracks are in the Season Profile panel. The editor still opens a `.tree.json` (older Schema Versions migrate) or
+any `.json`, and its "Copy code" snippet uses `createTree`/`<Tree>` for a Tree and `createPlant`/`<Plant>` for
+any other Habit. The work is autosaved in the browser (`tree-editor:autosave`, wrapper version 2); a version 1
+autosave migrates, and one the editor cannot read is kept under `tree-editor:autosave:kept` while the editor
+starts fresh with a notice. The Shading field offers all six shadings. A
 **Leaf Palettes** editor at the end of the Season Profile panel adds and removes [Leaf Palettes](#leaf-palettes)
 (each a leaf colour keyframe track and an accent colour) and says which one the current Seed picks. While the
 shading is `enchanted`, an **Inner Glow** toggle in the Materials panel turns on `materials.innerGlow`, with

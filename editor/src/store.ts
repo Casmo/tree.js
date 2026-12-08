@@ -1,22 +1,12 @@
-// The editor's single source of truth: the Tree Definition being designed plus the preview's
+// The editor's single source of truth: the Plant Definition being designed (of any Habit) plus the preview's
 // Seed, Growth and Season. Every panel writes through this store and every view subscribes to it.
 // States are immutable snapshots (a new object per change; `definition` is replaced, never
 // mutated), so undo/redo can keep a list of them and autosave can serialise one.
-import { DefinitionError, extendDefinition, parseDefinition, type DefinitionPatch, type PlantDefinition, type TreeDefinition } from '@casmo/tree.js';
-
-/**
- * Parses a Definition for the editor, which designs Trees only for now (its panels are a Tree's); any other
- * Habit is refused with a DefinitionError naming `habit`.
- */
-export function parseTreeDefinition(input: unknown): TreeDefinition {
-  const definition: PlantDefinition = parseDefinition(input);
-  if (definition.habit !== 'tree') throw new DefinitionError('habit', `is "${definition.habit}": the Tree Editor designs Trees only for now`);
-  return definition;
-}
+import { extendDefinition, parseDefinition, type DefinitionPatch, type PlantDefinition } from '@casmo/tree.js';
 
 export interface EditorState {
-  /** The Tree Definition being designed (always complete and valid). */
-  readonly definition: TreeDefinition;
+  /** The Plant Definition being designed, of any Habit (always complete and valid). */
+  readonly definition: PlantDefinition;
   /** The preview's Seed (non-negative integer). Not part of the Definition. */
   readonly seed: number;
   /** The preview's Growth, 0..1. */
@@ -27,8 +17,8 @@ export interface EditorState {
   readonly source: string;
 }
 
-/** Fields of the state to replace; a Definition of any Habit may be given (it is checked to be a Tree's). */
-export type EditorStatePatch = Partial<Omit<EditorState, 'definition'>> & { definition?: PlantDefinition };
+/** Fields of the state to replace. */
+export type EditorStatePatch = Partial<EditorState>;
 
 export type EditorListener = (state: EditorState, previous: EditorState) => void;
 
@@ -45,7 +35,10 @@ export interface EditorStore {
   set(partial: EditorStatePatch): void;
   /** Changes some parameters of the Definition (deep merge, arrays replace); throws on invalid values. */
   editDefinition(patch: DefinitionPatch): void;
-  /** Starts over from a Definition object or JSON string (older schema versions are migrated). */
+  /**
+   * Starts over from a Definition object or JSON string of any Habit (older schema versions, e.g. a
+   * `.tree.json`, are migrated).
+   */
   loadDefinition(input: unknown, source: string): void;
 }
 
@@ -74,7 +67,7 @@ function sameState(a: EditorState, b: EditorState): boolean {
 
 export function createEditorStore(init: EditorStoreInit): EditorStore {
   let state = normalise({
-    definition: parseTreeDefinition(init.definition),
+    definition: parseDefinition(init.definition),
     seed: init.seed ?? 1,
     growth: init.growth ?? 1,
     season: init.season ?? 0.37,
@@ -84,7 +77,7 @@ export function createEditorStore(init: EditorStoreInit): EditorStore {
 
   const set = (partial: EditorStatePatch): void => {
     const definition =
-      partial.definition && partial.definition !== state.definition ? parseTreeDefinition(partial.definition) : state.definition;
+      partial.definition && partial.definition !== state.definition ? parseDefinition(partial.definition) : state.definition;
     const next = normalise({ ...state, ...partial, definition });
     if (sameState(next, state)) return;
     const previous = state;
@@ -105,7 +98,7 @@ export function createEditorStore(init: EditorStoreInit): EditorStore {
       set({ definition: extendDefinition(state.definition, patch) });
     },
     loadDefinition(input, source) {
-      set({ definition: parseTreeDefinition(input), source });
+      set({ definition: parseDefinition(input), source });
     },
   };
 }

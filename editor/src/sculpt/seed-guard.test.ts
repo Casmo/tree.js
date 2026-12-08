@@ -3,6 +3,7 @@ import { DEFAULT_DEFINITION } from '@casmo/tree.js';
 import { createEditorStore } from '../store';
 import { createSeedGuard } from './seed-guard';
 import { cutBranch } from './sculpts';
+import { treeOf } from '../test-tree';
 
 function setup(sculptSeed: number | null) {
   const definition = sculptSeed === null ? DEFAULT_DEFINITION : cutBranch(DEFAULT_DEFINITION, sculptSeed, '0.1');
@@ -44,6 +45,6 @@ describe('changing Seed while Sculpts exist', () => {
     expect(await first).toBe(true);
     expect(await second).toBe(true);
     expect(store.state.seed).toBe(8);
-    expect(store.state.definition.tree.sculpts).toEqual([{ seed: 5, path: '0.1', action: 'cut' }]);
+    expect(treeOf(store.state.definition).sculpts).toEqual([{ seed: 5, path: '0.1', action: 'cut' }]);
   });
 });

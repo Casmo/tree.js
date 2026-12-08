@@ -1,4 +1,4 @@
-// Parameter panels generated from the field table: Tree (name), Trunk, Leaves, Materials,
+// Parameter panels generated from the field table: Plant (name), Trunk, Leaves, Materials,
 // Seed variation. Branching levels, the Season Profile and Wind have their own panels.
 import { DEFAULT_GROUND_TINT } from '@casmo/tree.js';
 import { getAt } from '../definition-path';
@@ -9,10 +9,11 @@ import { fieldControl, setDefinitionValue } from './controls';
 import { GROUND_TINT_FIELDS, INNER_GLOW_FIELDS, MATERIAL_FEATURES, PARAMETER_GROUPS, type FieldGroup } from './fields';
 import type { Panel, PanelContext } from './types';
 
-export function fieldGroupPanel(group: FieldGroup): Panel {
+export function fieldGroupPanel(group: FieldGroup, habits?: Panel['habits']): Panel {
   return {
     id: group.id,
     title: group.title,
+    ...(habits ? { habits } : {}),
     render(context) {
       const root = document.createElement('div');
       root.append(...group.fields.map((field) => fieldControl(context, field)));
@@ -28,7 +29,8 @@ function group(id: string): FieldGroup {
 }
 
 export const treePanel = fieldGroupPanel(group('tree'));
-export const trunkPanel = fieldGroupPanel(group('trunk'));
+/** The trunk, with its Root Flare: a Tree's only. */
+export const trunkPanel = fieldGroupPanel(group('trunk'), ['tree']);
 export const leavesPanel = fieldGroupPanel(group('leaves'));
 /**
  * The Materials panel: the field table's Materials fields, with the Ground Tint toggle (and, while

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { branchLevelFields, PARAMETER_GROUPS, type Field } from '../editor/src/panels/fields';
+import type { TreeDefinition } from '../src/index';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -8,7 +9,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    return { status, error, definition: store!.state.definition, plantId: preview?.tree?.id };
+    return { status, error, definition: store!.state.definition as TreeDefinition, plantId: preview?.tree?.id };
   });
 }
 

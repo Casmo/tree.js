@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { createTree, hashPlantData, parseDefinition, type TreeDefinition } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -13,7 +14,7 @@ async function waitForEditor(page: Page) {
     return {
       status,
       error,
-      state: store!.state,
+      state: store!.state as TreeEditorState,
       paths: tree?.data.skeleton.branches.map((b) => b.path) ?? [],
       leaves: tree?.data.skeleton.leaves.length ?? 0,
     };
