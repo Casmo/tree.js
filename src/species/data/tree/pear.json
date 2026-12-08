@@ -70,6 +70,12 @@
     "type": "plated",
     "color": "#7d7468"
   },
+  "flowers": {
+    "type": "blossom",
+    "count": 3,
+    "size": 0.03,
+    "sizeVariation": 0.2
+  },
   "fruit": {
     "type": "pear",
     "count": 0.4,
@@ -134,7 +140,7 @@
         "value": 0
       }
     ],
-    "blossom": [
+    "flowers": [
       {
         "t": 0,
         "value": 0
@@ -156,7 +162,12 @@
         "value": 0
       }
     ],
-    "blossomColor": "#fbf8f2",
+    "flowerColor": [
+      {
+        "t": 0,
+        "value": "#fbf8f2"
+      }
+    ],
     "fruit": [
       {
         "t": 0.18,

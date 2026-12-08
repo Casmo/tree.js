@@ -1,6 +1,7 @@
 import {
   DEFAULT_BRANCH_LEVEL,
   DEFAULT_DEFINITION,
+  DEFAULT_FLOWERS,
   DEFAULT_FRUIT,
   DEFAULT_GROUND_TINT,
   DEFAULT_INNER_GLOW,
@@ -10,6 +11,7 @@ import {
 } from './defaults';
 import {
   BARK_TYPES,
+  FLOWER_TYPES,
   FRUIT_TYPES,
   CURRENT_SCHEMA_VERSION,
   LEAF_TYPES,
@@ -22,6 +24,8 @@ import {
   type BarkMaterialDefinition,
   type BranchLevelDefinition,
   type CutSculpt,
+  type FlowerPalette,
+  type FlowersDefinition,
   type FruitDefinition,
   type GroundTintDefinition,
   type InnerGlowDefinition,
@@ -277,6 +281,17 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
     massLayering: optional(positive),
     growthStart: optional(unit),
   }),
+  flowers: optionalBlock<FlowersDefinition>(
+    obj<FlowersDefinition>({
+      type: oneOf(...FLOWER_TYPES),
+      count: nonNegative,
+      size: positive,
+      sizeVariation: unit,
+      floweringGrowth: optional(unit),
+      palettes: optional(arr(obj<FlowerPalette>({ flowerColor: track(hexColor) }), { min: 1 })),
+    }),
+    DEFAULT_FLOWERS,
+  ),
   fruit: optionalBlock<FruitDefinition>(
     obj<FruitDefinition>({
       type: oneOf(...FRUIT_TYPES),
@@ -319,8 +334,8 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
   season: obj<SeasonProfileDefinition>({
     leafColor: track(hexColor),
     leafCoverage: track(unit),
-    blossom: track(unit),
-    blossomColor: hexColor,
+    flowers: optional(track(unit)),
+    flowerColor: optional(track(hexColor)),
     fruit: optional(track(unit)),
     fruitColor: optional(track(hexColor)),
     leafPalettes: optional(arr(obj<LeafPalette>({ leafColor: track(hexColor), accent: hexColor }), { min: 1 })),

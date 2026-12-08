@@ -64,7 +64,6 @@ test('every Definition field can be edited and the preview regenerates', async (
     ...PARAMETER_GROUPS.flatMap((group) => group.fields.map((field) => [field, field.path] as const)),
     ...branchLevelFields().map((field) => [field, `tree.branches.0.${field.path}`] as const),
     ...branchLevelFields().map((field) => [field, `tree.branches.1.${field.path}`] as const),
-    [{ kind: 'color', path: 'season.blossomColor', label: '' } as Field, 'season.blossomColor'] as const,
   ];
   for (const [field, path] of fields) {
     const value = newValue(field, at(definition, path));
@@ -156,14 +155,14 @@ test('Season Profile keyframes can be added, moved and removed', async ({ page }
   // Leaf colour keys are colours; a track keeps at least one key.
   await byId(page, 'season.leafColor.0.value').fill('#ff0000');
   expect((await waitForEditor(page)).definition.season.leafColor[0]!.value).toBe('#ff0000');
-  const blossom = (await waitForEditor(page)).definition.season.blossom;
-  for (let i = blossom.length; i > 1; i--) await page.getByRole('button', { name: `Remove Blossom key ${i}` }).click();
-  await expect(page.getByRole('button', { name: 'Remove Blossom key 1' })).toBeDisabled();
+  const leafColor = (await waitForEditor(page)).definition.season.leafColor;
+  for (let i = leafColor.length; i > 1; i--) await page.getByRole('button', { name: `Remove Leaf colour key ${i}` }).click();
+  await expect(page.getByRole('button', { name: 'Remove Leaf colour key 1' })).toBeDisabled();
 
   // A key time outside 0..1 is rejected at the field.
-  await byId(page, 'season.blossom.0.t').fill('1.5');
-  await byId(page, 'season.blossom.0.t').press('Enter');
-  await expect(byId(page, 'season.blossom.0.t-error')).toContainText('season.blossom[0].t must be a number from 0 to 1');
+  await byId(page, 'season.leafColor.0.t').fill('1.5');
+  await byId(page, 'season.leafColor.0.t').press('Enter');
+  await expect(byId(page, 'season.leafColor.0.t-error')).toContainText('season.leafColor[0].t must be a number from 0 to 1');
 });
 
 test('branching levels can be added and removed', async ({ page }) => {

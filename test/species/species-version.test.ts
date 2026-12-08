@@ -40,6 +40,20 @@ describe('parseSpecies', () => {
     expect(parseSpecies(preOne)).toEqual({ ...preOne, habit: 'tree', speciesVersion: 1 });
   });
 
+  it("migrates a pre-1.0 Species' blossom to Flowers of type blossom, and drops an all-zero blossom (ADR 0026)", () => {
+    const blossom = [{ t: 0, value: 0 }, { t: 0.06, value: 1 }, { t: 0.15, value: 0 }];
+    const cherry = parseSpecies({ ...preOne, season: { ...preOne.season, blossom, blossomColor: '#f7c9d6' } });
+    expect(cherry.flowers).toEqual({ type: 'blossom' });
+    expect(cherry.season).toEqual({ ...preOne.season, flowers: blossom, flowerColor: [{ t: 0, value: '#f7c9d6' }] });
+    const bare = parseSpecies({ ...preOne, season: { ...preOne.season, blossom: [{ t: 0, value: 0 }], blossomColor: '#ffffff' } });
+    expect(bare).toEqual({ ...preOne, habit: 'tree', speciesVersion: 1 });
+  });
+
+  it('validates a Species\' Flowers with the Plant Definition\'s rules', () => {
+    expect(parseSpecies({ ...current, flowers: { type: 'cup', count: 1, size: 0.08, sizeVariation: 0.2 } }).flowers?.type).toBe('cup');
+    expect(() => parseSpecies({ ...current, flowers: { type: 'tulip' } })).toThrow(/flowers\.type/);
+  });
+
   it('accepts a JSON string and never mutates its input', () => {
     const input = structuredClone(preOne);
     expect(parseSpecies(JSON.stringify(preOne))).toEqual(parseSpecies(input));

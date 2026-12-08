@@ -283,7 +283,7 @@ export const BRANCH_LEVEL_CURVES: {
   { key: 'angleProfile', label: 'Angle curve', min: 0, max: 2, absent: FLAT_CURVE },
 ];
 
-type SeasonTrackKey = Exclude<keyof PlantDefinition['season'], 'blossomColor'>;
+type SeasonTrackKey = keyof PlantDefinition['season'];
 
 /**
  * The Season Profile keyframe tracks; `kind` is the type of a keyframe's value. Optional tracks have
@@ -298,7 +298,6 @@ export const SEASON_TRACKS: {
 }[] = [
   { key: 'leafColor', label: 'Leaf colour', kind: 'color' },
   { key: 'leafCoverage', label: 'Leaf coverage', kind: 'fraction' },
-  { key: 'blossom', label: 'Blossom', kind: 'fraction' },
   { key: 'fruit', label: 'Fruit amount', kind: 'fraction', absent: DEFAULT_FRUIT_AMOUNT, fruit: true },
   { key: 'fruitColor', label: 'Fruit colour', kind: 'color', absent: DEFAULT_FRUIT_COLOR, fruit: true },
 ];
@@ -314,5 +313,3 @@ export const LEAF_PALETTES = {
   accent: 'accent',
 } as const;
 
-/** Season fields that are not tracks. */
-export const SEASON_FIELDS: Field[] = [{ kind: 'color', path: 'season.blossomColor', label: 'Blossom colour' }];

@@ -138,6 +138,8 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
     branches: branches.map((b, i) => fullGrowth.get(b.path) ?? own.branches[i]!),
     leaves: leaves.map((leaf) => leafWindow(light, seed, leaf)),
     fruit: fullFruitGrowth.filter((_, i) => kept[i]),
+    // The Light level draws no Flowers yet (ticket #211 keeps a stable half of them).
+    flowers: [],
     roots: roots.map(() => ({ start: 0, end: 0 })),
   };
   const sway = new Map([...branchSway(branches, light.tree.branches.length), ...branchSway(fullBranches, definition.tree.branches.length)]);
@@ -169,12 +171,12 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
   const fruitBuffers = light.fruit
     ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, sway)
     : emptyGeometry();
-  const skeleton = { habit: 'tree' as const, branches, leaves, fruit, roots };
+  const skeleton = { habit: 'tree' as const, branches, leaves, fruit, flowers: [], roots };
   const height = trunkHeight(skeleton);
   for (const buffers of [wood, leafBuffers, fruitBuffers]) writeTrunkSway(buffers, height);
   const crown = crownVolume(leafBuffers.positions, branches);
   if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, growth, crown };
+  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: emptyGeometry(), growth, crown };
 }
 
 /**

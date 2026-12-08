@@ -80,6 +80,12 @@
     "type": "furrowed",
     "color": "#7a6e64"
   },
+  "flowers": {
+    "type": "blossom",
+    "count": 3,
+    "size": 0.04,
+    "sizeVariation": 0.2
+  },
   "fruit": {
     "type": "nut",
     "count": 0.4,
@@ -144,7 +150,7 @@
         "value": 0
       }
     ],
-    "blossom": [
+    "flowers": [
       {
         "t": 0,
         "value": 0
@@ -166,7 +172,12 @@
         "value": 0
       }
     ],
-    "blossomColor": "#f8dbe4",
+    "flowerColor": [
+      {
+        "t": 0,
+        "value": "#f8dbe4"
+      }
+    ],
     "fruit": [
       {
         "t": 0.14,

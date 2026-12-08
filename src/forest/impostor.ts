@@ -96,7 +96,7 @@ const MAX_ATTACHMENTS = 4;
 /**
  * The channels of the tree layer every Impostor bakes: colour (rgb, coverage in a), the tree-space
  * normal (a = leaf flag), the leaves' Season timing (`encodeSeasonTexel`: shift, coverage rank,
- * blossom rank, leaf flag; empty on wood), plus, only when a Material Feature is on, the features
+ * flower rank, leaf flag; empty on wood), plus, only when a Material Feature is on, the features
  * atlas (`FEATURES_CHANNEL`: the pictured point and the raw Structural Occlusion), with `paint`
  * (painted Leaf Masses) the paint atlas (`PAINT_CHANNEL`), and with `glow` (an Inner Glow, measured
  * in that Crown Volume) the glow atlas (`GLOW_CHANNEL`).

@@ -112,12 +112,12 @@ describe('enchanted.apply: colours from the Style, Season timing from the source
   const paletteAt = (definition: PlantDefinition, palette: number, season: number) =>
     evaluateSeason({ ...definition.season, leafColor: definition.season.leafPalettes![palette]!.leafColor }, season).leafColor;
 
-  it.each(SPECIES_NAMES)("%s: keeps the Species' leaf coverage, blossom and Fruit timing", async (id) => {
+  it.each(SPECIES_NAMES)("%s: keeps the Species' leaf coverage, Flower and Fruit timing", async (id) => {
     const species = await loadSpecies(id);
     const { season } = enchanted.default.apply(species);
     expect(season.leafCoverage).toEqual(species.season.leafCoverage);
-    expect(season.blossom).toEqual(species.season.blossom);
-    expect(season.blossomColor).toEqual(species.season.blossomColor);
+    expect(season.flowers).toEqual(species.season.flowers);
+    expect(season.flowerColor).toEqual(species.season.flowerColor);
     if (species.season.fruit) expect(season.fruit).toEqual(species.season.fruit);
   });
 

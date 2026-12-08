@@ -98,8 +98,10 @@ describe('Definition migration', () => {
   // re-recorded once when the trunk's base ring sank below the ground (ADR 0007: only that ring changed), and once
   // when leaves rode on their twig from Leaf Start (ADR 0020: only the leaves' Growth attributes changed).
   // Tip Branches (ADR 0019) add branches to these trees; turned off, the trees are exactly as before.
+  // The broadleaf's blossom migrates to Flowers (ADR 0026), re-recorded in the one Tree re-baseline (#210); without
+  // its Flowers it hashed 528a77fb, f654c2bb and 33e534b7 as before (wood and leaves are unchanged).
   const before = {
-    broadleaf: { 1: '528a77fb', 7: 'f654c2bb', 42: '33e534b7' },
+    broadleaf: { 1: '346db114', 7: 'df71119b', 42: '99845c35' },
     conifer: { 1: '2c27f8d2', 7: '9947b4f3', 42: 'f7031b28' },
   } as const;
   for (const [form, hashes] of Object.entries(before)) {
@@ -371,13 +373,13 @@ describe('Definition validation names the bad field', () => {
     ['bark colour', { schemaVersion: 2, materials: { bark: { color: 'brown' } } }, 'materials.bark.color'],
     ['texture url', { schemaVersion: 2, materials: { leaf: { map: 3 } } }, 'materials.leaf.map'],
     ['shading', { schemaVersion: 2, materials: { shading: 'pbr' } }, 'materials.shading'],
-    ['empty keyframe track', { schemaVersion: 2, season: { blossom: [] } }, 'season.blossom'],
+    ['empty keyframe track', { schemaVersion: 2, season: { leafCoverage: [] } }, 'season.leafCoverage'],
     ['keyframe value', { schemaVersion: 2, season: { leafCoverage: [{ t: 0, value: 2 }] } }, 'season.leafCoverage[0].value'],
     ['keyframe missing t', { schemaVersion: 2, season: { leafColor: [{ value: '#ffffff' }] } }, 'season.leafColor[0].t'],
     [
       'unsorted keyframes',
-      { schemaVersion: 2, season: { blossom: [{ t: 0.5, value: 1 }, { t: 0.2, value: 0 }] } },
-      'season.blossom[1].t',
+      { schemaVersion: 2, season: { leafCoverage: [{ t: 0.5, value: 1 }, { t: 0.2, value: 0 }] } },
+      'season.leafCoverage[1].t',
     ],
     ['wind frequency', { schemaVersion: 2, wind: { frequency: 0 } }, 'wind.frequency'],
     ['variation range', { schemaVersion: 2, variation: { season: 1.5 } }, 'variation.season'],

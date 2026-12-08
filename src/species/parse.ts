@@ -1,5 +1,6 @@
 // Species Version (ADR 0035): the Species validator and migration chain, run by the catalogue loader
 // (`loadSpecies`) and by `Style.apply`. Kept apart from the catalogue so Style.apply never bundles the Species data.
+import { flowersForBlossom } from '../definition/migrations';
 import { DefinitionError, isObject, validateDefinition } from '../definition/schema';
 import { BARK_TYPES, CURRENT_SCHEMA_VERSION, HABITS, LEAF_TYPES } from '../definition/types';
 import type { SpeciesDefinition } from './types';
@@ -24,12 +25,15 @@ type Raw = Record<string, unknown>;
  * To change the Species format: bump CURRENT_SPECIES_VERSION, add `SPECIES_MIGRATIONS[old]` and a test.
  */
 export const SPECIES_MIGRATIONS: Record<number, (input: Raw) => Raw> = {
-  /** Pre-1.0 (version 0, no `speciesVersion`) -> 1: every Species was a tree, so a missing `habit` is `'tree'`. */
-  0: (input) => ({ ...input, habit: input.habit ?? 'tree', speciesVersion: 1 }),
+  /**
+   * Pre-1.0 (version 0, no `speciesVersion`) -> 1: every Species was a tree, so a missing `habit` is `'tree'`, and
+   * its blossom leaf recolour becomes Flowers of type `blossom`, as in a Definition (ADR 0026).
+   */
+  0: (input) => ({ ...input, ...flowersForBlossom(input.season), habit: input.habit ?? 'tree', speciesVersion: 1 }),
 };
 
 const FORMS = ['broadleaf', 'conifer'];
-const SPECIES_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', 'speciesVersion', 'form', 'trunk', 'branches', 'foliage', 'bark', 'fruit', 'roots', 'season', 'wind', 'variation'];
+const SPECIES_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', 'speciesVersion', 'form', 'trunk', 'branches', 'foliage', 'bark', 'flowers', 'fruit', 'roots', 'season', 'wind', 'variation'];
 const REQUIRED_FIELDS = ['id', 'name', 'habit', 'speciesVersion', 'form', 'trunk', 'branches', 'foliage', 'bark', 'season', 'wind', 'variation'];
 const TRUNK_REQUIRED = ['length', 'radius', 'taper', 'lengthVariation', 'bend'];
 const BRANCH_REQUIRED = ['count', 'start', 'end', 'angle', 'angleVariation', 'spiral', 'length', 'lengthVariation', 'radius', 'taper', 'bend', 'gravity'];
@@ -44,7 +48,7 @@ const list = (values: readonly string[]) => values.map((v) => `"${v}"`).join(', 
  * Turns untrusted Species data (an object or a JSON string) into a valid Species at {@link CURRENT_SPECIES_VERSION}:
  * - a Species without `speciesVersion` is pre-1.0 (version 0); a missing `habit` there means Tree;
  * - older Species Versions are migrated, a newer one is refused ("upgrade the library");
- * - every field is validated (shape, Season, Wind and Fruit with the Plant Definition's own rules), unknown fields
+ * - every field is validated (shape, Season, Wind, Flowers and Fruit with the Plant Definition's own rules), unknown fields
  *   and polygon detail (`sides`, `sections`: the Style's choice) are refused.
  * Throws {@link SpeciesError} naming the first bad field. Never mutates `input`; returns a fresh object.
  */
@@ -128,6 +132,7 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
       season: species.season,
       wind: species.wind,
       variation: species.variation,
+      ...(species.flowers === undefined ? {} : { flowers: species.flowers }),
       ...(species.fruit === undefined ? {} : { fruit: species.fruit }),
     });
   } catch (error) {

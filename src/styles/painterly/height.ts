@@ -1,5 +1,5 @@
 // Painterly height compression (ADR 0013): the Painterly Style scales each tree uniformly (trunk length
-// and radius, leaf size, Fruit and Ground Tint together; branch and Root fields are fractions of their
+// and radius, leaf size, Flowers, Fruit and Ground Tint together; branch and Root fields are fractions of their
 // parent, so they follow) so that its fully grown height maps linearly from its real height into the
 // Painterly range, keeping the order between Species. Only the overall size changes, never the shape.
 import { parseDefinition } from '../../definition/parse';
@@ -59,13 +59,14 @@ export function painterlyHeight(height: number): number {
 
 /** Scales a tree uniformly by `factor`: every length in metres; every other length is a fraction of one. Pure. */
 export function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
-  const { leaves, fruit, materials } = definition;
+  const { leaves, flowers, fruit, materials } = definition;
   const { trunk } = definition.tree;
   const { groundTint } = materials.bark;
   return parseDefinition({
     ...definition,
     tree: { ...definition.tree, trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor } },
     leaves: { ...leaves, size: leaves.size * factor },
+    ...(flowers && { flowers: { ...flowers, size: flowers.size * factor } }),
     ...(fruit && { fruit: { ...fruit, size: fruit.size * factor } }),
     materials: { ...materials, bark: { ...materials.bark, ...(groundTint && { groundTint: { ...groundTint, height: groundTint.height * factor } }) } },
   });

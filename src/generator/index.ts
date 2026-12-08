@@ -2,6 +2,7 @@ import type { Habit, PlantDefinition } from '../definition';
 import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { crownVolume } from './crown';
+import { flowerGeometry } from './flowers';
 import { fruitGeometry } from './fruit';
 import { leafGrowth } from './growth';
 import type { HabitSkeleton, SkeletonBuilder } from './habit';
@@ -16,7 +17,7 @@ export { growthTiming } from './growth';
 export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export type { HabitSkeleton, SkeletonBuilder, WoodPart } from './habit';
-export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, TreeSkeleton, Vec3 } from './types';
+export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, TreeSkeleton, Vec3 } from './types';
 
 /** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
 const SKELETON_BUILDERS: { [H in Habit]: SkeletonBuilder<Extract<PlantDefinition, { habit: H }>> } = {
@@ -36,25 +37,26 @@ export function generatePlant(definition: PlantDefinition, seed: number): PlantD
 }
 
 /**
- * The shared back end: sweeps the wood, draws leaves and Fruit with their Growth, Season and Wind
+ * The shared back end: sweeps the wood, draws leaves, Fruit and Flowers with their Growth, Season and Wind
  * attributes, and adds Trunk sway, the Crown Volume and Structural Occlusion. Only the look of
  * `definition` (outside its Habit Block) is read here.
  */
 function meshPlant(definition: PlantDefinition, seed: number, { skeleton, growth, wood: parts, levels }: HabitSkeleton): PlantData {
-  const { branches, leaves, fruit } = skeleton;
+  const { branches, leaves, fruit, flowers } = skeleton;
   const sway = branchSway(branches, levels);
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
   // Only branches sway; a part without an entry (a Root) gets no branch sway and no flutter.
   const wood = mergeBuffers(parts.map(({ part, sides, growth: window, stem }) => sweepBranch(part, sides, seedRandom(seed, part.path), woodSeason, window, sway.get(part.path), stem)));
   const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, levels + 1, seed, definition.variation, leafGrowth(leaves, growth.leaves, branches, growth.branches), sway);
   const fruitBuffers = fruitGeometry(fruit, definition.fruit ?? { type: 'round' }, levels + 2, seed, definition.variation, growth.fruit, sway);
+  const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, sway);
   const height = trunkHeight(skeleton);
-  for (const buffers of [wood, leafBuffers, fruitBuffers]) writeTrunkSway(buffers, height);
+  for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, height);
   // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
   const crown = crownVolume(leafBuffers.positions, branches);
   // Structural Occlusion (ADR 0008): only with `materials.occlusion`, so without it the buffers are as before.
-  if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, growth, crown };
+  if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
+  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown };
 }
 
 /**
@@ -72,11 +74,13 @@ export function hashGeometry(geometry: GeometryBuffers): string {
   return hex(hashBuffers(geometry));
 }
 
-/** Stable hash of a tree's generated geometry (wood, leaves and, if any, Fruit). */
+/** Stable hash of a Plant's generated geometry (wood, leaves and, if any, Fruit and Flowers). */
 export function hashPlantData(data: PlantData): string {
-  const h = hashBuffers(data.leaves, hashBuffers(data.wood));
-  // A tree without Fruit hashes as before Fruit existed.
-  return hex(data.fruit.positions.length > 0 ? hashBuffers(data.fruit, h) : h);
+  let h = hashBuffers(data.leaves, hashBuffers(data.wood));
+  // A Plant without Fruit or Flowers hashes as before those parts existed.
+  if (data.fruit.positions.length > 0) h = hashBuffers(data.fruit, h);
+  if (data.flowers.positions.length > 0) h = hashBuffers(data.flowers, h);
+  return hex(h);
 }
 
 function hashBuffers(geometry: GeometryBuffers, h?: number): number {

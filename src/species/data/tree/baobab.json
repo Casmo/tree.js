@@ -66,6 +66,12 @@
     "type": "smooth",
     "color": "#b08670"
   },
+  "flowers": {
+    "type": "cup",
+    "count": 0.3,
+    "size": 0.12,
+    "sizeVariation": 0.2
+  },
   "fruit": {
     "type": "pear",
     "count": 0.25,
@@ -134,7 +140,7 @@
         "value": 0.3
       }
     ],
-    "blossom": [
+    "flowers": [
       {
         "t": 0.08,
         "value": 0
@@ -152,7 +158,12 @@
         "value": 0
       }
     ],
-    "blossomColor": "#f4eedc",
+    "flowerColor": [
+      {
+        "t": 0,
+        "value": "#f4eedc"
+      }
+    ],
     "fruit": [
       {
         "t": 0.26,

@@ -3,9 +3,8 @@ import { readFileSync } from 'node:fs';
 import {
   createTree,
   evaluateSeason,
-  extendDefinition,
   hashPlantData,
-  leafSeason,
+  flowerSeason,
   partSeasonAt,
   parseDefinition,
   type PlantDefinition,
@@ -15,16 +14,16 @@ import { generatePlant } from '../../src/generator';
 const stylized = await import('../../src/styles/stylized');
 const forms = { broadleaf: stylized.broadleaf, conifer: stylized.conifer };
 
-/** Share of a tree's leaves (Seed 42) shown as blossom at Season s, via the CPU twin of the leaf shader. */
+/** Share of a tree's Flowers (Seed 42) open at Season s, via the CPU twin of the Flower shader. */
 function blossomShare(definition: PlantDefinition, season: number): number {
-  const { attributes } = generatePlant(parseDefinition(definition), 42).leaves;
+  const { attributes } = generatePlant(parseDefinition(definition), 42).flowers;
   const aSeason = attributes.aSeason!.array;
   const vertices = aSeason.length / 3;
   let blossoms = 0;
   for (let v = 0; v < vertices; v++) {
-    if (leafSeason(definition.season, season, partSeasonAt(aSeason, v)).blossom) blossoms++;
+    if (flowerSeason(definition.season, season, partSeasonAt(aSeason, v)).visible) blossoms++;
   }
-  return blossoms / vertices;
+  return vertices === 0 ? 0 : blossoms / vertices;
 }
 
 describe('stylized Style (dynamic import of the /styles/stylized subpath)', () => {
@@ -66,8 +65,10 @@ describe('stylized Style (dynamic import of the /styles/stylized subpath)', () =
     });
   }
 
-  it('the broadleaf blossoms in early spring and not in summer, autumn or winter', () => {
+  it('the broadleaf flowers with blossom in early spring (and the last days of winter) and not in summer, autumn or winter', () => {
     expect(blossomShare(stylized.broadleaf, 0.03)).toBeGreaterThan(0.4);
+    expect(stylized.broadleaf.flowers?.type).toBe('blossom');
+    expect(blossomShare(stylized.broadleaf, 0.99)).toBeGreaterThan(0.4);
     for (const season of [0.3, 0.55, 0.85]) expect(blossomShare(stylized.broadleaf, season)).toBe(0);
   });
 
@@ -81,8 +82,8 @@ describe('stylized Style (dynamic import of the /styles/stylized subpath)', () =
     expect(stylized.conifer.season.leafColor.length).toBeGreaterThan(1);
   });
 
-  it('blossom is an option: a tweaked broadleaf without it never flowers', () => {
-    const plain = extendDefinition(stylized.broadleaf, { season: { blossom: [{ t: 0, value: 0 }] } });
+  it('Flowers are an option: the broadleaf without its flowers block never flowers', () => {
+    const plain = { ...stylized.broadleaf, flowers: undefined };
     expect(blossomShare(plain, 0.03)).toBe(0);
   });
 

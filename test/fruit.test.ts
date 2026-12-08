@@ -25,8 +25,6 @@ const fruitTree: PlantDefinitionInput = {
 const orchard: SeasonProfileDefinition = {
   leafColor: [{ t: 0, value: '#00ff00' }],
   leafCoverage: [{ t: 0, value: 1 }],
-  blossom: [{ t: 0, value: 0 }],
-  blossomColor: '#ffffff',
   fruit: [
     { t: 0.2, value: 0 },
     { t: 0.4, value: 1 },
@@ -103,7 +101,7 @@ describe('the Season check of the Fruit tracks', () => {
 });
 
 describe('fruitSeason (CPU twin of the Fruit shader)', () => {
-  const part = (rank: number, shift = 0) => ({ shift, coverageRank: rank, blossomRank: 0 });
+  const part = (rank: number, shift = 0) => ({ shift, coverageRank: rank, flowerRank: 0 });
 
   it('has no Fruit before it sets and after it drops', () => {
     expect(fruitSeason(orchard, 0.1, part(0)).visible).toBe(false);

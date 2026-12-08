@@ -248,7 +248,7 @@ export function paintTexel(paint: LeafMassPaint): Node<'vec4'> {
 export const COLOR_CHANNEL = 'output';
 /** The normal atlas: rgb = tree-space normal (encoded 0..1), a = 1 on leaves, 0 on wood. */
 export const NORMAL_CHANNEL = 'normal';
-/** The Season atlas (`encodeSeasonTexel`): r = leaf timing shift, g = coverage rank, b = blossom rank, a = 1 on leaves. */
+/** The Season atlas (`encodeSeasonTexel`): r = leaf timing shift, g = coverage rank, b = flower rank, a = 1 on leaves. */
 export const SEASON_CHANNEL = 'season';
 /** The wood layer's colour atlas: the wood alone (rgb = colour, a = coverage), shown where leaves have dropped. */
 export const WOOD_COLOR_CHANNEL = 'woodOutput';
@@ -302,7 +302,7 @@ export function hasImpostorFeatures(features: ImpostorFeatures | null | undefine
 /**
  * The material of a Variant's Impostor cards: the Definition's shading (smooth: the baked normals
  * carry the shape), the baked colour with each leaf texel in the Season Profile at the tree's Season
- * plus the leaf's own timing shift (colour, blossom; a dropped leaf shows the wood layer behind it,
+ * plus the leaf's own timing shift (colour; a dropped leaf shows the wood layer behind it,
  * or nothing), the baked normal turned with the tree, bark or leaf roughness, cut out by the coverage
  * and the Detail Level cross-fade (in the shadow pass too, so the shadow is tree-shaped). With
  * `wind`, the card bends with height as the tree sways, in the tree's own Wind phase. With `glow` (the

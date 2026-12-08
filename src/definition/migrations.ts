@@ -50,6 +50,7 @@ export const MIGRATIONS: Record<number, (input: Raw) => Raw> = {
   /**
    * v3 -> v4 (ADR 0035): every v3 Definition is a tree. It gets `habit: 'tree'`, its shape (`trunk`, `branches`,
    * `roots`) and its `sculpts` move into the `tree` Habit Block, and the Sculpt action `delete` is now `cut`.
+   * The blossom leaf recolour (`season.blossom` / `blossomColor`) becomes Flowers of type `blossom` (ADR 0026).
    * Missing fields stay missing (defaulted afterwards); anything malformed is moved as is so validation reports it.
    */
   3: (input) => {
@@ -62,7 +63,7 @@ export const MIGRATIONS: Record<number, (input: Raw) => Raw> = {
     if (branches !== undefined) tree.branches = branches;
     if (roots !== undefined) tree.roots = roots;
     if (sculpts !== undefined) tree.sculpts = Array.isArray(sculpts) ? sculpts.map(cutForDelete) : sculpts;
-    return { ...look, schemaVersion: 4, habit: 'tree', tree };
+    return { ...look, ...flowersForBlossom(look.season), schemaVersion: 4, habit: 'tree', tree };
   },
 };
 
@@ -70,4 +71,19 @@ export const MIGRATIONS: Record<number, (input: Raw) => Raw> = {
 function cutForDelete(sculpt: unknown): unknown {
   const isDelete = typeof sculpt === 'object' && sculpt !== null && (sculpt as Raw).action === 'delete';
   return isDelete ? { ...(sculpt as Raw), action: 'cut' } : sculpt;
+}
+
+/**
+ * A v3 Season Profile's blossom as v4 Flowers (ADR 0026): a blossom track with any bloom gives a `flowers`
+ * block of type `blossom` (its other fields defaulted) with the track as the flower amount and the blossom
+ * colour as the flower colour. An all-zero or missing blossom gives no Flowers; both fields are dropped.
+ * A malformed track is moved as is so validation reports it.
+ */
+export function flowersForBlossom(season: unknown): Raw {
+  if (typeof season !== 'object' || season === null || Array.isArray(season)) return {};
+  const { blossom, blossomColor, ...rest } = season as Raw;
+  const blooms = !Array.isArray(blossom) || blossom.length === 0 || blossom.some((key) => !(typeof key === 'object' && key !== null && (key as Raw).value === 0));
+  if (blossom === undefined || !blooms) return { season: rest };
+  const flowerColor = blossomColor === undefined ? {} : { flowerColor: [{ t: 0, value: blossomColor }] };
+  return { flowers: { type: 'blossom' }, season: { ...rest, flowers: blossom, ...flowerColor } };
 }

@@ -299,6 +299,58 @@ export interface FruitDefinition {
 }
 
 /**
+ * Flower Type (GLOSSARY.md): the kind of Flower a Plant bears, which sets its pose. `blossom` (a flat
+ * five-petalled flower, cherry or apple), `cup` (a bowl, a rose) and `umbel` (a dome of small florets, ivy)
+ * face out or up; `raceme` (a long cluster, wisteria) hangs and swings like a pendulum in the Wind; `spike`
+ * (an upright column, lavender) and `head` (a big ball, hydrangea) stand. Each Style decides how to draw it.
+ */
+export type FlowerType = 'blossom' | 'cup' | 'umbel' | 'raceme' | 'spike' | 'head';
+
+/** Every Flower Type. */
+export const FLOWER_TYPES: readonly FlowerType[] = ['blossom', 'cup', 'umbel', 'raceme', 'spike', 'head'];
+
+/** Flowering Growth of a `flowers` block without `floweringGrowth`. */
+export const DEFAULT_FLOWERING_GROWTH = 0.6;
+
+/**
+ * A Flower Palette (GLOSSARY.md): one alternative set of flower colours across Season. The Seed picks one
+ * per Plant (see `pickFlowerPalette`), whose `flowerColor` then replaces the Season Profile's `flowerColor`.
+ */
+export interface FlowerPalette {
+  /** Flower colour keyframes, as the Season Profile's `flowerColor`. */
+  flowerColor: Keyframe<HexColor>[];
+}
+
+/**
+ * Flowers (ADR 0026): their own plant part, grown on the fully grown outermost twigs (the trunk if there are
+ * no branch levels) from their own random stream, drawn as small solid shapes in the `flowers` mesh.
+ * Absent = no Flowers. Season comes from the Season Profile's `flowers` and `flowerColor` tracks.
+ */
+export interface FlowersDefinition {
+  /** Flower Type (shape and pose). */
+  type: FlowerType;
+  /**
+   * Flowers per outermost twig (>= 0). A fraction is a chance: 0.3 = one Flower on about 30% of the twigs,
+   * 1.5 = one on every twig and a second on about half (which twigs comes from the Seed).
+   */
+  count: number;
+  /** Flower size (its diameter; the length of a raceme or spike), metres (> 0). */
+  size: number;
+  /** Seed range: ± this fraction of `size` (0..1). */
+  sizeVariation: number;
+  /**
+   * Flowering Growth (GLOSSARY.md, 0..1): the Growth from which the Plant may carry Flowers, never before
+   * their twig is fully grown. Absent = {@link DEFAULT_FLOWERING_GROWTH}.
+   */
+  floweringGrowth?: number;
+  /**
+   * Flower Palettes (at least one): the Seed picks one per Plant, whose `flowerColor` replaces the Season
+   * Profile's `flowerColor`; the flower amount stays. Absent = every Plant blooms in `season.flowerColor`.
+   */
+  palettes?: FlowerPalette[];
+}
+
+/**
  * Roots (ADR 0007): their own tree part, grown after the Sculpt pass from the Root Flare of every
  * remaining Stem, each from its own random stream, and drawn in the wood mesh after the branches.
  * They run outward and down, taper to a point below the ground, grow with the trunk and never sway.
@@ -445,7 +497,7 @@ export interface Keyframe<V> {
 }
 
 /**
- * How leaf colour, leaf coverage and blossom change across Season. Each track needs
+ * How leaf colour, leaf coverage, Flowers and Fruit change across Season. Each track needs
  * at least one keyframe; keyframes are sorted by `t` (non-decreasing).
  */
 export interface SeasonProfileDefinition {
@@ -453,10 +505,15 @@ export interface SeasonProfileDefinition {
   leafColor: Keyframe<HexColor>[];
   /** Leaf coverage keyframes (0 = bare .. 1 = full). */
   leafCoverage: Keyframe<number>[];
-  /** Blossom amount keyframes (0 = none .. 1 = full bloom). */
-  blossom: Keyframe<number>[];
-  /** Blossom colour. */
-  blossomColor: HexColor;
+  /**
+   * Flower amount keyframes (0 = none .. 1 = every Flower open at full size); each Flower opens while the
+   * amount is above its own rank and drops when it falls below it, so Flowers open and drop in rank order.
+   * A track that runs across the year's end needs keyframes at both ends; repeat bloom is several peaks.
+   * Absent = 1 all year. Only used with `flowers`.
+   */
+  flowers?: Keyframe<number>[];
+  /** Flower colour keyframes. Absent = a pale pink (`DEFAULT_FLOWER_COLOR`) all year. Only used with `flowers`. */
+  flowerColor?: Keyframe<HexColor>[];
   /**
    * Fruit amount keyframes (0 = none .. 1 = all Fruit at full size); each Fruit shows while the amount
    * is above its own rank and swells with the amount. Absent = 1 all year. Only used with `fruit`.
@@ -467,7 +524,7 @@ export interface SeasonProfileDefinition {
   /**
    * Leaf Palettes: alternative leaf colours across Season (at least one). The Seed picks one per tree
    * (see `pickLeafPalette`), whose `leafColor` then replaces the `leafColor` track above; the
-   * coverage, blossom and Fruit timing stay. Absent = every tree draws `leafColor`.
+   * coverage, Flower and Fruit timing stay. Absent = every tree draws `leafColor`.
    */
   leafPalettes?: LeafPalette[];
 }
@@ -561,6 +618,8 @@ export interface PlantLook {
    */
   styleScale?: number;
   leaves: LeavesDefinition;
+  /** Flowers on the outermost twigs; absent = none. */
+  flowers?: FlowersDefinition;
   /** Fruit on the outermost twigs; absent = none. */
   fruit?: FruitDefinition;
   materials: MaterialsDefinition;

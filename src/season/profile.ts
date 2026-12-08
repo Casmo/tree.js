@@ -1,5 +1,5 @@
 import type { HexColor, Keyframe, SeasonProfileDefinition, VariationDefinition } from '../definition';
-import { DEFAULT_FRUIT_AMOUNT, DEFAULT_FRUIT_COLOR } from '../definition/defaults';
+import { DEFAULT_FLOWER_AMOUNT, DEFAULT_FLOWER_COLOR, DEFAULT_FRUIT_AMOUNT, DEFAULT_FRUIT_COLOR } from '../definition/defaults';
 import { seedRandom } from '../random';
 import { pow } from '../math';
 
@@ -61,9 +61,10 @@ export interface SeasonState {
   leafColor: RGB;
   /** 0 = bare .. 1 = full. */
   leafCoverage: number;
-  /** 0 = none .. 1 = full bloom. */
-  blossom: number;
-  blossomColor: RGB;
+  /** Flower amount: 0 = none .. 1 = every Flower open at full size (1 without a `flowers` track). */
+  flowers: number;
+  /** Flower colour (the default pale pink without a `flowerColor` track). */
+  flowerColor: RGB;
   /** Fruit amount: 0 = none .. 1 = all Fruit at full size (1 without a `fruit` track). */
   fruit: number;
   /** Fruit colour (the default red without a `fruitColor` track). */
@@ -75,6 +76,13 @@ export function fruitTracks(profile: SeasonProfileDefinition): { fruit: Keyframe
   return { fruit: profile.fruit ?? DEFAULT_FRUIT_AMOUNT, fruitColor: profile.fruitColor ?? DEFAULT_FRUIT_COLOR };
 }
 
+/** A Season Profile's Flower tracks, with the defaults for absent ones. */
+export function flowerTracks(profile: SeasonProfileDefinition): { flowers: Keyframe<number>[]; flowerColor: Keyframe<HexColor>[] } {
+  return { flowers: profile.flowers ?? DEFAULT_FLOWER_AMOUNT, flowerColor: profile.flowerColor ?? DEFAULT_FLOWER_COLOR };
+}
+
+const linearTrack = (track: readonly Keyframe<HexColor>[]) => track.map((k) => ({ t: k.t, value: hexToLinear(k.value) }));
+
 /**
  * Evaluates the Season Profile at `season`, shifted by `shift` (a Seed's timing offset,
  * see {@link seasonShift}) and wrapped around the year.
@@ -84,17 +92,12 @@ export function evaluateSeason(profile: SeasonProfileDefinition, season: number,
   return {
     season: s,
     leafColor: sampleTrack(
-      profile.leafColor.map((k) => ({ t: k.t, value: hexToLinear(k.value) })),
-      s,
-    ),
+linearTrack(profile.leafColor), s),
     leafCoverage: sampleTrack(profile.leafCoverage, s),
-    blossom: sampleTrack(profile.blossom, s),
-    blossomColor: hexToLinear(profile.blossomColor),
+    flowers: sampleTrack(flowerTracks(profile).flowers, s),
+    flowerColor: sampleTrack(linearTrack(flowerTracks(profile).flowerColor), s),
     fruit: sampleTrack(fruitTracks(profile).fruit, s),
-    fruitColor: sampleTrack(
-      fruitTracks(profile).fruitColor.map((k) => ({ t: k.t, value: hexToLinear(k.value) })),
-      s,
-    ),
+    fruitColor: sampleTrack(linearTrack(fruitTracks(profile).fruitColor), s),
   };
 }
 
@@ -107,13 +110,16 @@ export interface PartSeason {
   shift: number;
   /** 0..1: the leaf shows while leaf coverage > this. */
   coverageRank: number;
-  /** 0..1: the leaf is a blossom while blossom > this. */
-  blossomRank: number;
+  /**
+   * 0..1, leaves only: the leaf's flower rank, which an Impostor tints by (a far Plant takes its flower
+   * colour as its Flowers open; ADR 0026). 0 on wood, Fruit and Flowers.
+   */
+  flowerRank: number;
 }
 
 /** The {@link PartSeason} of vertex `vertex` in `aSeason` attribute data (3 floats per vertex). */
 export function partSeasonAt(aSeason: ArrayLike<number>, vertex: number): PartSeason {
-  return { shift: aSeason[vertex * 3]!, coverageRank: aSeason[vertex * 3 + 1]!, blossomRank: aSeason[vertex * 3 + 2]! };
+  return { shift: aSeason[vertex * 3]!, coverageRank: aSeason[vertex * 3 + 1]!, flowerRank: aSeason[vertex * 3 + 2]! };
 }
 
 /**
@@ -134,7 +140,8 @@ export function leafSeasonAttribute(
   return {
     shift: seasonShift(seed, variation) + jitter,
     coverageRank: seedRandom(seed, `${leafId}#coverage`),
-    blossomRank: seedRandom(seed, `${leafId}#blossom`),
+    // Kept under its old key (once the blossom rank), so leaves are unchanged.
+    flowerRank: seedRandom(seed, `${leafId}#blossom`),
   };
 }
 
@@ -145,20 +152,28 @@ export function fruitSeasonAttribute(
   fruitId: string,
 ): PartSeason {
   const jitter = (seedRandom(seed, `fruit/${fruitId}#season`) * 2 - 1) * (variation.season / 2);
-  return { shift: seasonShift(seed, variation) + jitter, coverageRank: seedRandom(seed, `fruit/${fruitId}#rank`), blossomRank: 0 };
+  return { shift: seasonShift(seed, variation) + jitter, coverageRank: seedRandom(seed, `fruit/${fruitId}#rank`), flowerRank: 0 };
+}
+
+/** The Season timing (`aSeason` attribute) of one Flower: like a Fruit's, with the Flower's rank as `coverageRank`. */
+export function flowerSeasonAttribute(
+  seed: number,
+  variation: Pick<VariationDefinition, 'season'>,
+  flowerId: string,
+): PartSeason {
+  const jitter = (seedRandom(seed, `flower/${flowerId}#season`) * 2 - 1) * (variation.season / 2);
+  return { shift: seasonShift(seed, variation) + jitter, coverageRank: seedRandom(seed, `flower/${flowerId}#rank`), flowerRank: 0 };
 }
 
 /** `aSeason` for wood vertices: the tree's timing shift, no ranks. */
 export function woodSeasonAttribute(seed: number, variation: Pick<VariationDefinition, 'season'>): PartSeason {
-  return { shift: seasonShift(seed, variation), coverageRank: 0, blossomRank: 0 };
+  return { shift: seasonShift(seed, variation), coverageRank: 0, flowerRank: 0 };
 }
 
 /** One leaf at one Season. */
 export interface LeafSeasonState {
-  /** False when the leaf has fallen (or not yet grown) and is not a blossom. */
+  /** False when the leaf has fallen (or not yet grown). */
   visible: boolean;
-  /** True when the leaf shows as a blossom. */
-  blossom: boolean;
   /** Linear RGB before the Seed's per-leaf tint (vertex colour) is multiplied in. */
   color: RGB;
 }
@@ -169,12 +184,7 @@ export interface LeafSeasonState {
  */
 export function leafSeason(profile: SeasonProfileDefinition, season: number, part: PartSeason): LeafSeasonState {
   const state = evaluateSeason(profile, season, part.shift);
-  const blossom = state.blossom > part.blossomRank;
-  return {
-    visible: blossom || state.leafCoverage > part.coverageRank,
-    blossom,
-    color: blossom ? state.blossomColor : state.leafColor,
-  };
+  return { visible: state.leafCoverage > part.coverageRank, color: state.leafColor };
 }
 
 /** One Fruit at one Season. */
@@ -196,4 +206,26 @@ export function fruitSeason(profile: SeasonProfileDefinition, season: number, pa
   const state = evaluateSeason(profile, season, part.shift);
   const visible = state.fruit > part.coverageRank;
   return { visible, scale: visible ? state.fruit : 0, color: state.fruitColor };
+}
+
+/** One Flower at one Season. */
+export interface FlowerSeasonState {
+  /** False when the Flower has not opened yet or has dropped (the flower amount is not above its rank). */
+  visible: boolean;
+  /** Size of the Flower relative to full size (0 when not visible): it opens with the flower amount. */
+  scale: number;
+  /** Linear RGB before the Seed's per-Flower tint (vertex colour) is multiplied in. */
+  color: RGB;
+}
+
+/**
+ * Evaluates one Flower from its Season timing (`aSeason` of the flowers mesh: shift, the Flower's rank as
+ * `coverageRank`): the exact CPU twin of the Flower shader (see `createFlowerSeasonNodes`). A Flower shows
+ * while the flower amount is above its rank (so Flowers open and drop in rank order), scaled about its
+ * attachment point by the amount.
+ */
+export function flowerSeason(profile: SeasonProfileDefinition, season: number, part: PartSeason): FlowerSeasonState {
+  const state = evaluateSeason(profile, season, part.shift);
+  const visible = state.flowers > part.coverageRank;
+  return { visible, scale: visible ? state.flowers : 0, color: state.flowerColor };
 }
