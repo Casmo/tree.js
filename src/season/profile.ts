@@ -187,6 +187,25 @@ export function leafSeason(profile: SeasonProfileDefinition, season: number, par
   return { visible: state.leafCoverage > part.coverageRank, color: state.leafColor };
 }
 
+/** A leaf's flower tint at one Season: what a far Plant (its Impostor) shows for the leaf. */
+export interface LeafFlowerState {
+  /** True once the flower amount is above the leaf's flower rank (in rank order as the Plant's Flowers open). */
+  open: boolean;
+  /** The flower colour (linear RGB), what an open leaf texel is tinted with. */
+  color: RGB;
+}
+
+/**
+ * Evaluates one leaf's flower tint from its Season timing (see {@link partSeasonAt}): the CPU twin of the
+ * Impostor's flower tint (`leafFlowerNode`, ADR 0026). Impostors bake no flower geometry; instead a leaf texel
+ * shows the flower colour while the flower amount is above its flower rank, so the share of a far Plant that
+ * takes the flower colour follows the flower amount.
+ */
+export function leafFlower(profile: SeasonProfileDefinition, season: number, part: PartSeason): LeafFlowerState {
+  const state = evaluateSeason(profile, season, part.shift);
+  return { open: state.flowers > part.flowerRank, color: state.flowerColor };
+}
+
 /** One Fruit at one Season. */
 export interface FruitSeasonState {
   /** False when the Fruit has not set yet or has dropped (the Fruit amount is not above its rank). */

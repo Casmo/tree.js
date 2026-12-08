@@ -62,6 +62,14 @@ describe('Snow Cover and Wetness on the Fantasy Styles', () => {
     }
   });
 
+  it('frost Flowers on enchanted trees as leaves (in their own brightness), and fruit as bark', () => {
+    const snow = snowCoverHooks();
+    const frost = (part: PlantShaderInput['part']) => shape(snow[part]({ ...input('enchanted'), part }));
+    expect(frost('flowers')).toBe(frost('leaves'));
+    expect(frost('flowers')).not.toBe(frost('fruit'));
+    expect(frost('fruit')).toBe(frost('bark'));
+  });
+
   it('reach every part of a Whimsical and an Enchanted tree, and at amount 0 change nothing there', () => {
     for (const style of [whimsical, enchanted]) {
       const tree = createTree(style.broadleaf, { seed: 1 });

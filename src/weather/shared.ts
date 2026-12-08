@@ -58,6 +58,11 @@ export function softnessValue(label: string, value: number): number {
   return value;
 }
 
+/** One strength uniform per plant part (written by the hooks' `set()`). */
+export function strengthUniforms(): Record<PlantPart, UniformNode<'float', number>> {
+  return Object.fromEntries(PLANT_PARTS.map((part) => [part, uniform(0)])) as Record<PlantPart, UniformNode<'float', number>>;
+}
+
 /** `current` with the per-part strengths of `next` (each checked to be 0..1, `label` names them in errors). */
 export function strengthsWith(label: string, current: Record<PlantPart, number>, next: Partial<Record<PlantPart, number>> | undefined): Record<PlantPart, number> {
   const strength = { ...current };

@@ -12,8 +12,13 @@ import { sceneSnow, Snow, snowCoverHooks } from '../../src/weather';
 
 afterEach(() => setSceneShaderHooks({}));
 
-const PARTS = ['bark', 'leaves', 'fruit'] as const;
-const materialsOf = (tree: Plant) => ({ bark: tree.wood.material as MeshStandardNodeMaterial, leaves: tree.leaves.material, fruit: tree.fruit.material });
+const PARTS = ['bark', 'leaves', 'fruit', 'flowers'] as const;
+const materialsOf = (tree: Plant) => ({
+  bark: tree.wood.material as MeshStandardNodeMaterial,
+  leaves: tree.leaves.material,
+  fruit: tree.fruit.material,
+  flowers: tree.flowers.material,
+});
 
 /** Whether a node graph reads `target`. */
 function reads(root: Node, target: Node): boolean {
@@ -48,7 +53,7 @@ describe('the scene-wide snow amount', () => {
 });
 
 describe('Snow Cover', () => {
-  it('is a set of Tree Shader Hooks for bark, leaves and fruit that follows the scene-wide snow amount', () => {
+  it('is a set of Tree Shader Hooks for bark, leaves, fruit and flowers that follows the scene-wide snow amount', () => {
     const tree = createTree(stylized.apply(pear), { seed: 2 });
     const plain = Object.fromEntries(PARTS.map((part) => [part, materialsOf(tree)[part].colorNode]));
     const snow = snowCoverHooks();
@@ -88,14 +93,14 @@ describe('Snow Cover', () => {
   it('takes its settings live (uniforms): no node graph is rebuilt', () => {
     const snow = snowCoverHooks({ color: '#eef4ff', slope: 50, softness: 20, strength: { fruit: 0.5 } });
     expect(snow.settings.color.getHexString()).toBe('eef4ff');
-    expect(snow.settings).toMatchObject({ slope: 50, softness: 20, strength: { bark: 1, leaves: 1, fruit: 0.5 } });
+    expect(snow.settings).toMatchObject({ slope: 50, softness: 20, strength: { bark: 1, leaves: 1, fruit: 0.5, flowers: 1 } });
     const tree = createTree(stylized.apply(pear), { seed: 2, shaderHooks: snow });
     const versions = PARTS.map((part) => materialsOf(tree)[part].version);
     const nodes = PARTS.map((part) => materialsOf(tree)[part].colorNode);
-    expect(snow.set({ color: 0xffffff, slope: 30, softness: 0, strength: { leaves: 0 } })).toBe(snow);
+    expect(snow.set({ color: 0xffffff, slope: 30, softness: 0, strength: { leaves: 0, flowers: 0.25 } })).toBe(snow);
     snow.set({ slope: 70 });
     expect(snow.settings.color.getHex()).toBe(0xffffff);
-    expect(snow.settings).toMatchObject({ slope: 70, softness: 0, strength: { bark: 1, leaves: 0, fruit: 0.5 } });
+    expect(snow.settings).toMatchObject({ slope: 70, softness: 0, strength: { bark: 1, leaves: 0, fruit: 0.5, flowers: 0.25 } });
     expect(PARTS.map((part) => materialsOf(tree)[part].version)).toEqual(versions);
     expect(PARTS.map((part) => materialsOf(tree)[part].colorNode)).toEqual(nodes);
     tree.dispose();
@@ -108,6 +113,7 @@ describe('Snow Cover', () => {
     expect(() => snow.set({ slope: -1 })).toThrow(RangeError);
     expect(() => snow.set({ softness: -5 })).toThrow(RangeError);
     expect(() => snow.set({ slope: 40, strength: { bark: -0.5 } })).toThrow(RangeError);
+    expect(() => snow.set({ strength: { flowers: 2 } })).toThrow(RangeError);
     expect(snow.settings).toEqual(before);
     expect(() => snowCoverHooks({ softness: Number.NaN })).toThrow(RangeError);
   });

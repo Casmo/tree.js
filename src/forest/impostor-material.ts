@@ -34,8 +34,8 @@ import { crownAt } from '../materials/crown-nodes';
 import { applyLeafTranslucencyTerm } from '../materials/leaf-translucency-model';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import type { ShaderHookTarget } from '../materials/shader-hooks';
-import { setPlantLeafMask } from '../effects/mask';
-import { leafSeasonNode, seasonLeafColorNode } from '../season';
+import { setPlantLeafMask, type PlantPart } from '../effects/mask';
+import { leafFlowerNode, leafSeasonNode, seasonLeafColorNode } from '../season';
 import { objectWindDirection, treeSwayOffset, type WindResponse, type WindSource } from '../wind';
 import { SEASON_SHIFT_SCALE } from './impostor-season';
 import { setWindMotion } from '../wind/motion';
@@ -303,7 +303,7 @@ export function hasImpostorFeatures(features: ImpostorFeatures | null | undefine
  * The material of a Variant's Impostor cards: the Definition's shading (smooth: the baked normals
  * carry the shape), the baked colour with each leaf texel in the Season Profile at the tree's Season
  * plus the leaf's own timing shift (colour; a dropped leaf shows the wood layer behind it,
- * or nothing), the baked normal turned with the tree, bark or leaf roughness, cut out by the coverage
+ * or nothing; with Flowers a leaf texel whose flower rank the flower amount has passed shows the flower colour), the baked normal turned with the tree, bark or leaf roughness, cut out by the coverage
  * and the Detail Level cross-fade (in the shadow pass too, so the shadow is tree-shaped). With
  * `wind`, the card bends with height as the tree sways, in the tree's own Wind phase. With `glow` (the
  * Variant's Inner Glow strengths) the card glows as the tree does, from the glow atlases.
@@ -340,9 +340,11 @@ export function createImpostorMaterial(
   // its own Season. A dropped leaf gives way to the wood layer.
   const treeSeason = varying(instanceState().season) as Node<'float'>;
   const leafSeason = leafSeasonNode(definition.season);
+  // Flowers (ADR 0026): no flower geometry is baked; a leaf texel takes the flower colour by its flower rank.
+  const leafFlower = definition.flowers && definition.flowers.count > 0 ? leafFlowerNode(definition.season) : null;
   const maxShift = definition.variation.season;
   const glows = glow !== null && GLOW_CHANNEL in atlases.textures;
-  const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null }>();
+  const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null; flowers: Node<'vec4'> }>();
   const frameState = (frame: ImpostorFrame) => {
     let state = frameStates.get(frame);
     if (!state) {
@@ -356,13 +358,19 @@ export function createImpostorMaterial(
       const shift = season.r.div(leaves).sub(0.5).div(SEASON_SHIFT_SCALE).clamp(-maxShift, maxShift);
       const part = vec3(shift, season.g.div(leaves).clamp(0, 1), season.b.div(leaves).clamp(0, 1));
       const leaf = leafSeason(treeSeason, part);
+      // An open flower texel shows the flower colour, even where its leaf has not come out yet (or has dropped).
+      const flower = leafFlower?.(treeSeason, part);
+      const shownLeaf = flower ? leaf.shown.or(flower.open) : leaf.shown;
+      const leafColor = flower ? select(flower.open, flower.color, leaf.color) : leaf.color;
       // How much of the texel is leaves that are not shown now: that share is the wood layer's.
-      const dropped = flag.mul(select(leaf.shown, float(0), float(1))).toVar();
-      const shown = vec4(texel.rgb.mul(mix(vec3(1), leaf.color, flag)), texel.a);
+      const dropped = flag.mul(select(shownLeaf, float(0), float(1))).toVar();
+      const shown = vec4(texel.rgb.mul(mix(vec3(1), leafColor, flag)), texel.a);
       state = {
         color: mix(shown, frame.sample(WOOD_COLOR_CHANNEL), dropped),
         normal: mix(normal, frame.sample(WOOD_NORMAL_CHANNEL), dropped),
         glow: glows ? mix(frame.sample(GLOW_CHANNEL), frame.sample(WOOD_GLOW_CHANNEL), dropped) : null,
+        // The texel's open flower share, premultiplied like the samples (never dropped, so it stays leaf).
+        flowers: vec4(flower ? normal.a.mul(select(flower.open, float(1), float(0))) : float(0), 0, 0, 0),
       };
       frameStates.set(frame, state);
     }
@@ -393,13 +401,23 @@ export function createImpostorMaterial(
     material.emissiveNode = leafGlow.add(veinGlow).mul(pulse);
   }
   // Tree Effects: tree pixels, leaves where the (Season-aware) leaf flag says so (wood elsewhere).
+  // Flowers count as leaves there too (ADR 0036).
   material.userData.plantPart = 'leaves';
   setPlantLeafMask(material, leaf);
+  // The share of open flower texels (0 without Flowers): part of `leaf`.
+  const flowers = leafFlower ? view.blend((frame) => frameState(frame).flowers).x.div(covered).clamp(0, 1).min(leaf) : null;
+  const weights: Record<PlantPart, () => Node<'float'>> = {
+    bark: () => float(1).sub(leaf),
+    leaves: () => (flowers ? leaf.sub(flowers) : leaf),
+    flowers: () => flowers ?? float(0),
+    fruit: () => float(0),
+  };
   hookTargets.set(material, {
     material,
-    // No Fruit on an Impostor: its bark and leaf texels, by the (Season-aware) leaf flag.
-    parts: ['bark', 'leaves'],
-    partWeight: (part) => (part === 'leaves' ? leaf : float(1).sub(leaf)),
+    // No Fruit on an Impostor: its bark and leaf texels by the (Season-aware) leaf flag, and with Flowers the
+    // leaf texels tinted by their flower rank.
+    parts: flowers ? ['bark', 'leaves', 'flowers'] : ['bark', 'leaves'],
+    partWeight: (part) => weights[part](),
     vertexColors: false,
     season: treeSeason,
     growth: varying(instanceState().growth) as Node<'float'>,

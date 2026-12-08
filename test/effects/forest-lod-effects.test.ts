@@ -6,7 +6,14 @@ import { InstancedMesh, Mesh, NodeUpdateType, PerspectiveCamera, Raycaster, Vect
 import { createForest, DetailLevel, type Forest, type ForestPlacement, type PlantDefinitionInput } from '../../src/index';
 import { PLANT_ID, PLANT_MASK, plantFromId, plantIdMRT, plantIdOf, plantMaskMRT } from '../../src/effects';
 
-const definition: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: { branches: [{ count: 3 }] }, leaves: { count: 2 }, fruit: { type: 'round', count: 2, size: 0.15 } };
+const definition: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: { branches: [{ count: 3 }] },
+  leaves: { count: 2 },
+  fruit: { type: 'round', count: 2, size: 0.15 },
+  flowers: { type: 'cup', count: 2 },
+};
 const placements: ForestPlacement[] = Array.from({ length: 20 }, (_, i) => ({ id: i, position: [(i % 5) * 4, 0, Math.floor(i / 5) * 4], rotation: i }));
 
 /** A WebGPURenderer as the Forest sees it on its first frame (the Impostor bake saves and restores its state). */
@@ -64,6 +71,17 @@ describe('Tree Effects on a Forest drawing by Detail Level', () => {
       expect(base, `${mesh.name} writes its block base`).toBe(plantIdOf(tree)! - tree.slot);
       expect(plantFromId(base + tree.slot)).toBe(tree);
     }
+  });
+
+  it('draws Flowers at the Full and Light levels (no flower geometry on Impostors)', async () => {
+    const forest = await lodForest();
+    const flowers = levelMeshes(forest).filter(({ mesh }) => mesh.name.startsWith('forest flowers'));
+    expect(flowers.map(({ variant, level }) => [variant, level])).toEqual([
+      [0, DetailLevel.Full],
+      [0, DetailLevel.Light],
+      [1, DetailLevel.Full],
+      [1, DetailLevel.Light],
+    ]);
   });
 
   it('round-trips every tree through plantIdOf and plantFromId', async () => {

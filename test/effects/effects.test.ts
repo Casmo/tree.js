@@ -2,7 +2,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { texture, vec4 } from 'three/tsl';
 import { createTree } from '../../src/index';
-import { MeshStandardNodeMaterial, PerspectiveCamera, Scene, Texture, UnsignedByteType, UnsignedIntType, type Node, type Renderer } from 'three/webgpu';
+import {
+  MeshStandardNodeMaterial,
+  NodeUpdateType,
+  PerspectiveCamera,
+  Scene,
+  Texture,
+  UnsignedByteType,
+  UnsignedIntType,
+  Vector4,
+  type Material,
+  type Node,
+  type Object3D,
+  type Renderer,
+} from 'three/webgpu';
 import {
   applyPlantEffects,
   createPlantEffects,
@@ -10,10 +23,30 @@ import {
   PLANT_ID,
   PLANT_MASK,
   plantEffectsPass,
+  plantIdMRT,
+  plantIdOf,
+  plantMaskMRT,
   plantOutline,
   plantPartOf,
   type PlantEffects,
 } from '../../src/effects';
+
+/** The per-object uniform of an MRT output: the value it takes when `object` is drawn with `material`. */
+function perObject(output: Node, object: Object3D, material: Material): unknown {
+  const seen = new Set<Node>();
+  let value: unknown;
+  const visit = (node: Node): void => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (node.updateType === NodeUpdateType.OBJECT && (node as { isUniformNode?: boolean }).isUniformNode) {
+      node.update({ object, material } as never);
+      value = (node as unknown as { value: unknown }).value;
+    }
+    for (const child of node.getChildren()) visit(child as Node);
+  };
+  visit(output);
+  return value instanceof Vector4 ? value.toArray() : value;
+}
 
 describe('Tree Effects', () => {
   it('suggests a combination of effects for each built-in Style', () => {
@@ -46,8 +79,22 @@ describe('Tree Effects', () => {
     const fruiting = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { type: 'pear' } }, { seed: 1 });
     expect(plantPartOf(fruiting.fruit.material)).toBe('fruit');
     expect(plantPartOf(fruiting.fruit.material.clone())).toBe('fruit');
+    const flowering = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, flowers: { type: 'cup' } }, { seed: 1 });
+    expect(plantPartOf(flowering.flowers.material)).toBe('flowers');
+    expect(plantPartOf(flowering.flowers.material.clone())).toBe('flowers');
     expect(plantPartOf(new MeshStandardNodeMaterial())).toBeNull();
     expect(plantPartOf(null)).toBeNull();
+  });
+
+  it('masks Flowers as plant pixels and as leaves (r and g), and writes their Plant ID', () => {
+    const plant = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { count: 2 }, flowers: { type: 'umbel' } }, { seed: 1 });
+    const mask = plantMaskMRT().outputNodes[PLANT_MASK]!;
+    expect(perObject(mask, plant.flowers, plant.flowers.material)).toEqual([1, 1, 1, 1]);
+    expect(perObject(mask, plant.leaves, plant.leaves.material)).toEqual([1, 1, 1, 1]);
+    expect(perObject(mask, plant.wood, plant.wood.material as Material)).toEqual([1, 0, 1, 1]);
+    expect(perObject(plantMaskMRT([]).outputNodes[PLANT_MASK]!, plant.flowers, plant.flowers.material)).toEqual([1, 1, 0, 1]);
+    expect(perObject(plantIdMRT().outputNodes[PLANT_ID]!, plant.flowers, plant.flowers.material)).toBe(plantIdOf(plant));
+    plant.dispose();
   });
 
   it('leaves the colour untouched without effects and composes the chosen ones onto it', () => {

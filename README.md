@@ -816,9 +816,12 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 
 Far trees cover a few pixels but still cost their full mesh. With `lod` a Forest draws each tree at a
 **Detail Level** for its distance from the camera: **Full** up close, **Light** (the same Variant
-regenerated with fewer faces and larger leaves, every branch in place) in the middle distance, and an
+regenerated with fewer faces and larger leaves, every branch in place, and about half its Fruit and Flowers,
+a stable pick, drawn coarser) in the middle distance, and an
 **Impostor** far away: one camera-facing card per tree, lit by your lights from baked normals, that still
-follows Season (leaf colour, leaf drop down to bare branches, blossom) and sways in the Wind. Neighbouring
+follows Season (leaf colour, leaf drop down to bare branches, Flowers) and sways in the Wind. Impostors bake
+no flower geometry: as the Flowers open, the leaf texels take the flower colour by their flower rank (the
+share follows the Season's flower amount; `leafFlower` is its CPU twin). Neighbouring
 levels cross-fade with an ordered dither, so trees never pop. A compute pass picks the levels on the GPU
 every frame and fills indirect draws, so there is no per-tree work on the CPU. A tree that is not fully
 grown is never an Impostor.
@@ -980,7 +983,7 @@ Material Features are a different thing from [Tree Effects](#tree-effects): thos
 
 A Tree Shader Hook is the one supported way to change how a tree's surface is shaded (snow, rain, drought
 colour, a painterly foliage look) without touching its materials. You hand the library a
-[TSL](https://threejs.org/docs/#api/en/nodes/TSL) function per tree part (`bark`, `leaves` or `fruit`),
+[TSL](https://threejs.org/docs/#api/en/nodes/TSL) function per plant part (`bark`, `leaves`, `fruit` or `flowers`),
 and it applies it inside that part's node materials, which it keeps building and rewiring itself for
 Growth, Season and Wind. Don't patch `tree.leaves.material` yourself; set a hook instead.
 
@@ -1036,7 +1039,7 @@ forest.shaderHooks = {}; // set, change or remove at runtime, as on a Tree
 
 The hook runs at every [Detail Level](#detail-levels): Full and Light trees share the Variant's materials,
 and Impostors apply it while they are drawn, to their baked colour, normals and Season data, with
-`part` set per texel (bark or leaves; Impostors have no Fruit). So far trees follow a hook, and its
+`part` set per texel (bark, leaves, and flowers on the leaf texels its flower rank tints; Impostors have no Fruit). So far trees follow a hook, and its
 uniforms, live: changing a hook never rebakes an Impostor. `season`, `growth` and `plantPosition` are each
 tree's own.
 
@@ -1103,14 +1106,14 @@ snow.set({
   color: '#f4f8ff',  // sRGB, like any three.js colour
   slope: 60,         // the steepest surface (degrees from level, 0..90) that still holds snow
   softness: 25,      // degrees below `slope` over which the snow thins out to none (0: a hard edge)
-  strength: { bark: 1, leaves: 1, fruit: 0.5 }, // how much snow each part takes
+  strength: { bark: 1, leaves: 1, fruit: 0.5, flowers: 1 }, // how much snow each part takes (default 1 each)
 });
 ```
 
 It draws to suit the Style: hard flat caps on low-poly, toon bands on stylized, soft lit snow with a slight
 sparkle on realistic, brushed snow with a ragged edge on painterly, sugar frosting (a thick cap whose crisp
 edge runs down in drips, sparkling with sugar) on whimsical, and faintly glowing frost on enchanted (pale
-rime that glitters; frosted leaves keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
+rime that glitters; frosted leaves and Flowers keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
 winter branches when the leaves are gone, and undersides stay bare. It stacks like any hooks and always runs
 before your own. At amount 0, or without the hooks set, trees look exactly as before.
 `snowCoverHooks({ snow })` follows another `Snow` than `sceneSnow`. For snow of your own, start from
@@ -1138,7 +1141,7 @@ wet.set({
   color: '#d8e0ea',  // the tint wet surfaces take on
   slope: 140,        // the steepest surface (degrees from level, 0..180: facing down) that still gets wet
   softness: 60,      // degrees below `slope` over which it dries out to none (0: a hard edge)
-  strength: { bark: 1, leaves: 0.8, fruit: 0.5 }, // how much each part takes
+  strength: { bark: 1, leaves: 0.8, fruit: 0.5, flowers: 0.5 }, // how much each part takes (these are the defaults)
   darkening: 0.4,    // how much darker a soaked surface gets
   sheen: 0.6,        // how much its roughness drops
 });
@@ -1167,8 +1170,8 @@ than `sceneWetness`. For a look of your own, write your own hook instead, using 
 
 `@casmo/tree.js/effects` has opt-in post-processing (TSL nodes for three.js `RenderPipeline`) that only
 changes the pixels of trees: an **outline**, a **leaf glow** and **colour grading**. Trees look fine
-without them. Every tree.js material (wood, leaves and Fruit, of Trees and Forests) is found automatically (a per-object tree mask in
-an MRT output), so no tree has to be registered.
+without them. Every tree.js material (wood, leaves, Fruit and Flowers, of Trees and Forests) is found automatically (a per-object tree mask in
+an MRT output), so no tree has to be registered. Flowers count as leaves in the mask, so the leaf glow covers them.
 
 ```ts
 import { createPlantEffects } from '@casmo/tree.js/effects';
