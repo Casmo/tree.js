@@ -2,6 +2,7 @@ import type { ClimberDefinition } from '../definition';
 import { pow } from '../math';
 import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
+import { strandRides } from './ride';
 import { routeClimber, STRAND_STEP } from './strands';
 import type { ClimberSkeleton, ClimberStrand, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
@@ -41,14 +42,17 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const reach = Math.max(Math.min(picked, context.reach ?? Infinity), STRAND_STEP);
   const routing = routeClimber({ block, reach, clearance: block.radius * CLEARANCE }, seed, context.host);
   const { strands } = routing;
+  // Riding a Host Tree (ADR 0025): what each node copies from the Tree's wood where it clings.
+  const rides = strandRides(strands, context.host, block.radius * CLEARANCE + STRAND_STEP);
 
   const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);
-  const wood: StrandWood[] = strands.map((strand) => ({
+  const wood: StrandWood[] = strands.map((strand, s) => ({
     strand,
     sides: block.sides,
     radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
     segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
     sway: strand.nodes.map((node) => Math.min(node.free / CURTAIN_SWAY, 1)),
+    rides: rides[s]!,
   }));
 
   const leaves: SkeletonLeaf[] = [];
@@ -57,14 +61,15 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const tintRandom = createRandom(seed).fork('leaves').fork('tint');
   const half = definition.variation.color / 2;
   const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
-  wood.forEach(({ strand, segments, sway, radii }) => {
+  wood.forEach(({ strand, segments, sway, radii, rides }) => {
     for (const leaf of strandLeaves(definition, seed, strand, radii, tint)) {
       const { segment, f } = leaf;
       const window = segments[segment]!;
       const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);
       leaves.push(leaf.leaf);
       leafGrowth.push({ leaf: { start, end: Math.min(start + LEAF_UNFOLD, 1) }, twig: window, twigOrigin: strand.nodes[segment]!.position });
-      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true });
+      const ride = rides?.[f < 0.5 ? segment : segment + 1];
+      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true, ...(ride && { ride }) });
     }
   });
 

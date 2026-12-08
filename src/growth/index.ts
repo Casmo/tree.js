@@ -4,6 +4,7 @@ export {
   clampGrowth,
   growthOptionsOf,
   growPositions,
+  rideGrowPositions,
   leafProgress,
   partProgress,
   thickness,

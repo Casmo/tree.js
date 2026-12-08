@@ -17,7 +17,7 @@ import {
   Triangle,
   Vector3,
 } from 'three/webgpu';
-import type { HostSurface, SurfaceHit, Vec3 } from '../generator';
+import type { HostSurface, RideSample, SurfaceHit, Vec3 } from '../generator';
 
 /**
  * A Climber's Host (ADR 0024): what the app gives each Climber to grow over, at `createPlant`. It is never
@@ -35,6 +35,8 @@ export interface Host {
 /** One triangle set to query: a BVH and where it sits in the Climber's space. */
 interface Surface {
   bvh: MeshBVH;
+  /** The ridden Host Tree's wood geometry (ADR 0025), to copy its Wind and Growth from; absent on every other surface. */
+  rides?: BufferGeometry;
   /** Surface space → Climber space. */
   toClimber: Matrix4;
   /** Climber space → surface space. */
@@ -58,7 +60,8 @@ const BVHS = new WeakMap<BufferGeometry, Map<string, MeshBVH>>();
 export function hostSurface(host: Host | undefined, climber?: Object3D): HostSurface | undefined {
   const toClimberSpace = climber ? worldMatrix(climber).invert() : new Matrix4();
   const surfaces: Surface[] = [];
-  const add = (bvh: MeshBVH, matrix: Matrix4) => {
+  const ridden = riddenTree(host);
+  const add = (bvh: MeshBVH, matrix: Matrix4, rides?: BufferGeometry) => {
     const toClimber = new Matrix4().multiplyMatrices(toClimberSpace, matrix);
     const e = toClimber.elements;
     const scales = [0, 4, 8].map((c) => Math.sqrt(e[c]! * e[c]! + e[c + 1]! * e[c + 1]! + e[c + 2]! * e[c + 2]!));
@@ -68,6 +71,7 @@ export function hostSurface(host: Host | undefined, climber?: Object3D): HostSur
       toSurface: toClimber.clone().invert(),
       normals: new Matrix3().getNormalMatrix(toClimber),
       minScale: Math.min(...scales),
+      ...(rides && { rides }),
     });
   };
   const visit = (object: Object3D, parentWorld: Matrix4) => {
@@ -77,6 +81,12 @@ export function hostSurface(host: Host | undefined, climber?: Object3D): HostSur
     if (plant.isPlant) {
       // A tree.js Plant: climbed on its wood only; a Climber is never a Host (no ivy on ivy).
       if (plant.definition?.habit === 'climber' || !plant.wood) return;
+      // The Tree it Rides (ADR 0025): its wood, as routed on the full-grown Tree, also hands out its Wind and Growth.
+      if (object === ridden) {
+        const wood = plant.wood as Mesh;
+        add(bvhOf(wood.geometry), new Matrix4().multiplyMatrices(world, localMatrix(wood)), wood.geometry);
+        return;
+      }
       visit(plant.wood, world);
       return;
     }
@@ -94,6 +104,41 @@ export function hostSurface(host: Host | undefined, climber?: Object3D): HostSur
   };
   for (const object of host?.objects ?? []) visit(object, object.parent ? worldMatrix(object.parent) : new Matrix4());
   return surfaces.length > 0 ? surfaceQueries(surfaces) : undefined;
+}
+
+/** A tree.js Plant as a Host object: what riding it needs. */
+export interface HostTree extends Object3D {
+  readonly isPlant: true;
+  readonly definition: { readonly habit: string };
+  readonly wood: Mesh;
+}
+
+/**
+ * The Host Tree a Climber Rides (ADR 0025): the first tree.js Plant of Habit Tree among the Host's objects
+ * (and their children, in order), or undefined. Further Trees are climbed as plain wood.
+ */
+export function riddenTree(host: Host | undefined): HostTree | undefined {
+  let found: HostTree | undefined;
+  const visit = (object: Object3D) => {
+    if (found) return;
+    const plant = object as Partial<HostTree>;
+    if (plant.isPlant) {
+      if (plant.definition?.habit === 'tree' && plant.wood) found = object as HostTree;
+      return;
+    }
+    for (const child of object.children) visit(child);
+  };
+  for (const object of host?.objects ?? []) visit(object);
+  return found;
+}
+
+/**
+ * Where a ridden Host Tree's wood sits in the Climber's space (ADR 0025): Tree space → Climber space, from
+ * their transforms as they are now (in world space without `climber`), without writing to any object.
+ */
+export function hostTreeMatrix(tree: HostTree, climber?: Object3D): Matrix4 {
+  const toClimberSpace = climber ? worldMatrix(climber).invert() : new Matrix4();
+  return toClimberSpace.multiply(worldMatrix(tree.wood));
 }
 
 /** An object's local matrix from its transform as it is now (or its own `matrix` when the app manages it). */
@@ -184,6 +229,41 @@ function addBatched(mesh: BatchedMesh, world: Matrix4, add: (bvh: MeshBVH, matri
 }
 
 const v = (x: Vector3): Vec3 => [x.x, x.y, x.z];
+
+/**
+ * What a Climber copies from its ridden Host Tree at `local` (a point of triangle `face` of the Tree's wood,
+ * in the Tree's space), interpolated over the triangle's vertices: their Wind, Growth and the inward thinning,
+ * with the branch's origin and window taken from the nearest corner (a branch's vertices share them).
+ */
+function rideSample(surface: Surface, wood: BufferGeometry, face: number, local: Vector3): RideSample {
+  const index = surface.bvh.geometry.index!;
+  const corners = [0, 1, 2].map((k) => index.getX(face * 3 + k));
+  const position = wood.getAttribute('position');
+  const triangle = new Triangle(...corners.map((c) => new Vector3().fromBufferAttribute(position, c)) as [Vector3, Vector3, Vector3]);
+  const weights = triangle.getBarycoord(local, new Vector3()) ?? new Vector3(1, 0, 0);
+  const w = [weights.x, weights.y, weights.z];
+  const nearestCorner = corners[w.indexOf(Math.max(...w))]!;
+  const read = (name: string, c: number) => {
+    const a = wood.getAttribute(name);
+    return [a.getX(c), a.getY(c), a.getZ(c)] as Vec3;
+  };
+  const blend = (value: (c: number) => Vec3): Vector3 =>
+    corners.reduce((sum, c, k) => sum.add(new Vector3(...value(c)).multiplyScalar(w[k]!)), new Vector3());
+  const growth = read('aGrowth', nearestCorner);
+  const thicken = blend((c) => {
+    const [nx, ny, nz] = read('normal', c);
+    const radius = read('aGrowth', c)[2];
+    return [nx * radius, ny * radius, nz * radius];
+  });
+  const linear = new Matrix3().setFromMatrix4(surface.toClimber);
+  return {
+    wind: v(blend((c) => read('aWind', c))),
+    origin: v(new Vector3(...read('aOrigin', nearestCorner)).applyMatrix4(surface.toClimber)),
+    window: [growth[0], growth[1]],
+    thicken: v(thicken.applyMatrix3(linear)),
+    phase: v(local),
+  };
+}
 /** A face counts as facing a query point when the way to the point is within about 45° of its normal. */
 const EDGE_FACING = 0.7;
 
@@ -212,28 +292,37 @@ function surfaceQueries(surfaces: Surface[]): HostSurface {
     return v(normal);
   };
 
+  /** The nearest surface point within `maxDistance` of `at` (Climber space), with the surface and face it lies on. */
+  const nearest = (at: Vec3, maxDistance: number): { hit: SurfaceHit; surface: Surface; face: number; local: Vector3 } | null => {
+    query.set(at[0], at[1], at[2]);
+    let best: { hit: SurfaceHit; surface: Surface; face: number; local: Vector3 } | null = null;
+    let limit = maxDistance;
+    for (const surface of surfaces) {
+      if (surface.minScale <= 0) continue;
+      local.copy(query).applyMatrix4(surface.toSurface);
+      const found = surface.bvh.closestPointToPoint(local, target, 0, limit / surface.minScale);
+      if (!found) continue;
+      point.copy(found.point).applyMatrix4(surface.toClimber);
+      const distance = point.distanceTo(query);
+      if (distance > limit) continue;
+      limit = distance;
+      // Facing the query point; on the surface itself, the face's own side. Off a corner or an edge
+      // (the face found does not face the point), the way out from the surface to the point.
+      const out = end.copy(query).sub(point);
+      let facing = faceNormal(surface, found.faceIndex, out.lengthSq() > 1e-12 ? out : none);
+      if (distance > 1e-6 && out.dot(normal.fromArray(facing)) < EDGE_FACING * distance) facing = v(out.divideScalar(distance));
+      best = { hit: { point: v(point), normal: facing, distance }, surface, face: found.faceIndex, local: found.point.clone() };
+    }
+    return best;
+  };
+
   return {
     closest(at, maxDistance) {
-      query.set(at[0], at[1], at[2]);
-      let best: SurfaceHit | null = null;
-      let limit = maxDistance;
-      for (const surface of surfaces) {
-        if (surface.minScale <= 0) continue;
-        local.copy(query).applyMatrix4(surface.toSurface);
-        const found = surface.bvh.closestPointToPoint(local, target, 0, limit / surface.minScale);
-        if (!found) continue;
-        point.copy(found.point).applyMatrix4(surface.toClimber);
-        const distance = point.distanceTo(query);
-        if (distance > limit) continue;
-        limit = distance;
-        // Facing the query point; on the surface itself, the face's own side. Off a corner or an edge
-        // (the face found does not face the point), the way out from the surface to the point.
-        const out = end.copy(query).sub(point);
-        let facing = faceNormal(surface, found.faceIndex, out.lengthSq() > 1e-12 ? out : none);
-        if (distance > 1e-6 && out.dot(normal.fromArray(facing)) < EDGE_FACING * distance) facing = v(out.divideScalar(distance));
-        best = { point: v(point), normal: facing, distance };
-      }
-      return best;
+      return nearest(at, maxDistance)?.hit ?? null;
+    },
+    ride(at, maxDistance) {
+      const found = nearest(at, maxDistance);
+      return found?.surface.rides ? rideSample(found.surface, found.surface.rides, found.face, found.local) : null;
     },
     hit(from, to) {
       query.set(from[0], from[1], from[2]);

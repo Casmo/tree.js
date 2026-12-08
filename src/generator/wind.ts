@@ -1,3 +1,4 @@
+import type { RideSample } from './host-surface';
 import type { GeometryBuffers, SkeletonBranch } from './types';
 
 /**
@@ -23,6 +24,11 @@ export interface PartSway {
    * the Wind reads as a swing along the Wind rather than a flutter along the normal. Absent = false.
    */
   pendulum?: boolean;
+  /**
+   * A riding Climber's part (ADR 0025): the Host Tree's Wind and Growth where it clings, which it sways and
+   * grows with besides its own. Absent or null = it rides nothing.
+   */
+  ride?: RideSample | null;
 }
 
 export const NO_SWAY: PartSway = { base: 0, gain: 0, flutter: false };

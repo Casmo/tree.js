@@ -1,4 +1,5 @@
 import type { PartSeason } from '../season/profile';
+import type { RideSample } from './host-surface';
 import type { GrowthWindow, LeafGrowth, PlantAttributes, Vec3 } from './types';
 import { NO_SWAY, type PartSway } from './wind';
 
@@ -60,6 +61,26 @@ export function writePart(attributes: PlantAttributes, v: number, part: PartInfo
   const sway = part.sway ?? NO_SWAY;
   attributes.aWind.array[v * 3 + 1] = Math.min(sway.base + sway.gain * along, 1);
   attributes.aWind.array[v * 3 + 2] = sway.flutter ? along : sway.pendulum ? -along : 0;
+  if (sway.ride) writeRide(attributes, v, sway.ride);
+}
+
+/** The attributes a riding Climber's vertex copies from its Host Tree (ADR 0025), each a vec3. */
+export const RIDE_ATTRIBUTES = ['aHostWind', 'aHostOrigin', 'aHostGrowth', 'aHostThicken', 'aHostPhase'] as const;
+
+/**
+ * Writes what vertex `v` copies from the Host Tree it rides, adding the ride attributes (all 0 = not riding)
+ * the first time: buffers of a Plant that rides nothing never get them, so they stay as before.
+ */
+function writeRide(attributes: PlantAttributes, v: number, ride: RideSample): void {
+  if (!attributes.aHostGrowth) {
+    const count = attributes.aLevel.array.length;
+    for (const name of RIDE_ATTRIBUTES) attributes[name] = { array: new Float32Array(count * 3), itemSize: 3 };
+  }
+  attributes.aHostWind!.array.set(ride.wind, v * 3);
+  attributes.aHostOrigin!.array.set(ride.origin, v * 3);
+  attributes.aHostGrowth!.array.set([ride.window[0], ride.window[1], 1], v * 3);
+  attributes.aHostThicken!.array.set(ride.thicken, v * 3);
+  attributes.aHostPhase!.array.set(ride.phase, v * 3);
 }
 
 /** The Growth facts of one leaf part: its own window, and its twig's (to ride on). Fully grown without `growth`. */

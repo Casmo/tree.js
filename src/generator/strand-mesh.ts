@@ -15,7 +15,7 @@ const UV_PER_METRE = 4;
  * growing, and is never scaled about the Rooting Point. Not-yet-grown segments collapse to a point.
  * A clinging node's rings are turned by the Host normal, so the tube does not roll along the surface.
  */
-export function sweepStrand({ strand, sides, radii, segments, sway }: StrandWood, random: number, season: PartSeason): GeometryBuffers {
+export function sweepStrand({ strand, sides, radii, segments, sway, rides }: StrandWood, random: number, season: PartSeason): GeometryBuffers {
   const { nodes, level } = strand;
   const frames = strandFrames(nodes.map((n) => n.position), nodes.map((n) => n.normal));
   const count = Math.max(nodes.length - 1, 0);
@@ -40,6 +40,9 @@ export function sweepStrand({ strand, sides, radii, segments, sway }: StrandWood
     };
     const first = v;
     for (const [end, n] of [[0, k], [1, k + 1]] as const) {
+      // Each end rides (ADR 0025) what its own node copies from the Host Tree.
+      const ride = rides?.[n];
+      const info = ride ? { ...part, sway: { ...part.sway!, ride } } : part;
       const { normal, binormal } = frames[n]!;
       const centre = nodes[n]!.position;
       const radius = radii[n]!;
@@ -49,7 +52,7 @@ export function sweepStrand({ strand, sides, radii, segments, sway }: StrandWood
         positions.set(add(centre, scale(radial, radius)), v * 3);
         normals.set(radial, v * 3);
         uvs.set([s / sides, nodes[n]!.distance * UV_PER_METRE], v * 2);
-        writePart(attributes, v, part, end, radius);
+        writePart(attributes, v, info, end, radius);
         v++;
       }
     }
