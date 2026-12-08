@@ -341,17 +341,17 @@ A picture of a fully grown Variant, taken from many directions and drawn as a ca
 _Avoid_: Billboard, sprite, card
 
 **Tree Editor**:
-The web app in which a person designs a Tree Definition and exports it.
+The web app in which a person designs a Plant Definition of any Habit and exports it; it keeps the project's tree name as a brand.
 _Avoid_: Designer, builder, playground
 
 ## Website
 
 **Tree Site**:
-The public website of tree.js that shows every Species, lets a visitor try them live and leads into the Tree Editor, which is part of it.
+The public website of tree.js that shows every Species of every Habit, lets a visitor try them live and leads into the Tree Editor, which is part of it; it keeps the project's tree name as a brand.
 _Avoid_: Docs site, landing page, demo
 
 **Catalogue**:
-The Tree Site's browsable list of every Species, grouped by Form and narrowed by Leaf Type and Fruit, with every card drawn in the chosen Style (Realistic until the visitor picks one).
+The Tree Site's browsable list of every Species, grouped by Habit (trees further by Form) and narrowed by Habit, Leaf Type and Fruit, with every card drawn in the chosen Style (Realistic until the visitor picks one).
 _Avoid_: Gallery (that is the generated README image page), index, library
 
 **Species Page**:
@@ -359,15 +359,19 @@ The Catalogue's page for one Species: its names, description and facts, a Viewer
 _Avoid_: Detail page, tree page, product page
 
 **Viewer**:
-The simple live 3D look at one tree on a Species Page, where the visitor changes its Style, Seed, Growth, Season, Time of Day, Wind, Fruit and Snow Cover but never its Tree Definition.
+The simple live 3D look at one Plant on a Species Page, where the visitor changes its Style, Seed, Growth, Season, Time of Day, Wind, Fruit, Flowers and Snow Cover, and for a Climber its Demo Host and Climber Mode, but never its Plant Definition.
 _Avoid_: Preview (that is the Tree Editor's canvas), player, sandbox
+
+**Demo Host**:
+The stand-in Host the Tree Site shows a Climber on, since a Climber has no shape without one: a wall by default, or a trellis or a tree when the visitor picks it in the Viewer.
+_Avoid_: Sample host, test wall, backdrop
 
 **Time of Day**:
 The hour that sets where the sun stands and the colour of the sky and light around a tree; it never changes the tree itself, unlike Season.
 _Avoid_: Time, daylight, lighting preset
 
 **Showcase**:
-The interactive Forest of many Species on the Tree Site's home page, drawn in one Style at a time, where clicking a tree opens its Species Page.
+The interactive Forests of many Species on the Tree Site's home page, trees with some dressed in Climbers and Shrubs beside them, drawn in one Style at a time, where clicking a Plant opens its Species Page.
 _Avoid_: Hero, promo scene, demo scene
 
 **Scientific Name**:
