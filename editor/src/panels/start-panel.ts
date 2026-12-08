@@ -49,7 +49,7 @@ export const startPanel: Panel = {
       const { definition: current, source } = store.state;
       mayStart({ current: { definition: current, source }, start: id, confirm: confirmReplaceDialog })
         .then(async (replace) => {
-          if (!replace || store.state.definition !== current) return sync(); // kept (or edited meanwhile)
+          if (!replace) return sync(); // kept: the picker shows the work's start again
           store.loadDefinition(await loadStart(id), id);
           context.report(null);
         })
