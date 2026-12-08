@@ -145,6 +145,55 @@ describe('a Climber on a plain Host', () => {
   });
 });
 
+describe('Climber Flowers and Fruit', () => {
+  const flowering: ClimberDefinitionInput = {
+    ...ivy,
+    climber: { adultFrom: 0.5 },
+    flowers: { type: 'umbel', count: 4, size: 0.04, sizeVariation: 0.1, floweringGrowth: 0.7 },
+    fruit: { type: 'berry', count: 3, size: 0.01, sizeVariation: 0.1, hang: 0.3 },
+  };
+  const plant = createPlant(flowering, { seed: 11, host: { objects: [wall()] } });
+  const skeleton = skeletonOf(plant);
+  const adult = 0.5 * skeleton.reach;
+  /** Distance from the Rooting Point of the Strand node nearest to a point on Strand `id`. */
+  const distanceAt = (id: string, p: readonly number[]) => {
+    const strand = skeleton.strands.find((s) => s.id === id)!;
+    let best = strand.nodes[0]!;
+    for (const n of strand.nodes) if (Math.hypot(...n.position.map((c, k) => c - p[k]!)) < Math.hypot(...best.position.map((c, k) => c - p[k]!))) best = n;
+    return best.distance;
+  };
+
+  it('sits only on the adult part of its Strands, the far part past the juvenile/adult split', () => {
+    expect(skeleton.flowers.length).toBeGreaterThan(10);
+    expect(skeleton.fruit.length).toBeGreaterThan(10);
+    for (const part of [...skeleton.flowers, ...skeleton.fruit]) expect(distanceAt(part.branch, part.position)).toBeGreaterThanOrEqual(adult - 0.06);
+    // Counted per metre of adult Strand.
+    const adultLength = skeleton.strands.reduce((sum, s) => sum + Math.max(s.nodes[s.nodes.length - 1]!.distance - Math.max(s.nodes[0]!.distance, adult), 0), 0);
+    expect(skeleton.flowers.length / adultLength).toBeGreaterThan(4 * 0.7);
+    expect(skeleton.flowers.length / adultLength).toBeLessThan(4 * 1.3);
+    expect(plant.data.flowers.positions.length).toBeGreaterThan(0);
+    expect(plant.data.fruit.positions.length).toBeGreaterThan(0);
+  });
+
+  it('faces out from the Host where it clings and never grows before its Flowering Growth', () => {
+    for (const flower of skeleton.flowers) {
+      const strand = skeleton.strands.find((s) => s.id === flower.branch)!;
+      const clinging = strand.nodes.every((n) => n.normal && n.normal[2] > 0.9);
+      if (clinging) expect(flower.direction[2]).toBeGreaterThan(0);
+    }
+    const start = attribute(plant.data.flowers, 'aGrowth', 0);
+    expect(Math.min(...start)).toBeGreaterThanOrEqual(0.7);
+    expect(Math.min(...attribute(plant.data.fruit, 'aGrowth', 0))).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('adds Flowers and Fruit without moving its Strands or leaves', () => {
+    const plain = createPlant({ ...ivy, climber: { adultFrom: 0.5 } }, { seed: 11, host: { objects: [wall()] } });
+    expect(plain.data.wood.positions).toEqual(plant.data.wood.positions);
+    expect(plain.data.leaves.positions).toEqual(plant.data.leaves.positions);
+    expect(plain.data.flowers.positions.length).toBe(0);
+  });
+});
+
 describe('Common Ivy', () => {
   it('ships as an evergreen clinging Climber Species', () => {
     expect(speciesNames('climber')).toEqual(['common-ivy']);

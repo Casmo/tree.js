@@ -286,9 +286,9 @@ export interface ClimberSkeleton {
   strands: ClimberStrand[];
   /** Leaves along the Strands, counted per metre; `branch` is the Strand id. */
   leaves: SkeletonLeaf[];
-  /** Fruit (none yet). */
+  /** Fruit on the adult part of the Strands, counted per metre; `branch` is the Strand id. */
   fruit: SkeletonFruit[];
-  /** Flowers (none yet). */
+  /** Flowers on the adult part of the Strands, counted per metre; `branch` is the Strand id. */
   flowers: SkeletonFlower[];
 }
 
