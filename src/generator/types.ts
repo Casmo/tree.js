@@ -36,6 +36,12 @@ export interface SkeletonBranch {
    * (ADR 0021). Absent for side branches, Stems and Roots.
    */
   tip?: true;
+  /**
+   * A Shrub's Stem only (ADR 0027): when it sprouts from the ground, as a share (0..1) of the Growth
+   * timeline before the warp of `variation.growth`; the Seed picks it, so a young Shrub has only a few Stems.
+   * Absent for every other part: a Tree's Stems are there from Growth 0.
+   */
+  sprout?: number;
 }
 
 /**
@@ -200,6 +206,23 @@ export interface LeafGrowth {
   twigOrigin: Vec3;
 }
 
+/**
+ * The skeleton of a Shrub (ADR 0027): its clump of Stems and the branch levels on them, with leaves,
+ * Flowers and Fruit. No Roots (`roots` is always empty).
+ */
+export interface ShrubSkeleton {
+  habit: 'shrub';
+  /** Stems first (with their `sprout`), then breadth first: all of level 1, all of level 2, ... */
+  branches: SkeletonBranch[];
+  leaves: SkeletonLeaf[];
+  /** Fruit on the outermost twigs (empty without a `fruit` block). */
+  fruit: SkeletonFruit[];
+  /** Flowers on the fully grown outermost twigs (empty without a `flowers` block). */
+  flowers: SkeletonFlower[];
+  /** Always empty: a Shrub has no Roots (kept so every skeleton reads alike). */
+  roots: SkeletonRoot[];
+}
+
 /** Growth windows per part, parallel to `TreeSkeleton.branches`, `.leaves`, `.fruit` and `.flowers`. */
 export interface GrowthTiming {
   branches: GrowthWindow[];
@@ -209,13 +232,13 @@ export interface GrowthTiming {
   fruit: GrowthWindow[];
   /** Flowers grow from Flowering Growth (about 0.6), on a fully grown twig. */
   flowers: GrowthWindow[];
-  /** Roots grow like the trunk: present from Growth 0 ({ start: 0, end: 0 }), scaled with the whole tree. */
+  /** Roots grow like the trunk: present from Growth 0 ({ start: 0, end: 0 }), scaled with the whole tree. Empty for a Shrub. */
   roots: GrowthWindow[];
 }
 
 /** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
 /** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */
-export type PlantSkeleton = TreeSkeleton;
+export type PlantSkeleton = TreeSkeleton | ShrubSkeleton;
 
 export interface PlantData {
   seed: number;

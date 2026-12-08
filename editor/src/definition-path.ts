@@ -8,11 +8,12 @@ export function getAt(definition: PlantDefinition, path: string): unknown {
 }
 
 /** A new, validated Definition with the value at `path` replaced (throws DefinitionError when invalid). */
-export function setAt(definition: PlantDefinition, path: string, value: unknown): PlantDefinition {
+export function setAt<D extends PlantDefinition>(definition: D, path: string, value: unknown): D {
   const replace = (node: unknown, [key, ...rest]: string[]): unknown => {
     const child = rest.length === 0 ? value : replace((node as Record<string, unknown>)[key!], rest);
     if (Array.isArray(node)) return node.map((item, i) => (String(i) === key ? child : item));
     return { ...(node as Record<string, unknown>), [key!]: child };
   };
-  return parseDefinition(replace(definition, path.split('.')));
+  // A path inside the Definition never changes its Habit.
+  return parseDefinition(replace(definition, path.split('.'))) as PlantDefinition as D;
 }

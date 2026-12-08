@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Suspense } from 'react';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import type { Plant as TreeObject, PlantStyle } from '../../src/index';
+import type { Plant as TreeObject, PlantStyle, TreeDefinition } from '../../src/index';
 import { Tree, useStyle } from '../../src/react';
 import { oak } from '../../src/species';
 
@@ -109,7 +109,7 @@ describe('useStyle', () => {
     const [species, conifer] = renderer.scene.children.map((c) => c.instance as TreeObject);
     expect(species!.definition).toEqual(painterly.apply(oak));
     expect(species!.definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
-    expect(species!.definition.tree.trunk.length).toBe(oak.trunk.length); // drawn at real size (ADR 0028)
+    expect((species!.definition as TreeDefinition).tree.trunk.length).toBe(oak.trunk.length); // drawn at real size (ADR 0028)
     expect(conifer!.definition).toEqual(painterly.conifer);
     expect(species!.leaves.geometry.getAttribute('position').count).toBeGreaterThan(0);
     await renderer.unmount();

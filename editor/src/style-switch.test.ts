@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadStyle, parseDefinition } from '@casmo/tree.js';
+import { loadStyle, parseDefinition, type TreeDefinition } from '@casmo/tree.js';
 import { definitionToJson } from './export-json';
 import { createHistory } from './history';
 import { loadStart } from './starts';
@@ -82,7 +82,7 @@ describe('Style switch', () => {
     expect(painterly).toEqual((await loadStyle('painterly')).apply(realistic));
     expect(painterly.tree.trunk).toMatchObject({ length: realistic.tree.trunk.length, radius: realistic.tree.trunk.radius });
 
-    const exported = parseDefinition(definitionToJson(painterly));
+    const exported = parseDefinition(definitionToJson(painterly)) as TreeDefinition;
     expect(exported).toEqual(painterly);
     const imported = createEditorStore({ definition: exported, source: 'oak.tree.json' });
     await switchStyle(imported, 'painterly');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROOTS, extendDefinition, type DefinitionPatch, parseDefinition, DefinitionError } from '../definition';
+import { DEFAULT_ROOTS, extendDefinition, type DefinitionPatchOf, type TreeDefinition, parseDefinition, DefinitionError } from '../definition';
 import { createRandom } from '../random';
 import { generatePlant, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData } from './index';
 import { growRoots } from './roots';
@@ -215,7 +215,7 @@ describe('Roots with several Stems and Sculpts', () => {
     }
   });
 
-  const sculpt = (sculpts: NonNullable<NonNullable<DefinitionPatch['tree']>['sculpts']>) => extendDefinition(ring, { tree: { sculpts } });
+  const sculpt = (sculpts: NonNullable<NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['sculpts']>) => extendDefinition(ring, { tree: { sculpts } });
   const rootsOf = (data: PlantData, stem: string) => data.skeleton.roots.filter((r) => r.parent === stem);
 
   it('a deleted Stem has no Roots; the other Stems keep theirs, unchanged', () => {

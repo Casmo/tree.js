@@ -9,7 +9,7 @@ describe('the Showcase layout', () => {
   it('mixes broadleaf and conifer Species that all exist', () => {
     expect(SHOWCASE_SPECIES.length).toBeGreaterThanOrEqual(6);
     for (const id of SHOWCASE_SPECIES) expect(SPECIES_IDS).toContain(id);
-    const forms = new Set(SHOWCASE_SPECIES.map((id) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)!.form));
+    const forms = new Set(SHOWCASE_SPECIES.map((id) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)!).map((s) => (s.habit === 'tree' ? s.form : s.habit)));
     expect(forms).toEqual(new Set(['broadleaf', 'conifer']));
   });
 

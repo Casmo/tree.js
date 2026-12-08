@@ -20,6 +20,11 @@ export interface HabitSkeleton {
    * `levels + 2` (`aLevel`), and branch sway grows by level up to it.
    */
   levels: number;
+  /**
+   * True when the Stems sway like branches from the ground (a Shrub's thin Stems, ADR 0027) rather than
+   * standing stiff like a trunk. Absent = a trunk.
+   */
+  swayingStems?: true;
 }
 
 /** One woody part to sweep: a branch (any level) or a Root. */

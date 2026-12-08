@@ -13,12 +13,16 @@ import {
   styleOfShading,
   SUGGESTED_MATERIAL_FEATURES,
   type PlantDefinition,
+  type TreeDefinition,
 } from '../../src/index';
 import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
 import { generatePlant } from '../../src/generator';
 import { coneCurve } from '../../src/definition/crown-shape';
-import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, oak, speciesNames } from '../../src/species';
+
+/** The Twist recipe here is a Tree's (trunk, Roots, Root Flare); Shrubs get theirs with the Styles' per-Habit detail. */
+const SPECIES_NAMES = speciesNames('tree');
 import stylized from '../../src/styles/stylized';
 
 const whimsical = await import('../../src/styles/whimsical');
@@ -163,11 +167,11 @@ describe('whimsical.apply: colours from the Style, Season timing from the source
 });
 
 describe('re-styling a Whimsical Definition (ADR 0017)', () => {
-  const twistOf = (d: PlantDefinition) => ({
+  const twistOf = (d: TreeDefinition) => ({
     trunk: [d.tree.trunk.twist, d.tree.trunk.twists, d.tree.trunk.twistStyle, d.tree.trunk.spin, d.tree.trunk.twistCurve],
     branches: d.tree.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
-  const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
+  const fantasyOf = (d: TreeDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color });
 
   it.each(['low-poly', 'stylized', 'realistic', 'painterly'] as const)(
     'to %s keeps its Twist, Leaf Palettes, Season leaf colours and bark colour',

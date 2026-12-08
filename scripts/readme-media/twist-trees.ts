@@ -1,10 +1,10 @@
 // The Tree Definitions of the README's Twist pictures (scripts/readme-media/main.ts): Twist Styles side by
 // side, Follow Twist off and on, and an extreme stylized Corkscrew. All start from the stylized broadleaf.
-import { extendDefinition, type BranchLevelDefinition, type DefinitionPatch, type PlantDefinition } from '@casmo/tree.js';
+import { extendDefinition, type BranchLevelDefinition, type PlantDefinition, type TreeBlock } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
 /** A bare demo tree: a straight trunk with a few long, thick branches, so their paths are easy to see. */
-function bare(trunk: NonNullable<DefinitionPatch['tree']>['trunk'], branch: Partial<BranchLevelDefinition>): PlantDefinition {
+function bare(trunk: Partial<TreeBlock['trunk']>, branch: Partial<BranchLevelDefinition>): PlantDefinition {
   return extendDefinition(stylized.broadleaf, {
     name: 'Twist demo',
     tree: {

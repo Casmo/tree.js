@@ -3,7 +3,7 @@
 // button to go to their Seed.
 import type { TreeSculpt } from '@casmo/tree.js';
 import { seedGuard } from '../sculpt/seed-dialog';
-import { clearSculpts, removeSculpt } from '../sculpt/sculpts';
+import { allSculpts, clearSculpts, removeSculpt } from '../sculpt/sculpts';
 import { SculptViewport, type SculptTool } from '../sculpt/viewport';
 import type { Panel, PanelContext } from './types';
 
@@ -98,7 +98,7 @@ function sculptList(context: PanelContext): HTMLElement {
     const list = document.createElement('ul');
     list.className = 'sculpts';
     let count = 0;
-    definition.tree.sculpts.forEach((sculpt, index) => {
+    allSculpts(definition).forEach((sculpt, index) => {
       if (sculpt.seed !== seed) return;
       count++;
       const item = document.createElement('li');
@@ -124,7 +124,7 @@ function sculptList(context: PanelContext): HTMLElement {
       children.push(list, clear);
     }
     const others = new Map<number, number>();
-    for (const sculpt of definition.tree.sculpts) if (sculpt.seed !== seed) others.set(sculpt.seed, (others.get(sculpt.seed) ?? 0) + 1);
+    for (const sculpt of allSculpts(definition)) if (sculpt.seed !== seed) others.set(sculpt.seed, (others.get(sculpt.seed) ?? 0) + 1);
     for (const [other, n] of [...others].sort((a, b) => a[0] - b[0])) {
       const row = document.createElement('p');
       row.className = 'hint';
@@ -139,7 +139,7 @@ function sculptList(context: PanelContext): HTMLElement {
     root.replaceChildren(...children);
   };
   store.subscribe((state, previous) => {
-    if (state.definition.tree.sculpts !== previous.definition.tree.sculpts || state.seed !== previous.seed) render();
+    if (allSculpts(state.definition) !== allSculpts(previous.definition) || state.seed !== previous.seed) render();
   });
   render();
   return root;

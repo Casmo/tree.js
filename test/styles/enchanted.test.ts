@@ -12,9 +12,13 @@ import {
   styleLabel,
   styleOfShading,
   type PlantDefinition,
+  type TreeDefinition,
 } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, oak, speciesNames } from '../../src/species';
+
+/** The Twist recipe here is a Tree's (trunk, Roots, Root Flare); Shrubs get theirs with the Styles' per-Habit detail. */
+const SPECIES_NAMES = speciesNames('tree');
 import stylized from '../../src/styles/stylized';
 import whimsical from '../../src/styles/whimsical';
 
@@ -178,11 +182,11 @@ describe('Inner Glow in a Definition', () => {
 });
 
 describe('re-styling an Enchanted Definition (ADR 0017)', () => {
-  const twistOf = (d: PlantDefinition) => ({
+  const twistOf = (d: TreeDefinition) => ({
     trunk: [d.tree.trunk.twist, d.tree.trunk.twists, d.tree.trunk.twistStyle, d.tree.trunk.spin, d.tree.trunk.twistCurve],
     branches: d.tree.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
-  const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
+  const fantasyOf = (d: TreeDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
   // A leaf count round-trips through a Style with few leaves per density (puffs) only up to rounding.
   const roughly = (d: PlantDefinition) => ({ ...d, leaves: { ...d.leaves, count: Math.round(d.leaves.count / 4) } });
 

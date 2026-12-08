@@ -19,7 +19,8 @@ import {
   type Scene,
 } from 'three/webgpu';
 import { and, positionGeometry, varying } from 'three/tsl';
-import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition } from '../definition';
+import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition, TreeDefinition } from '../definition';
+import { DefinitionError } from '../definition';
 import { generateLightTree, generatePlant, trunkHeight, type GeometryBuffers, type PlantData } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
@@ -429,7 +430,7 @@ export class ForestVariant {
     };
     levels.setLevel(DetailLevel.Full, parts('full', this.woodSource, this.leafSource, this.fruitSource, this.flowerSource));
 
-    const light = generateLightTree(this.definition, this.seed, settings.lightDefinition ?? undefined);
+    const light = generateLightTree(this.definition as TreeDefinition, this.seed, settings.lightDefinition ?? undefined);
     const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
     this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
     const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];
@@ -572,6 +573,8 @@ export class Forest extends ShaderHookedGroup {
 
   constructor(definition: PlantDefinition, placements: readonly ForestPlacement[] = [], options: ForestOptions = {}) {
     super();
+    // Shrub Forests (ADR 0032) come with their own Light level; until then a Forest grows Trees only.
+    if (definition.habit !== 'tree') throw new DefinitionError('habit', `must be "tree" for a Forest, got "${definition.habit}"`);
     const count = options.variants ?? 4;
     if (!Number.isInteger(count) || count < 1) throw new RangeError(`Forest variants must be an integer >= 1, got ${count}`);
     this.name = 'Forest';

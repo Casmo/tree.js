@@ -2,7 +2,7 @@
 // (`loadSpecies`) and by `Style.apply`. Kept apart from the catalogue so Style.apply never bundles the Species data.
 import { flowersForBlossom } from '../definition/migrations';
 import { DefinitionError, isObject, validateDefinition } from '../definition/schema';
-import { BARK_TYPES, CURRENT_SCHEMA_VERSION, HABITS, LEAF_TYPES } from '../definition/types';
+import { BARK_TYPES, CURRENT_SCHEMA_VERSION, LEAF_TYPES } from '../definition/types';
 import type { SpeciesDefinition } from './types';
 
 /** The Species Version this library writes and reads (`speciesVersion`); a separate number from a Definition's `schemaVersion`. */
@@ -33,9 +33,16 @@ export const SPECIES_MIGRATIONS: Record<number, (input: Raw) => Raw> = {
 };
 
 const FORMS = ['broadleaf', 'conifer'];
-const SPECIES_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', 'speciesVersion', 'form', 'trunk', 'branches', 'foliage', 'bark', 'flowers', 'fruit', 'roots', 'season', 'wind', 'variation'];
-const REQUIRED_FIELDS = ['id', 'name', 'habit', 'speciesVersion', 'form', 'trunk', 'branches', 'foliage', 'bark', 'season', 'wind', 'variation'];
+/** The fields every Species has, whatever its Habit (the optional ones included). */
+const COMMON_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', 'speciesVersion', 'branches', 'foliage', 'bark', 'flowers', 'fruit', 'season', 'wind', 'variation'];
+const COMMON_REQUIRED = ['id', 'name', 'habit', 'speciesVersion', 'branches', 'foliage', 'bark', 'season', 'wind', 'variation'];
+/** Each Habit's own Species fields (its shape outside the branch levels): all of them, and the required ones. */
+const HABIT_FIELDS: Record<SpeciesDefinition['habit'], { fields: string[]; required: string[] }> = {
+  tree: { fields: ['form', 'trunk', 'roots'], required: ['form', 'trunk'] },
+  shrub: { fields: ['stems'], required: ['stems'] },
+};
 const TRUNK_REQUIRED = ['length', 'radius', 'taper', 'lengthVariation', 'bend'];
+const STEMS_REQUIRED = ['count', 'length', 'lengthVariation', 'radius', 'taper', 'bend', 'clumpRadius', 'fan', 'arch'];
 const BRANCH_REQUIRED = ['count', 'start', 'end', 'angle', 'angleVariation', 'spiral', 'length', 'lengthVariation', 'radius', 'taper', 'bend', 'gravity'];
 /** Polygon detail: the Style chooses it, so a Species never has it. */
 const TRUNK_DETAIL = ['sides', 'sections', 'flareSections'];
@@ -77,17 +84,19 @@ export function parseSpecies(input: unknown): SpeciesDefinition {
 }
 
 function validate(species: Raw, fail: (field: string, message: string) => never): void {
-  for (const key of Object.keys(species)) if (!SPECIES_FIELDS.includes(key)) fail(key, 'is not a known field');
-  for (const key of REQUIRED_FIELDS) if (species[key] === undefined) fail(key, 'is missing');
   const { id, name, habit, form } = species;
+  if (species.habit === undefined) fail('habit', 'is missing');
+  if (!Object.hasOwn(HABIT_FIELDS, habit as string)) fail('habit', `must be one of ${list(Object.keys(HABIT_FIELDS))}, got ${show(habit)}`);
+  const own = HABIT_FIELDS[habit as SpeciesDefinition['habit']];
+  for (const key of Object.keys(species)) if (!COMMON_FIELDS.includes(key) && !own.fields.includes(key)) fail(key, `is not a known field${habit === 'tree' ? '' : ` of a ${habit as string} Species`}`);
+  for (const key of [...COMMON_REQUIRED, ...own.required]) if (species[key] === undefined) fail(key, 'is missing');
   if (typeof id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail('id', `must be a kebab-case id like "douglas-fir", got ${show(id)}`);
   if (typeof name !== 'string' || name.trim() === '') fail('name', `must be a non-empty string, got ${show(name)}`);
   for (const key of ['scientificName', 'description']) {
     if (species[key] !== undefined && typeof species[key] !== 'string') fail(key, `must be a string, got ${show(species[key])}`);
   }
-  if (!HABITS.includes(habit as never)) fail('habit', `must be one of ${list(HABITS)}, got ${show(habit)}`);
   if (species.speciesVersion !== CURRENT_SPECIES_VERSION) fail('speciesVersion', `must be ${CURRENT_SPECIES_VERSION}, got ${show(species.speciesVersion)}`);
-  if (!FORMS.includes(form as string)) fail('form', `must be one of ${list(FORMS)}, got ${show(form)}`);
+  if (habit === 'tree' && !FORMS.includes(form as string)) fail('form', `must be one of ${list(FORMS)}, got ${show(form)}`);
   checkObject(species, 'foliage', {
     type: (v) => LEAF_TYPES.includes(v as never) || `one of ${list(LEAF_TYPES)}`,
     density: (v) => (isNum(v) && v >= 0 && v <= 1) || 'a number from 0 to 1',
@@ -100,7 +109,11 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
     type: (v) => BARK_TYPES.includes(v as never) || `one of ${list(BARK_TYPES)}`,
     color: (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) || 'a colour like "#6b4a2b"',
   }, fail);
-  const { trunk, branches, roots } = species;
+  const { trunk, stems, branches, roots } = species;
+  if (isObject(stems)) {
+    for (const key of STEMS_REQUIRED) if (stems[key] === undefined) fail(`stems.${key}`, 'is missing');
+    for (const key of PART_DETAIL) if (stems[key] !== undefined) fail(`stems.${key}`, 'is polygon detail, which the Style chooses; a Species has none');
+  }
   if (isObject(trunk)) {
     for (const key of TRUNK_REQUIRED) if (trunk[key] === undefined) fail(`trunk.${key}`, 'is missing');
     for (const key of TRUNK_DETAIL) if (trunk[key] !== undefined) fail(`trunk.${key}`, 'is polygon detail, which the Style chooses; a Species has none');
@@ -118,17 +131,18 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
   // The shape, Season, Wind, variation and Fruit follow the Plant Definition's rules: check them as the
   // Definition the Species becomes (with a placeholder polygon detail), and name the Species' field.
   const detail = { sides: 3, sections: 1 };
+  const withDetail = (part: unknown) => (isObject(part) ? { ...part, ...detail } : part);
+  const levels = Array.isArray(branches) ? branches.map(withDetail) : branches;
+  const block =
+    habit === 'tree'
+      ? { tree: { trunk: withDetail(trunk), branches: levels, ...(roots === undefined ? {} : { roots }), sculpts: [] } }
+      : { shrub: { stems: withDetail(stems), branches: levels, sculpts: [] } };
   try {
     validateDefinition({
       schemaVersion: CURRENT_SCHEMA_VERSION,
       habit,
       name,
-      tree: {
-        trunk: isObject(trunk) ? { ...trunk, ...detail } : trunk,
-        branches: Array.isArray(branches) ? branches.map((level) => (isObject(level) ? { ...level, ...detail } : level)) : branches,
-        ...(roots === undefined ? {} : { roots }),
-        sculpts: [],
-      },
+      ...block,
       season: species.season,
       wind: species.wind,
       variation: species.variation,
@@ -137,7 +151,7 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
     });
   } catch (error) {
     if (!(error instanceof DefinitionError)) throw error;
-    const field = error.field.replace(/^tree\./, '');
+    const field = error.field.replace(/^(tree|shrub)\./, '');
     fail(field, error.message.slice(`Invalid Plant Definition: ${error.field} `.length));
   }
 }

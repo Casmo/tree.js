@@ -1,0 +1,282 @@
+{
+  "id": "hydrangea",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Hydrangea",
+  "scientificName": "Hydrangea macrophylla",
+  "description": "A rounded garden shrub with large, glossy leaves and big mophead flower balls in white, pink or blue through summer. The heads fade to papery brown and stay on the bare stems all winter.",
+  "stems": {
+    "count": [
+      12,
+      18
+    ],
+    "length": 1.0,
+    "lengthVariation": 0.15,
+    "radius": 0.015,
+    "taper": 0.55,
+    "bend": 0.12,
+    "clumpRadius": 0.2,
+    "fan": 40,
+    "arch": 0.05,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 0.95
+      },
+      {
+        "t": 1,
+        "value": 0.75
+      }
+    ],
+    "angleProfile": [
+      {
+        "t": 0,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 1.1
+      }
+    ]
+  },
+  "branches": [
+    {
+      "count": 3,
+      "start": 0.45,
+      "end": 0.95,
+      "angle": 35,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.3,
+      "lengthVariation": 0.2,
+      "radius": 0.75,
+      "taper": 0.6,
+      "bend": 0.1,
+      "gravity": 0.1
+    }
+  ],
+  "foliage": {
+    "type": "broad",
+    "density": 0.55,
+    "size": 0.24,
+    "sizeVariation": 0.2,
+    "start": 0.1,
+    "angle": 55
+  },
+  "bark": {
+    "type": "papery",
+    "color": "#8a7a62"
+  },
+  "flowers": {
+    "type": "head",
+    "count": 1,
+    "size": 0.26,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.45,
+    "palettes": [
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#a38866"
+          },
+          {
+            "t": 0.2,
+            "value": "#a38866"
+          },
+          {
+            "t": 0.22,
+            "value": "#e4ead2"
+          },
+          {
+            "t": 0.3,
+            "value": "#f3f3ee"
+          },
+          {
+            "t": 0.5,
+            "value": "#f0eee6"
+          },
+          {
+            "t": 0.6,
+            "value": "#c9cfa8"
+          },
+          {
+            "t": 0.72,
+            "value": "#a38866"
+          },
+          {
+            "t": 1,
+            "value": "#a38866"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#a08268"
+          },
+          {
+            "t": 0.2,
+            "value": "#a08268"
+          },
+          {
+            "t": 0.22,
+            "value": "#e3c8cf"
+          },
+          {
+            "t": 0.3,
+            "value": "#e58cb0"
+          },
+          {
+            "t": 0.5,
+            "value": "#de86aa"
+          },
+          {
+            "t": 0.6,
+            "value": "#b9878e"
+          },
+          {
+            "t": 0.72,
+            "value": "#a08268"
+          },
+          {
+            "t": 1,
+            "value": "#a08268"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#9a8770"
+          },
+          {
+            "t": 0.2,
+            "value": "#9a8770"
+          },
+          {
+            "t": 0.22,
+            "value": "#cfd8e6"
+          },
+          {
+            "t": 0.3,
+            "value": "#7d9fe0"
+          },
+          {
+            "t": 0.5,
+            "value": "#7f98d8"
+          },
+          {
+            "t": 0.6,
+            "value": "#8f97a8"
+          },
+          {
+            "t": 0.72,
+            "value": "#9a8770"
+          },
+          {
+            "t": 1,
+            "value": "#9a8770"
+          }
+        ]
+      }
+    ]
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#9fc76a"
+      },
+      {
+        "t": 0.1,
+        "value": "#8fbf58"
+      },
+      {
+        "t": 0.22,
+        "value": "#3d6e2e"
+      },
+      {
+        "t": 0.55,
+        "value": "#3d6e2e"
+      },
+      {
+        "t": 0.62,
+        "value": "#9a9a3c"
+      },
+      {
+        "t": 0.68,
+        "value": "#9a6e34"
+      },
+      {
+        "t": 1,
+        "value": "#9a6e34"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.08,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 1
+      },
+      {
+        "t": 0.72,
+        "value": 0
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0,
+        "value": 1
+      },
+      {
+        "t": 0.08,
+        "value": 1
+      },
+      {
+        "t": 0.12,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 0
+      },
+      {
+        "t": 0.28,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 1
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.04,
+    "branches": 0.45,
+    "leaves": 0.6,
+    "frequency": 1.1
+  },
+  "variation": {
+    "color": 0.08,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

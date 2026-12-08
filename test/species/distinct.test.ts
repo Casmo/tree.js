@@ -14,6 +14,11 @@ import realistic from '../../src/styles/realistic';
 const SEEDS = [1, 7, 42];
 const styles = { 'low-poly': lowPoly, stylized, realistic };
 const species = new Map<SpeciesName, SpeciesDefinition>(await Promise.all(SPECIES_NAMES.map(async (id) => [id, await loadSpecies(id)] as const)));
+/** A Tree's Form, or the Habit of any other Species (Shrubs are compared with each other). */
+const formOf = (id: SpeciesName) => {
+  const s = species.get(id)!;
+  return s.habit === 'tree' ? s.form : s.habit;
+};
 const grow = (id: SpeciesName, seed: number, style = lowPoly) => generatePlant(parseDefinition(style.apply(species.get(id)!)), seed);
 
 /** Tree height, crown width (twice the widest reach of a leaf from the trunk axis) and trunk base radius. */
@@ -74,7 +79,7 @@ describe('every Species is its own tree', () => {
   it('no two Species of a Form have both the same height and the same crown proportions', () => {
     const shipped = crown;
     for (const [i, a] of SPECIES_NAMES.entries()) {
-      for (const b of SPECIES_NAMES.slice(i + 1).filter((b) => species.get(b)!.form === species.get(a)!.form)) {
+      for (const b of SPECIES_NAMES.slice(i + 1).filter((b) => formOf(b) === formOf(a))) {
         const crown = ALIKE_WITH_TIP_BRANCHES.includes(`${a}/${b}`) ? stumpCrown : shipped;
         const sameHeight = Math.abs(crown[a].height / crown[b].height - 1) < 0.08;
         const sameShape = Math.abs(crown[a].ratio - crown[b].ratio) < 0.06;
@@ -111,7 +116,7 @@ describe('the near-duplicates differ measurably', () => {
 
   it('conifers have dense crowns: at least as many twigs as the generic conifer, and more than one branch level', () => {
     const generic = generatePlant(lowPoly.conifer, 1).skeleton.branches.filter((b) => b.level === lowPoly.conifer.tree.branches.length).length;
-    for (const id of SPECIES_NAMES.filter((id) => species.get(id)!.form === 'conifer')) {
+    for (const id of SPECIES_NAMES.filter((id) => formOf(id) === 'conifer')) {
       expect(species.get(id)!.branches.length, id).toBeGreaterThan(1);
       const tree = grow(id, 1);
       const twigs = tree.skeleton.branches.filter((b) => b.level === species.get(id)!.branches.length).length;

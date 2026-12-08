@@ -4,7 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type PlantDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
-import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
+import { SPECIES_BY_NAME, speciesNames } from '../../src/species';
+
+/** The catalogue heights the range maps from are the Trees' (a Shrub is below them and lands at the range's bottom). */
+const SPECIES_NAMES = speciesNames('tree');
 import painterly from '../../src/styles/painterly';
 import realistic from '../../src/styles/realistic';
 import lowPoly from '../../src/styles/low-poly';

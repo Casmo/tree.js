@@ -2,26 +2,29 @@
 // edit for one Seed. The viewport tools and the Sculpt panel only call these; the store then
 // regenerates the preview and records an undo step like for any other Definition change.
 import { Euler, Quaternion } from 'three/webgpu';
-import { extendDefinition, type Sculpt, type PlantDefinition } from '@casmo/tree.js';
+import { extendDefinition, type DefinitionPatch, type Sculpt, type PlantDefinition } from '@casmo/tree.js';
 
 /** True if `path` is `root` or grows from it. */
 export const inSubtree = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
 
+/** Every Sculpt of the Definition, in its Habit Block (a Tree's and a Shrub's Sculpts are alike). */
+export const allSculpts = (definition: PlantDefinition): Sculpt[] => (definition.habit === 'tree' ? definition.tree : definition.shrub).sculpts;
+
 /** The Sculpts that apply on `seed` (every other Seed ignores them). */
 export function sculptsOn(definition: PlantDefinition, seed: number): Sculpt[] {
-  return definition.tree.sculpts.filter((s) => s.seed === seed);
+  return allSculpts(definition).filter((s) => s.seed === seed);
 }
 
-function withSculpts(definition: PlantDefinition, sculpts: Sculpt[]): PlantDefinition {
-  return extendDefinition(definition, { tree: { sculpts } });
+function withSculpts<D extends PlantDefinition>(definition: D, sculpts: Sculpt[]): D {
+  return extendDefinition(definition, { [definition.habit]: { sculpts } } as DefinitionPatch) as PlantDefinition as D;
 }
 
 /**
  * Cuts a branch and everything growing from it on `seed`. Earlier Sculpts of that Seed inside the
  * cut-off part are dropped (they no longer show).
  */
-export function cutBranch(definition: PlantDefinition, seed: number, path: string): PlantDefinition {
-  const kept = definition.tree.sculpts.filter((s) => s.seed !== seed || !inSubtree(s.path, path));
+export function cutBranch<D extends PlantDefinition>(definition: D, seed: number, path: string): D {
+  const kept = allSculpts(definition).filter((s) => s.seed !== seed || !inSubtree(s.path, path));
   return withSculpts(definition, [...kept, { seed, path, action: 'cut' }]);
 }
 
@@ -36,8 +39,8 @@ export interface MoveDelta {
  * Repeated moves of the same branch fold into its existing `move` Sculpt when no later move of an
  * ancestor or descendant sits between them (the result is the same); otherwise a new Sculpt is added.
  */
-export function moveBranch(definition: PlantDefinition, seed: number, path: string, delta: MoveDelta): PlantDefinition {
-  const sculpts = definition.tree.sculpts;
+export function moveBranch<D extends PlantDefinition>(definition: D, seed: number, path: string, delta: MoveDelta): D {
+  const sculpts = allSculpts(definition);
   const related = (s: Sculpt) => s.seed === seed && s.action === 'move' && (inSubtree(s.path, path) || inSubtree(path, s.path));
   let last = -1;
   sculpts.forEach((s, i) => {
@@ -63,13 +66,13 @@ function eulerTuple(rotation: Quaternion): [number, number, number] {
  * on `seed`. Painting a branch again replaces its earlier paint; paint that changes nothing (e.g.
  * full coverage where no other paint applies) is left out, so the Definition stays tidy.
  */
-export function paintLeaves(definition: PlantDefinition, seed: number, paths: readonly string[], coverage: number): PlantDefinition {
-  let sculpts = definition.tree.sculpts;
+export function paintLeaves<D extends PlantDefinition>(definition: D, seed: number, paths: readonly string[], coverage: number): D {
+  let sculpts = allSculpts(definition);
   for (const path of paths) {
     sculpts = sculpts.filter((s) => !(s.seed === seed && s.action === 'leaves' && s.path === path));
     if (leafCoverage(sculpts, seed, path) !== coverage) sculpts = [...sculpts, { seed, path, action: 'leaves', coverage }];
   }
-  return sculpts === definition.tree.sculpts ? definition : withSculpts(definition, sculpts);
+  return sculpts === allSculpts(definition) ? definition : withSculpts(definition, sculpts);
 }
 
 /** The painted leaf coverage of branch `path` on `seed` (the last paint covering it wins; 1 if unpainted). */
@@ -80,11 +83,11 @@ export function leafCoverage(sculpts: readonly Sculpt[], seed: number, path: str
 }
 
 /** Removes the Sculpt at `index` of `definition.sculpts`. */
-export function removeSculpt(definition: PlantDefinition, index: number): PlantDefinition {
-  return withSculpts(definition, definition.tree.sculpts.filter((_, i) => i !== index));
+export function removeSculpt<D extends PlantDefinition>(definition: D, index: number): D {
+  return withSculpts(definition, allSculpts(definition).filter((_, i) => i !== index));
 }
 
 /** Removes every Sculpt made on `seed` (the other Seeds keep theirs). */
-export function clearSculpts(definition: PlantDefinition, seed: number): PlantDefinition {
-  return withSculpts(definition, definition.tree.sculpts.filter((s) => s.seed !== seed));
+export function clearSculpts<D extends PlantDefinition>(definition: D, seed: number): D {
+  return withSculpts(definition, allSculpts(definition).filter((s) => s.seed !== seed));
 }

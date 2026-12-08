@@ -1,14 +1,14 @@
 // The conifer Species (#37): what makes each of them that Species, checked through the Species subpath
 // and the generated tree. The shared Species x Style harness (collection.test.ts) covers them as well.
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, type SpeciesDefinition, type PlantData } from '../../src/index';
+import { parseDefinition, type TreeSpeciesDefinition, type PlantData } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import { SPECIES_NAMES, loadSpecies } from '../../src/species';
 import { fruitTracks, hexToLinear, sampleTrack } from '../../src/season/profile';
 import lowPoly from '../../src/styles/low-poly';
 
 const CONIFERS = ['cedar', 'douglas-fir', 'hemlock', 'juniper', 'pine', 'redwood', 'sequoia', 'spruce'] as const;
-const load = (id: (typeof CONIFERS)[number]) => loadSpecies(id as never) as Promise<SpeciesDefinition>;
+const load = (id: (typeof CONIFERS)[number]) => loadSpecies(id as never) as Promise<TreeSpeciesDefinition>;
 const grow = async (id: (typeof CONIFERS)[number], seed = 1) => generatePlant(parseDefinition(lowPoly.apply(await load(id))), seed);
 
 /** Height of the tree and the widest horizontal reach of any branch point from the trunk axis. */

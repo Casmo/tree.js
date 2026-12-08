@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, type SpeciesDefinition, type PlantDefinition } from '../src/index';
+import { parseDefinition, type TreeSpeciesDefinition, type TreeDefinition } from '../src/index';
 import { generateLightTree, generatePlant, hashPlantData, lightDefinition, type GeometryBuffers } from '../src/generator';
 import * as collection from '../src/species';
 import lowPoly from '../src/styles/low-poly';
@@ -80,10 +80,10 @@ describe('lightDefinition', () => {
 
 const triangles = (g: GeometryBuffers) => g.indices.length / 3;
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
-/** Every bundled Species in every Style. */
-const bundled: [string, PlantDefinition][] = collection.SPECIES_NAMES.flatMap((id) => {
-  const species = (collection as unknown as Record<string, SpeciesDefinition>)[camelCase(id)]!;
-  return [lowPoly, stylized, realistic].map((style) => [`${id} (${style.name})`, style.apply(species)] as [string, PlantDefinition]);
+/** Every bundled Tree Species in every Style (the Light level is a Tree's for now). */
+const bundled: [string, TreeDefinition][] = collection.speciesNames('tree').flatMap((id) => {
+  const species = (collection as unknown as Record<string, TreeSpeciesDefinition>)[camelCase(id)]!;
+  return [lowPoly, stylized, realistic].map((style) => [`${id} (${style.name})`, style.apply(species)] as [string, TreeDefinition]);
 });
 
 describe('generateLightTree', () => {

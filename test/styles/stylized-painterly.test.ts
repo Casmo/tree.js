@@ -10,7 +10,7 @@ import {
   STYLE_NAMES,
   styleLabel,
   styleOfShading,
-  type PlantDefinition,
+  type TreeDefinition,
 } from '../../src/index';
 import { createShadedMaterial } from '../../src/materials/shading';
 import { PaintedNodeMaterial } from '../../src/materials/painted';
@@ -27,7 +27,7 @@ const style = await import('../../src/styles/stylized-painterly');
 const stylizedPainterly = style.default;
 
 /** The shape fields of a Definition: everything but its look (leaves, materials), colours and name. */
-const twistOf = (d: PlantDefinition) => ({
+const twistOf = (d: TreeDefinition) => ({
   trunk: { twist: d.tree.trunk.twist, twists: d.tree.trunk.twists, twistStyle: d.tree.trunk.twistStyle, spin: d.tree.trunk.spin, twistCurve: d.tree.trunk.twistCurve },
   branches: d.tree.branches.map((b) => ({ twist: b.twist, twists: b.twists, twistStyle: b.twistStyle, spin: b.spin, twistCurve: b.twistCurve, followTwist: b.followTwist })),
 });

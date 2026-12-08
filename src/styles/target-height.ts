@@ -1,5 +1,5 @@
 // Target Height (ADR 0028, superseding ADR 0013): an opt-in option of `Style.apply` that scales a Plant
-// uniformly (trunk length and radius, leaf size, Flowers, Fruit and Ground Tint together; branch and Root fields
+// uniformly (trunk or Stem length and radius, leaf size, Flowers, Fruit and Ground Tint together; branch and Root fields
 // are fractions of their parent, so they follow), either by a plain scale or so that its fully grown height maps
 // linearly from the catalogue's real heights into a height range, keeping the order between Species. Only the
 // overall size changes, never the shape, and the scaled lengths are written into the Definition.
@@ -68,17 +68,27 @@ function rangedHeight(height: number, [min, max]: readonly [number, number]): nu
   return low + t * (high - low);
 }
 
+/** A Habit Block with its lengths in metres scaled by `factor`: a Tree's trunk, a Shrub's Stems and clump. */
+function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantDefinition> {
+  if (definition.habit === 'shrub') {
+    const { stems } = definition.shrub;
+    return { shrub: { ...definition.shrub, stems: { ...stems, length: stems.length * factor, radius: stems.radius * factor, clumpRadius: stems.clumpRadius * factor } } };
+  }
+  const { trunk } = definition.tree;
+  return { tree: { ...definition.tree, trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor } } };
+}
+
 /**
- * Scales a Tree uniformly by `factor`: every length in metres (trunk, leaf, Flower and Fruit size, Ground Tint);
- * every other length is a fraction of one. Pure. Climbers and Shrubs add their own lengths here (ADR 0028).
+ * Scales a Plant uniformly by `factor`: every length in metres (a Tree's trunk, a Shrub's Stems and clump, leaf,
+ * Flower and Fruit size, Ground Tint); every other length is a fraction of one. Pure. Climbers add their own
+ * lengths here (ADR 0028).
  */
 function scaleDefinition(definition: PlantDefinition, factor: number): PlantDefinition {
   const { leaves, flowers, fruit, materials } = definition;
-  const { trunk } = definition.tree;
   const { groundTint } = materials.bark;
   return parseDefinition({
     ...definition,
-    tree: { ...definition.tree, trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor } },
+    ...scaleBlock(definition, factor),
     leaves: { ...leaves, size: leaves.size * factor },
     ...(flowers && { flowers: { ...flowers, size: flowers.size * factor } }),
     ...(fruit && { fruit: { ...fruit, size: fruit.size * factor } }),

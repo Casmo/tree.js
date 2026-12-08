@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, type BranchLevelDefinition, type PlantDefinitionInput } from '../definition';
+import { extendDefinition, parseDefinition, type BranchLevelDefinition, type TreeDefinitionInput } from '../definition';
 import { angleBetween, apart, carried, cross, DEG, dot, expectNoKinks, mean, scale, segments, sideAt, sub, turnAbout, turned, turnsAround, unit } from '../../test/branch-geometry';
 import { generatePlant, hashPlantData, type SkeletonBranch, type Vec3 } from './index';
 
@@ -14,7 +14,7 @@ const levels = [
   { count: 4, sections: 2, bend: 0.1, gravity: 0.1 },
   { count: 3, sections: 7, bend: 0.1, gravity: 0 },
 ];
-const define = (twists: Partial<BranchLevelDefinition>[] = [], extra: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: {} }) =>
+const define = (twists: Partial<BranchLevelDefinition>[] = [], extra: TreeDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: {} }) =>
   parseDefinition({ ...extra, tree: { ...extra.tree, branches: levels.map((level, i) => ({ ...level, ...twists[i] })) }, leaves: { count: 4 } });
 const grow = (twists: Partial<BranchLevelDefinition>[] = [], seed = 5) => generatePlant(define(twists), seed);
 /** The side branches on `level` (a Tip Branch leaves its parent straight on, see tip-branches.test.ts). */

@@ -1,5 +1,5 @@
-import type { DefinitionPatch, PlantDefinition, TreeDefinition } from '../definition';
-import type { StyleApplyOptions, StyleSource } from './apply';
+import type { DefinitionPatch, TreeDefinition } from '../definition';
+import type { StyleApplyOptions, StyledDefinition, StyleSource } from './apply';
 
 /**
  * A Style: a visual look shipped with the library. It turns any Species into a Tree Definition
@@ -31,5 +31,5 @@ export interface PlantStyle {
    * createTree(painterly.apply(oak, undefined, { targetHeight: [2, 4] }), { seed: 42 }); // a 2-4 m oak
    * ```
    */
-  apply(source: StyleSource, overrides?: DefinitionPatch, options?: StyleApplyOptions): PlantDefinition;
+  apply<S extends StyleSource>(source: S, overrides?: DefinitionPatch, options?: StyleApplyOptions): StyledDefinition<S>;
 }

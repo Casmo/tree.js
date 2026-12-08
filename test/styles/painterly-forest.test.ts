@@ -3,10 +3,13 @@
 // same Species and Detail Level. The look is checked in e2e/forest-lod.spec.ts.
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, type Object3D } from 'three/webgpu';
-import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition } from '../../src/index';
+import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition, type TreeDefinition } from '../../src/index';
 import { generateLightTree, generatePlant } from '../../src/generator';
 import { PaintedNodeMaterial } from '../../src/materials';
-import { loadSpecies, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, speciesNames } from '../../src/species';
+
+/** A Forest grows Trees only for now (Shrub Forests come with their own Light level). */
+const SPECIES_NAMES = speciesNames('tree');
 
 const painterly = await loadStyle('painterly');
 const stylized = await loadStyle('stylized');
@@ -71,7 +74,7 @@ describe('painterly Impostors', () => {
 
 describe('painterly in a Forest costs about what stylized does', () => {
   /** Triangles of one tree at the Full and the Light Detail Level. */
-  const triangles = (definition: PlantDefinition) =>
+  const triangles = (definition: TreeDefinition) =>
     [generatePlant(definition, 42), generateLightTree(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
 
   it.each(SPECIES_NAMES)('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {

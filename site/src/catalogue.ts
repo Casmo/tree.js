@@ -79,7 +79,7 @@ export function catalogueSpecies(id: SpeciesName, species: SpeciesDefinition): C
     name: species.name,
     scientificName: species.scientificName ?? '',
     habit,
-    ...(habit === 'tree' ? { form: species.form } : {}),
+    ...(species.habit === 'tree' ? { form: species.form } : {}),
     leafType: species.foliage.type,
     fruit: species.fruit !== undefined,
   };
