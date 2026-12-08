@@ -4,19 +4,19 @@ import { float, Fn, mrt, uniform, vec4 } from 'three/tsl';
 /** Name of the tree mask output in a pass's MRT (`scenePass.getTextureNode(PLANT_MASK)`). */
 export const PLANT_MASK = 'plantMask';
 
-/** The part of a tree a material draws. */
-export type PlantPart = 'bark' | 'leaves' | 'fruit';
+/** The part of a plant a material draws (ADR 0026, 0036: Flowers are the fourth). */
+export type PlantPart = 'bark' | 'leaves' | 'fruit' | 'flowers';
 
-/** Every tree part, in their fixed order. */
-export const PLANT_PARTS: readonly PlantPart[] = ['bark', 'leaves', 'fruit'];
+/** Every plant part, in their fixed order. */
+export const PLANT_PARTS: readonly PlantPart[] = ['bark', 'leaves', 'fruit', 'flowers'];
 
 /**
- * Which tree part a material draws: 'bark', 'leaves' or 'fruit' for tree.js materials (and their clones),
- * `null` for anything else. Tree Effects only change the pixels drawn by these materials.
+ * Which plant part a material draws: 'bark', 'leaves', 'fruit' or 'flowers' for tree.js materials (and their
+ * clones), `null` for anything else. Tree Effects only change the pixels drawn by these materials.
  */
 export function plantPartOf(material: Material | null | undefined): PlantPart | null {
   const part: unknown = material?.userData.plantPart;
-  return part === 'bark' || part === 'leaves' || part === 'fruit' ? part : null;
+  return typeof part === 'string' && (PLANT_PARTS as readonly string[]).includes(part) ? (part as PlantPart) : null;
 }
 
 // Materials that draw wood and leaves in one mesh (the Impostor cards) say per fragment which is which.
@@ -40,7 +40,7 @@ function isSelected(object: Object3D | null, selection: readonly Object3D[]): bo
 
 /**
  * TSL node: the tree mask value of the object being drawn, `vec4(tree, leaves, selected, 1)`:
- * r = 1 on tree pixels (bark, leaves and Fruit), g = 1 on leaf pixels, b = 1 on pixels of selected trees (the outline's
+ * r = 1 on plant pixels (bark, leaves, Fruit and Flowers), g = 1 on leaf and Flower pixels, b = 1 on pixels of selected trees (the outline's
  * selection), 0 elsewhere. A per-object uniform decided from the drawn material
  * ({@link plantPartOf}), so no tree material is changed and every other object writes 0. An Impostor
  * card (wood and leaves in one picture) writes g per fragment, from its baked leaf flag.
@@ -52,7 +52,8 @@ export function createPlantMask(selection: readonly Object3D[] | null = null): N
   const value = uniform(new Vector4(0, 0, 0, 1)).onObjectUpdate((frame, self) => {
     const part = plantPartOf(frame.material);
     const selected = part !== null && (selection === null || isSelected(frame.object, selection));
-    self.value.set(part ? 1 : 0, part === 'leaves' ? 1 : 0, selected ? 1 : 0, 1);
+    // Flowers count as leaves in g (ADR 0036), so Leaf Glow covers them.
+    self.value.set(part ? 1 : 0, part === 'leaves' || part === 'flowers' ? 1 : 0, selected ? 1 : 0, 1);
     return undefined;
   });
   return vec4(value.x, value.y.mul(leafMask()), value.z, value.w);

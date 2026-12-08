@@ -22,7 +22,7 @@ import { setWindMotion, windMotionOf } from '../wind/motion';
 
 /** What a {@link PlantShaderHook} is given: TSL nodes of the fragment it shades, and which tree part it shades. */
 export interface PlantShaderInput {
-  /** The tree part the hook shades: 'bark', 'leaves' or 'fruit'. */
+  /** The plant part the hook shades: 'bark', 'leaves', 'fruit' or 'flowers'. */
   part: PlantPart;
   /**
    * The tree's shading model (its Style): 'flat' (low-poly), 'toon' (stylized), 'standard' (realistic),
@@ -238,7 +238,7 @@ function swayedNormal(normal: Node<'vec3'>, sway: Node<'vec3'>): Node<'vec3'> {
  */
 export class LiveShaderHooks {
   private own: PlantShaderHooks = {};
-  private stacks: Record<PlantPart, PlantShaderHook[]> = { bark: [], leaves: [], fruit: [] };
+  private stacks: Record<PlantPart, PlantShaderHook[]> = { bark: [], leaves: [], fruit: [], flowers: [] };
   private readonly targets: ShaderHookTarget[] = [];
   private readonly originals = new Map<MeshStandardNodeMaterial, Original>();
   private readonly ref = new WeakRef(this);
@@ -286,11 +286,7 @@ export class LiveShaderHooks {
   }
 
   private resolve(): Record<PlantPart, PlantShaderHook[]> {
-    return {
-      bark: shaderHookOrder(sceneHooks, this.own, 'bark'),
-      leaves: shaderHookOrder(sceneHooks, this.own, 'leaves'),
-      fruit: shaderHookOrder(sceneHooks, this.own, 'fruit'),
-    };
+    return Object.fromEntries(PLANT_PARTS.map((part) => [part, shaderHookOrder(sceneHooks, this.own, part)])) as Record<PlantPart, PlantShaderHook[]>;
   }
 
   private apply(target: ShaderHookTarget): void {

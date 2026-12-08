@@ -327,7 +327,7 @@ export class ForestVariant {
   }
 
   /**
-   * @internal What Tree Shader Hooks shade on this Variant: its bark, leaf and Fruit materials (which draw
+   * @internal What Tree Shader Hooks shade on this Variant: its bark, leaf, Fruit and Flower materials (which draw
    * every Detail Level but Impostor), with each tree's own Season, Growth and position.
    */
   hookTargets(): ShaderHookTarget[] {
@@ -335,6 +335,7 @@ export class ForestVariant {
     const inputs = () => ({ season: varying(season) as Node<'float'>, growth: varying(growth) as Node<'float'>, plantBase: instancePlantBase() });
     const targets = [partHookTarget('bark', this.barkMaterial, this.woodSource, inputs()), partHookTarget('leaves', this.leafMaterial, this.leafSource, inputs())];
     if (this.fruitMaterial && this.fruitSource) targets.push(partHookTarget('fruit', this.fruitMaterial, this.fruitSource, inputs()));
+    if (this.flowerMaterial && this.flowerSource) targets.push(partHookTarget('flowers', this.flowerMaterial, this.flowerSource, inputs()));
     return targets;
   }
 

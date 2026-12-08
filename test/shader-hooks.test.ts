@@ -9,8 +9,13 @@ import { pear } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import stylized from '../src/styles/stylized';
 
-const PARTS = ['bark', 'leaves', 'fruit'] as const;
-const materialsOf = (tree: Plant) => ({ bark: tree.wood.material as MeshStandardNodeMaterial, leaves: tree.leaves.material, fruit: tree.fruit.material });
+const PARTS = ['bark', 'leaves', 'fruit', 'flowers'] as const;
+const materialsOf = (tree: Plant) => ({
+  bark: tree.wood.material as MeshStandardNodeMaterial,
+  leaves: tree.leaves.material,
+  fruit: tree.fruit.material,
+  flowers: tree.flowers.material,
+});
 
 /** What a material's shading is built from: the nodes a hook replaces, and the vertex-colour switch. */
 const shadingState = (tree: Plant) =>
@@ -33,7 +38,7 @@ describe('Tree Shader Hook on a Tree', () => {
   it.each(PARTS)('set on %s changes that part only, without touching the geometry', (part) => {
     const tree = createTree(stylized.apply(pear), { seed: 2, season: 0.45 });
     const before = shadingState(tree);
-    const geometries = [tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry];
+    const geometries = [tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry, tree.flowers.geometry];
     const data = tree.data;
     const version = materialsOf(tree)[part].version;
     tree.shaderHooks = { [part]: tint };
@@ -44,7 +49,7 @@ describe('Tree Shader Hook on a Tree', () => {
       else expect(after[other]).toEqual(before[other]);
     }
     expect(materialsOf(tree)[part].version).toBeGreaterThan(version); // the node graph is rebuilt
-    expect([tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry]).toEqual(geometries);
+    expect([tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry, tree.flowers.geometry]).toEqual(geometries);
     expect(tree.data).toBe(data);
     tree.dispose();
   });
@@ -52,10 +57,10 @@ describe('Tree Shader Hook on a Tree', () => {
   it('receives the base colour, world normal, world positions, Season, Growth, part and shading', () => {
     const tree = createTree(lowPoly.apply(pear), { seed: 2 });
     const hook = vi.fn<PlantShaderHook>(({ color }) => color);
-    tree.shaderHooks = { bark: hook, leaves: hook, fruit: hook };
-    expect(hook).toHaveBeenCalledTimes(3);
+    tree.shaderHooks = { bark: hook, leaves: hook, fruit: hook, flowers: hook };
+    expect(hook).toHaveBeenCalledTimes(4);
     const inputs = hook.mock.calls.map(([input]) => input);
-    expect(inputs.map((i) => i.part)).toEqual(['bark', 'leaves', 'fruit']);
+    expect(inputs.map((i) => i.part)).toEqual(['bark', 'leaves', 'fruit', 'flowers']);
     for (const input of inputs) {
       expect(input.shading).toBe('flat');
       expect(input.season).toBe(tree.seasonUniform);
@@ -89,7 +94,7 @@ describe('Tree Shader Hook on a Tree', () => {
   it('changes and is removed at runtime: removing restores the materials exactly', () => {
     const tree = createTree(stylized.apply(pear), { seed: 2, season: 0.45 });
     const before = shadingState(tree);
-    const geometries = [tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry];
+    const geometries = [tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry, tree.flowers.geometry];
     const first = vi.fn<PlantShaderHook>(({ color }) => color.mul(0.5));
     const second = vi.fn<PlantShaderHook>(({ color, roughness }) => ({ color: color.mul(2), roughness }));
     tree.shaderHooks = { leaves: first, fruit: first };
@@ -113,7 +118,7 @@ describe('Tree Shader Hook on a Tree', () => {
     expect(shadingState(tree)).toEqual(before);
     for (const key of ['bark', 'leaves', 'fruit'] as const) expect(shadingState(tree)[key]!.colorNode).toBe(before[key]!.colorNode);
     expect(tree.leaves.material.version).toBeGreaterThan(leafVersion);
-    expect([tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry]).toEqual(geometries);
+    expect([tree.wood.geometry, tree.leaves.geometry, tree.fruit.geometry, tree.flowers.geometry]).toEqual(geometries);
     tree.dispose();
   });
 
