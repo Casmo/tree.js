@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CURRENT_SCHEMA_VERSION, DEFAULT_DEFINITION, extendDefinition, parseDefinition } from '@casmo/tree.js';
-import { definitionFileName, definitionToJson } from './export-json';
+import { bakedFileName, definitionFileName, definitionToJson } from './export-json';
 import { loadStart } from './starts';
 
 describe('JSON export', () => {
@@ -31,9 +31,21 @@ describe('JSON export', () => {
     expect(parseDefinition(definitionToJson(definition))).toEqual(definition);
   });
 
-  it('names the file after the Definition', () => {
-    expect(definitionFileName({ ...DEFAULT_DEFINITION, name: 'Low-poly broadleaf' })).toBe('low-poly-broadleaf.tree.json');
-    expect(definitionFileName({ ...DEFAULT_DEFINITION, name: '  Oak / Tall!  ' })).toBe('oak-tall.tree.json');
-    expect(definitionFileName({ ...DEFAULT_DEFINITION, name: '' })).toBe('tree.tree.json');
+  it('names the file "<name>.plant.json" after the Definition, for every Habit (ADR 0034)', async () => {
+    expect(definitionFileName({ ...DEFAULT_DEFINITION, name: 'Low-poly broadleaf' })).toBe('low-poly-broadleaf.plant.json');
+    expect(definitionFileName({ ...DEFAULT_DEFINITION, name: '  Oak / Tall!  ' })).toBe('oak-tall.plant.json');
+    expect(definitionFileName({ ...DEFAULT_DEFINITION, name: '' })).toBe('plant.plant.json');
+    expect(definitionFileName(await loadStart('hydrangea/realistic'))).toBe('hydrangea.plant.json');
+  });
+
+  it('writes a Shrub with Flowers at Schema Version 4 that the library loads back unchanged', async () => {
+    const definition = extendDefinition(await loadStart('rugosa-rose/low-poly'), { name: 'My rose', flowers: { count: 1.5 } });
+    const json = definitionToJson(definition);
+    expect(JSON.parse(json)).toMatchObject({ schemaVersion: 4, habit: 'shrub', flowers: { count: 1.5 } });
+    expect(parseDefinition(json)).toEqual(definition);
+  });
+
+  it('the file name of a Baked export: "<name>.glb"', () => {
+    expect(bakedFileName({ ...DEFAULT_DEFINITION, name: 'My oak' })).toBe('my-oak.glb');
   });
 });

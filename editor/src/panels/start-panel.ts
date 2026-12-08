@@ -1,6 +1,10 @@
-// Start from a Species (or a generic Form) in a Style, or import a JSON Tree Definition.
-// Picking a Species starts anew; picking a Style re-styles the current Definition, keeping its shape.
+// Start from a Species (or a generic Tree Form) in a Style, grouped by Habit (ADR 0038), or open a Plant
+// Definition file (`.plant.json`, an older `.tree.json` or any `.json`).
+// Picking a Species starts anew (over edited work of another Habit only after the replace dialog: a design
+// is never converted between Habits); picking a Style re-styles the current Definition, keeping its shape.
 import type { StyleName } from '@casmo/tree.js';
+import { mayStart } from '../opening-work';
+import { confirmReplaceDialog } from '../replace-dialog';
 import { loadStart, parseStartId, SPECIES_GROUPS, STYLE_CHOICES, treeChoice } from '../starts';
 import { currentStyle, switchStyle } from '../style-switch';
 import { errorMessage } from './controls';
@@ -42,13 +46,14 @@ export const startPanel: Panel = {
 
     species.addEventListener('change', () => {
       const id = `${species.value}/${style.value}`;
-      loadStart(id).then(
-        (definition) => {
-          store.loadDefinition(definition, id);
+      const { definition: current, source } = store.state;
+      mayStart({ current: { definition: current, source }, start: id, confirm: confirmReplaceDialog })
+        .then(async (replace) => {
+          if (!replace || store.state.definition !== current) return sync(); // kept (or edited meanwhile)
+          store.loadDefinition(await loadStart(id), id);
           context.report(null);
-        },
-        (error: unknown) => context.report(errorMessage(error)),
-      );
+        })
+        .catch((error: unknown) => context.report(errorMessage(error)));
     });
     style.addEventListener('change', () => {
       switchStyle(store, style.value as StyleName).then(
@@ -60,6 +65,7 @@ export const startPanel: Panel = {
     const importButton = document.createElement('button');
     importButton.type = 'button';
     importButton.textContent = 'Import JSON…';
+    importButton.title = 'Opens a Plant Definition: .plant.json, an older .tree.json (migrated) or any .json';
     const file = document.createElement('input');
     file.type = 'file';
     file.id = 'import-json';

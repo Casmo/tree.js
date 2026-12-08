@@ -14,7 +14,7 @@ async function waitForEditor(page: Page) {
     return {
       status,
       error,
-      definition: store!.state.definition,
+      definition: store!.state.definition as TreeDefinition,
       plantId: preview?.tree?.id,
       fruitVertices: preview?.tree?.fruit.geometry.getAttribute('position')?.count ?? 0,
       woodVertices: preview?.tree?.wood.geometry.getAttribute('position')?.count ?? 0,

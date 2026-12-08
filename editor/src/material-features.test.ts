@@ -9,6 +9,7 @@ import {
 } from './material-features';
 import { loadStart } from './starts';
 import { createEditorStore } from './store';
+import { treeOf } from './test-tree';
 
 /** An editor started from `id`, with undo history on a clock that moves 10 s per edit (no merging). */
 async function editor(id: string) {
@@ -86,7 +87,7 @@ describe('Material features in the editor', () => {
       translucency: { strength: 0.3, edge: 0.8, ambient: 0.2 },
       occlusion: { strength: 0.9 },
     });
-    expect(suggested.tree.trunk.length).toBe(6.5);
+    expect(treeOf(suggested).trunk.length).toBe(6.5);
 
     applyMaterialFeatures(store, {});
     expect(hasMaterialFeatures(store.state.definition)).toBe(false);

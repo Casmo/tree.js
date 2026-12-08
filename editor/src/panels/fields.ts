@@ -1,10 +1,14 @@
-// What the parameter panels edit: one entry per Tree Definition field, with its label and the
+// What the parameter panels edit: one entry per Plant Definition field, with its label and the
 // slider range offered (the schema still validates every value; typed numbers may go beyond the
 // slider). Pure data, so a test can check that every Definition field has a control.
 import {
   BARK_TYPES,
+  DEFAULT_FLOWER_AMOUNT,
+  DEFAULT_FLOWER_COLOR,
+  DEFAULT_FLOWERING_GROWTH,
   DEFAULT_FRUIT_AMOUNT,
   DEFAULT_FRUIT_COLOR,
+  FLOWER_TYPES,
   DEFAULT_LEAF_GROWTH_START,
   FRUIT_TYPES,
   LEAF_TYPES,
@@ -19,6 +23,7 @@ import {
   type Keyframe,
   type MaterialFeatures,
   type PlantDefinition,
+  type StemsDefinition,
 } from '@casmo/tree.js';
 
 /**
@@ -64,7 +69,7 @@ const SPIN_LABELS = { random: 'Random', clockwise: 'Clockwise', counterclockwise
 export const PARAMETER_GROUPS: FieldGroup[] = [
   {
     id: 'tree',
-    title: 'Tree',
+    title: 'Plant',
     fields: [
       { kind: 'text', path: 'name', label: 'Name' },
     ],
@@ -140,6 +145,43 @@ export const PARAMETER_GROUPS: FieldGroup[] = [
       fraction('variation.season', 'Season timing spread'),
     ],
   },
+];
+
+/**
+ * The Stems of a Shrub (the Stems panel, in the place of Trunk and Roots): the Stem count range as two
+ * sliders, then the Stems' shape, Fan and Arch, and their Twist. Their Crown Shape curves are {@link STEMS_CURVES}.
+ */
+export const STEMS_FIELDS: Field[] = [
+  num('shrub.stems.count.0', 'Fewest Stems', 1, 40, 1),
+  num('shrub.stems.count.1', 'Most Stems', 1, 40, 1),
+  num('shrub.stems.length', 'Stem length', 0.05, 5, 0.01),
+  fraction('shrub.stems.lengthVariation', 'Length variation'),
+  num('shrub.stems.radius', 'Stem radius', 0.002, 0.2, 0.001),
+  fraction('shrub.stems.taper', 'Taper'),
+  num('shrub.stems.sides', 'Sides', 3, 16, 1),
+  num('shrub.stems.sections', 'Sections', 1, 16, 1),
+  fraction('shrub.stems.bend', 'Bend'),
+  num('shrub.stems.clumpRadius', 'Clump radius', 0, 2, 0.01),
+  { ...num('shrub.stems.fan', 'Fan', 0, 90, 1), hint: 'How far the outermost Stems lean out' },
+  { ...fraction('shrub.stems.arch', 'Arch'), hint: 'How far the Stems bend over towards their tips' },
+  { kind: 'choice', path: 'shrub.stems.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
+  optionalNum('shrub.stems.twist', 'Twist', 0, 1, 0.01, 0),
+  optionalNum('shrub.stems.twists', 'Twists', 1, 8, 1, 2),
+  { kind: 'choice', path: 'shrub.stems.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
+  { ...optionalNum('shrub.stems.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
+];
+
+/**
+ * The fields of the optional `flowers` block (the Flowers panel, every Habit; shown while the Definition has
+ * Flowers). Flower Palettes are {@link FLOWER_PALETTES}; the flower amount and colour are Season tracks.
+ */
+export const FLOWERS_FIELDS: Field[] = [
+  { kind: 'choice', path: 'flowers.type', label: 'Flower Type', options: FLOWER_TYPES },
+  // A fraction is a chance per twig (0.3 = a Flower on about 30% of the twigs).
+  num('flowers.count', 'Flowers per twig', 0, 8, 0.05),
+  num('flowers.size', 'Flower size', 0.005, 0.5, 0.005),
+  fraction('flowers.sizeVariation', 'Size variation'),
+  { ...optionalNum('flowers.floweringGrowth', 'Flowering Growth', 0, 1, 0.01, DEFAULT_FLOWERING_GROWTH), hint: 'Growth from which the plant may flower' },
 ];
 
 /** The fields of the optional `fruit` block (shown while the Definition has Fruit). */
@@ -283,23 +325,41 @@ export const BRANCH_LEVEL_CURVES: {
   { key: 'angleProfile', label: 'Angle curve', min: 0, max: 2, absent: FLAT_CURVE },
 ];
 
+/**
+ * The Crown Shape curves of a Shrub's Stems (keyframe tracks over a Stem's place in the clump, 0 = centre ..
+ * 1 = edge): they shape the clump's outline.
+ */
+export const STEMS_CURVES: {
+  key: keyof StemsDefinition & ('lengthProfile' | 'angleProfile');
+  label: string;
+  min: number;
+  max: number;
+  absent: Keyframe<number>[];
+}[] = [
+  { key: 'lengthProfile', label: 'Stem length curve', min: 0, max: 2, absent: FLAT_CURVE },
+  { key: 'angleProfile', label: 'Stem lean curve', min: 0, max: 2, absent: FLAT_CURVE },
+];
+
 type SeasonTrackKey = keyof PlantDefinition['season'];
 
 /**
  * The Season Profile keyframe tracks; `kind` is the type of a keyframe's value. Optional tracks have
- * `absent` (the track in force while it is absent; the first edit writes it) and `fruit` (only shown with Fruit).
+ * `absent` (the track in force while it is absent; the first edit writes it) and `part` (only shown while the
+ * Definition has Flowers or Fruit).
  */
 export const SEASON_TRACKS: {
   key: SeasonTrackKey;
   label: string;
   kind: 'color' | 'fraction';
   absent?: Keyframe<HexColor | number>[];
-  fruit?: true;
+  part?: 'flowers' | 'fruit';
 }[] = [
   { key: 'leafColor', label: 'Leaf colour', kind: 'color' },
   { key: 'leafCoverage', label: 'Leaf coverage', kind: 'fraction' },
-  { key: 'fruit', label: 'Fruit amount', kind: 'fraction', absent: DEFAULT_FRUIT_AMOUNT, fruit: true },
-  { key: 'fruitColor', label: 'Fruit colour', kind: 'color', absent: DEFAULT_FRUIT_COLOR, fruit: true },
+  { key: 'flowers', label: 'Flower amount', kind: 'fraction', absent: DEFAULT_FLOWER_AMOUNT, part: 'flowers' },
+  { key: 'flowerColor', label: 'Flower colour', kind: 'color', absent: DEFAULT_FLOWER_COLOR, part: 'flowers' },
+  { key: 'fruit', label: 'Fruit amount', kind: 'fraction', absent: DEFAULT_FRUIT_AMOUNT, part: 'fruit' },
+  { key: 'fruitColor', label: 'Fruit colour', kind: 'color', absent: DEFAULT_FRUIT_COLOR, part: 'fruit' },
 ];
 
 /**
@@ -311,5 +371,15 @@ export const LEAF_PALETTES = {
   label: 'Leaf Palettes',
   leafColor: 'leaf colour',
   accent: 'accent',
+} as const;
+
+/**
+ * The optional Flower Palettes (`flowers.palettes`, at least one while present), in the Flowers panel: each a
+ * flower colour track; every Seed picks one, whose colours replace the Flower colour track.
+ */
+export const FLOWER_PALETTES = {
+  path: 'flowers.palettes',
+  label: 'Flower Palettes',
+  flowerColor: 'flower colour',
 } as const;
 

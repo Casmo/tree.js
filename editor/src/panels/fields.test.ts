@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, DEFAULT_DEFINITION, DEFAULT_LEAF_GROWTH_START, LEAF_TYPES, SPINS, TWIST_STYLES, parseDefinition } from '@casmo/tree.js';
+import { BARK_TYPES, DEFAULT_DEFINITION, DEFAULT_SHRUB_DEFINITION, FLOWER_TYPES, DEFAULT_LEAF_GROWTH_START, LEAF_TYPES, SPINS, TWIST_STYLES, parseDefinition } from '@casmo/tree.js';
 import {
   BRANCH_LEVEL_CURVES,
   branchLevelFields,
+  FLOWER_PALETTES,
+  FLOWERS_FIELDS,
+  STEMS_CURVES,
+  STEMS_FIELDS,
   FRUIT_FIELDS,
   GROUND_TINT_FIELDS,
   INNER_GLOW_FIELDS,
@@ -17,7 +21,8 @@ import {
 /** Every parameter of a Definition as a dotted path; branch levels as "tree.branches.*.<key>", tracks whole. */
 function parameterPaths(node: unknown, prefix = ''): string[] {
   if (Array.isArray(node)) {
-    if (prefix === 'tree.branches') return parameterPaths(node[0], 'tree.branches.*');
+    if (prefix === 'tree.branches' || prefix === 'shrub.branches') return parameterPaths(node[0], `${prefix}.*`);
+    if (prefix === 'shrub.stems.count') return ['shrub.stems.count.0', 'shrub.stems.count.1'];
     return [prefix]; // keyframe tracks
   }
   if (typeof node === 'object' && node !== null) {
@@ -26,7 +31,7 @@ function parameterPaths(node: unknown, prefix = ''): string[] {
   return [prefix];
 }
 
-/** A Definition with every optional field and block present (Stems, Root Flare, Twist on the trunk and branch levels, Crown Shape curves, Leaf/Bark Type, Ground Tint, Material Features, Fruit, Roots). */
+/** A Definition with every optional field and block present (Stems, Root Flare, Twist on the trunk and branch levels, Crown Shape curves, Leaf/Bark Type, Ground Tint, Material Features, Flowers, Fruit, Roots). */
 const FULL_DEFINITION = parseDefinition({
   ...DEFAULT_DEFINITION,
   species: 'test-oak',
@@ -56,8 +61,11 @@ const FULL_DEFINITION = parseDefinition({
     innerGlow: {},
   },
   fruit: { type: 'pear', sides: 6 },
+  flowers: { type: 'cup', floweringGrowth: 0.5, palettes: [{ flowerColor: [{ t: 0, value: '#ffffff' }] }] },
   season: {
     ...DEFAULT_DEFINITION.season,
+    flowers: [{ t: 0, value: 1 }],
+    flowerColor: [{ t: 0, value: '#ffccdd' }],
     fruit: [{ t: 0, value: 1 }],
     fruitColor: [{ t: 0, value: '#ff0000' }],
     leafPalettes: [{ leafColor: [{ t: 0, value: '#33cc99' }], accent: '#ff66cc' }],
@@ -66,6 +74,7 @@ const FULL_DEFINITION = parseDefinition({
 
 const allFields = (): Field[] => [
   ...PARAMETER_GROUPS.flatMap((group) => group.fields),
+  ...FLOWERS_FIELDS,
   ...FRUIT_FIELDS,
   ...ROOTS_FIELDS,
   ...GROUND_TINT_FIELDS,
@@ -82,7 +91,17 @@ const editable = [
   ...BRANCH_LEVEL_CURVES.map((curve) => `tree.branches.*.${curve.key}`),
   ...SEASON_TRACKS.map((track) => `season.${track.key}`),
   LEAF_PALETTES.path,
+  FLOWER_PALETTES.path,
 ];
+
+/** A Shrub with every optional Stems field present (Crown Shape curves, Twist). */
+const FULL_SHRUB = parseDefinition({
+  ...DEFAULT_SHRUB_DEFINITION,
+  shrub: {
+    ...DEFAULT_SHRUB_DEFINITION.shrub,
+    stems: { ...DEFAULT_SHRUB_DEFINITION.shrub.stems, lengthProfile: [{ t: 0, value: 1 }], angleProfile: [{ t: 0, value: 1 }], twist: 0.3, twists: 3, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.5 },
+  },
+});
 
 describe('parameter panels', () => {
   it('offer a control for every Definition field, optional ones included (the Habit is fixed, Sculpts are edited in the preview, the Species label comes from the Start, Root detail from the Style)', () => {
@@ -101,6 +120,9 @@ describe('parameter panels', () => {
     expect(paths).toContain('materials.occlusion.strength');
     for (const key of ['count', 'length', 'lengthVariation', 'radius', 'angle', 'bend']) expect(paths).toContain(`tree.roots.${key}`);
     expect(paths).toContain('season.fruitColor');
+    expect(paths).toContain('season.flowerColor');
+    expect(paths).toContain('flowers.palettes');
+    expect(paths).toContain('flowers.floweringGrowth');
     expect(paths).toContain('season.leafPalettes');
     for (const key of ['leaf', 'veins']) expect(paths).toContain(`materials.innerGlow.${key}`);
     expect([...editable].sort()).toEqual([...paths].sort());
@@ -123,7 +145,10 @@ describe('parameter panels', () => {
       'leaves.growthStart': 0.1,
       'materials.bark.type': '',
       'fruit.sides': 8,
+      'flowers.floweringGrowth': 0.6,
     });
+    expect(SEASON_TRACKS.find((track) => track.key === 'flowers')?.absent).toEqual([{ t: 0, value: 1 }]);
+    expect(SEASON_TRACKS.find((track) => track.key === 'flowerColor')?.absent).toEqual([{ t: 0, value: '#f7c6d9' }]);
     expect(SEASON_TRACKS.find((track) => track.key === 'fruit')?.absent).toEqual([{ t: 0, value: 1 }]);
     expect(SEASON_TRACKS.find((track) => track.key === 'fruitColor')?.absent).toEqual([{ t: 0, value: '#b8322a' }]);
     expect(BRANCH_LEVEL_CURVES.map((curve) => curve.absent)).toEqual([[{ t: 0, value: 1 }], [{ t: 0, value: 1 }]]);
@@ -201,6 +226,7 @@ describe('parameter panels', () => {
       'materials.shading': ['standard', 'flat', 'toon', 'painted', 'whimsical', 'enchanted', 'stylized-painted'],
       'materials.bark.type': BARK_TYPES,
       'fruit.type': ['round', 'pear', 'nut', 'cone', 'berry', 'pod', 'seedhead'],
+      'flowers.type': FLOWER_TYPES,
     });
     const fruitType = (type: string) => () => parseDefinition({ ...DEFAULT_DEFINITION, fruit: { type } });
     for (const type of ['round', 'pear', 'nut', 'cone', 'berry', 'pod', 'seedhead']) expect(fruitType(type)).not.toThrow();
@@ -270,5 +296,46 @@ describe('parameter panels', () => {
       expect(level(curve.max)).not.toThrow();
       expect(level(-0.1)).toThrow();
     }
+  });
+});
+
+describe('Shrub panels', () => {
+  const shrubEditable = [
+    'name',
+    ...PARAMETER_GROUPS.filter((group) => !['tree', 'trunk'].includes(group.id)).flatMap((group) => group.fields.map((field) => field.path)),
+    ...STEMS_FIELDS.map((field) => field.path),
+    ...STEMS_CURVES.map((curve) => `shrub.stems.${curve.key}`),
+    ...branchLevelFields().map((field) => `shrub.branches.*.${field.path}`),
+    ...BRANCH_LEVEL_CURVES.map((curve) => `shrub.branches.*.${curve.key}`),
+    'season.leafColor',
+    'season.leafCoverage',
+  ];
+
+  it('offer a control for every field of the Stems and the branch levels on them (the Stems panel, ADR 0038)', () => {
+    const paths = parameterPaths(FULL_SHRUB).filter((path) => !['schemaVersion', 'habit', 'shrub.sculpts'].includes(path));
+    expect(paths).toContain('shrub.stems.fan');
+    expect(paths).toContain('shrub.stems.lengthProfile');
+    expect(paths.filter((path) => !shrubEditable.includes(path))).toEqual([]);
+    const stemsPaths = (list: string[]) => list.filter((path) => path.startsWith('shrub.stems.')).sort();
+    expect(stemsPaths(shrubEditable)).toEqual(stemsPaths(paths));
+  });
+
+  it('show the Stem count range as two whole-number sliders, and Stems fields with ranges the schema accepts', () => {
+    expect(STEMS_FIELDS.slice(0, 2)).toEqual([
+      { kind: 'number', path: 'shrub.stems.count.0', label: 'Fewest Stems', min: 1, max: 40, step: 1 },
+      { kind: 'number', path: 'shrub.stems.count.1', label: 'Most Stems', min: 1, max: 40, step: 1 },
+    ]);
+    for (const field of STEMS_FIELDS) {
+      if (field.kind !== 'number' || field.path.startsWith('shrub.stems.count')) continue;
+      const key = field.path.split('.').at(-1)!;
+      const set = (value: number) => () => parseDefinition({ ...FULL_SHRUB, shrub: { ...FULL_SHRUB.shrub, stems: { ...FULL_SHRUB.shrub.stems, [key]: value } } });
+      expect(set(field.max), field.path).not.toThrow();
+      expect(set(field.min), field.path).not.toThrow();
+    }
+  });
+
+  it('a Stems Crown Shape curve is over the place in the clump and may go beyond 1', () => {
+    expect(STEMS_CURVES.map((curve) => curve.key)).toEqual(['lengthProfile', 'angleProfile']);
+    for (const curve of STEMS_CURVES) expect(curve.max).toBeGreaterThan(1);
   });
 });

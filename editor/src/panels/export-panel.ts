@@ -1,8 +1,8 @@
-// Export the Definition as versioned JSON, or the tree on show as a Baked Tree (static .glb) - downloads -
+// Export the Definition as versioned JSON (`<name>.plant.json`), or the plant on show as a Baked Tree (static .glb) - downloads -
 // or copy a code snippet (Definition inline + the preview's Seed, Growth and Season).
 import { exportBakedPlant } from '@casmo/tree.js';
-import { treeCodeSnippet, type CodeTarget } from '../export-code';
-import { definitionFileName, definitionToJson } from '../export-json';
+import { plantCodeSnippet, type CodeTarget } from '../export-code';
+import { bakedFileName, definitionFileName, definitionToJson } from '../export-json';
 import type { Panel, PanelContext } from './types';
 
 export function download(fileName: string, contents: BlobPart, type: string): void {
@@ -45,7 +45,7 @@ function bakedGltfButton(context: PanelContext): HTMLButtonElement {
     const { definition, growth, season } = context.store.state;
     try {
       const glb = await exportBakedPlant(tree, { growth, season });
-      download(definitionFileName(definition).replace(/\.tree\.json$/, '.glb'), glb, 'model/gltf-binary');
+      download(bakedFileName(definition), glb, 'model/gltf-binary');
     } catch (error) {
       context.report(`glTF export failed: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -93,7 +93,7 @@ function copyCode(context: PanelContext): HTMLElement {
 
   const sync = (): void => {
     tabButtons.forEach((tab, index) => tab.setAttribute('aria-selected', String(CODE_TABS[index]!.target === target)));
-    preview.value = treeCodeSnippet(store.state, target);
+    preview.value = plantCodeSnippet(store.state, target);
   };
   const unsubscribe = store.subscribe((state, previous) => {
     if (!root.isConnected) return unsubscribe();

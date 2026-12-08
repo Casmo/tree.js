@@ -1,7 +1,10 @@
-// The sidebar, top to bottom. Later panels (effects, sculpt, glTF) are added here.
+// The sidebar, top to bottom. A panel with `habits` shows only for those Habits (ADR 0038): the others
+// are hidden, not greyed out.
+import type { Habit } from '@casmo/tree.js';
 import { branchesPanel } from './branches-panel';
 import { effectsPanel } from './effects-panel';
 import { exportPanel } from './export-panel';
+import { flowersPanel } from './flowers-panel';
 import { fruitPanel } from './fruit-panel';
 import { leavesPanel, materialsPanel, treePanel, trunkPanel, variationPanel } from './parameter-panels';
 import { previewPanel } from './preview-panel';
@@ -9,6 +12,7 @@ import { rootsPanel } from './roots-panel';
 import { sculptPanel } from './sculpt-panel';
 import { seasonPanel } from './season-panel';
 import { startPanel } from './start-panel';
+import { stemsPanel } from './stems-panel';
 import type { Panel } from './types';
 import { windPanel } from './wind-panel';
 
@@ -21,9 +25,11 @@ export const PANELS: Panel[] = [
   effectsPanel,
   treePanel,
   trunkPanel,
+  stemsPanel,
   rootsPanel,
   branchesPanel,
   leavesPanel,
+  flowersPanel,
   fruitPanel,
   materialsPanel,
   seasonPanel,
@@ -31,3 +37,6 @@ export const PANELS: Panel[] = [
   variationPanel,
   exportPanel,
 ];
+
+/** Whether `panel` shows while the editor designs a Plant of `habit`. */
+export const panelShown = (panel: Panel, habit: Habit): boolean => panel.habits?.includes(habit) ?? true;

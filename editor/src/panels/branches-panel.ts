@@ -1,8 +1,9 @@
-// Branching levels: one block of parameters per level (level 1 grows from the trunk), plus adding
+// Branching levels: one block of parameters per level (level 1 grows from the trunk, or a Shrub's Stems), plus adding
 // a level below the deepest one and removing any level. Each level has its Crown Shape: one-click
 // shapes that write its length and angle curves, and the curves' keyframe editors to fine-tune them.
 // The list is rebuilt when the number of levels changes; the controls themselves follow the store.
 import { MAX_BRANCH_LEVELS } from '@casmo/tree.js';
+import { branchLevelsOf, branchLevelsPatch, type BranchingBlock } from '../habit-blocks';
 import { errorMessage, fieldControl } from './controls';
 import { applyCrownShape, CROWN_SHAPES } from './crown-shapes';
 import { BRANCH_LEVEL_CURVES, branchLevelFields } from './fields';
@@ -14,7 +15,10 @@ import type { Panel, PanelContext } from './types';
 /** Length multiplier as a strip colour: brown, stronger for longer branches. */
 const curveColor = (value: number): string => `rgb(107 74 43 / ${Math.round(Math.min(1, value / 2) * 100)}%)`;
 
-function crownShape(context: PanelContext, index: number, edit: (change: () => void) => void): HTMLElement {
+/** The branch levels being edited (none for a Habit without them, whose panel is hidden). */
+const levelsOf = (context: PanelContext) => branchLevelsOf(context.store.state.definition) ?? { block: 'tree' as const, branches: [] };
+
+function crownShape(context: PanelContext, block: BranchingBlock, index: number, edit: (change: () => void) => void): HTMLElement {
   const { store } = context;
   const root = document.createElement('div');
   root.className = 'crown-shape';
@@ -31,7 +35,7 @@ function crownShape(context: PanelContext, index: number, edit: (change: () => v
     button.setAttribute('aria-label', `${shape.label} crown, level ${index + 1}`);
     button.title = 'Writes this level\'s length and angle curves';
     button.addEventListener('click', () =>
-      edit(() => store.editDefinition({ tree: { branches: applyCrownShape(store.state.definition.tree.branches, index, shape.id) } })),
+      edit(() => store.editDefinition(branchLevelsPatch(block, applyCrownShape(levelsOf(context).branches, index, shape.id)))),
     );
     shapes.append(button);
   }
@@ -40,7 +44,7 @@ function crownShape(context: PanelContext, index: number, edit: (change: () => v
     shapes,
     ...BRANCH_LEVEL_CURVES.map((curve) =>
       trackEditor(context, {
-        path: `tree.branches.${index}.${curve.key}`,
+        path: `${block}.branches.${index}.${curve.key}`,
         id: `curve-${index}-${curve.key}`,
         label: `${curve.label}, level ${index + 1}`,
         kind: 'number',
@@ -61,6 +65,7 @@ function crownShape(context: PanelContext, index: number, edit: (change: () => v
 export const branchesPanel: Panel = {
   id: 'branches',
   title: 'Branching levels',
+  habits: ['tree', 'shrub'],
   render(context) {
     const { store } = context;
     const root = document.createElement('div');
@@ -77,42 +82,43 @@ export const branchesPanel: Panel = {
         context.report(errorMessage(error));
       }
     };
-    add.addEventListener('click', () =>
-      edit(() => store.editDefinition({ tree: { branches: addBranchLevel(store.state.definition.tree.branches) } })),
-    );
+    add.addEventListener('click', () => {
+      const { block, branches } = levelsOf(context);
+      edit(() => store.editDefinition(branchLevelsPatch(block, addBranchLevel(branches))));
+    });
 
-    let shown = -1;
+    let shown = '';
     const build = (): void => {
-      const { branches } = store.state.definition.tree;
+      const { block, branches } = levelsOf(context);
       add.disabled = branches.length >= MAX_BRANCH_LEVELS;
-      if (branches.length === shown) return;
-      shown = branches.length;
+      if (`${block}:${branches.length}` === shown) return;
+      shown = `${block}:${branches.length}`;
       const levels: HTMLElement[] = branches.map((_, i) => {
         const level = document.createElement('fieldset');
         level.className = 'branch-level';
         level.id = `branch-level-${i}`;
         const legend = document.createElement('legend');
-        legend.textContent = i === 0 ? 'Level 1 (from the trunk)' : `Level ${i + 1}`;
+        legend.textContent = i === 0 ? `Level 1 (from the ${block === 'tree' ? 'trunk' : 'Stems'})` : `Level ${i + 1}`;
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'remove';
         remove.textContent = 'Remove';
         remove.setAttribute('aria-label', `Remove level ${i + 1}`);
         remove.addEventListener('click', () =>
-          edit(() => store.editDefinition({ tree: { branches: removeBranchLevel(store.state.definition.tree.branches, i) } })),
+          edit(() => store.editDefinition(branchLevelsPatch(block, removeBranchLevel(levelsOf(context).branches, i)))),
         );
         legend.append(remove);
         level.append(
           legend,
-          ...branchLevelFields().map((field) => fieldControl(context, field, `tree.branches.${i}.${field.path}`)),
-          crownShape(context, i, edit),
+          ...branchLevelFields().map((field) => fieldControl(context, field, `${block}.branches.${i}.${field.path}`)),
+          crownShape(context, block, i, edit),
         );
         return level;
       });
       if (levels.length === 0) {
         const bare = document.createElement('p');
         bare.className = 'hint';
-        bare.textContent = 'A bare trunk: leaves grow on the trunk.';
+        bare.textContent = block === 'tree' ? 'A bare trunk: leaves grow on the trunk.' : 'Bare Stems: leaves grow on the Stems.';
         levels.push(bare);
       }
       list.replaceChildren(...levels);

@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_INNER_GLOW, parseDefinition } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
@@ -15,7 +16,7 @@ async function waitForEditor(page: Page) {
     return {
       status,
       error,
-      state: store!.state,
+      state: store!.state as TreeEditorState,
       tree: tree && { id: tree.id, innerGlow: tree.innerGlow, leafPalette: tree.leafPalette },
     };
   });

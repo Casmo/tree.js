@@ -60,8 +60,8 @@ ul.sculpts li { display: flex; justify-content: space-between; align-items: cent
 .crown-shape { border-top: 1px dashed #d5dccd; margin-top: 6px; }
 .crown-shapes { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
 .crown-shapes button { font-size: 11px; padding: 1px 6px; }
-fieldset.leaf-palette { border: 1px solid #d5dccd; border-radius: 4px; margin: 6px 0; padding: 2px 8px 6px; }
-fieldset.leaf-palette legend { font-weight: 600; font-size: 12px; display: flex; gap: 8px; align-items: center; }
+fieldset.leaf-palette, fieldset.flower-palette { border: 1px solid #d5dccd; border-radius: 4px; margin: 6px 0; padding: 2px 8px 6px; }
+fieldset.leaf-palette legend, fieldset.flower-palette legend { font-weight: 600; font-size: 12px; display: flex; gap: 8px; align-items: center; }
 #replace-work { max-width: 24em; border: 1px solid #c4ccbb; border-radius: 6px; }
 #replace-work h2 { font-size: 14px; margin: 0 0 10px; }
 #replace-work form { display: flex; justify-content: flex-end; gap: 6px; }

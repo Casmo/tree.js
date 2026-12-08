@@ -9,7 +9,7 @@ import { loadAutosave, startAutosave } from './autosave';
 import type { EffectsPreview } from './effects-preview';
 import { createHistory, type EditorHistory } from './history';
 import { bindHistoryShortcuts, historyButtons } from './history-controls';
-import { PANELS, type PanelContext } from './panels';
+import { PANELS, panelShown, type PanelContext } from './panels';
 import { Preview, type PreviewStatus } from './preview';
 import { openingWork } from './opening-work';
 import { confirmReplaceDialog } from './replace-dialog';
@@ -51,7 +51,8 @@ async function main(): Promise<void> {
   // An explicit ?start= begins anew, unless it would replace edited work and the user keeps it;
   // otherwise continue the autosaved work (if any). Kept work ignores the link's Seed, Growth and Season.
   const start = params.get('start');
-  const { initialState, openedFrom } = await openingWork({ start, saved: loadAutosave(localStorage), confirm: confirmReplaceDialog });
+  const autosave = loadAutosave(localStorage);
+  const { initialState, openedFrom } = await openingWork({ start, saved: autosave.saved, confirm: confirmReplaceDialog });
   const fromUrl = start === null || openedFrom === 'start';
   const store = createEditorStore({
     ...initialState,
@@ -84,16 +85,27 @@ async function main(): Promise<void> {
 
   const context: PanelContext = { store, preview, report: (message) => report(message) };
   const panels = document.getElementById('panels')!;
-  for (const panel of PANELS) {
+  const sections = PANELS.map((panel) => {
     const section = document.createElement('section');
     section.id = `panel-${panel.id}`;
     const heading = document.createElement('h2');
     heading.textContent = panel.title;
     section.append(heading, panel.render(context));
     panels.append(section);
-  }
+    return { panel, section };
+  });
+  // Only the panels the Habit being designed has are shown (ADR 0038).
+  const showPanels = (): void => {
+    for (const { panel, section } of sections) section.hidden = !panelShown(panel, store.state.definition.habit);
+  };
+  store.subscribe((state, previous) => {
+    if (state.definition.habit !== previous.definition.habit) showPanels();
+  });
+  showPanels();
 
   preview.connect(store);
+  // An autosave this editor cannot read was kept aside: say so (the editor started fresh).
+  if (autosave.notice) report(autosave.notice, false);
 }
 
 main().catch((error: unknown) => {

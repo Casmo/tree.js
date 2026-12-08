@@ -1,7 +1,7 @@
-// A panel for an optional Definition block (Fruit, Roots): "Add" writes the block with its defaults,
+// A panel for an optional Definition block (Flowers, Fruit, Roots): "Add" writes the block with its defaults,
 // then the block's fields and a "Remove" button are shown; "Remove" deletes the block again.
 // Also the shared pieces for any optional-block control (the Ground Tint toggle uses them too).
-import type { FruitDefinition, RootsDefinition } from '@casmo/tree.js';
+import type { FlowersDefinition, FruitDefinition, Habit, RootsDefinition } from '@casmo/tree.js';
 import { getAt } from '../definition-path';
 import { errorMessage, fieldControl, setDefinitionValue } from './controls';
 import type { Field } from './fields';
@@ -9,6 +9,7 @@ import type { Panel, PanelContext } from './types';
 
 /** The optional Definition blocks that get their own Add/Remove panel, by panel key, with their Definition path and fields. */
 interface OptionalBlocks {
+  flowers: { path: 'flowers'; block: FlowersDefinition };
   fruit: { path: 'fruit'; block: FruitDefinition };
   roots: { path: 'tree.roots'; block: RootsDefinition };
 }
@@ -57,12 +58,17 @@ interface BlockPanelOptions<K extends OptionalBlockKey> {
   defaults: OptionalBlocks[K]['block'];
   /** Shown while the Definition has no such block. */
   hint: string;
+  /** The Habits that have the block (absent: every Habit). */
+  habits?: readonly Habit[];
+  /** More controls shown after the fields while the block is present. */
+  extra?: (context: PanelContext) => HTMLElement[];
 }
 
-export function blockPanel<K extends OptionalBlockKey>({ key, path, title, fields, defaults, hint }: BlockPanelOptions<K>): Panel {
+export function blockPanel<K extends OptionalBlockKey>({ key, path, title, fields, defaults, hint, habits, extra }: BlockPanelOptions<K>): Panel {
   return {
     id: key,
     title,
+    ...(habits ? { habits } : {}),
     render(context) {
       const { store } = context;
       const root = document.createElement('div');
@@ -88,6 +94,7 @@ export function blockPanel<K extends OptionalBlockKey>({ key, path, title, field
           }
           root.replaceChildren(
             ...fields.map((field) => fieldControl(context, field)),
+            ...(extra?.(context) ?? []),
             button(`remove-${key}`, `Remove ${title}`, () => setDefinitionValue(store, path, undefined)),
           );
         },

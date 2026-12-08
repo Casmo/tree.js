@@ -4,6 +4,7 @@ import { validateBytes } from 'gltf-validator';
 import type { Mesh } from 'three/webgpu';
 import { bakePlant, createTree, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
 import { STYLE_NAMES } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -12,7 +13,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, backend, error, store, preview } = window.treeEditor;
-    return { status, backend, error, state: store?.state, plantId: preview?.tree?.id };
+    return { status, backend, error, state: store?.state as TreeEditorState | undefined, plantId: preview?.tree?.id };
   });
 }
 
