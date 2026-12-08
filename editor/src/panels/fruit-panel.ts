@@ -4,4 +4,4 @@ import { DEFAULT_FRUIT } from '@casmo/tree.js';
 import { blockPanel } from './block-panel';
 import { FRUIT_FIELDS } from './fields';
 
-export const fruitPanel = blockPanel({ key: 'fruit', title: 'Fruit', fields: FRUIT_FIELDS, defaults: DEFAULT_FRUIT, hint: 'No Fruit: the tree bears none.' });
+export const fruitPanel = blockPanel({ key: 'fruit', path: 'fruit', title: 'Fruit', fields: FRUIT_FIELDS, defaults: DEFAULT_FRUIT, hint: 'No Fruit: the tree bears none.' });

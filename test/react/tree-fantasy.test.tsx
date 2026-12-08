@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { DEFAULT_INNER_GLOW, hashPlantData, type Plant as TreeObject } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { Tree } from '../../src/react';
 import { oak } from '../../src/species';
 import whimsical from '../../src/styles/whimsical';
@@ -31,8 +31,8 @@ describe('<Tree> with a Fantasy Style Definition (React Three Fiber)', () => {
     renderer = await ReactThreeTestRenderer.create(<Tree definition={definition} seed={7} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.definition.materials.shading).toBe('whimsical');
-    expect(tree.definition.trunk.twistStyle).toBe('corkscrew');
-    expect(hashPlantData(tree.data)).toBe(hashPlantData(generateTree(definition, 7)));
+    expect(tree.definition.tree.trunk.twistStyle).toBe('corkscrew');
+    expect(hashPlantData(tree.data)).toBe(hashPlantData(generatePlant(definition, 7)));
     expect((tree.wood.material as { isWhimsicalMaterial?: boolean }).isWhimsicalMaterial).toBe(true);
     expect((tree.leaves.material as { isWhimsicalMaterial?: boolean }).isWhimsicalMaterial).toBe(true);
     expect(tree.leafPalette).not.toBeNull();
@@ -44,8 +44,8 @@ describe('<Tree> with a Fantasy Style Definition (React Three Fiber)', () => {
     renderer = await ReactThreeTestRenderer.create(<Tree definition={definition} seed={7} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.definition.materials.shading).toBe('enchanted');
-    expect(tree.definition.trunk.twistStyle).toBe('snake');
-    expect(hashPlantData(tree.data)).toBe(hashPlantData(generateTree(definition, 7)));
+    expect(tree.definition.tree.trunk.twistStyle).toBe('snake');
+    expect(hashPlantData(tree.data)).toBe(hashPlantData(generatePlant(definition, 7)));
     expect((tree.wood.material as { isEnchantedMaterial?: boolean }).isEnchantedMaterial).toBe(true);
     expect(tree.leaves.material.emissiveNode).not.toBeNull();
     expect(tree.innerGlow).toEqual(DEFAULT_INNER_GLOW);

@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generateTree, hashPlantData, type GeometryBuffers, type SkeletonBranch, type Vec3 } from './index';
+import { generatePlant, hashPlantData, type GeometryBuffers, type SkeletonBranch, type Vec3 } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
 
-describe('generateTree', () => {
+describe('generatePlant', () => {
   it('gives an identical geometry hash for the same Definition and Seed', () => {
-    expect(hashPlantData(generateTree(def, 1))).toBe(hashPlantData(generateTree(def, 1)));
+    expect(hashPlantData(generatePlant(def, 1))).toBe(hashPlantData(generatePlant(def, 1)));
   });
 
   it('gives a different geometry hash for a different Seed', () => {
-    expect(hashPlantData(generateTree(def, 1))).not.toBe(hashPlantData(generateTree(def, 2)));
+    expect(hashPlantData(generatePlant(def, 1))).not.toBe(hashPlantData(generatePlant(def, 2)));
   });
 
   it('builds a closed-index, well-formed trunk mesh', () => {
-    const { wood: geometry } = generateTree(def, 5);
+    const { wood: geometry } = generatePlant(def, 5);
     const vertexCount = geometry.positions.length / 3;
     expect(geometry.normals.length).toBe(geometry.positions.length);
     expect(geometry.uvs.length).toBe(vertexCount * 2);
@@ -30,20 +30,20 @@ describe('generateTree', () => {
 
   it('grows the trunk up from the origin (its base ring sunk a tenth of its radius) to about its Definition length', () => {
     const tall = parseDefinition({ schemaVersion: 2, trunk: { length: 10, lengthVariation: 0.1 }, branches: [] });
-    const { wood: geometry } = generateTree(tall, 3);
+    const { wood: geometry } = generatePlant(tall, 3);
     let minY = Infinity;
     let maxY = -Infinity;
     for (let i = 1; i < geometry.positions.length; i += 3) {
       minY = Math.min(minY, geometry.positions[i]!);
       maxY = Math.max(maxY, geometry.positions[i]!);
     }
-    expect(minY).toBeCloseTo(-0.1 * tall.trunk.radius, 5);
+    expect(minY).toBeCloseTo(-0.1 * tall.tree.trunk.radius, 5);
     expect(maxY).toBeGreaterThan(10 * 0.85);
     expect(maxY).toBeLessThan(10 * 1.15);
   });
 
   it('exposes the trunk as the root branch of the skeleton with path "0"', () => {
-    const { skeleton } = generateTree(def, 1);
+    const { skeleton } = generatePlant(def, 1);
     expect(skeleton.branches[0]!.path).toBe('0');
     expect(skeleton.branches[0]!.parent).toBeNull();
     expect(skeleton.branches[0]!.level).toBe(0);
@@ -51,11 +51,11 @@ describe('generateTree', () => {
 
   it('a Definition without branch levels grows only a trunk', () => {
     const bare = parseDefinition({ schemaVersion: 2, branches: [] });
-    expect(generateTree(bare, 1).skeleton.branches.map((b) => b.path)).toEqual(['0']);
+    expect(generatePlant(bare, 1).skeleton.branches.map((b) => b.path)).toEqual(['0']);
   });
 
   it('matches the golden geometry hash for the default Definition (determinism across releases)', () => {
-    expect(hashPlantData(generateTree(def, 42))).toMatchSnapshot();
+    expect(hashPlantData(generatePlant(def, 42))).toMatchSnapshot();
   });
 });
 
@@ -116,7 +116,7 @@ describe('branching skeleton', () => {
   });
 
   it('grows every branching level, each branch addressed as <parent path>.<index>', () => {
-    const { skeleton } = generateTree(three, 7);
+    const { skeleton } = generatePlant(three, 7);
     const byPath = new Map(skeleton.branches.map((b) => [b.path, b]));
     expect(new Set(skeleton.branches.map((b) => b.level))).toEqual(new Set([0, 1, 2, 3]));
     for (const branch of skeleton.branches.slice(1)) {
@@ -135,26 +135,26 @@ describe('branching skeleton', () => {
   });
 
   it('gives the same branch paths and points for the same Definition and Seed', () => {
-    expect(generateTree(three, 3).skeleton).toEqual(generateTree(three, 3).skeleton);
+    expect(generatePlant(three, 3).skeleton).toEqual(generatePlant(three, 3).skeleton);
   });
 
   it('keeps existing branches in place when a deeper level or the leaves change (Sculpt stability)', () => {
     const changed = parseDefinition({
       schemaVersion: 2,
-      branches: [three.branches[0], three.branches[1], { count: 5 }],
+      branches: [three.tree.branches[0], three.tree.branches[1], { count: 5 }],
       leaves: { count: 2, size: 1, angle: 70 },
     });
     const outer = (d: typeof three) =>
-      generateTree(d, 9).skeleton.branches.filter((b) => b.level <= 2);
+      generatePlant(d, 9).skeleton.branches.filter((b) => b.level <= 2);
     expect(outer(changed)).toEqual(outer(three));
   });
 
   it('keeps Seed variation within the ranges the Definition declares', () => {
     for (let seed = 0; seed < 25; seed++) {
-      const { skeleton } = generateTree(three, seed);
+      const { skeleton } = generatePlant(three, seed);
       const byPath = new Map(skeleton.branches.map((b) => [b.path, b]));
       for (const parent of skeleton.branches) {
-        const level = three.branches[parent.level];
+        const level = three.tree.branches[parent.level];
         if (!level) continue;
         // Side branches; the Tip Branches have their own rules (tip-branches.test.ts).
         const children = skeleton.branches.filter((b) => b.parent === parent.path && !b.tip);
@@ -185,7 +185,7 @@ describe('leaves', () => {
   });
 
   it('puts the declared number of leaves on every outermost branch, each with a stable id', () => {
-    const { skeleton } = generateTree(leafy, 4);
+    const { skeleton } = generatePlant(leafy, 4);
     const outermost = skeleton.branches.filter((b) => b.level === 2);
     expect(outermost.length).toBeGreaterThan(0);
     expect(skeleton.leaves).toHaveLength(outermost.length * 6);
@@ -197,16 +197,16 @@ describe('leaves', () => {
 
   it('grows leaves on the trunk when there are no branch levels, and none when count is 0', () => {
     const trunkOnly = parseDefinition({ schemaVersion: 2, branches: [], leaves: { count: 3 } });
-    expect(generateTree(trunkOnly, 1).skeleton.leaves.map((l) => l.branch)).toEqual(['0', '0', '0']);
+    expect(generatePlant(trunkOnly, 1).skeleton.leaves.map((l) => l.branch)).toEqual(['0', '0', '0']);
     const bare = parseDefinition({ schemaVersion: 2, leaves: { count: 0 } });
-    const data = generateTree(bare, 1);
+    const data = generatePlant(bare, 1);
     expect(data.skeleton.leaves).toEqual([]);
     expect(data.leaves.indices.length).toBe(0);
   });
 
   it('keeps leaf size and colour tint within the ranges the Definition declares', () => {
     for (let seed = 0; seed < 20; seed++) {
-      for (const leaf of generateTree(leafy, seed).skeleton.leaves) {
+      for (const leaf of generatePlant(leafy, seed).skeleton.leaves) {
         expect(leaf.size).toBeGreaterThanOrEqual(0.4 * 0.7 - 1e-9);
         expect(leaf.size).toBeLessThanOrEqual(0.4 * 1.3 + 1e-9);
         for (const c of leaf.tint) {
@@ -219,16 +219,16 @@ describe('leaves', () => {
 
   it('leaves all leaves the same colour when the Definition allows no colour variation', () => {
     const plain = parseDefinition({ schemaVersion: 2, variation: { color: 0 } });
-    for (const leaf of generateTree(plain, 3).skeleton.leaves) expect(leaf.tint).toEqual([1, 1, 1]);
+    for (const leaf of generatePlant(plain, 3).skeleton.leaves) expect(leaf.tint).toEqual([1, 1, 1]);
   });
 
   it('varies leaf colours with the Seed', () => {
-    const colour = (seed: number) => generateTree(leafy, seed).skeleton.leaves[0]!.tint;
+    const colour = (seed: number) => generatePlant(leafy, seed).skeleton.leaves[0]!.tint;
     expect(colour(1)).not.toEqual(colour(2));
   });
 
   it('builds a well-formed, vertex-coloured leaf mesh', () => {
-    const { leaves, skeleton } = generateTree(leafy, 2);
+    const { leaves, skeleton } = generatePlant(leafy, 2);
     const vertexCount = leaves.positions.length / 3;
     expect(vertexCount).toBeGreaterThanOrEqual(skeleton.leaves.length * 3);
     expect(leaves.normals.length).toBe(leaves.positions.length);
@@ -241,7 +241,7 @@ describe('leaves', () => {
   });
 
   it('attaches each leaf to its branch', () => {
-    const { skeleton } = generateTree(leafy, 6);
+    const { skeleton } = generatePlant(leafy, 6);
     const byPath = new Map(skeleton.branches.map((b) => [b.path, b]));
     for (const leaf of skeleton.leaves) {
       const branch = byPath.get(leaf.branch)!;
@@ -256,8 +256,8 @@ describe('leaves', () => {
 });
 
 describe('per-vertex attributes', () => {
-  const levels = def.branches.length;
-  const data = generateTree(def, 8);
+  const levels = def.tree.branches.length;
+  const data = generatePlant(def, 8);
 
   for (const [mesh, buffers] of [
     ['wood', data.wood],
@@ -299,7 +299,7 @@ describe('per-vertex attributes', () => {
   });
 
   it('changing an attribute changes the hash', () => {
-    const copy = generateTree(def, 8);
+    const copy = generatePlant(def, 8);
     copy.wood.attributes.aRandom.array[0] = 0.123;
     expect(hashPlantData(copy)).not.toBe(hashPlantData(data));
   });
@@ -311,7 +311,7 @@ describe('leaf shapes', () => {
 
   for (const shape of ['clump', 'needle', 'puff'] as const) {
     it(`${shape}: builds a closed, outward-facing solid per leaf, coloured by its tint`, () => {
-      const { leaves, skeleton } = generateTree(shaped(shape), 3);
+      const { leaves, skeleton } = generatePlant(shaped(shape), 3);
       const vertexCount = leaves.positions.length / 3;
       const perLeaf = vertexCount / skeleton.leaves.length;
       expect(Number.isInteger(perLeaf)).toBe(true);
@@ -340,7 +340,7 @@ describe('leaf shapes', () => {
     });
 
     it(`${shape}: each leaf stays within its size from where it attaches`, () => {
-      const { leaves, skeleton } = generateTree(shaped(shape), 5);
+      const { leaves, skeleton } = generatePlant(shaped(shape), 5);
       const perLeaf = leaves.positions.length / 3 / skeleton.leaves.length;
       skeleton.leaves.forEach((leaf, l) => {
         for (let v = l * perLeaf; v < (l + 1) * perLeaf; v++) {
@@ -352,7 +352,7 @@ describe('leaf shapes', () => {
   }
 
   it('a puff is a smooth round ball: every vertex half a leaf size from its centre, with radial normals', () => {
-    const { leaves, skeleton } = generateTree(shaped('puff'), 4);
+    const { leaves, skeleton } = generatePlant(shaped('puff'), 4);
     const perLeaf = leaves.positions.length / 3 / skeleton.leaves.length;
     expect(perLeaf).toBeGreaterThanOrEqual(40);
     skeleton.leaves.forEach((leaf, l) => {
@@ -368,7 +368,7 @@ describe('leaf shapes', () => {
   });
 
   it('a needle points along its leaf direction: its tip is one leaf size away', () => {
-    const { leaves, skeleton } = generateTree(shaped('needle'), 2);
+    const { leaves, skeleton } = generatePlant(shaped('needle'), 2);
     const perLeaf = leaves.positions.length / 3 / skeleton.leaves.length;
     const leaf = skeleton.leaves[0]!;
     const tip: Vec3 = [0, 1, 2].map((k) => leaf.position[k]! + leaf.direction[k]! * leaf.size) as Vec3;
@@ -382,9 +382,9 @@ describe('leaf shapes', () => {
 describe('Crown Shape curves', () => {
   const level = { count: 12, start: 0.1, end: 0.95, angle: 60, lengthVariation: 0, angleVariation: 0, bend: 0 };
   const grow = (branch: Record<string, unknown> = {}, seed = 4) =>
-    generateTree(parseDefinition({ schemaVersion: 3, trunk: { bend: 0 }, branches: [{ ...level, ...branch }] }), seed);
+    generatePlant(parseDefinition({ schemaVersion: 3, trunk: { bend: 0 }, branches: [{ ...level, ...branch }] }), seed);
   /** The trunk's side branches (its Tip Branch is not spread along it, see tip-branches.test.ts). */
-  const firstLevel = (data: ReturnType<typeof generateTree>) => data.skeleton.branches.filter((b) => b.level === 1 && !b.tip);
+  const firstLevel = (data: ReturnType<typeof generatePlant>) => data.skeleton.branches.filter((b) => b.level === 1 && !b.tip);
   const DEG = 180 / Math.PI;
   /** Angle between a branch and the (straight, vertical) trunk, degrees. */
   const angleOf = (b: SkeletonBranch) => Math.acos(b.direction[1]) * DEG;
@@ -432,10 +432,10 @@ describe('Crown Shape curves', () => {
   });
 
   it('curves on a deeper level shape that level only', () => {
-    const base = { schemaVersion: 3, trunk: { bend: 0 }, branches: [level, { count: 3, lengthVariation: 0 }] };
-    const plain = generateTree(parseDefinition(base), 2).skeleton.branches;
-    const shaped = generateTree(
-      parseDefinition({ ...base, branches: [level, { count: 3, lengthVariation: 0, lengthProfile: [{ t: 0, value: 0.5 }] }] }),
+    const base = { schemaVersion: 4, habit: 'tree', tree: { trunk: { bend: 0 }, branches: [level, { count: 3, lengthVariation: 0 }] } };
+    const plain = generatePlant(parseDefinition(base), 2).skeleton.branches;
+    const shaped = generatePlant(
+      parseDefinition({ ...base, tree: { ...base.tree, branches: [level, { count: 3, lengthVariation: 0, lengthProfile: [{ t: 0, value: 0.5 }] }] } }),
       2,
     ).skeleton.branches;
     plain.forEach((b, i) => {

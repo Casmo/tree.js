@@ -7,9 +7,12 @@ import { createForest, type Forest, type ForestPlacement, type ForestPlant, type
 import type { VariantLevels } from '../src/forest/levels';
 
 const definition: PlantDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 5, lengthVariation: 0, bend: 0 },
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, lengthVariation: 0, bend: 0 },
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round', count: 2, size: 0.15 },
   materials: { leaf: { crownNormals: 0.5 }, occlusion: { strength: 0.5 } },

@@ -5,7 +5,7 @@ import { loadStart } from './starts';
 
 describe('JSON export', () => {
   it('writes a versioned Tree Definition the library loads back unchanged', () => {
-    const definition = extendDefinition(DEFAULT_DEFINITION, { name: 'Oak', trunk: { length: 6.25 } });
+    const definition = extendDefinition(DEFAULT_DEFINITION, { name: 'Oak', tree: { trunk: { length: 6.25 } } });
     const json = definitionToJson(definition);
     expect(JSON.parse(json).schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(parseDefinition(json)).toEqual(definition);
@@ -23,11 +23,11 @@ describe('JSON export', () => {
   });
 
   it('keeps each level\'s Tip Branches, 0 included, and leaves an absent one absent', () => {
-    const [first, second] = DEFAULT_DEFINITION.branches;
-    const definition = { ...DEFAULT_DEFINITION, branches: [{ ...first!, tipBranches: 3 }, { ...second!, tipBranches: 0 }, { ...second! }] };
-    const written = JSON.parse(definitionToJson(definition)) as { branches: { tipBranches?: number }[] };
-    expect(written.branches.map((level) => level.tipBranches)).toEqual([3, 0, undefined]);
-    expect('tipBranches' in written.branches[2]!).toBe(false);
+    const [first, second] = DEFAULT_DEFINITION.tree.branches;
+    const definition = { ...DEFAULT_DEFINITION, tree: { ...DEFAULT_DEFINITION.tree, branches: [{ ...first!, tipBranches: 3 }, { ...second!, tipBranches: 0 }, { ...second! }] } };
+    const written = JSON.parse(definitionToJson(definition)) as { tree: { branches: { tipBranches?: number }[] } };
+    expect(written.tree.branches.map((level) => level.tipBranches)).toEqual([3, 0, undefined]);
+    expect('tipBranches' in written.tree.branches[2]!).toBe(false);
     expect(parseDefinition(definitionToJson(definition))).toEqual(definition);
   });
 

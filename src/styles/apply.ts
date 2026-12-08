@@ -198,8 +198,8 @@ function present<K extends string, V>(key: K, value: V | undefined): { [P in K]?
 
 /** The Style-neutral content of a source: every non-look field, plus foliage and bark. */
 interface Neutral {
-  /** Definition fields that pass through (shape, Season, Wind, Sculpts, Fruit, Roots, ...). */
-  base: Record<string, unknown> & { trunk: object; branches: object[] };
+  /** Definition fields that pass through (the Habit Block with its shape and Sculpts, Season, Wind, Fruit, ...). */
+  base: Record<string, unknown> & { tree: { trunk: object; branches: object[]; roots?: object; sculpts: object[] } };
   foliage: SpeciesFoliageDefinition;
   /** A Definition's Ground Tint passes through too: it is not part of a Style's look. */
   bark: SpeciesBarkDefinition & Pick<BarkMaterialDefinition, 'groundTint'>;
@@ -220,14 +220,12 @@ function fromSpecies(species: SpeciesDefinition): Neutral {
       species: id,
       ...present('scientificName', scientificName),
       ...present('description', description),
-      trunk,
-      branches,
+      habit: 'tree',
+      tree: { trunk, branches, sculpts: [], ...present('roots', roots) },
       season,
       wind,
       variation,
-      sculpts: [],
       ...present('fruit', fruit),
-      ...present('roots', roots),
     },
     foliage,
     bark,
@@ -266,13 +264,16 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
   const look: StyleLook = LOOKS[name];
   const leaf = look.leaf(foliage.type);
   const fruit = base.fruit as PlantDefinition['fruit'];
-  const roots = base.roots as PlantDefinition['roots'];
+  const { trunk, branches, roots } = base.tree;
   return parseDefinition({
     ...base,
     ...present('fruit', fruit && { ...fruit, sides: look.fruitSides }),
-    ...present('roots', roots && { ...roots, ...look.roots }),
-    trunk: { ...base.trunk, ...look.trunk },
-    branches: base.branches.map((level, i) => ({ ...level, ...look.branches[Math.min(i, look.branches.length - 1)] })),
+    tree: {
+      ...base.tree,
+      trunk: { ...trunk, ...look.trunk },
+      branches: branches.map((level, i) => ({ ...level, ...look.branches[Math.min(i, look.branches.length - 1)] })),
+      ...present('roots', roots && { ...roots, ...look.roots }),
+    },
     leaves: {
       type: foliage.type,
       count: Math.round(foliage.density * leaf.perDensity),

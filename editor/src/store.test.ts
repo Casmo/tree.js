@@ -12,16 +12,16 @@ describe('editor store', () => {
   it('edits a parameter of the Definition and tells listeners what changed', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     const seen: [number, number][] = [];
-    store.subscribe((state, previous) => seen.push([previous.definition.trunk.length, state.definition.trunk.length]));
-    store.editDefinition({ trunk: { length: 7.5 } });
-    expect(store.state.definition.trunk.length).toBe(7.5);
-    expect(seen).toEqual([[DEFAULT_DEFINITION.trunk.length, 7.5]]);
+    store.subscribe((state, previous) => seen.push([previous.definition.tree.trunk.length, state.definition.tree.trunk.length]));
+    store.editDefinition({ tree: { trunk: { length: 7.5 } } });
+    expect(store.state.definition.tree.trunk.length).toBe(7.5);
+    expect(seen).toEqual([[DEFAULT_DEFINITION.tree.trunk.length, 7.5]]);
   });
 
   it('rejects an invalid edit and keeps the state', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     const before = store.state;
-    expect(() => store.editDefinition({ trunk: { length: -1 } })).toThrow(DefinitionError);
+    expect(() => store.editDefinition({ tree: { trunk: { length: -1 } } })).toThrow(DefinitionError);
     expect(store.state).toBe(before);
   });
 
@@ -37,7 +37,7 @@ describe('editor store', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     store.loadDefinition('{"schemaVersion": 1, "trunk": {"length": 3}}', 'old.json');
     expect(store.state.definition.schemaVersion).toBe(DEFAULT_DEFINITION.schemaVersion);
-    expect(store.state.definition.trunk.length).toBe(3);
+    expect(store.state.definition.tree.trunk.length).toBe(3);
     expect(store.state.source).toBe('old.json');
   });
 

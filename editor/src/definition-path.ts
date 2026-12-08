@@ -1,4 +1,4 @@
-// Addressing one parameter of a Tree Definition by a dotted path: "trunk.length", "branches.1.count",
+// Addressing one parameter of a Tree Definition by a dotted path: "tree.trunk.length", "tree.branches.1.count",
 // "season.leafColor.0.value". Parameter panels bind their controls with these paths.
 import { parseDefinition, type PlantDefinition } from '@casmo/tree.js';
 

@@ -6,9 +6,12 @@ import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 't
 import { createForest, type Forest, type ForestPlacement, type PlantDefinitionInput } from '../src/index';
 
 const base: PlantDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 5, lengthVariation: 0, bend: 0 },
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, lengthVariation: 0, bend: 0 },
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
 };
 const withMaterials = (materials: PlantDefinitionInput['materials']): PlantDefinitionInput => ({ ...base, materials });

@@ -31,7 +31,7 @@ function crownShape(context: PanelContext, index: number, edit: (change: () => v
     button.setAttribute('aria-label', `${shape.label} crown, level ${index + 1}`);
     button.title = 'Writes this level\'s length and angle curves';
     button.addEventListener('click', () =>
-      edit(() => store.editDefinition({ branches: applyCrownShape(store.state.definition.branches, index, shape.id) })),
+      edit(() => store.editDefinition({ tree: { branches: applyCrownShape(store.state.definition.tree.branches, index, shape.id) } })),
     );
     shapes.append(button);
   }
@@ -40,7 +40,7 @@ function crownShape(context: PanelContext, index: number, edit: (change: () => v
     shapes,
     ...BRANCH_LEVEL_CURVES.map((curve) =>
       trackEditor(context, {
-        path: `branches.${index}.${curve.key}`,
+        path: `tree.branches.${index}.${curve.key}`,
         id: `curve-${index}-${curve.key}`,
         label: `${curve.label}, level ${index + 1}`,
         kind: 'number',
@@ -78,12 +78,12 @@ export const branchesPanel: Panel = {
       }
     };
     add.addEventListener('click', () =>
-      edit(() => store.editDefinition({ branches: addBranchLevel(store.state.definition.branches) })),
+      edit(() => store.editDefinition({ tree: { branches: addBranchLevel(store.state.definition.tree.branches) } })),
     );
 
     let shown = -1;
     const build = (): void => {
-      const { branches } = store.state.definition;
+      const { branches } = store.state.definition.tree;
       add.disabled = branches.length >= MAX_BRANCH_LEVELS;
       if (branches.length === shown) return;
       shown = branches.length;
@@ -99,12 +99,12 @@ export const branchesPanel: Panel = {
         remove.textContent = 'Remove';
         remove.setAttribute('aria-label', `Remove level ${i + 1}`);
         remove.addEventListener('click', () =>
-          edit(() => store.editDefinition({ branches: removeBranchLevel(store.state.definition.branches, i) })),
+          edit(() => store.editDefinition({ tree: { branches: removeBranchLevel(store.state.definition.tree.branches, i) } })),
         );
         legend.append(remove);
         level.append(
           legend,
-          ...branchLevelFields().map((field) => fieldControl(context, field, `branches.${i}.${field.path}`)),
+          ...branchLevelFields().map((field) => fieldControl(context, field, `tree.branches.${i}.${field.path}`)),
           crownShape(context, i, edit),
         );
         return level;

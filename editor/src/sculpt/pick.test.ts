@@ -38,12 +38,12 @@ describe('picking parts of the tree', () => {
   });
 
   it('the leaf brush reaches the leaf-bearing branches near the point', () => {
-    const twig = branches.find((b) => b.level === def.branches.length)!;
+    const twig = branches.find((b) => b.level === def.tree.branches.length)!;
     const tip = twig.points.at(-1)!.position;
-    expect(brushBranches(branches, def.branches.length, tip, 0.01)).toEqual([twig.path]);
-    const wide = brushBranches(branches, def.branches.length, tip, 100);
-    expect(wide.length).toBe(branches.filter((b) => b.level === def.branches.length).length);
-    expect(brushBranches(branches, def.branches.length, [100, 100, 100], 1)).toEqual([]);
+    expect(brushBranches(branches, def.tree.branches.length, tip, 0.01)).toEqual([twig.path]);
+    const wide = brushBranches(branches, def.tree.branches.length, tip, 100);
+    expect(wide.length).toBe(branches.filter((b) => b.level === def.tree.branches.length).length);
+    expect(brushBranches(branches, def.tree.branches.length, [100, 100, 100], 1)).toEqual([]);
   });
 
   it('dragging a point of a branch turns the branch about its base (Shift: also stretches)', () => {

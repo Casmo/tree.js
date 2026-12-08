@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hashPlantData, parseDefinition, type SpeciesDefinition, type PlantData } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { hashPlantData, parseDefinition, type SpeciesDefinition, type PlantData, type TreeDefinition } from '../../src/index';
+import { generatePlant } from '../../src/generator';
 import { withoutTipBranches } from '../definitions';
 import * as collection from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
@@ -49,7 +49,7 @@ describe('the Species collection', () => {
     it(`${id}: takes the default Tip Branches in every Style, setting none of its own (ADR 0021)`, () => {
       expect(json(id).branches.map((level) => level.tipBranches)).toEqual(json(id).branches.map(() => undefined));
       for (const style of Object.values(styles)) {
-        expect(style.apply(json(id)).branches.map((level) => level.tipBranches), id).toEqual(json(id).branches.map(() => undefined));
+        expect(style.apply(json(id)).tree.branches.map((level) => level.tipBranches), id).toEqual(json(id).branches.map(() => undefined));
       }
     });
   }
@@ -76,7 +76,7 @@ describe('the Species collection', () => {
         const flare = json(id).trunk.flare;
         expect(flare, id).toBeGreaterThanOrEqual(range[0]);
         expect(flare, id).toBeLessThanOrEqual(range[1]);
-        for (const style of Object.values(styles)) expect(style.apply(json(id)).trunk.flare, id).toBe(flare);
+        for (const style of Object.values(styles)) expect(style.apply(json(id)).tree.trunk.flare, id).toBe(flare);
       }
     });
   }
@@ -102,7 +102,7 @@ describe('the Species collection', () => {
           expect(value, `${id} roots.${field}`).toBeLessThanOrEqual(max);
         }
         expect(Number.isInteger(roots!.count), id).toBe(true);
-        for (const style of Object.values(styles)) expect(style.apply(json(id)).roots, id).toMatchObject(roots!);
+        for (const style of Object.values(styles)) expect(style.apply(json(id)).tree.roots, id).toMatchObject(roots!);
       }
     });
   }
@@ -130,10 +130,9 @@ describe('the Species collection', () => {
  * sets, the trees with Tip Branches off on both sides (at most 1.48× now); and the shipped tree may add at most
  * TIP_BRANCH_COST to it. Every Species takes the default (checked above), so a Species can't buy Tip Branches past it.
  */
-const withFlareAndRoots = <T extends { trunk: object }>(d: T, style: (typeof styles)[keyof typeof styles]): T => ({
+const withFlareAndRoots = (d: TreeDefinition, style: (typeof styles)[keyof typeof styles]): TreeDefinition => ({
   ...d,
-  trunk: { ...d.trunk, flare: 0.4 },
-  roots: style.apply(json('apple')).roots,
+  tree: { ...d.tree, trunk: { ...d.tree.trunk, flare: 0.4 }, roots: style.apply(json('apple')).tree.roots },
 });
 /**
  * Painterly's own generic trees are small (3-3.5 m, few boughs) while its Species keep their full branching,
@@ -145,7 +144,7 @@ const ownTriangles = Object.fromEntries(
     name,
     Math.max(
       ...[style.broadleaf, style.conifer].flatMap((d) =>
-        SEEDS.map((seed) => triangles(generateTree(parseDefinition(withoutTipBranches(withFlareAndRoots(d, style))), seed))),
+        SEEDS.map((seed) => triangles(generatePlant(parseDefinition(withoutTipBranches(withFlareAndRoots(d, style))), seed))),
       ),
     ),
   ]),
@@ -165,17 +164,17 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
       });
 
       it('generates deterministically (geometry hash snapshot)', async () => {
-        const hashes = SEEDS.map((seed) => hashPlantData(generateTree(parseDefinition(definition), seed)));
-        expect(SEEDS.map((seed) => hashPlantData(generateTree(parseDefinition(definition), seed)))).toEqual(hashes);
+        const hashes = SEEDS.map((seed) => hashPlantData(generatePlant(parseDefinition(definition), seed)));
+        expect(SEEDS.map((seed) => hashPlantData(generatePlant(parseDefinition(definition), seed)))).toEqual(hashes);
         // One snapshot file per Species, so Species authored in parallel never touch the same file.
         await expect(JSON.stringify({ seeds: SEEDS, hashes }, null, 2) + '\n').toMatchFileSnapshot(`./__snapshots__/${id}.${name}.json`);
       });
 
       it(`stays within the triangle budget (at most +50% of the ${BUDGET_OF[name] ?? name} Style's own trees, then at most ×${TIP_BRANCH_COST} for its Tip Branches)`, () => {
         for (const seed of SEEDS) {
-          const stumps = triangles(generateTree(parseDefinition(withoutTipBranches(definition)), seed));
+          const stumps = triangles(generatePlant(parseDefinition(withoutTipBranches(definition)), seed));
           expect(stumps).toBeLessThanOrEqual(styleTriangles[name]! * 1.5);
-          expect(triangles(generateTree(parseDefinition(definition), seed))).toBeLessThanOrEqual(stumps * TIP_BRANCH_COST);
+          expect(triangles(generatePlant(parseDefinition(definition), seed))).toBeLessThanOrEqual(stumps * TIP_BRANCH_COST);
         }
       });
 
@@ -183,13 +182,13 @@ describe.each(SPECIES_NAMES)('Species %s in every Style', (id) => {
         it('costs about what the Species costs in stylized (at most +30%; less over the whole catalogue, below)', () => {
           const toon = stylized.apply(definition);
           for (const seed of SEEDS) {
-            expect(triangles(generateTree(parseDefinition(definition), seed))).toBeLessThanOrEqual(triangles(generateTree(parseDefinition(toon), seed)) * 1.3);
+            expect(triangles(generatePlant(parseDefinition(definition), seed))).toBeLessThanOrEqual(triangles(generatePlant(parseDefinition(toon), seed)) * 1.3);
           }
         });
       }
 
       it('gives different but recognisable trees for different Seeds', () => {
-        const trees = SEEDS.map((seed) => generateTree(parseDefinition(definition), seed));
+        const trees = SEEDS.map((seed) => generatePlant(parseDefinition(definition), seed));
         expect(new Set(trees.map(hashPlantData)).size).toBe(SEEDS.length);
         // Same Species: every Seed keeps the trunk structure and the overall size within the variation ranges.
         const heights = trees.map((t) => Math.max(...t.skeleton.branches.flatMap((b) => b.points.map((p) => p.position[1]))));
@@ -206,8 +205,8 @@ describe('Painterly over the whole catalogue', () => {
     let [painted, toon] = [0, 0];
     for (const id of SPECIES_NAMES) {
       const species = await loadSpecies(id);
-      painted += triangles(generateTree(painterly.apply(species), 1));
-      toon += triangles(generateTree(stylized.apply(species), 1));
+      painted += triangles(generatePlant(painterly.apply(species), 1));
+      toon += triangles(generatePlant(stylized.apply(species), 1));
     }
     expect(painted).toBeLessThanOrEqual(toon);
   });

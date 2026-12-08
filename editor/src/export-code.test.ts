@@ -13,8 +13,10 @@ function inlinedDefinition(snippet: string): unknown {
 
 const sculpted: PlantDefinition = extendDefinition(lowPoly.broadleaf, {
   name: 'My "quoted" oak',
-  trunk: { length: 6.25 },
-  sculpts: [{ seed: 7, path: '0.1', action: 'delete' }],
+  tree: {
+    trunk: { length: 6.25 },
+    sculpts: [{ seed: 7, path: '0.1', action: 'cut' }],
+  },
 });
 
 const state = { definition: sculpted, seed: 7, growth: 0.8, season: 0.65 };
@@ -42,9 +44,9 @@ describe('Copy code snippet', () => {
   });
 
   it.each(['three', 'react'] as const)('%s: keeps each level\'s Tip Branches, 0 included', (target) => {
-    const branches = sculpted.branches.map((level, i) => ({ ...level, tipBranches: i === 0 ? 2 : 0 }));
-    const snippet = treeCodeSnippet({ ...state, definition: { ...sculpted, branches } }, target);
-    expect(parseDefinition(inlinedDefinition(snippet)).branches.map((level) => level.tipBranches)).toEqual(branches.map((level) => level.tipBranches));
+    const branches = sculpted.tree.branches.map((level, i) => ({ ...level, tipBranches: i === 0 ? 2 : 0 }));
+    const snippet = treeCodeSnippet({ ...state, definition: { ...sculpted, tree: { ...sculpted.tree, branches } } }, target);
+    expect(parseDefinition(inlinedDefinition(snippet)).tree.branches.map((level) => level.tipBranches)).toEqual(branches.map((level) => level.tipBranches));
   });
 
   it('writes identifier keys unquoted and keeps other keys and strings intact', () => {

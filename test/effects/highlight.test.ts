@@ -4,7 +4,7 @@ import { NodeUpdateType, PerspectiveCamera, Scene, Texture, type Node, type Rend
 import { createForest, createTree, type ForestPlacement, type PlantDefinitionInput } from '../../src/index';
 import { createPlantEffects, SUGGESTED_PLANT_EFFECTS, PLANT_ID, PLANT_MASK, plantHighlight, type PlantEffects } from '../../src/effects';
 
-const definition: PlantDefinitionInput = { schemaVersion: 2, branches: [{ count: 3 }], leaves: { count: 2 } };
+const definition: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: { branches: [{ count: 3 }] }, leaves: { count: 2 } };
 const grid = (n: number): ForestPlacement[] => Array.from({ length: n }, (_, i) => ({ position: [(i % 10) * 3, 0, Math.floor(i / 10) * 3] }));
 const renderer = { isWebGPURenderer: true } as unknown as Renderer;
 const outputsOf = (effects: PlantEffects) => Object.keys(effects.scenePass.pass.getMRT()!.outputNodes);

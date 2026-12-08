@@ -1,4 +1,4 @@
-import type { DefinitionPatch, PlantDefinition } from '../definition';
+import type { DefinitionPatch, PlantDefinition, TreeDefinition } from '../definition';
 import type { StyleSource } from './apply';
 
 /**
@@ -9,13 +9,13 @@ import type { StyleSource } from './apply';
  */
 export interface PlantStyle {
   name: string;
-  broadleaf: PlantDefinition;
-  conifer: PlantDefinition;
+  broadleaf: TreeDefinition;
+  conifer: TreeDefinition;
   /**
    * Draws a Species in this Style: returns a complete, validated Tree Definition with this Style's
    * shading, polygon detail, leaf shape / count / size / texture (from the Leaf Type and density)
    * and bark (from the Bark Type and colour). Given a Tree Definition instead, it re-applies only
-   * the look and keeps every shape field (trunk, branches, Crown Shape, Season, Wind, Sculpts).
+   * the look and keeps every shape field (its Habit Block: trunk, branches, Crown Shape, Sculpts; and Season, Wind).
    * Painterly also scales the tree uniformly to 2-4 m and records it in `styleScale` (ADR 0013), unless
    * the source is already Painterly-sized (has a `styleScale`, or is a Painterly Definition): it never
    * shrinks a tree twice. The other Styles keep real sizes.
@@ -26,7 +26,7 @@ export interface PlantStyle {
    * `overrides` are merged on top like `extendDefinition`. Pure.
    *
    * ```ts
-   * createTree(lowPoly.apply(oak, { trunk: { length: 8 } }), { seed: 42 });
+   * createTree(lowPoly.apply(oak, { tree: { trunk: { length: 8 } } }), { seed: 42 });
    * ```
    */
   apply(source: StyleSource, overrides?: DefinitionPatch): PlantDefinition;

@@ -68,9 +68,12 @@ describe('selectDetailLevel', () => {
 
 // A small tree with a straight trunk exactly 5 m tall keeps Variant generation fast.
 const definition: PlantDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 5, lengthVariation: 0, bend: 0 },
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, lengthVariation: 0, bend: 0 },
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round', count: 2, size: 0.15 },
   materials: { leaf: { crownNormals: 0.5 }, occlusion: { strength: 0.5 } },
@@ -179,7 +182,7 @@ describe('ForestOptions.lod', () => {
     expect(lod.impostor).toBeCloseTo(100);
     expect(lod).toMatchObject({ fade: 0.1, impostorAtlas: { frames: 12, size: 2048 }, lightDefinition: null, camera: null });
     // The tallest Variant decides.
-    const varied = createForest({ ...definition, trunk: { length: 5, lengthVariation: 0.5, bend: 0 } }, placements, { variants: 4, seed: 3, lod: true });
+    const varied = createForest({ ...definition, tree: { ...definition.tree, trunk: { length: 5, lengthVariation: 0.5, bend: 0 } } }, placements, { variants: 4, seed: 3, lod: true });
     // Trunk height: the tip of the (straight, upright) trunk.
     const tallest = Math.max(...varied.variants.map((v) => Math.max(...v.data.skeleton.branches[0]!.points.map((p) => p.position[1]))));
     expect(tallest).toBeGreaterThan(5);

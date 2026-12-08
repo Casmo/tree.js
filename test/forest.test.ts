@@ -4,8 +4,11 @@ import { createForest, UnsupportedRendererError, type Forest, type ForestPlaceme
 
 // A small tree keeps Variant generation fast.
 const definition: PlantDefinitionInput = {
-  schemaVersion: 2,
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
 };
 
@@ -220,7 +223,7 @@ describe('createForest', () => {
 });
 
 describe('Forest Fruit', () => {
-  const fruiting: PlantDefinitionInput = { ...definition, schemaVersion: 3, fruit: { type: 'round', count: 2, size: 0.15 } };
+  const fruiting: PlantDefinitionInput = { ...definition, schemaVersion: 4, fruit: { type: 'round', count: 2, size: 0.15 } };
 
   it('a Forest without Fruit has no fruit mesh', () => {
     const forest = createForest(definition, grid(10), { variants: 2, seed: 1 });

@@ -9,20 +9,20 @@ export const inSubtree = (path: string, root: string): boolean => path === root 
 
 /** The Sculpts that apply on `seed` (every other Seed ignores them). */
 export function sculptsOn(definition: PlantDefinition, seed: number): Sculpt[] {
-  return definition.sculpts.filter((s) => s.seed === seed);
+  return definition.tree.sculpts.filter((s) => s.seed === seed);
 }
 
 function withSculpts(definition: PlantDefinition, sculpts: Sculpt[]): PlantDefinition {
-  return extendDefinition(definition, { sculpts });
+  return extendDefinition(definition, { tree: { sculpts } });
 }
 
 /**
- * Deletes a branch and everything growing from it on `seed`. Earlier Sculpts of that Seed inside the
- * deleted part are dropped (they no longer show).
+ * Cuts a branch and everything growing from it on `seed`. Earlier Sculpts of that Seed inside the
+ * cut-off part are dropped (they no longer show).
  */
-export function deleteBranch(definition: PlantDefinition, seed: number, path: string): PlantDefinition {
-  const kept = definition.sculpts.filter((s) => s.seed !== seed || !inSubtree(s.path, path));
-  return withSculpts(definition, [...kept, { seed, path, action: 'delete' }]);
+export function cutBranch(definition: PlantDefinition, seed: number, path: string): PlantDefinition {
+  const kept = definition.tree.sculpts.filter((s) => s.seed !== seed || !inSubtree(s.path, path));
+  return withSculpts(definition, [...kept, { seed, path, action: 'cut' }]);
 }
 
 /** A change made by one drag: a rotation (quaternion x, y, z, w, tree space) and a length factor, about the branch base. */
@@ -37,7 +37,7 @@ export interface MoveDelta {
  * ancestor or descendant sits between them (the result is the same); otherwise a new Sculpt is added.
  */
 export function moveBranch(definition: PlantDefinition, seed: number, path: string, delta: MoveDelta): PlantDefinition {
-  const sculpts = definition.sculpts;
+  const sculpts = definition.tree.sculpts;
   const related = (s: Sculpt) => s.seed === seed && s.action === 'move' && (inSubtree(s.path, path) || inSubtree(path, s.path));
   let last = -1;
   sculpts.forEach((s, i) => {
@@ -64,12 +64,12 @@ function eulerTuple(rotation: Quaternion): [number, number, number] {
  * full coverage where no other paint applies) is left out, so the Definition stays tidy.
  */
 export function paintLeaves(definition: PlantDefinition, seed: number, paths: readonly string[], coverage: number): PlantDefinition {
-  let sculpts = definition.sculpts;
+  let sculpts = definition.tree.sculpts;
   for (const path of paths) {
     sculpts = sculpts.filter((s) => !(s.seed === seed && s.action === 'leaves' && s.path === path));
     if (leafCoverage(sculpts, seed, path) !== coverage) sculpts = [...sculpts, { seed, path, action: 'leaves', coverage }];
   }
-  return sculpts === definition.sculpts ? definition : withSculpts(definition, sculpts);
+  return sculpts === definition.tree.sculpts ? definition : withSculpts(definition, sculpts);
 }
 
 /** The painted leaf coverage of branch `path` on `seed` (the last paint covering it wins; 1 if unpainted). */
@@ -81,10 +81,10 @@ export function leafCoverage(sculpts: readonly Sculpt[], seed: number, path: str
 
 /** Removes the Sculpt at `index` of `definition.sculpts`. */
 export function removeSculpt(definition: PlantDefinition, index: number): PlantDefinition {
-  return withSculpts(definition, definition.sculpts.filter((_, i) => i !== index));
+  return withSculpts(definition, definition.tree.sculpts.filter((_, i) => i !== index));
 }
 
 /** Removes every Sculpt made on `seed` (the other Seeds keep theirs). */
 export function clearSculpts(definition: PlantDefinition, seed: number): PlantDefinition {
-  return withSculpts(definition, definition.sculpts.filter((s) => s.seed !== seed));
+  return withSculpts(definition, definition.tree.sculpts.filter((s) => s.seed !== seed));
 }

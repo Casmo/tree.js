@@ -14,15 +14,14 @@ const DEG = Math.PI / 180;
 const LEAF_WIDTH = 0.5;
 
 /**
- * Places leaves on the outermost branches (the trunk if there are no branch levels).
+ * Places leaves on the outermost branches: those of level `outermost` (the trunk, level 0, if there are no branch levels).
  * Each leaf draws from `random.fork(leafId)`, so leaves never shift the branches and
  * one leaf never shifts another. The colour tint shared by the whole tree comes from
  * `random.fork('tint')`. The shape ('card' here, 'clump'/'needle'/'puff' in `leaf-shapes.ts`) only affects the mesh.
  */
-export function placeLeaves(definition: PlantDefinition, branches: SkeletonBranch[], random: Random): SkeletonLeaf[] {
+export function placeLeaves(definition: PlantDefinition, branches: SkeletonBranch[], outermost: number, random: Random): SkeletonLeaf[] {
   const { leaves } = definition;
   if (leaves.count === 0) return [];
-  const outermost = definition.branches.length;
   // Per-tree tint and per-leaf brightness each take half the colour range, so together they stay within it.
   const half = definition.variation.color / 2;
   const tintRandom = random.fork('tint');

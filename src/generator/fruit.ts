@@ -21,14 +21,13 @@ const FRUIT_GROWTH_START = 0.7;
 const FRUIT_GROWTH_JITTER = 0.05;
 
 /**
- * Places Fruit on the outermost branches (the trunk if there are no branch levels), `fruit.count`
+ * Places Fruit on the outermost branches, those of level `outermost` (the trunk if there are no branch levels), `fruit.count`
  * per branch (a fraction = a chance of one more). `random` is the Generator's `fork('fruit')`: each Fruit draws from its own
  * `random.fork(fruitId)`, so Fruit never shifts the branches or leaves (ADR 0006).
  */
-export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch[], random: Random): SkeletonFruit[] {
+export function placeFruit(definition: PlantDefinition, branches: SkeletonBranch[], outermost: number, random: Random): SkeletonFruit[] {
   const { fruit } = definition;
   if (!fruit || fruit.count === 0) return [];
-  const outermost = definition.branches.length;
   const half = definition.variation.color / 2;
   const tintRandom = random.fork('tint');
   const treeTint = [0, 1, 2].map(() => tintRandom.range(-half, half));

@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh } from 'three/webgpu';
 import { bakePlant, createForest, createTree, DetailLevel, extendDefinition, type ForestPlacement, type PlantDefinition } from '../src/index';
-import { generateLightTree, generateTree } from '../src/generator';
+import { generateLightTree, generatePlant } from '../src/generator';
 import lowPoly from '../src/styles/low-poly';
 import realistic from '../src/styles/realistic';
 
 /** A Style's broadleaf with Twist on the trunk and every branch level. */
 const twisted = (definition: PlantDefinition, twist = 0.7, twists = 3) =>
-  extendDefinition(definition, { trunk: { twist, twists }, branches: definition.branches.map((level) => ({ ...level, twist, twists })) });
+  extendDefinition(definition, { tree: { trunk: { twist, twists }, branches: definition.tree.branches.map((level) => ({ ...level, twist, twists })) } });
 
 describe('Twisted trees downstream', () => {
   it('grow, change with the Season and carry Wind attributes like any tree', () => {
     const definition = twisted(lowPoly.broadleaf);
-    const data = generateTree(definition, 3);
+    const data = generatePlant(definition, 3);
     expect(data.growth.branches).toHaveLength(data.skeleton.branches.length);
     for (const name of Object.keys(data.wood.attributes)) {
       expect(data.wood.attributes[name]!.array.every(Number.isFinite), name).toBe(true);
@@ -30,12 +30,12 @@ describe('Twisted trees downstream', () => {
 
   it('keep a twisted trunk on the Light Detail Level: its Stems are swept with at least 3 Sections per turn', () => {
     const rings = (definition: PlantDefinition) => {
-      const data = generateLightTree(extendDefinition(definition, { branches: [], leaves: { count: 0 } }), 3);
+      const data = generateLightTree(extendDefinition(definition, { tree: { branches: [] }, leaves: { count: 0 } }), 3);
       return data.wood.positions.length;
     };
-    const bare = extendDefinition(lowPoly.broadleaf, { trunk: { flare: 0 } });
+    const bare = extendDefinition(lowPoly.broadleaf, { tree: { trunk: { flare: 0 } } });
     // Low-poly trunks have few Sections: halving them would straighten the trunk's Twist again.
-    expect(rings(extendDefinition(bare, { trunk: { twist: 0.7, twists: 4 } }))).toBeGreaterThan(rings(bare) * 2);
+    expect(rings(extendDefinition(bare, { tree: { trunk: { twist: 0.7, twists: 4 } } }))).toBeGreaterThan(rings(bare) * 2);
   });
 
   it('bake into static meshes at any Growth', () => {
@@ -75,14 +75,16 @@ describe('Twisted trees downstream', () => {
 /** A Style's broadleaf with a Corkscrew trunk (two Stems) and Corkscrew branch levels following it (Follow Twist). */
 const corkscrewed = (definition: PlantDefinition, twist = 0.7, twists = 3) =>
   extendDefinition(definition, {
-    trunk: { stems: 2, spread: 15, twist: 0.5, twists: 2, twistStyle: 'corkscrew', twistCurve: 0.4 },
-    branches: definition.branches.map((level, i) => ({ ...level, twist, twists, twistStyle: 'corkscrew' as const, twistCurve: 0.6, spin: i % 2 ? 'clockwise' as const : 'random' as const, followTwist: true })),
+    tree: {
+      trunk: { stems: 2, spread: 15, twist: 0.5, twists: 2, twistStyle: 'corkscrew', twistCurve: 0.4 },
+      branches: definition.tree.branches.map((level, i) => ({ ...level, twist, twists, twistStyle: 'corkscrew' as const, twistCurve: 0.6, spin: i % 2 ? 'clockwise' as const : 'random' as const, followTwist: true })),
+    },
   });
 
 describe('Corkscrew trees downstream', () => {
   it('grow, change with the Season and carry Wind attributes like any tree', () => {
     const definition = corkscrewed(lowPoly.broadleaf);
-    const data = generateTree(definition, 3);
+    const data = generatePlant(definition, 3);
     expect(data.growth.branches).toHaveLength(data.skeleton.branches.length);
     for (const name of Object.keys(data.wood.attributes)) {
       expect(data.wood.attributes[name]!.array.every(Number.isFinite), name).toBe(true);
@@ -96,13 +98,13 @@ describe('Corkscrew trees downstream', () => {
 
   it('keep their Corkscrew on the Light Detail Level: branches are swept with 6 Sections per Twists, more than a Snake keeps', () => {
     const wood = (definition: PlantDefinition) => generateLightTree(definition, 3).wood.positions.length;
-    const snake = wood(twisted(extendDefinition(lowPoly.broadleaf, { trunk: { twist: 0 } })));
+    const snake = wood(twisted(extendDefinition(lowPoly.broadleaf, { tree: { trunk: { twist: 0 } } })));
     expect(wood(corkscrewed(lowPoly.broadleaf))).toBeGreaterThan(snake * 1.5);
   });
 
   it('keep a Corkscrew trunk on the Light Detail Level: its Stems are swept with 6 Sections per Twists, more than a Snake keeps', () => {
-    const rings = (trunk: Partial<PlantDefinition['trunk']>) =>
-      generateLightTree(extendDefinition(lowPoly.broadleaf, { trunk: { flare: 0, ...trunk }, branches: [], leaves: { count: 0 } }), 3).wood.positions.length;
+    const rings = (trunk: Partial<PlantDefinition['tree']['trunk']>) =>
+      generateLightTree(extendDefinition(lowPoly.broadleaf, { tree: { trunk: { flare: 0, ...trunk }, branches: [] }, leaves: { count: 0 } }), 3).wood.positions.length;
     const snake = rings({ twist: 0.7, twists: 4 });
     expect(rings({ twist: 0.7, twists: 4, twistStyle: 'corkscrew' })).toBeGreaterThan(snake * 1.5);
   });
@@ -111,7 +113,7 @@ describe('Corkscrew trees downstream', () => {
     const definition = corkscrewed(lowPoly.broadleaf);
     const rolls = (data: { skeleton: { branches: { path: string; roll?: number }[] } }) => data.skeleton.branches.map((b) => [b.path, b.roll]);
     const light = rolls(generateLightTree(definition, 3));
-    const full = new Map(rolls(generateTree(definition, 3)) as [string, number | undefined][]);
+    const full = new Map(rolls(generatePlant(definition, 3)) as [string, number | undefined][]);
     expect(light.filter(([, roll]) => roll).length).toBeGreaterThan(0);
     for (const [path, roll] of light) expect(roll, String(path)).toBe(full.get(path as string));
   });

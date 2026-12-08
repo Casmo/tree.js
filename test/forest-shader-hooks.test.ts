@@ -7,9 +7,12 @@ import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 't
 import { createForest, type Forest, type ForestPlacement, type PlantDefinitionInput, type PlantShaderHook } from '../src/index';
 
 const definition: PlantDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 5, lengthVariation: 0, bend: 0 },
-  branches: [{ count: 3 }],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, lengthVariation: 0, bend: 0 },
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round' },
 };

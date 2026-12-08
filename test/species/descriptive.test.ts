@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { hashPlantData, parseDefinition, DefinitionError, type SpeciesDefinition } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
 import realistic from '../../src/styles/realistic';
 import lowPoly from '../../src/styles/low-poly';
@@ -37,7 +37,7 @@ describe('Species Scientific Name and description', () => {
     const bare = structuredClone(definition);
     delete bare.scientificName;
     delete bare.description;
-    expect(hashPlantData(generateTree(parseDefinition(bare), 7))).toBe(hashPlantData(generateTree(definition, 7)));
+    expect(hashPlantData(generatePlant(parseDefinition(bare), 7))).toBe(hashPlantData(generatePlant(definition, 7)));
   });
 
   it('are optional in a Definition, and must be text when present', () => {

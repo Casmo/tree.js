@@ -1,5 +1,5 @@
 import { cos, sin } from '../math';
-import type { PlantDefinition, TrunkDefinition } from '../definition';
+import type { TreeDefinition, TrunkDefinition } from '../definition';
 import type { Random } from '../random';
 import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
 import { originalSectionStart, turnCorkscrew, twistPath, type CorkscrewAlong, type TwistPath } from './twist';
@@ -37,8 +37,8 @@ export const FLARE_SECTIONS = 3;
  * Stem as it is placed (Trunk gravity, lean), so the first-level branches on it with Follow Twist can
  * pick it up (`buildBranches`).
  */
-export function buildStems(definition: PlantDefinition, random: Random, corkscrews: Map<string, CorkscrewAlong>): SkeletonBranch[] {
-  const { trunk } = definition;
+export function buildStems(definition: TreeDefinition, random: Random, corkscrews: Map<string, CorkscrewAlong>): SkeletonBranch[] {
+  const { trunk } = definition.tree;
   const { stems: count = 1, spread = 0, gravity = 0 } = trunk;
   const ring = random.fork('stems');
   const turn = ring.range(0, Math.PI * 2);

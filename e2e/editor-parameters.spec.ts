@@ -62,8 +62,8 @@ test('every Definition field can be edited and the preview regenerates', async (
   let { definition, plantId } = await waitForEditor(page);
   const fields = [
     ...PARAMETER_GROUPS.flatMap((group) => group.fields.map((field) => [field, field.path] as const)),
-    ...branchLevelFields().map((field) => [field, `branches.0.${field.path}`] as const),
-    ...branchLevelFields().map((field) => [field, `branches.1.${field.path}`] as const),
+    ...branchLevelFields().map((field) => [field, `tree.branches.0.${field.path}`] as const),
+    ...branchLevelFields().map((field) => [field, `tree.branches.1.${field.path}`] as const),
     [{ kind: 'color', path: 'season.blossomColor', label: '' } as Field, 'season.blossomColor'] as const,
   ];
   for (const [field, path] of fields) {
@@ -90,37 +90,37 @@ test('sliders update the preview live while dragging', async ({ page }) => {
   const slider = page.locator('#panel-trunk .control.slider input[type="range"]').first();
   await slider.fill('6');
   const after = await waitForEditor(page);
-  expect(after.definition.trunk.length).toBe(6);
+  expect(after.definition.tree.trunk.length).toBe(6);
   expect(after.plantId).not.toBe(before.plantId);
-  await expect(byId(page, 'trunk.length')).toHaveValue('6');
+  await expect(byId(page, 'tree.trunk.length')).toHaveValue('6');
 });
 
 test('invalid input shows the validation error at the field', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const before = await waitForEditor(page);
 
-  await byId(page, 'trunk.length').fill('-2');
-  await byId(page, 'trunk.length').press('Enter');
-  await expect(byId(page, 'trunk.length')).toHaveAttribute('aria-invalid', 'true');
-  await expect(byId(page, 'trunk.length-error')).toHaveText('trunk.length must be a number > 0, got -2');
-  await expect(page.locator('#status')).toContainText('trunk.length');
-  expect((await waitForEditor(page)).definition.trunk).toEqual(before.definition.trunk);
+  await byId(page, 'tree.trunk.length').fill('-2');
+  await byId(page, 'tree.trunk.length').press('Enter');
+  await expect(byId(page, 'tree.trunk.length')).toHaveAttribute('aria-invalid', 'true');
+  await expect(byId(page, 'tree.trunk.length-error')).toHaveText('tree.trunk.length must be a number > 0, got -2');
+  await expect(page.locator('#status')).toContainText('tree.trunk.length');
+  expect((await waitForEditor(page)).definition.tree.trunk).toEqual(before.definition.tree.trunk);
 
-  await byId(page, 'trunk.sides').fill('4.5');
-  await byId(page, 'trunk.sides').press('Enter');
-  await expect(byId(page, 'trunk.sides-error')).toContainText('trunk.sides must be an integer >= 3');
+  await byId(page, 'tree.trunk.sides').fill('4.5');
+  await byId(page, 'tree.trunk.sides').press('Enter');
+  await expect(byId(page, 'tree.trunk.sides-error')).toContainText('tree.trunk.sides must be an integer >= 3');
 
   // Cross-field rule: a level's start must not pass its end.
-  await byId(page, 'branches.0.start').fill('0.99');
-  await byId(page, 'branches.0.start').press('Enter');
-  await expect(byId(page, 'branches.0.start-error')).toContainText('branches[0].end must be >= start (0.99)');
+  await byId(page, 'tree.branches.0.start').fill('0.99');
+  await byId(page, 'tree.branches.0.start').press('Enter');
+  await expect(byId(page, 'tree.branches.0.start-error')).toContainText('tree.branches[0].end must be >= start (0.99)');
 
   // Fixing the value clears the error.
-  await byId(page, 'trunk.length').fill('5');
-  await byId(page, 'trunk.length').press('Enter');
-  await expect(byId(page, 'trunk.length')).not.toHaveAttribute('aria-invalid');
-  await expect(byId(page, 'trunk.length-error')).toBeHidden();
-  expect((await waitForEditor(page)).definition.trunk.length).toBe(5);
+  await byId(page, 'tree.trunk.length').fill('5');
+  await byId(page, 'tree.trunk.length').press('Enter');
+  await expect(byId(page, 'tree.trunk.length')).not.toHaveAttribute('aria-invalid');
+  await expect(byId(page, 'tree.trunk.length-error')).toBeHidden();
+  expect((await waitForEditor(page)).definition.tree.trunk.length).toBe(5);
 });
 
 test('Season Profile keyframes can be added, moved and removed', async ({ page }) => {
@@ -169,18 +169,18 @@ test('Season Profile keyframes can be added, moved and removed', async ({ page }
 test('branching levels can be added and removed', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const { definition } = await waitForEditor(page);
-  const levels = definition.branches.length;
+  const levels = definition.tree.branches.length;
   await page.getByRole('button', { name: 'Add level' }).click();
   const added = await waitForEditor(page);
-  expect(added.definition.branches).toHaveLength(levels + 1);
-  expect(added.definition.branches.at(-1)).toEqual(definition.branches.at(-1));
-  await expect(byId(page, `branches.${levels}.count`)).toBeVisible();
+  expect(added.definition.tree.branches).toHaveLength(levels + 1);
+  expect(added.definition.tree.branches.at(-1)).toEqual(definition.tree.branches.at(-1));
+  await expect(byId(page, `tree.branches.${levels}.count`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Remove level 1' }).click();
   const removed = await waitForEditor(page);
-  expect(removed.definition.branches).toEqual(added.definition.branches.slice(1));
-  await expect(byId(page, `branches.${levels}.count`)).toHaveCount(0);
-  await expect(byId(page, 'branches.0.count')).toHaveValue(String(removed.definition.branches[0]!.count));
+  expect(removed.definition.tree.branches).toEqual(added.definition.tree.branches.slice(1));
+  await expect(byId(page, `tree.branches.${levels}.count`)).toHaveCount(0);
+  await expect(byId(page, 'tree.branches.0.count')).toHaveValue(String(removed.definition.tree.branches[0]!.count));
 });
 
 test('the preview Wind sways the tree', async ({ page }) => {

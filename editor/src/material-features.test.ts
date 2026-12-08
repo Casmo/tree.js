@@ -76,7 +76,7 @@ describe('Material features in the editor', () => {
 
   it('applies the suggestion and Off as single undoable steps, keeping everything else', async () => {
     const { store, history } = await editor('oak/stylized');
-    store.editDefinition({ trunk: { length: 6.5 } });
+    store.editDefinition({ tree: { trunk: { length: 6.5 } } });
     const edited = store.state.definition;
 
     applyMaterialFeatures(store, suggestedMaterialFeatures(store.state).features);
@@ -86,7 +86,7 @@ describe('Material features in the editor', () => {
       translucency: { strength: 0.3, edge: 0.8, ambient: 0.2 },
       occlusion: { strength: 0.9 },
     });
-    expect(suggested.trunk.length).toBe(6.5);
+    expect(suggested.tree.trunk.length).toBe(6.5);
 
     applyMaterialFeatures(store, {});
     expect(hasMaterialFeatures(store.state.definition)).toBe(false);

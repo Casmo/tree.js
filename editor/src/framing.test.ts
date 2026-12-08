@@ -5,7 +5,7 @@ import { framingBox } from './framing';
 
 describe('camera framing', () => {
   it('ignores geometry below the ground: underground Roots and the sunk trunk base never move the framed box', () => {
-    const rooted = createTree({ schemaVersion: 3, trunk: { flare: 0.8 }, roots: { count: 6, angle: 40, length: 0.4 } }, { seed: 3 });
+    const rooted = createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { flare: 0.8 }, roots: { count: 6, angle: 40, length: 0.4 } } }, { seed: 3 });
     const all = new THREE.Box3().setFromObject(rooted);
     expect(all.min.y).toBeLessThan(0);
     const box = framingBox(rooted);

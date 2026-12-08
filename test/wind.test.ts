@@ -88,7 +88,7 @@ describe('Wind', () => {
 });
 
 describe('trees and Wind', () => {
-  const definition = { schemaVersion: 2 } as const;
+  const definition = { schemaVersion: 4, habit: 'tree', tree: {} } as const;
 
   it('every tree listens to the scene-wide Wind unless given its own', () => {
     const a = createTree(definition, { seed: 1 });
@@ -106,11 +106,11 @@ describe('trees and Wind', () => {
   });
 
   it('takes its Wind response from the Definition', () => {
-    const stiff = createTree({ schemaVersion: 2, wind: { trunk: 0, branches: 0.1, leaves: 0.2, frequency: 0.5 } });
+    const stiff = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, wind: { trunk: 0, branches: 0.1, leaves: 0.2, frequency: 0.5 } });
     expect(stiff.windResponse.values).toEqual({ trunk: 0, branches: 0.1, leaves: 0.2, frequency: 0.5 });
     expect(stiff.windResponse.uniforms.trunk.value).toBe(0);
     expect(stiff.windResponse.uniforms.frequency.value).toBe(0.5);
-    const willow = createTree({ schemaVersion: 2, wind: { trunk: 0.6, branches: 1, leaves: 1 } });
+    const willow = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, wind: { trunk: 0.6, branches: 1, leaves: 1 } });
     expect(willow.windResponse.values).toEqual({ trunk: 0.6, branches: 1, leaves: 1, frequency: 1 });
   });
 
@@ -242,7 +242,7 @@ describe('Wind Burst', () => {
 
   it('trees sway with the bursts of the Wind they are bound to (on wood, leaves and Fruit), read once per render', () => {
     const wind = new Wind();
-    const tree = createTree({ schemaVersion: 3, fruit: { type: 'round', count: 2 } }, { seed: 1, wind });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { type: 'round', count: 2 } }, { seed: 1, wind });
     const materials = [tree.wood.material as NodeMaterial, tree.leaves.material, tree.fruit.material];
     drawnWindValues(materials[0]!, 20); // a render at renderer time 20
     wind.burst({ x: 3, z: -2, strength: 0.5, radius: 5 });
@@ -257,7 +257,7 @@ describe('Wind Burst', () => {
 
   it('Forest trees sway with the bursts of the Forest Wind (on wood, leaves and Fruit)', () => {
     const wind = new Wind();
-    const forest = createForest({ schemaVersion: 3, fruit: { type: 'round', count: 2 } }, [{ position: [0, 0, 0] }, { position: [4, 0, 1] }], {
+    const forest = createForest({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { type: 'round', count: 2 } }, [{ position: [0, 0, 0] }, { position: [4, 0, 1] }], {
       variants: 1,
       wind,
     });

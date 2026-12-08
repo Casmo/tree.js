@@ -13,7 +13,7 @@ import {
   styleOfShading,
   type PlantDefinition,
 } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { loadSpecies, oak, SPECIES_NAMES } from '../../src/species';
 import stylized from '../../src/styles/stylized';
 import whimsical from '../../src/styles/whimsical';
@@ -65,8 +65,8 @@ describe('enchanted.apply: the Snake Twist recipe (ADR 0017)', () => {
     const species = await loadSpecies(id);
     const definition = enchanted.default.apply(species);
     const conifer = species.form === 'conifer';
-    expect(definition.trunk).toMatchObject({ ...snake, twist: conifer ? 0.3 : 0.5, twists: 3 });
-    definition.branches.forEach((level, i) => {
+    expect(definition.tree.trunk).toMatchObject({ ...snake, twist: conifer ? 0.3 : 0.5, twists: 3 });
+    definition.tree.branches.forEach((level, i) => {
       expect(level, `level ${i + 1}`).toMatchObject({ ...snake, followTwist: false });
       expect(level).toMatchObject(i === 0 ? { twist: 0.8, twists: 4 } : { twist: 0.6, twists: 3 });
     });
@@ -75,23 +75,23 @@ describe('enchanted.apply: the Snake Twist recipe (ADR 0017)', () => {
   it.each(SPECIES_NAMES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
     const species = await loadSpecies(id);
     const definition = enchanted.default.apply(species);
-    expect(definition.branches).toHaveLength(species.branches.length);
+    expect(definition.tree.branches).toHaveLength(species.branches.length);
     species.branches.forEach((level, i) => {
       const { count, start, end, angle, length, lengthProfile, angleProfile } = level;
-      expect(definition.branches[i]).toMatchObject({ count, start, end, angle, length, ...(lengthProfile && { lengthProfile }), ...(angleProfile && { angleProfile }) });
+      expect(definition.tree.branches[i]).toMatchObject({ count, start, end, angle, length, ...(lengthProfile && { lengthProfile }), ...(angleProfile && { angleProfile }) });
     });
-    expect(definition.trunk).toMatchObject({ length: species.trunk.length, radius: species.trunk.radius, flare: species.trunk.flare });
+    expect(definition.tree.trunk).toMatchObject({ length: species.trunk.length, radius: species.trunk.radius, flare: species.trunk.flare });
     if (species.fruit) expect(definition.fruit).toMatchObject(species.fruit);
-    if (species.roots) expect(definition.roots).toMatchObject(species.roots);
+    if (species.roots) expect(definition.tree.roots).toMatchObject(species.roots);
   });
 
   it('overwrites a source Twist (a Whimsical Corkscrew becomes the Snake recipe)', () => {
-    expect(enchanted.default.apply(whimsical.apply(oak)).trunk).toMatchObject({ twist: 0.5, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0 });
+    expect(enchanted.default.apply(whimsical.apply(oak)).tree.trunk).toMatchObject({ twist: 0.5, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0 });
   });
 
   it('the same Definition and Seed always grow the same tree; other Seeds snake differently', () => {
     const definition = enchanted.default.apply(oak);
-    const hash = (seed: number) => hashPlantData(generateTree(parseDefinition(definition), seed));
+    const hash = (seed: number) => hashPlantData(generatePlant(parseDefinition(definition), seed));
     expect(hash(5)).toBe(hash(5));
     expect(new Set([1, 2, 3, 4].map(hash)).size).toBe(4);
   });
@@ -179,8 +179,8 @@ describe('Inner Glow in a Definition', () => {
 
 describe('re-styling an Enchanted Definition (ADR 0017)', () => {
   const twistOf = (d: PlantDefinition) => ({
-    trunk: [d.trunk.twist, d.trunk.twists, d.trunk.twistStyle, d.trunk.spin, d.trunk.twistCurve],
-    branches: d.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
+    trunk: [d.tree.trunk.twist, d.tree.trunk.twists, d.tree.trunk.twistStyle, d.tree.trunk.spin, d.tree.trunk.twistCurve],
+    branches: d.tree.branches.map((b) => [b.twist, b.twists, b.twistStyle, b.spin, b.twistCurve, b.followTwist]),
   });
   const fantasyOf = (d: PlantDefinition) => ({ twist: twistOf(d), season: d.season, bark: d.materials.bark.color, innerGlow: d.materials.innerGlow });
   // A leaf count round-trips through a Style with few leaves per density (puffs) only up to rounding.
@@ -208,7 +208,7 @@ describe('re-styling an Enchanted Definition (ADR 0017)', () => {
   });
 
   it('switching to Whimsical replaces its Twist, palettes and glow (Whimsical has no Inner Glow)', () => {
-    const drawn = extendDefinition(enchanted.default.apply(oak), { trunk: { twist: 0.9 } });
+    const drawn = extendDefinition(enchanted.default.apply(oak), { tree: { trunk: { twist: 0.9 } } });
     expect(roughly(whimsical.apply(drawn))).toEqual(roughly(whimsical.apply(oak)));
     expect(whimsical.apply(drawn).materials.innerGlow).toBeUndefined();
   });
@@ -221,7 +221,7 @@ describe('re-styling an Enchanted Definition (ADR 0017)', () => {
     const fir = await loadSpecies('douglas-fir');
     const realistic = await loadStyle('realistic');
     expect(enchanted.default.apply(realistic.apply(fir))).toEqual(enchanted.default.apply(fir));
-    expect(enchanted.default.apply(enchanted.default.conifer).trunk.twist).toBe(0.3);
+    expect(enchanted.default.apply(enchanted.default.conifer).tree.trunk.twist).toBe(0.3);
   });
 });
 
@@ -315,7 +315,7 @@ describe('the Enchanted showpieces', () => {
     it(`${form}: is a complete, valid Definition at real size, in the Style's colours, shading and Inner Glow`, () => {
       expect(parseDefinition(definition)).toEqual(definition);
       expect(definition.styleScale).toBeUndefined();
-      expect(definition.trunk.length).toBeGreaterThan(4);
+      expect(definition.tree.trunk.length).toBeGreaterThan(4);
       expect(definition.materials.shading).toBe('enchanted');
       expect(definition.materials.innerGlow).toBeDefined();
       expect(definition.season.leafPalettes!.length).toBeGreaterThanOrEqual(2);
@@ -323,17 +323,17 @@ describe('the Enchanted showpieces', () => {
     });
 
     it(`${form}: snakes on every level`, () => {
-      expect(definition.trunk.twistStyle).toBe('snake');
-      for (const level of definition.branches) expect(level).toMatchObject({ twistStyle: 'snake', followTwist: false });
+      expect(definition.tree.trunk.twistStyle).toBe('snake');
+      for (const level of definition.tree.branches) expect(level).toMatchObject({ twistStyle: 'snake', followTwist: false });
     });
 
     it(`${form}: matches the golden geometry hash (determinism across releases)`, () => {
-      expect(hashPlantData(generateTree(parseDefinition(definition), 42))).toMatchSnapshot();
+      expect(hashPlantData(generatePlant(parseDefinition(definition), 42))).toMatchSnapshot();
     });
   }
 
   it('the broadleaf is ancient and wide: several snaking Stems on Roots, long low boughs', () => {
-    const { trunk, branches, roots } = enchanted.broadleaf;
+    const { trunk, branches, roots } = enchanted.broadleaf.tree;
     expect(trunk.stems!).toBeGreaterThanOrEqual(2);
     expect(roots!.count).toBeGreaterThanOrEqual(4);
     expect(branches[0]!.start).toBeLessThanOrEqual(0.35);
@@ -341,7 +341,7 @@ describe('the Enchanted showpieces', () => {
   });
 
   it('the conifer is a slim spire with drooping branches', () => {
-    const { trunk, branches } = enchanted.conifer;
+    const { trunk, branches } = enchanted.conifer.tree;
     expect(trunk.length / trunk.radius).toBeGreaterThan(30);
     expect(branches[0]!.angle).toBeGreaterThan(90);
     expect(branches[0]!.gravity).toBeGreaterThan(0.2);

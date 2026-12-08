@@ -2,60 +2,7 @@
 
 exports[`painterly Style (dynamic import of the /styles/painterly subpath) > broadleaf: matches the golden Definition and geometry hash (determinism across releases) 1`] = `
 {
-  "branches": [
-    {
-      "angle": 50,
-      "angleProfile": [
-        {
-          "t": 0.4,
-          "value": 1.1,
-        },
-        {
-          "t": 1,
-          "value": 0.6,
-        },
-      ],
-      "angleVariation": 0.15,
-      "bend": 0.2,
-      "count": 7,
-      "end": 0.95,
-      "gravity": 0.03,
-      "length": 0.7,
-      "lengthProfile": [
-        {
-          "t": 0.4,
-          "value": 1,
-        },
-        {
-          "t": 1,
-          "value": 0.55,
-        },
-      ],
-      "lengthVariation": 0.15,
-      "radius": 0.6,
-      "sections": 3,
-      "sides": 6,
-      "spiral": 137.5,
-      "start": 0.4,
-      "taper": 0.45,
-    },
-    {
-      "angle": 45,
-      "angleVariation": 0.3,
-      "bend": 0.25,
-      "count": 3,
-      "end": 1,
-      "gravity": 0.1,
-      "length": 0.55,
-      "lengthVariation": 0.15,
-      "radius": 0.6,
-      "sections": 1,
-      "sides": 4,
-      "spiral": 137.5,
-      "start": 0.3,
-      "taper": 0.45,
-    },
-  ],
+  "habit": "tree",
   "leaves": {
     "angle": 50,
     "count": 60,
@@ -82,8 +29,7 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
     "shading": "painted",
   },
   "name": "Painterly broadleaf",
-  "schemaVersion": 3,
-  "sculpts": [],
+  "schemaVersion": 4,
   "season": {
     "blossom": [
       {
@@ -150,16 +96,73 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
     ],
   },
   "styleScale": 1,
-  "trunk": {
-    "bend": 0.2,
-    "flare": 0.6,
-    "flareSections": 3,
-    "length": 1.6,
-    "lengthVariation": 0.08,
-    "radius": 0.117,
-    "sections": 6,
-    "sides": 10,
-    "taper": 0.45,
+  "tree": {
+    "branches": [
+      {
+        "angle": 50,
+        "angleProfile": [
+          {
+            "t": 0.4,
+            "value": 1.1,
+          },
+          {
+            "t": 1,
+            "value": 0.6,
+          },
+        ],
+        "angleVariation": 0.15,
+        "bend": 0.2,
+        "count": 7,
+        "end": 0.95,
+        "gravity": 0.03,
+        "length": 0.7,
+        "lengthProfile": [
+          {
+            "t": 0.4,
+            "value": 1,
+          },
+          {
+            "t": 1,
+            "value": 0.55,
+          },
+        ],
+        "lengthVariation": 0.15,
+        "radius": 0.6,
+        "sections": 3,
+        "sides": 6,
+        "spiral": 137.5,
+        "start": 0.4,
+        "taper": 0.45,
+      },
+      {
+        "angle": 45,
+        "angleVariation": 0.3,
+        "bend": 0.25,
+        "count": 3,
+        "end": 1,
+        "gravity": 0.1,
+        "length": 0.55,
+        "lengthVariation": 0.15,
+        "radius": 0.6,
+        "sections": 1,
+        "sides": 4,
+        "spiral": 137.5,
+        "start": 0.3,
+        "taper": 0.45,
+      },
+    ],
+    "sculpts": [],
+    "trunk": {
+      "bend": 0.2,
+      "flare": 0.6,
+      "flareSections": 3,
+      "length": 1.6,
+      "lengthVariation": 0.08,
+      "radius": 0.117,
+      "sections": 6,
+      "sides": 10,
+      "taper": 0.45,
+    },
   },
   "variation": {
     "color": 0.1,
@@ -179,38 +182,7 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
 
 exports[`painterly Style (dynamic import of the /styles/painterly subpath) > conifer (#113, ADR 0014: clumped spray cards, no Tier) > matches the golden Definition and geometry hash (determinism across releases) 1`] = `
 {
-  "branches": [
-    {
-      "angle": 90,
-      "angleVariation": 0.1,
-      "bend": 0.1,
-      "count": 24,
-      "end": 0.98,
-      "gravity": 0.08,
-      "length": 0.38,
-      "lengthProfile": [
-        {
-          "t": 0.18,
-          "value": 1,
-        },
-        {
-          "t": 0.918,
-          "value": 0.1,
-        },
-        {
-          "t": 1,
-          "value": 0.1,
-        },
-      ],
-      "lengthVariation": 0.15,
-      "radius": 0.25,
-      "sections": 2,
-      "sides": 4,
-      "spiral": 137.5,
-      "start": 0.18,
-      "taper": 0.35,
-    },
-  ],
+  "habit": "tree",
   "leaves": {
     "angle": 30,
     "count": 50,
@@ -238,8 +210,7 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > con
     "shading": "painted",
   },
   "name": "Painterly conifer",
-  "schemaVersion": 3,
-  "sculpts": [],
+  "schemaVersion": 4,
   "season": {
     "blossom": [
       {
@@ -282,16 +253,51 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > con
     ],
   },
   "styleScale": 1,
-  "trunk": {
-    "bend": 0.05,
-    "flare": 0.4,
-    "flareSections": 3,
-    "length": 2.93,
-    "lengthVariation": 0.08,
-    "radius": 0.0915,
-    "sections": 6,
-    "sides": 8,
-    "taper": 0.15,
+  "tree": {
+    "branches": [
+      {
+        "angle": 90,
+        "angleVariation": 0.1,
+        "bend": 0.1,
+        "count": 24,
+        "end": 0.98,
+        "gravity": 0.08,
+        "length": 0.38,
+        "lengthProfile": [
+          {
+            "t": 0.18,
+            "value": 1,
+          },
+          {
+            "t": 0.918,
+            "value": 0.1,
+          },
+          {
+            "t": 1,
+            "value": 0.1,
+          },
+        ],
+        "lengthVariation": 0.15,
+        "radius": 0.25,
+        "sections": 2,
+        "sides": 4,
+        "spiral": 137.5,
+        "start": 0.18,
+        "taper": 0.35,
+      },
+    ],
+    "sculpts": [],
+    "trunk": {
+      "bend": 0.05,
+      "flare": 0.4,
+      "flareSections": 3,
+      "length": 2.93,
+      "lengthVariation": 0.08,
+      "radius": 0.0915,
+      "sections": 6,
+      "sides": 8,
+      "taper": 0.15,
+    },
   },
   "variation": {
     "color": 0.08,

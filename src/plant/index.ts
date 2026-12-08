@@ -1,5 +1,5 @@
 import { parseDefinition, type PlantDefinition, type PlantDefinitionInput } from '../definition';
-import { generateTree } from '../generator';
+import { generatePlant } from '../generator';
 import { Plant, type PlantOptions } from './Plant';
 
 export { Plant, type PlantOptions } from './Plant';
@@ -17,7 +17,7 @@ export interface CreatePlantOptions extends PlantOptions {
 export function createPlant(definition: PlantDefinitionInput | PlantDefinition, options: CreatePlantOptions = {}): Plant {
   const parsed = parseDefinition(definition);
   const seed = options.seed ?? 0;
-  return new Plant(parsed, generateTree(parsed, seed), {
+  return new Plant(parsed, generatePlant(parsed, seed), {
     growth: options.growth,
     wind: options.wind,
     season: options.season,

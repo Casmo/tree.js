@@ -52,7 +52,7 @@ describe('Inner Glow in the editor', () => {
     const off = store.state.definition;
     expect(liveInnerGlowChange(veins, off)).toBeNull(); // switched off
     expect(liveInnerGlowChange(off, veins)).toBeNull(); // switched on
-    const longer = extendDefinition(veins, { trunk: { length: 3 }, materials: { innerGlow: { leaf: 1 } } });
+    const longer = extendDefinition(veins, { tree: { trunk: { length: 3 } }, materials: { innerGlow: { leaf: 1 } } });
     expect(liveInnerGlowChange(veins, longer)).toBeNull(); // another parameter changed too
     // Another shading keeps the field but draws no glow: nothing to retune.
     const toon = extendDefinition(veins, { materials: { shading: 'toon' } });

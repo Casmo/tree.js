@@ -37,7 +37,7 @@ describe('opening work', () => {
   });
 
   it('?start= over edited work asks "<Species> / <Style>" and Replace loads the start', async () => {
-    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { trunk: { length: 4.2 } }), source: 'pine/low-poly' };
+    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { tree: { trunk: { length: 4.2 } } }), source: 'pine/low-poly' };
     const confirm = vi.fn(async () => true);
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm });
     expect(confirm).toHaveBeenCalledWith('Oak / Realistic');
@@ -46,7 +46,7 @@ describe('opening work', () => {
   });
 
   it('?start= over edited work, Keep my work continues the autosave', async () => {
-    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { trunk: { length: 4.2 } }), seed: 3, source: 'pine/low-poly' };
+    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { tree: { trunk: { length: 4.2 } } }), seed: 3, source: 'pine/low-poly' };
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm: async () => false });
     expect(opened).toEqual({ initialState: saved, openedFrom: 'autosave' });
   });

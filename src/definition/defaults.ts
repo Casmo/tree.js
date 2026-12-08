@@ -9,7 +9,7 @@ import {
   type OcclusionDefinition,
   type RootsDefinition,
   type TranslucencyDefinition,
-  type PlantDefinition,
+  type TreeDefinition,
 } from './types';
 
 /** Defaults for one branching level; fills fields missing from a partial `branches[i]`. */
@@ -39,7 +39,7 @@ export const DEFAULT_FRUIT: FruitDefinition = {
   hang: 0.7,
 };
 
-/** Defaults for the fields of a `roots` block (a Definition has no Roots unless it has the block). */
+/** Defaults for the fields of a `tree.roots` block (a Tree has no Roots unless it has the block). */
 export const DEFAULT_ROOTS: RootsDefinition = {
   count: 5,
   length: 0.25,
@@ -82,24 +82,28 @@ export const DEFAULT_FRUIT_COLOR: Keyframe<HexColor>[] = [{ t: 0, value: '#b8322
 
 /**
  * The documented defaults: a small broadleaf tree with two branching levels.
- * Anything a Definition leaves out is taken from here.
+ * Anything a Definition leaves out is taken from here (the Habit Block of Habit Tree from its `tree`).
  */
-export const DEFAULT_DEFINITION: PlantDefinition = {
+export const DEFAULT_DEFINITION: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: '',
-  trunk: {
-    length: 4,
-    radius: 0.25,
-    taper: 0.4,
-    sides: 8,
-    sections: 8,
-    lengthVariation: 0.15,
-    bend: 0.08,
+  habit: 'tree',
+  tree: {
+    trunk: {
+      length: 4,
+      radius: 0.25,
+      taper: 0.4,
+      sides: 8,
+      sections: 8,
+      lengthVariation: 0.15,
+      bend: 0.08,
+    },
+    branches: [
+      { ...DEFAULT_BRANCH_LEVEL },
+      { ...DEFAULT_BRANCH_LEVEL, count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
+    ],
+    sculpts: [],
   },
-  branches: [
-    { ...DEFAULT_BRANCH_LEVEL },
-    { ...DEFAULT_BRANCH_LEVEL, count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
-  ],
   leaves: {
     count: 8,
     shape: 'card',
@@ -135,5 +139,4 @@ export const DEFAULT_DEFINITION: PlantDefinition = {
   },
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.8, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };

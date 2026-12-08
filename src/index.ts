@@ -11,6 +11,7 @@ export {
   type PlantData,
   type GrowthTiming,
   type GrowthWindow,
+  type PlantSkeleton,
   type TreeSkeleton,
   type SkeletonBranch,
   type SkeletonPoint,

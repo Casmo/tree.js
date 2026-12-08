@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Mesh, PerspectiveCamera, Scene, WebGPURenderer, WGSLNodeBuilder } from 'three/webgpu';
 import { createTree, type Plant } from '../src/index';
 
-const definition = { schemaVersion: 2 } as const;
+const definition = { schemaVersion: 4, habit: 'tree', tree: {} } as const;
 
 const meshes = (tree: Plant) => [tree.wood, tree.leaves] as Mesh[];
 

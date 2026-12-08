@@ -39,7 +39,7 @@ describe('<Wind>', () => {
     const renderer = await ReactThreeTestRenderer.create(
       <>
         <Wind wind={gusts} strength={2} />
-        <Tree definition={{ schemaVersion: 2 }} wind={gusts} />
+        <Tree definition={{ schemaVersion: 4, habit: 'tree', tree: {} }} wind={gusts} />
       </>,
       { gl },
     );

@@ -4,7 +4,7 @@
 // Douglas Fir / Spruce / Hemlock trio.
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type SpeciesDefinition, type PlantData } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { SPECIES_NAMES, loadSpecies, type SpeciesName } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
 import { withoutTipBranches } from '../definitions';
@@ -14,7 +14,7 @@ import realistic from '../../src/styles/realistic';
 const SEEDS = [1, 7, 42];
 const styles = { 'low-poly': lowPoly, stylized, realistic };
 const species = new Map<SpeciesName, SpeciesDefinition>(await Promise.all(SPECIES_NAMES.map(async (id) => [id, await loadSpecies(id)] as const)));
-const grow = (id: SpeciesName, seed: number, style = lowPoly) => generateTree(parseDefinition(style.apply(species.get(id)!)), seed);
+const grow = (id: SpeciesName, seed: number, style = lowPoly) => generatePlant(parseDefinition(style.apply(species.get(id)!)), seed);
 
 /** Tree height, crown width (twice the widest reach of a leaf from the trunk axis) and trunk base radius. */
 function measure(tree: PlantData) {
@@ -29,7 +29,7 @@ const crowns = (tipBranches: boolean) =>
   Object.fromEntries(
     SPECIES_NAMES.map((id) => {
       const definition = lowPoly.apply(species.get(id)!);
-      const all = SEEDS.map((seed) => measure(generateTree(parseDefinition(tipBranches ? definition : withoutTipBranches(definition)), seed)));
+      const all = SEEDS.map((seed) => measure(generatePlant(parseDefinition(tipBranches ? definition : withoutTipBranches(definition)), seed)));
       const mean = (key: keyof (typeof all)[number]) => all.reduce((sum, m) => sum + m[key], 0) / all.length;
       return [id, { height: mean('height'), width: mean('width'), ratio: mean('ratio'), trunk: mean('trunk') }];
     }),
@@ -64,7 +64,7 @@ describe('every Species is its own tree', () => {
     it(`no two Species share a skeleton (branch counts, leaves, Fruit, size) in ${name}`, () => {
       const seen = new Map<string, SpeciesName>();
       for (const id of SPECIES_NAMES) {
-        const key = signature(generateTree(parseDefinition(style.apply(species.get(id)!)), 1));
+        const key = signature(generatePlant(parseDefinition(style.apply(species.get(id)!)), 1));
         expect(seen.get(key), `${id} has the same skeleton as ${seen.get(key)}`).toBeUndefined();
         seen.set(key, id);
       }
@@ -110,7 +110,7 @@ describe('the near-duplicates differ measurably', () => {
   });
 
   it('conifers have dense crowns: at least as many twigs as the generic conifer, and more than one branch level', () => {
-    const generic = generateTree(lowPoly.conifer, 1).skeleton.branches.filter((b) => b.level === lowPoly.conifer.branches.length).length;
+    const generic = generatePlant(lowPoly.conifer, 1).skeleton.branches.filter((b) => b.level === lowPoly.conifer.tree.branches.length).length;
     for (const id of SPECIES_NAMES.filter((id) => species.get(id)!.form === 'conifer')) {
       expect(species.get(id)!.branches.length, id).toBeGreaterThan(1);
       const tree = grow(id, 1);
@@ -123,7 +123,7 @@ describe('the near-duplicates differ measurably', () => {
 describe('realistic crowns are full, not sparse', () => {
   /** Leaf-card area relative to the tree's size (cards × card size², over height²). */
   function leafiness(definition: ReturnType<typeof parseDefinition>): number {
-    const tree = generateTree(definition, 1);
+    const tree = generatePlant(definition, 1);
     return (tree.skeleton.leaves.length * definition.leaves.size ** 2) / measure(tree).height ** 2;
   }
 

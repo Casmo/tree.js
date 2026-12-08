@@ -6,7 +6,7 @@ import { InstancedMesh, Mesh, NodeUpdateType, PerspectiveCamera, Raycaster, Vect
 import { createForest, DetailLevel, type Forest, type ForestPlacement, type PlantDefinitionInput } from '../../src/index';
 import { PLANT_ID, PLANT_MASK, plantFromId, plantIdMRT, plantIdOf, plantMaskMRT } from '../../src/effects';
 
-const definition: PlantDefinitionInput = { schemaVersion: 2, branches: [{ count: 3 }], leaves: { count: 2 }, fruit: { type: 'round', count: 2, size: 0.15 } };
+const definition: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: { branches: [{ count: 3 }] }, leaves: { count: 2 }, fruit: { type: 'round', count: 2, size: 0.15 } };
 const placements: ForestPlacement[] = Array.from({ length: 20 }, (_, i) => ({ id: i, position: [(i % 5) * 4, 0, Math.floor(i / 5) * 4], rotation: i }));
 
 /** A WebGPURenderer as the Forest sees it on its first frame (the Impostor bake saves and restores its state). */

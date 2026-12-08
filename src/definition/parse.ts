@@ -5,13 +5,15 @@ import { CURRENT_SCHEMA_VERSION, type DeepPartial, type PlantDefinition, type Pl
 export { DefinitionError } from './schema';
 
 /**
- * Turns untrusted input into a complete, valid Tree Definition:
+ * Turns untrusted input into a complete, valid Plant Definition:
  * - `input` is a Definition object (e.g. parsed JSON) or a JSON string;
- * - older `schemaVersion`s are migrated to {@link CURRENT_SCHEMA_VERSION};
+ * - older `schemaVersion`s are migrated to {@link CURRENT_SCHEMA_VERSION} (v1-v3 are trees: v3 -> v4 moves their
+ *   shape and Sculpts into the `tree` Habit Block);
+ * - `habit` is required, with exactly its one Habit Block (missing, extra or mismatched blocks are refused);
  * - missing fields are filled from {@link DEFAULT_DEFINITION} (missing fields of a
- *   `branches[i]` entry from {@link DEFAULT_BRANCH_LEVEL});
+ *   `tree.branches[i]` entry from {@link DEFAULT_BRANCH_LEVEL});
  * - every field is validated; unknown fields are rejected.
- * Throws {@link DefinitionError} naming the first bad field (`field`, e.g. `branches[1].angle`).
+ * Throws {@link DefinitionError} naming the first bad field (`field`, e.g. `tree.branches[1].angle`).
  * Never mutates `input`.
  */
 export function parseDefinition(input: unknown): PlantDefinition {
@@ -47,7 +49,7 @@ export type DefinitionPatch = DeepPartial<Omit<PlantDefinition, 'schemaVersion'>
  * objects are merged deeply, arrays and values replace. Returns a new, validated Definition.
  *
  * ```ts
- * const tall = extendDefinition(broadleaf, { trunk: { length: 7 }, wind: { leaves: 1 } });
+ * const tall = extendDefinition(broadleaf, { tree: { trunk: { length: 7 } }, wind: { leaves: 1 } });
  * ```
  */
 export function extendDefinition(base: PlantDefinition | PlantDefinitionInput, patch: DefinitionPatch): PlantDefinition {
@@ -66,7 +68,7 @@ function merge(base: Record<string, unknown>, patch: Record<string, unknown>): R
 }
 
 /**
- * Fetches a Tree Definition JSON file (e.g. a Tree Editor export) and parses it with
+ * Fetches a Plant Definition JSON file (e.g. a Tree Editor export) and parses it with
  * {@link parseDefinition}. Rejects with an Error for an HTTP error, or a DefinitionError.
  */
 export async function fetchDefinition(url: string | URL, init?: RequestInit): Promise<PlantDefinition> {

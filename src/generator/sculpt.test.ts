@@ -1,23 +1,23 @@
 import { Euler, Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, type Sculpt } from '../definition';
-import { generateTree, hashPlantData, trunkHeight, type Vec3 } from './index';
+import { generatePlant, hashPlantData, trunkHeight, type Vec3 } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
-const sculpted = (...sculpts: Sculpt[]) => extendDefinition(def, { sculpts });
+const sculpted = (...sculpts: Sculpt[]) => extendDefinition(def, { tree: { sculpts } });
 
 describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
   it('apply only on their Seed: every other Seed gives the unsculpted tree', () => {
-    const withSculpt = sculpted({ seed: 7, path: '0.1', action: 'delete' });
-    expect(hashPlantData(generateTree(withSculpt, 7))).not.toBe(hashPlantData(generateTree(def, 7)));
+    const withSculpt = sculpted({ seed: 7, path: '0.1', action: 'cut' });
+    expect(hashPlantData(generatePlant(withSculpt, 7))).not.toBe(hashPlantData(generatePlant(def, 7)));
     for (const seed of [0, 1, 6, 8, 42]) {
-      expect(hashPlantData(generateTree(withSculpt, seed))).toBe(hashPlantData(generateTree(def, seed)));
+      expect(hashPlantData(generatePlant(withSculpt, seed))).toBe(hashPlantData(generatePlant(def, seed)));
     }
   });
 
   it('delete removes the branch, everything growing from it and its leaves; other paths stay put', () => {
-    const plain = generateTree(def, 7);
-    const data = generateTree(sculpted({ seed: 7, path: '0.1', action: 'delete' }), 7);
+    const plain = generatePlant(def, 7);
+    const data = generatePlant(sculpted({ seed: 7, path: '0.1', action: 'cut' }), 7);
     const gone = (path: string) => path === '0.1' || path.startsWith('0.1.');
     expect(data.skeleton.branches.some((b) => gone(b.path))).toBe(false);
     expect(data.skeleton.leaves.some((l) => gone(l.branch))).toBe(false);
@@ -28,8 +28,8 @@ describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
 
   it('move rotates (Euler XYZ, like three.js) and scales a branch and everything on it about its base', () => {
     const rotation: Vec3 = [0.3, -1.1, 0.7];
-    const plain = generateTree(def, 7);
-    const data = generateTree(sculpted({ seed: 7, path: '0.2', action: 'move', rotation, scale: 1.5 }), 7);
+    const plain = generatePlant(def, 7);
+    const data = generatePlant(sculpted({ seed: 7, path: '0.2', action: 'move', rotation, scale: 1.5 }), 7);
     const base = plain.skeleton.branches.find((b) => b.path === '0.2')!.points[0]!.position;
     const euler = new Euler(...rotation, 'XYZ');
     const moved = (p: Vec3) =>
@@ -57,9 +57,9 @@ describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
   });
 
   it('leaves sets the leaf coverage of a branch and everything on it, keeping a stable subset of its leaves', () => {
-    const plain = generateTree(def, 7).skeleton.leaves;
+    const plain = generatePlant(def, 7).skeleton.leaves;
     const on = (root: string) => plain.filter((l) => inSubtree(l.branch, root));
-    const leavesWith = (...sculpts: Sculpt[]) => generateTree(sculpted(...sculpts), 7).skeleton.leaves;
+    const leavesWith = (...sculpts: Sculpt[]) => generatePlant(sculpted(...sculpts), 7).skeleton.leaves;
 
     const bare = leavesWith({ seed: 7, path: '0.1', action: 'leaves', coverage: 0 });
     expect(bare).toEqual(plain.filter((l) => !inSubtree(l.branch, '0.1')));
@@ -82,12 +82,12 @@ describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
 
   describe('a Sculpted tree still grows, changes with the Season and sways', () => {
     const sculpts: Sculpt[] = [
-      { seed: 7, path: '0.1', action: 'delete' },
+      { seed: 7, path: '0.1', action: 'cut' },
       { seed: 7, path: '0.2', action: 'move', rotation: [0, 0, 0.8], scale: 0.7 },
       { seed: 7, path: '0.3', action: 'leaves', coverage: 0.4 },
       { seed: 7, path: '0', action: 'move', rotation: [0.3, 0, 0], scale: 1 },
     ];
-    const data = generateTree(sculpted(...sculpts), 7);
+    const data = generatePlant(sculpted(...sculpts), 7);
     const { branches, leaves } = data.skeleton;
 
     it('gives every remaining part a Growth window, parents before children, finishing at Growth 1', () => {
@@ -120,7 +120,7 @@ describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
   });
 
   it('deleting the trunk leaves an empty tree', () => {
-    const data = generateTree(sculpted({ seed: 7, path: '0', action: 'delete' }), 7);
+    const data = generatePlant(sculpted({ seed: 7, path: '0', action: 'cut' }), 7);
     expect(data.skeleton.branches).toEqual([]);
     expect(data.skeleton.leaves).toEqual([]);
     expect(data.wood.positions.length).toBe(0);
@@ -129,20 +129,20 @@ describe('Sculpts (Seed-bound hand edits, ADR 0003)', () => {
   });
 
   it('trunk height is the height of the (sculpted) trunk tip', () => {
-    const plain = generateTree(def, 7);
+    const plain = generatePlant(def, 7);
     const trunk = plain.skeleton.branches[0]!.points;
     expect(trunkHeight(plain.skeleton)).toBe(trunk[trunk.length - 1]!.position[1]);
-    const shorter = generateTree(sculpted({ seed: 7, path: '0', action: 'move', rotation: [0, 0, 0], scale: 0.5 }), 7);
+    const shorter = generatePlant(sculpted({ seed: 7, path: '0', action: 'move', rotation: [0, 0, 0], scale: 0.5 }), 7);
     expect(trunkHeight(shorter.skeleton)).toBeCloseTo(trunkHeight(plain.skeleton) / 2, 5);
   });
 
   it('skips Sculpts whose branch does not exist for this Seed', () => {
     const missing = sculpted(
-      { seed: 7, path: '0.99', action: 'delete' },
+      { seed: 7, path: '0.99', action: 'cut' },
       { seed: 7, path: '0.1.2.3.4', action: 'move', rotation: [1, 0, 0], scale: 2 },
       { seed: 7, path: '0.42', action: 'leaves', coverage: 0 },
     );
-    expect(hashPlantData(generateTree(missing, 7))).toBe(hashPlantData(generateTree(def, 7)));
+    expect(hashPlantData(generatePlant(missing, 7))).toBe(hashPlantData(generatePlant(def, 7)));
   });
 });
 

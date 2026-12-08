@@ -39,11 +39,11 @@ describe('Tree Effects', () => {
   });
 
   it('tells tree materials (bark, leaves, fruit) from the rest of the scene', () => {
-    const tree = createTree({ schemaVersion: 2, leaves: { count: 2 } }, { seed: 1 });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { count: 2 } }, { seed: 1 });
     expect(plantPartOf(tree.wood.material)).toBe('bark');
     expect(plantPartOf(tree.leaves.material)).toBe('leaves');
     expect(plantPartOf(tree.leaves.material.clone())).toBe('leaves');
-    const fruiting = createTree({ schemaVersion: 3, fruit: { type: 'pear' } }, { seed: 1 });
+    const fruiting = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { type: 'pear' } }, { seed: 1 });
     expect(plantPartOf(fruiting.fruit.material)).toBe('fruit');
     expect(plantPartOf(fruiting.fruit.material.clone())).toBe('fruit');
     expect(plantPartOf(new MeshStandardNodeMaterial())).toBeNull();

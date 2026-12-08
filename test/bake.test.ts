@@ -11,7 +11,7 @@ import painterly from '../src/styles/painterly';
 import enchanted from '../src/styles/enchanted';
 import whimsical from '../src/styles/whimsical';
 import { definitionForSeed, evaluateSeason } from '../src/season';
-import { generateTree } from '../src/generator';
+import { generatePlant } from '../src/generator';
 import { growPositions } from '../src/growth';
 import { parseDefinition } from '../src/definition';
 import { installGltfExporterGlobals } from './fixtures/node-gltf';
@@ -110,7 +110,7 @@ describe('bakePlant: Growth and Season', () => {
   });
 
   it('bakes every Stem of a multi-Stem tree, at full size and as a young tree', () => {
-    const tree = createTree(extendDefinition(lowPoly.broadleaf, { trunk: { stems: 3, spread: 25 } }), { seed: 2 });
+    const tree = createTree(extendDefinition(lowPoly.broadleaf, { tree: { trunk: { stems: 3, spread: 25 } } }), { seed: 2 });
     const wide = (geometry: BufferGeometry) => {
       const box = new Box3().setFromBufferAttribute(geometry.getAttribute('position') as never);
       return Math.min(box.max.x - box.min.x, box.max.z - box.min.z);
@@ -136,7 +136,7 @@ describe('bakePlant: Growth and Season', () => {
   it('bakes the leaves a growing tree shows: on their twigs from Leaf Start, as the Growth model places them', async () => {
     const definition = realistic.apply(await loadSpecies('birch'));
     const tree = createTree(definition, { seed: 4, season: 0.3 });
-    const data = generateTree(parseDefinition(definition), 4);
+    const data = generatePlant(parseDefinition(definition), 4);
     const key = (p: ArrayLike<number>, i: number) => [0, 1, 2].map((k) => Math.fround(p[i * 3 + k]!).toFixed(5)).join();
     for (const growth of [0.4, 0.6]) {
       const baked = (bakePlant(tree, { growth }).getObjectByName('leaves') as Mesh).geometry.getAttribute('position');
@@ -175,9 +175,9 @@ describe('bakePlant: Roots', () => {
 
   it("bakes a Species' Roots into the wood: extra vertices that reach every Root tip below the ground", () => {
     const definition = lowPoly.apply(oak);
-    expect(definition.roots?.count).toBeGreaterThan(0);
+    expect(definition.tree.roots?.count).toBeGreaterThan(0);
     const rooted = createTree(definition, { seed: 2 });
-    const bare = createTree({ ...definition, roots: undefined }, { seed: 2 });
+    const bare = createTree({ ...definition, tree: { ...definition.tree, roots: undefined } }, { seed: 2 });
     const wood = bakePlant(rooted).getObjectByName('wood') as Mesh;
     const bareWood = bakePlant(bare).getObjectByName('wood') as Mesh;
 
@@ -187,7 +187,7 @@ describe('bakePlant: Roots', () => {
     // The Roots run out past the Root Flare and end below the ground, deeper than the sunk trunk base.
     expect(box.min.y).toBeLessThan(bareBox.min.y);
     const tips = rooted.data.skeleton.roots.map((root) => root.points.at(-1)!.position);
-    expect(tips.length).toBe(definition.roots!.count);
+    expect(tips.length).toBe(definition.tree.roots!.count);
     for (const [x, y, z] of tips) {
       expect(y).toBeLessThan(0);
       expect(box.clone().expandByScalar(1e-4).containsPoint(new Vector3(x, y, z))).toBe(true); // float32 positions

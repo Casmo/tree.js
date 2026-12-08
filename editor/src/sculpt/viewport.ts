@@ -10,9 +10,9 @@ import type { PlantDefinition, Vec3 } from '@casmo/tree.js';
 import type { PanelContext } from '../panels/types';
 import type { EditorState } from '../store';
 import { brushBranches, dragTurn, nearestBranch } from './pick';
-import { deleteBranch, inSubtree, moveBranch, paintLeaves } from './sculpts';
+import { cutBranch, inSubtree, moveBranch, paintLeaves } from './sculpts';
 
-export type SculptTool = 'none' | 'move' | 'delete' | 'paint';
+export type SculptTool = 'none' | 'move' | 'cut' | 'paint';
 
 interface Hit {
   /** Branch path under the pointer (a leaf counts as its branch). */
@@ -114,8 +114,8 @@ export class SculptViewport {
     event.preventDefault();
     const { store } = this.context;
     const { seed, definition } = store.state;
-    if (this.tool === 'delete') {
-      this.commit(deleteBranch(definition, seed, hit.path));
+    if (this.tool === 'cut') {
+      this.commit(cutBranch(definition, seed, hit.path));
       this.showHighlight([]);
       return;
     }
@@ -231,7 +231,7 @@ export class SculptViewport {
   private brushTargets(hit: Hit): string[] {
     const tree = this.context.preview.tree;
     if (!tree) return [];
-    return brushBranches(tree.data.skeleton.branches, tree.definition.branches.length, hit.point, this.brushSize);
+    return brushBranches(tree.data.skeleton.branches, tree.definition.tree.branches.length, hit.point, this.brushSize);
   }
 
   private subtree(path: string): string[] {

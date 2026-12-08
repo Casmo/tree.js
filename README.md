@@ -152,7 +152,7 @@ const birch = createTree(realistic.broadleaf, { seed: 3 });
 await birch.ready; // resolves once its textures have loaded (instantly for trees without textures)
 
 // A Style's Definitions are plain data: start from one and change what you like.
-const tallPine = createTree(extendDefinition(stylized.conifer, { trunk: { length: 9 } }), { seed: 2 });
+const tallPine = createTree(extendDefinition(stylized.conifer, { tree: { trunk: { length: 9 } } }), { seed: 2 });
 scene.add(oak, pine, birch, tallPine);
 ```
 
@@ -293,7 +293,7 @@ import { apple, douglasFir, loadSpecies, SPECIES_NAMES, type SpeciesName } from 
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tallFir = createTree(stylized.apply(douglasFir, { trunk: { length: 14 } }), { seed: 3 });
+const tallFir = createTree(stylized.apply(douglasFir, { tree: { trunk: { length: 14 } } }), { seed: 3 });
 const orchard = createForest(lowPoly.apply(apple), [
   { id: 'a', position: [0, 0, 0] },
   { id: 'b', position: [5, 0, 1] },
@@ -318,8 +318,11 @@ Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/spec
 
 *The birch Definition below with Seeds 1 to 5.*
 
-A Tree Definition is plain JSON (what the Tree Editor exports): trunk, branch levels, leaves, materials,
-the Season Profile, the Wind response, Seed variation ranges and Sculpts. Every field is documented in
+A Plant Definition is plain JSON (what the Tree Editor exports, at `schemaVersion: 4`): a required `habit`, the
+look every Habit shares (leaves, Fruit, materials, the Season Profile, the Wind response, Seed variation ranges)
+and exactly one **Habit Block** named after the Habit with its shape and Sculpts. A Tree Definition has
+`habit: 'tree'` and a `tree: { trunk, branches, roots, sculpts }` block; a missing, extra or mismatched Habit
+Block is refused with a `DefinitionError`. Every field is documented in
 [`src/definition/types.ts`](src/definition/types.ts); missing fields get defaults, so a Definition can be
 small. The Seed picks one individual tree within the Definition's ranges: the same Definition and Seed
 always give exactly the same tree.
@@ -328,12 +331,15 @@ always give exactly the same tree.
 import { createTree, fetchDefinition, parseDefinition, DefinitionError, type PlantDefinitionInput } from '@casmo/tree.js';
 
 const birch: PlantDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 6, radius: 0.15 },
-  branches: [
-    { count: 6, angle: 45 },
-    { count: 4, length: 0.5 },
-  ],
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 6, radius: 0.15 },
+    branches: [
+      { count: 6, angle: 45 },
+      { count: 4, length: 0.5 },
+    ],
+  },
   leaves: { count: 6, shape: 'card', size: 0.3 },
   materials: { bark: { color: '#d8d2c4' } },
 };
@@ -343,9 +349,9 @@ const fromEditor = await fetchDefinition('/trees/my-oak.json'); // a Tree Editor
 const tree = createTree(fromEditor, { seed: 7 });
 
 try {
-  parseDefinition('{"schemaVersion": 3, "trunk": {"length": -1}}');
+  parseDefinition('{"schemaVersion": 4, "habit": "tree", "tree": {"trunk": {"length": -1}}}');
 } catch (error) {
-  if (error instanceof DefinitionError) console.warn(error.field, error.message); // 'trunk.length'
+  if (error instanceof DefinitionError) console.warn(error.field, error.message); // 'tree.trunk.length'
 }
 ```
 
@@ -383,7 +389,7 @@ tree gets its own. The Tree Editor has a Tip Branches slider in each branch leve
 > ([ADR 0021](docs/adr/0021-tip-branches-on-every-branch-level.md), after [ADR 0019](docs/adr/0019-tip-branches-on-by-default.md)).
 > Every Tip Branch now also starts a little inside its parent, so no gap or cap edge shows at the joint.
 > Existing branches stay where they were; the trees only gain branches (and get a little taller). To keep
-> the old stump, set `tipBranches: 0` on the level, e.g. on `branches[0]` for the trunk.
+> the old stump, set `tipBranches: 0` on the level, e.g. on `tree.branches[0]` for the trunk.
 
 The trunk and every branch level can also **Twist**: its Stems or branches make smooth twists and turns
 along their length (unlike bark that spirals round a branch, a Twist moves where the branch goes). All the
@@ -433,7 +439,7 @@ parent's Spin (ignoring their own `spin`), start their spiral where the parent's
 attach, and bend their Twist Curve the same way as the parent. Their own `twist`, `twists` and `twistCurve`
 still set how much. With a Snake parent or child, or Twist 0 on either, it does nothing.
 
-`trunk.gravity`, the Stem lean, Gravity and Bend still apply on top of a Twist. A Twist adds Sections so its
+`tree.trunk.gravity`, the Stem lean, Gravity and Bend still apply on top of a Twist. A Twist adds Sections so its
 turns show on low-poly trees too: max(`sections`, 3 × `twists`) for a Snake, max(`sections`, 6 × `twists`) for a
 Corkscrew; Twist Curve adds none ([ADR 0015](docs/adr/0015-twist-adds-sections.md),
 [ADR 0016](docs/adr/0016-corkscrew-rolls-bark-and-attachments.md)). Changing a Twist never moves branches,
@@ -449,25 +455,27 @@ Corkscrew branches (the Definition below, Seed 3).*
 import { createTree, extendDefinition } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const [first, second] = stylized.broadleaf.branches;
+const [first, second] = stylized.broadleaf.tree.branches;
 const follow = { bend: 0, twists: 2, twistStyle: 'corkscrew', twistCurve: 0.3, followTwist: true } as const;
 const wrung = extendDefinition(stylized.broadleaf, {
-  trunk: { length: 4.5, bend: 0, twist: 0.8, twists: 2, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.6 },
-  branches: [
-    { ...first, ...follow, length: 0.7, twist: 0.9 },
-    { ...second, ...follow, twist: 0.8 },
-  ],
+  tree: {
+    trunk: { length: 4.5, bend: 0, twist: 0.8, twists: 2, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.6 },
+    branches: [
+      { ...first, ...follow, length: 0.7, twist: 0.9 },
+      { ...second, ...follow, twist: 0.8 },
+    ],
+  },
   leaves: { count: 1, size: 0.6 },
 });
 const tree = createTree(wrung, { seed: 3 });
 ```
 
-A tree can grow several **Stems** from the ground: `trunk: { stems: 3, spread: 20 }` stands three full
+A tree can grow several **Stems** from the ground: `tree: { trunk: { stems: 3, spread: 20 } }` stands three full
 trunks (each with the whole branch structure) in a small ring, leaning out about 20° from vertical (the
-Seed varies each lean). `trunk.gravity` (−1..1) bends only the leader, the top third of each Stem: −1 makes
+Seed varies each lean). `tree.trunk.gravity` (−1..1) bends only the leader, the top third of each Stem: −1 makes
 it nod like a hemlock's. Absent, a tree has one upright Stem without gravity.
 
-A **Root Flare** widens each Stem towards the ground: `trunk.flare` (0..1) eases the bottom ~12% of the
+A **Root Flare** widens each Stem towards the ground: `tree.trunk.flare` (0..1) eases the bottom ~12% of the
 Stem's length out to (1 + 0.8 × `flare`) × the trunk radius at the base, so the trunk grows into the soil
 instead of standing on it like a post. It is geometry only: branches, leaves, Fruit, Growth, Wind and Sculpts
 stay exactly where they were. The optional `flareSections` (integer ≥ 1) is how many extra rings the flare
@@ -478,18 +486,18 @@ uneven terrain:
 ```ts
 import { createTree, extendDefinition, type PlantDefinitionInput } from '@casmo/tree.js';
 
-const oak: PlantDefinitionInput = { schemaVersion: 3, trunk: { length: 5, radius: 0.35, flare: 0.8 } };
+const oak: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 5, radius: 0.35, flare: 0.8 } } };
 const flared = createTree(oak, { seed: 3 });
-const slender = extendDefinition(oak, { trunk: { flare: 0.15 } }); // a hint of a flare, same crown
+const slender = extendDefinition(oak, { tree: { trunk: { flare: 0.15 } } }); // a hint of a flare, same crown
 ```
 
-**Roots** are an optional `roots` block: a few Roots grow from the Root Flare of every Stem, run outward
+**Roots** are an optional `tree.roots` block: a few Roots grow from the Root Flare of every Stem, run outward
 and down, taper to a point and vanish below the ground. `count` is Roots per Stem (0..12), `length` a
 fraction of the Stem's length (`lengthVariation` is the Seed's ± range), `radius` a fraction of the trunk's
 base radius, `angle` how steeply they dive (degrees below horizontal, 0..60) and `bend` how much they wander
 sideways. A partial block is filled from `DEFAULT_ROOTS` (5 Roots, length 0.25, radius 0.35, angle 12°);
 absent means none. A single Stem's Roots spread all round it; with several Stems each Stem's Roots cover
-only the half-circle facing away from the others. Roots follow the Sculpts of their Stem: a deleted Stem has
+only the half-circle facing away from the others. Roots follow the Sculpts of their Stem: a Cut Stem has
 none, a turned Stem keeps them on the ground at its base, a scaled one scales them with its length, and
 another Stem's Roots never change. The optional `sides` and `sections` are their polygon detail, set by `Style.apply`
 (realistic 8 / 6, stylized 6 / 4, low-poly 3 / 2). Roots are part of the wood mesh, grow with the trunk from
@@ -500,7 +508,7 @@ with paths `0/r0`, `0/r1`, ... and their Stem as `parent`) with their Growth win
 ```ts
 import { createTree, DEFAULT_ROOTS, type SkeletonRoot } from '@casmo/tree.js';
 
-const rooted = createTree({ schemaVersion: 3, trunk: { flare: 0.6 }, roots: { count: 7, angle: 10 } }, { seed: 3 });
+const rooted = createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { flare: 0.6 }, roots: { count: 7, angle: 10 } } }, { seed: 3 });
 const roots: SkeletonRoot[] = rooted.data.skeleton.roots; // 7 Roots: '0/r0' .. '0/r6', parent '0'
 const tips = roots.map((root) => root.points.at(-1)!.position); // all below the ground (y < 0)
 const windows = rooted.data.growth.roots; // { start: 0, end: 0 }: there from Growth 0, like the trunk
@@ -538,7 +546,7 @@ ellipsoid's outward normal through a point. A tree without leaves gets a Volume 
 ```ts
 import { createTree, crownDistance, crownNormal, type CrownVolume } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 3 }, { seed: 3 });
+const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 3 });
 const crown: CrownVolume = tree.data.crown; // { center: [x, y, z], radii: [rx, ry, rz] }
 const inside = crownDistance(crown, [0, 4, 0]) <= 1; // is this point within the crown?
 const outward = crownNormal(crown, [0, 4, 0]); // unit normal of the ellipsoid through the point
@@ -556,7 +564,9 @@ It is drawn in its own mesh in the Definition's shading, only on a fully grown t
 import { createTree } from '@casmo/tree.js';
 
 const apple = createTree({
-  schemaVersion: 3,
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {},
   fruit: { type: 'round', count: 2, size: 0.1, hang: 0.8 },
   season: {
     fruit: [{ t: 0.1, value: 0 }, { t: 0.35, value: 1 }, { t: 0.6, value: 1 }, { t: 0.7, value: 0 }],
@@ -565,8 +575,10 @@ const apple = createTree({
 });
 ```
 
-Older Definitions (lower `schemaVersion`) are migrated when parsed (a v2 `form: 'conifer'` becomes the
-equivalent cone `lengthProfile`, so the tree stays identical). `extendDefinition(base, patch)`
+Older Definitions (`schemaVersion` 1 to 3) are migrated step by step when parsed, so the tree stays identical:
+a v2 `form: 'conifer'` becomes the equivalent cone `lengthProfile`, and v3 → v4 sets `habit: 'tree'`, moves
+`trunk`, `branches`, `roots` and `sculpts` into the `tree` Habit Block and renames the Sculpt action `delete`
+to `cut`. The change is one-way: there is no v3 export. `extendDefinition(base, patch)`
 deep-merges a patch (arrays replace) and validates the result. Sculpts (hand edits made in the Tree Editor)
 belong to one Seed: they only change the tree of that Seed.
 
@@ -581,7 +593,7 @@ Both only write a uniform, so they are cheap to animate every frame:
 ```ts
 import { createTree, SEASON_PROFILES } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 3, season: SEASON_PROFILES.deciduous }, { seed: 5, growth: 0, season: 0 });
+const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, season: SEASON_PROFILES.deciduous }, { seed: 5, growth: 0, season: 0 });
 scene.add(tree);
 
 renderer.setAnimationLoop((time) => {
@@ -610,7 +622,7 @@ leaves appear only at Growth 1):
 ```ts
 import { createTree } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 3, leaves: { growthStart: 0.4 } }, { seed: 5, growth: 0.5 });
+const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { growthStart: 0.4 } }, { seed: 5, growth: 0.5 });
 ```
 
 Fruit appears from about Growth 0.7 (a little later per Fruit by its Seed), never before its twig is
@@ -632,7 +644,9 @@ declare const placements: ForestPlacement[];
 
 const maples = createForest(
   {
-    schemaVersion: 3,
+    schemaVersion: 4,
+    habit: 'tree',
+    tree: {},
     season: {
       ...SEASON_PROFILES.deciduous,
       leafPalettes: [
@@ -659,11 +673,11 @@ unless you give it another `Wind`. All of it is uniforms, so changing the wind i
 import { createTree, sceneWind, Wind } from '@casmo/tree.js';
 
 sceneWind.set({ direction: [1, 0, -0.4], strength: 0.6 }); // 0 = calm (default), 1 = strong
-const swaying = createTree({ schemaVersion: 3, wind: { trunk: 0.4, branches: 0.8, leaves: 1 } }, { seed: 1 });
+const swaying = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, wind: { trunk: 0.4, branches: 0.8, leaves: 1 } }, { seed: 1 });
 
 // A separate wind, e.g. for a sheltered courtyard:
 const breeze = new Wind({ direction: [0, 0, 1], strength: 0.2 });
-const sheltered = createTree({ schemaVersion: 3 }, { seed: 2, wind: breeze });
+const sheltered = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 2, wind: breeze });
 
 swaying.windResponse.set({ leaves: 0.5 }); // change one tree's response live
 sceneWind.time = 1.5; // pin the wind clock (seconds), e.g. for screenshots; null = the renderer's clock
@@ -682,7 +696,7 @@ leaves, scaled by each tree's Wind response, also when the Wind is calm:
 ```ts
 import { createTree, sceneWind } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 3 }, { seed: 1 });
+const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 1 });
 tree.position.set(3, 0, 0);
 
 sceneWind.burst({ x: 1, z: 0, strength: 1, radius: 6 }); // radius defaults to 8 m per unit of strength
@@ -713,7 +727,7 @@ own position and rotation, at every Detail Level, and Impostors sway with it, so
 ```ts
 import { createForest, sceneWind } from '@casmo/tree.js';
 
-const forest = createForest({ schemaVersion: 3 }, [{ position: [0, 0, 0] }, { position: [20, 0, 0] }], { lod: true });
+const forest = createForest({ schemaVersion: 4, habit: 'tree', tree: {} }, [{ position: [0, 0, 0] }, { position: [20, 0, 0] }], { lod: true });
 scene.add(forest);
 
 sceneWind.burst({ x: 2, z: 0, strength: 1, radius: 6 }); // the first tree bends, the second does not
@@ -1546,7 +1560,7 @@ function Trees() {
     <>
       <Tree style={lowPoly} form="broadleaf" seed={1} growth={0.8} season={0.4} />
       <Tree style="low-poly" form="conifer" seed={2} position={[3, 0, 0]} castShadow={false} />
-      <Tree definition={{ schemaVersion: 3, leaves: { count: 4 } }} seed={7} position={[-3, 0, 0]} />
+      <Tree definition={{ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { count: 4 } }} seed={7} position={[-3, 0, 0]} />
       <Forest
         style={lowPoly}
         form="conifer"
@@ -1738,7 +1752,7 @@ shows at the baked Growth and Season, `fruit`:
 ```ts
 import { bakePlant, createTree, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 3 }, { seed: 4 });
+const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 4 });
 const glb = await exportBakedPlant(tree, { growth: 1, season: 0.6 }); // ArrayBuffer (.glb); binary: false = glTF JSON
 const url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
 
@@ -1756,7 +1770,7 @@ Material Feature set, the `.glb` is exactly what it was without them.
 ```ts
 import { createTree, exportBakedPlant, extendDefinition } from '@casmo/tree.js';
 
-const definition = extendDefinition({ schemaVersion: 3 }, {
+const definition = extendDefinition({ schemaVersion: 4, habit: 'tree', tree: {} }, {
   materials: { leaf: { crownNormals: 1, translucency: { strength: 0.5, edge: 0.6, ambient: 0.3 } }, occlusion: { strength: 0.7 } },
 });
 const tree = createTree(definition, { seed: 4 });
@@ -1856,7 +1870,7 @@ await tree.ready;
 
 The Tree Editor is a web app for designing Tree Definitions: start from a Style, change every parameter with
 a live preview (Seed, Growth, Season, Wind, Tree Effects), sculpt single branches and leaf areas of one Seed
-(move, delete, paint leaves), undo/redo, and export the Definition as JSON for
+(move, cut, paint leaves), undo/redo, and export the Definition as JSON for
 `createTree(definition)` (or a Baked Tree as `.glb`). The Shading field offers all six shadings. A
 **Leaf Palettes** editor at the end of the Season Profile panel adds and removes [Leaf Palettes](#leaf-palettes)
 (each a leaf colour keyframe track and an accent colour) and says which one the current Seed picks. While the

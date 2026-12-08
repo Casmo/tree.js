@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { hashPlantData, type Plant as TreeObject } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { generatePlant } from '../../src/generator';
 import { Tree } from '../../src/react';
 import { oak } from '../../src/species';
 import lowPoly from '../../src/styles/low-poly';
@@ -29,7 +29,7 @@ describe('<Tree species style> (React Three Fiber)', () => {
     renderer = await ReactThreeTestRenderer.create(<Tree species={oak} style={lowPoly} seed={7} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.definition.species).toBe('oak');
-    expect(hashPlantData(tree.data)).toBe(hashPlantData(generateTree(lowPoly.apply(oak), 7)));
+    expect(hashPlantData(tree.data)).toBe(hashPlantData(generatePlant(lowPoly.apply(oak), 7)));
   });
 
   it('a re-render with the same Species keeps the tree; another Style regenerates it', async () => {

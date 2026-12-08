@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LEAF_GROWTH_START, extendDefinition, parseDefinition, type PlantDefinition } from '../definition';
-import { generateLightTree, generateTree, type GeometryBuffers, type PlantData } from '../generator';
+import { generateLightTree, generatePlant, type GeometryBuffers, type PlantData } from '../generator';
 import { hashBytes } from '../random';
 import { birch, oak, spruce } from '../species';
 import painterly from '../styles/painterly';
@@ -9,7 +9,7 @@ import { growPositions, treeScale } from './index';
 import { withoutTipBranches } from '../../test/definitions';
 
 const def = parseDefinition({ schemaVersion: 2 });
-const data = generateTree(def, 4);
+const data = generatePlant(def, 4);
 
 const height = (positions: Float32Array) => {
   let max = 0;
@@ -155,7 +155,7 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   const species = { oak: [oak, 0.6], spruce: [spruce, 0.5], birch: [birch, 0.5] } as const;
   for (const [name, [s, leafy]] of Object.entries(species)) {
     const definition = parseDefinition(realistic.apply(s));
-    const data = generateTree(definition, 7);
+    const data = generatePlant(definition, 7);
 
     describe(name, () => {
       it(`shows no leaves below Leaf Start, leaves from Growth 0.5 (most by ${leafy}), and every leaf as generated at Growth 1`, () => {
@@ -199,11 +199,11 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   }
 
   it('moves the first leaves with leaves.growthStart: 0.8 shows none at 0.5, 1 shows them only at Growth 1', () => {
-    const late = generateTree(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 0.8 } }), 7);
+    const late = generatePlant(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 0.8 } }), 7);
     expect(visibleShare(late, 0.5)).toBe(0);
     expect(visibleShare(late, 0.8)).toBe(0);
     expect(visibleShare(late, 0.95)).toBeGreaterThan(0);
-    const last = generateTree(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 1 } }), 7);
+    const last = generatePlant(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 1 } }), 7);
     expect(visibleShare(last, 0.999)).toBe(0);
     expect(growPositions(last.leaves, 1)).toEqual(last.leaves.positions);
   });
@@ -211,8 +211,8 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   it('staggers leaves by Seed and attach within variation.growth, so trees of one Definition differ', () => {
     const definition = extendDefinition(parseDefinition(realistic.apply(birch)), { variation: { growth: 0.2 } });
     const start = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
-    const a = generateTree(definition, 1);
-    const b = generateTree(definition, 2);
+    const a = generatePlant(definition, 1);
+    const b = generatePlant(definition, 2);
     const starts = a.growth.leaves.map((w) => w.start);
     for (const w of a.growth.leaves) {
       expect(w.start).toBeGreaterThanOrEqual(start);
@@ -234,13 +234,13 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     // when Tip Branches came to every branch level and when they started inside their parent (ADR 0021): Painterly
     // sizes a tree by its height with them.
     const golden: [string, PlantDefinition, (d: PlantDefinition, seed: number) => PlantData, string][] = [
-      ['oak', realistic.apply(oak), generateTree, 'a1ecf30e'],
+      ['oak', realistic.apply(oak), generatePlant, 'a1ecf30e'],
       ['oak light', realistic.apply(oak), generateLightTree, '5bb7b820'],
-      ['spruce', realistic.apply(spruce), generateTree, '25a52c94'],
+      ['spruce', realistic.apply(spruce), generatePlant, '25a52c94'],
       ['spruce light', realistic.apply(spruce), generateLightTree, 'd22f8d94'],
-      ['birch', realistic.apply(birch), generateTree, '9483abf7'],
+      ['birch', realistic.apply(birch), generatePlant, '9483abf7'],
       ['birch light', realistic.apply(birch), generateLightTree, 'a956b5e6'],
-      ['painterly oak', painterly.apply(oak), generateTree, 'c11e355f'],
+      ['painterly oak', painterly.apply(oak), generatePlant, 'c11e355f'],
       ['painterly oak light', painterly.apply(oak), generateLightTree, '1a9c9edb'],
     ];
     for (const [name, definition, generate, hash] of golden) {
@@ -255,7 +255,7 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   it('grows Leaf Masses with the same Leaf Start and curve', () => {
     const definition = parseDefinition(painterly.apply(birch));
     expect(definition.leaves.shape).toBe('mass');
-    const data = generateTree(definition, 7);
+    const data = generatePlant(definition, 7);
     const start = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
     expect(visibleShare(data, start)).toBe(0);
     expect(visibleShare(data, 0.5)).toBeGreaterThan(0.25);
@@ -288,7 +288,7 @@ describe('the Light Detail Level grows its leaves like Full (switching detail le
   for (const [name, s] of Object.entries({ oak, spruce, birch })) {
     it(`${name}: about the same share of leaves shows, at about the same size, at every Growth`, () => {
       const definition = parseDefinition(realistic.apply(s));
-      const full = generateTree(definition, 7);
+      const full = generatePlant(definition, 7);
       const light = generateLightTree(definition, 7);
       for (const g of [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]) {
         expect(Math.abs(visibleShare(light, g) - visibleShare(full, g)), `visible share at ${g}`).toBeLessThan(0.25);

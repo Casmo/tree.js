@@ -73,23 +73,23 @@ export const PARAMETER_GROUPS: FieldGroup[] = [
     id: 'trunk',
     title: 'Trunk',
     fields: [
-      num('trunk.length', 'Trunk length', 0.1, 30, 0.1),
-      num('trunk.radius', 'Trunk radius', 0.01, 3, 0.01),
-      fraction('trunk.taper', 'Taper'),
-      num('trunk.sides', 'Sides', 3, 32, 1),
-      num('trunk.sections', 'Sections', 1, 32, 1),
-      fraction('trunk.lengthVariation', 'Length variation'),
-      fraction('trunk.bend', 'Bend'),
-      optionalNum('trunk.stems', 'Stems', 1, 8, 1, 1),
-      optionalNum('trunk.spread', 'Stem spread', 0, 90, 1, 0),
-      optionalNum('trunk.gravity', 'Trunk gravity', -1, 1, 0.01, 0),
-      { kind: 'choice', path: 'trunk.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
-      optionalNum('trunk.twist', 'Twist', 0, 1, 0.01, 0),
-      optionalNum('trunk.twists', 'Twists', 1, 8, 1, 2),
-      { kind: 'choice', path: 'trunk.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
-      { ...optionalNum('trunk.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
-      optionalNum('trunk.flare', 'Root Flare', 0, 1, 0.01, 0),
-      optionalNum('trunk.flareSections', 'Root Flare sections', 1, 8, 1, 3),
+      num('tree.trunk.length', 'Trunk length', 0.1, 30, 0.1),
+      num('tree.trunk.radius', 'Trunk radius', 0.01, 3, 0.01),
+      fraction('tree.trunk.taper', 'Taper'),
+      num('tree.trunk.sides', 'Sides', 3, 32, 1),
+      num('tree.trunk.sections', 'Sections', 1, 32, 1),
+      fraction('tree.trunk.lengthVariation', 'Length variation'),
+      fraction('tree.trunk.bend', 'Bend'),
+      optionalNum('tree.trunk.stems', 'Stems', 1, 8, 1, 1),
+      optionalNum('tree.trunk.spread', 'Stem spread', 0, 90, 1, 0),
+      optionalNum('tree.trunk.gravity', 'Trunk gravity', -1, 1, 0.01, 0),
+      { kind: 'choice', path: 'tree.trunk.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
+      optionalNum('tree.trunk.twist', 'Twist', 0, 1, 0.01, 0),
+      optionalNum('tree.trunk.twists', 'Twists', 1, 8, 1, 2),
+      { kind: 'choice', path: 'tree.trunk.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
+      { ...optionalNum('tree.trunk.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
+      optionalNum('tree.trunk.flare', 'Root Flare', 0, 1, 0.01, 0),
+      optionalNum('tree.trunk.flareSections', 'Root Flare sections', 1, 8, 1, 3),
     ],
   },
   {
@@ -155,15 +155,15 @@ export const FRUIT_FIELDS: Field[] = [
 
 /**
  * The fields of the optional `roots` block (shown while the Definition has Roots). Their polygon
- * detail (`roots.sides`, `roots.sections`) is left to the Style.
+ * detail (`tree.roots.sides`, `tree.roots.sections`) is left to the Style.
  */
 export const ROOTS_FIELDS: Field[] = [
-  num('roots.count', 'Roots per Stem', 0, 12, 1),
-  fraction('roots.length', 'Root length'),
-  fraction('roots.lengthVariation', 'Root length variation'),
-  fraction('roots.radius', 'Root radius'),
-  num('roots.angle', 'Dive angle', 0, 60, 1),
-  fraction('roots.bend', 'Root bend'),
+  num('tree.roots.count', 'Roots per Stem', 0, 12, 1),
+  fraction('tree.roots.length', 'Root length'),
+  fraction('tree.roots.lengthVariation', 'Root length variation'),
+  fraction('tree.roots.radius', 'Root radius'),
+  num('tree.roots.angle', 'Dive angle', 0, 60, 1),
+  fraction('tree.roots.bend', 'Root bend'),
 ];
 
 /**
@@ -221,7 +221,7 @@ export const MATERIAL_FEATURES: {
 ];
 
 /**
- * The fields of a branching level; paths relative to `branches.<index>`. Tip Branches shows the
+ * The fields of a branching level; paths relative to `tree.branches.<index>`. Tip Branches shows the
  * default while absent (1 on every level, ADR 0021). The Twist group
  * (Twist style, Twist, Twists, Spin, Twist curve, Follow twist) is optional (`absent`); fields that
  * only apply to a Corkscrew say so in a hint.

@@ -11,7 +11,7 @@ import {
   wrapSeason,
   type SeasonProfileDefinition,
 } from '../src/index';
-import { generateTree } from '../src/generator';
+import { generatePlant } from '../src/generator';
 
 const profile: SeasonProfileDefinition = {
   leafColor: [
@@ -89,8 +89,8 @@ describe('srgbToLinear', () => {
 });
 
 describe('per-leaf Season attributes (aSeason)', () => {
-  const def = parseDefinition({ schemaVersion: 2, variation: { season: 0.1 } });
-  const data = generateTree(def, 7);
+  const def = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, variation: { season: 0.1 } });
+  const data = generatePlant(def, 7);
   const aSeason = data.leaves.attributes.aSeason!;
 
   it('is a vec3 on every vertex of both meshes', () => {
@@ -114,7 +114,7 @@ describe('per-leaf Season attributes (aSeason)', () => {
   });
 
   it('has no timing shift when the Definition allows none', () => {
-    const still = generateTree(parseDefinition({ schemaVersion: 2, variation: { season: 0 } }), 7);
+    const still = generatePlant(parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, variation: { season: 0 } }), 7);
     expect(Array.from(still.leaves.attributes.aSeason!.array).filter((_, i) => i % 3 === 0).every((x) => x === 0)).toBe(true);
   });
 
@@ -130,7 +130,7 @@ describe('per-leaf Season attributes (aSeason)', () => {
 
   it('shifts Season by Seed: two Seeds turn at different times', () => {
     const mean = (seed: number) => {
-      const a = generateTree(def, seed).leaves.attributes.aSeason!.array;
+      const a = generatePlant(def, seed).leaves.attributes.aSeason!.array;
       let sum = 0;
       for (let i = 0; i < a.length; i += 3) sum += a[i]!;
       return sum / (a.length / 3);
@@ -163,11 +163,11 @@ describe('leafSeason', () => {
 
 describe('Tree.season', () => {
   it('starts at 0 (first day of spring)', () => {
-    expect(createTree({ schemaVersion: 2 }).season).toBe(0);
+    expect(createTree({ schemaVersion: 4, habit: 'tree', tree: {} }).season).toBe(0);
   });
 
   it('only updates a uniform: no new geometry, no new material, no recompile', () => {
-    const tree = createTree({ schemaVersion: 2 }, { seed: 3 });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 3 });
     const { geometry, material } = tree.leaves;
     const { version } = material;
     const positions = geometry.getAttribute('position');
@@ -181,22 +181,22 @@ describe('Tree.season', () => {
   });
 
   it('wraps values outside 0..1 around the year', () => {
-    const tree = createTree({ schemaVersion: 2 });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} });
     tree.season = 1.25;
     expect(tree.season).toBeCloseTo(0.25, 9);
   });
 
   it('rejects a non-finite Season', () => {
-    const tree = createTree({ schemaVersion: 2 });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} });
     expect(() => (tree.season = Number.NaN)).toThrow(RangeError);
   });
 
   it('can be set at creation', () => {
-    expect(createTree({ schemaVersion: 2 }, { season: 0.7 }).seasonUniform.value).toBe(0.7);
+    expect(createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { season: 0.7 }).seasonUniform.value).toBe(0.7);
   });
 
   it('drives the leaf colour and leaf coverage through the leaf material nodes', () => {
-    const tree = createTree({ schemaVersion: 2 });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} });
     expect(tree.leaves.material.colorNode).not.toBeNull();
     expect(tree.leaves.material.maskNode).not.toBeNull(); // coverage cut also applies to shadows
   });
@@ -209,7 +209,7 @@ describe('SEASON_PROFILES', () => {
 
   it('validates as Definition Season Profiles', () => {
     for (const season of Object.values(SEASON_PROFILES)) {
-      expect(parseDefinition({ schemaVersion: 2, season }).season).toEqual(season);
+      expect(parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, season }).season).toEqual(season);
     }
   });
 

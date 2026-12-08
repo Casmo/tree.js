@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DoubleSide, Mesh, Object3D, type BufferGeometry, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { createTree, hashGeometry, DefinitionError, UnsupportedRendererError, type Plant, type PlantAttributes } from '../src/index';
 
-const definition = { schemaVersion: 2 } as const;
+const definition = { schemaVersion: 4, habit: 'tree', tree: {} } as const;
 
 function meshes(tree: Plant): Mesh[] {
   const out: Mesh[] = [];
@@ -42,7 +42,7 @@ function sceneGeometryHash(tree: Plant): string {
 describe('createTree', () => {
   it('keeps every mesh within WebGPU\'s default limit of 8 vertex buffers', () => {
     // Textured leaves read position, normal, uv, colour and the Growth/Season/Wind attributes.
-    const tree = createTree({ schemaVersion: 2, materials: { leaf: { map: 'realistic/leaf.png' } } });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, materials: { leaf: { map: 'realistic/leaf.png' } } });
     for (const mesh of meshes(tree)) {
       const buffers = new Set(
         Object.values((mesh.geometry as BufferGeometry).attributes).map((a) => ('data' in a ? a.data : a)),
@@ -71,7 +71,9 @@ describe('createTree', () => {
 
   it('colours leaves from the Season Profile (at Season 0) and the leaf material settings', () => {
     const tree = createTree({
-      schemaVersion: 2,
+      schemaVersion: 4,
+      habit: 'tree',
+      tree: {},
       season: { leafColor: [{ t: 0, value: '#336699' }] },
       materials: { leaf: { roughness: 0.42 } },
     });
@@ -87,10 +89,10 @@ describe('createTree', () => {
   });
 
   it('flat shading (low-poly) draws every mesh faceted; standard shading is smooth', () => {
-    for (const mesh of meshes(createTree({ schemaVersion: 2, materials: { shading: 'flat' } }, { seed: 1 }))) {
+    for (const mesh of meshes(createTree({ schemaVersion: 4, habit: 'tree', tree: {}, materials: { shading: 'flat' } }, { seed: 1 }))) {
       expect((mesh.material as MeshStandardNodeMaterial).flatShading).toBe(true);
     }
-    for (const mesh of meshes(createTree({ schemaVersion: 2, materials: { shading: 'standard' } }, { seed: 1 }))) {
+    for (const mesh of meshes(createTree({ schemaVersion: 4, habit: 'tree', tree: {}, materials: { shading: 'standard' } }, { seed: 1 }))) {
       expect((mesh.material as MeshStandardNodeMaterial).flatShading).toBe(false);
     }
   });
@@ -121,8 +123,8 @@ describe('createTree', () => {
   });
 
   it('rejects an invalid Definition with an error naming the field', () => {
-    expect(() => createTree({ schemaVersion: 1, trunk: { sides: 2 } })).toThrow(DefinitionError);
-    expect(() => createTree({ schemaVersion: 1, trunk: { sides: 2 } })).toThrow(/trunk\.sides/);
+    expect(() => createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { sides: 2 } } })).toThrow(DefinitionError);
+    expect(() => createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { sides: 2 } } })).toThrow(/trunk\.sides/);
   });
 
   it('dispose() frees geometry and materials', () => {
@@ -162,8 +164,8 @@ describe('createTree', () => {
     }
   });
 
-  it('gives an empty tree when a Sculpt deletes the trunk', () => {
-    const tree = createTree({ schemaVersion: 2, sculpts: [{ seed: 1, path: '0', action: 'delete' }] }, { seed: 1 });
+  it('gives an empty tree when a Cut removes the trunk', () => {
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: { sculpts: [{ seed: 1, path: '0', action: 'cut' }] } }, { seed: 1 });
     expect(tree.data.skeleton.branches).toEqual([]);
     expect(tree.wood.geometry.getAttribute('position').count).toBe(0);
     tree.dispose();

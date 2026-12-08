@@ -21,7 +21,7 @@ import {
   SHADINGS,
   type BarkMaterialDefinition,
   type BranchLevelDefinition,
-  type DeleteSculpt,
+  type CutSculpt,
   type FruitDefinition,
   type GroundTintDefinition,
   type InnerGlowDefinition,
@@ -37,12 +37,16 @@ import {
   type LeavesDefinition,
   type LeavesSculpt,
   type MoveSculpt,
-  type Sculpt,
+  type TreeSculpt,
+  type TreeBlock,
+  type Habit,
+  HABITS,
   type PlantDefinition,
+  type PlantLook,
   type TrunkDefinition,
 } from './types';
 
-/** Thrown for an invalid Plant Definition; `field` is the path of the bad field, e.g. `branches[1].angle`. */
+/** Thrown for an invalid Plant Definition; `field` is the path of the bad field, e.g. `tree.branches[1].angle`. */
 export class DefinitionError extends Error {
   readonly field: string;
   constructor(field: string, message: string) {
@@ -210,20 +214,14 @@ const branchLevel = refine(
 );
 
 const branchPath = leaf<string>('a branch path like "0", "1" or "0.3.1"', (v) => typeof v === 'string' && /^\d+(\.\d+)*$/.test(v));
-const sculpt = tagged<Sculpt>('action', {
-  delete: obj<DeleteSculpt>({ action: literal('delete'), seed: finite, path: branchPath }) as Schema<Sculpt>,
-  move: obj<MoveSculpt>({ action: literal('move'), seed: finite, path: branchPath, rotation: vec3, scale: positive }) as Schema<Sculpt>,
-  leaves: obj<LeavesSculpt>({ action: literal('leaves'), seed: finite, path: branchPath, coverage: unit }) as Schema<Sculpt>,
+const treeSculpt = tagged<TreeSculpt>('action', {
+  cut: obj<CutSculpt>({ action: literal('cut'), seed: finite, path: branchPath }) as Schema<TreeSculpt>,
+  move: obj<MoveSculpt>({ action: literal('move'), seed: finite, path: branchPath, rotation: vec3, scale: positive }) as Schema<TreeSculpt>,
+  leaves: obj<LeavesSculpt>({ action: literal('leaves'), seed: finite, path: branchPath, coverage: unit }) as Schema<TreeSculpt>,
 });
 
-/** The whole Tree Definition schema (current version). Mirrors the interfaces in types.ts. */
-const treeDefinition = obj<PlantDefinition>({
-  schemaVersion: literal(CURRENT_SCHEMA_VERSION),
-  name: text,
-  species: optional(text),
-  scientificName: optional(text),
-  description: optional(text),
-  styleScale: optional(positive),
+/** The `tree` Habit Block (ADR 0035): a trunk, branch levels, optional Roots and the Sculpts on them. */
+const treeBlockFields: { [K in keyof TreeBlock]-?: Schema<TreeBlock[K]> } = {
   trunk: obj<TrunkDefinition>({
     length: positive,
     radius: positive,
@@ -240,6 +238,33 @@ const treeDefinition = obj<PlantDefinition>({
     flareSections: optional(intAtLeast(1)),
   }),
   branches: arr(branchLevel, { max: MAX_BRANCH_LEVELS, itemFallback: DEFAULT_BRANCH_LEVEL }),
+  roots: optionalBlock<RootsDefinition>(
+    obj<RootsDefinition>({
+      count: intRange(0, 12),
+      length: unit,
+      lengthVariation: unit,
+      radius: unit,
+      angle: range(0, 60),
+      bend: unit,
+      sides: optional(partSides),
+      sections: optional(intAtLeast(1)),
+    }),
+    DEFAULT_ROOTS,
+  ),
+  sculpts: arr(treeSculpt),
+};
+
+type LookKey = Exclude<keyof PlantLook, 'schemaVersion'>;
+/** What a Plant Definition says about itself (it comes first, before the Habit Block). */
+const aboutFields = {
+  name: text,
+  species: optional(text),
+  scientificName: optional(text),
+  description: optional(text),
+  styleScale: optional(positive),
+} satisfies { [K in LookKey]?: Schema<PlantLook[K]> };
+/** The look every Habit shares: with {@link aboutFields}, the fields of a Plant Definition outside its Habit Block. Mirrors PlantLook in types.ts. */
+const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<PlantLook[K]> } = {
   leaves: obj<LeavesDefinition>({
     type: optional(oneOf(...LEAF_TYPES)),
     count: intAtLeast(0),
@@ -262,19 +287,6 @@ const treeDefinition = obj<PlantDefinition>({
       sides: optional(partSides),
     }),
     DEFAULT_FRUIT,
-  ),
-  roots: optionalBlock<RootsDefinition>(
-    obj<RootsDefinition>({
-      count: intRange(0, 12),
-      length: unit,
-      lengthVariation: unit,
-      radius: unit,
-      angle: range(0, 60),
-      bend: unit,
-      sides: optional(partSides),
-      sections: optional(intAtLeast(1)),
-    }),
-    DEFAULT_ROOTS,
   ),
   materials: obj<MaterialsDefinition>({
     shading: oneOf(...SHADINGS),
@@ -315,13 +327,52 @@ const treeDefinition = obj<PlantDefinition>({
   }),
   wind: obj({ trunk: unit, branches: unit, leaves: unit, frequency: positive }),
   variation: obj({ color: unit, growth: unit, season: unit }),
-  sculpts: arr(sculpt),
-});
+};
+
+
+/**
+ * Each Habit's Habit Block: its fields (so a field left at the top level can be named) and the defaults
+ * of a whole Definition of that Habit. A new Habit adds its entry here and its name to HABITS.
+ */
+const HABIT_BLOCKS: { [H in Habit]: { fields: Record<string, Schema<unknown>>; defaults: Extract<PlantDefinition, { habit: H }> } } = {
+  tree: { fields: treeBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_DEFINITION },
+};
+/** Habit Block names of Habits still to come (ADR 0035), refused with a clear message instead of "not a known field". */
+const RESERVED_BLOCKS = ['climber', 'shrub'];
+
+/**
+ * The whole Plant Definition schema (current version): the shared look plus exactly the one Habit Block named
+ * after `habit`. A missing, extra or mismatched Habit Block is refused, and so is a shape field outside its block.
+ */
+const plantDefinition: Schema<PlantDefinition> = (value, _fallback, path) => {
+  if (!isObject(value)) throw new DefinitionError(path, `must be an object, got ${show(value)}`);
+  const habit = oneOf(...HABITS)(value.habit, undefined, join(path, 'habit'));
+  const { fields, defaults } = HABIT_BLOCKS[habit];
+  for (const name of [...HABITS, ...RESERVED_BLOCKS]) {
+    if (name !== habit && value[name] !== undefined) {
+      throw new DefinitionError(join(path, name), `is a Habit Block, but this Plant's Habit is "${habit}"`);
+    }
+  }
+  if (value[habit] === undefined) {
+    throw new DefinitionError(join(path, habit), `is missing: a Plant of Habit "${habit}" needs its ${habit} Habit Block`);
+  }
+  for (const key of Object.keys(value)) {
+    if (Object.hasOwn(fields, key) && !Object.hasOwn(aboutFields, key) && !Object.hasOwn(lookFields, key)) throw new DefinitionError(join(path, key), `belongs in the ${habit} Habit Block (${habit}.${key})`);
+  }
+  const definition = obj<Record<string, unknown>>({
+    schemaVersion: literal(CURRENT_SCHEMA_VERSION),
+    habit: literal(habit),
+    ...aboutFields,
+    [habit]: obj(fields),
+    ...lookFields,
+  } as { [key: string]: Schema<unknown> });
+  return definition(value, defaults as unknown as Record<string, unknown>, path) as unknown as PlantDefinition;
+};
 
 /**
  * Validates a raw current-version Definition and fills every missing field from
  * {@link DEFAULT_DEFINITION}. Returns a fresh object (never aliases input or defaults).
  */
 export function validateDefinition(raw: Record<string, unknown>): PlantDefinition {
-  return treeDefinition(raw, DEFAULT_DEFINITION, ROOT);
+  return plantDefinition(raw, undefined, ROOT);
 }

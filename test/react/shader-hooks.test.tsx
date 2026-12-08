@@ -8,7 +8,7 @@ import { Forest, SceneShaderHooks, Tree } from '../../src/react';
 
 type Renderer = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 const gl = async () => ({ render() {}, setSize() {}, setPixelRatio() {}, isWebGPURenderer: true }) as never;
-const definition = { schemaVersion: 2, branches: [{ count: 2 }], leaves: { count: 2 } };
+const definition = { schemaVersion: 4, habit: 'tree' as const, tree: { branches: [{ count: 2 }] }, leaves: { count: 2 } };
 
 const pale: PlantShaderHook = ({ color }) => color.mul(1.2);
 const dusk: PlantShaderHook = ({ color }) => color.mul(vec3(1, 0.85, 0.7));
