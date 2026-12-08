@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 32 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 34 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -295,7 +295,7 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
 - **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
-- **Climber**: `commonIvy` (see [Climbers](#climbers); not in the gallery images yet, which need a Demo Host)
+- **Climber**: `bostonIvy`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers); not in the gallery images yet, which need a Demo Host)
 
 `style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
@@ -319,7 +319,7 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 32).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 34).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
 Every Species has a `habit` (`'tree'`, `'shrub'` or `'climber'`) and a `speciesVersion` (`1`, apart from a Definition's
@@ -401,6 +401,10 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
 - **Growth** extends the tips along the Host, segment by segment (never scaled about the Rooting Point); Side
   Strands start Leader Lag after their Leader passed. **Leaves** are counted per metre (`leafSpacing`): on
   clinging parts they lie flat facing out, tilted up by Leaf Lift; on Curtains they hang free, turned to the light.
+- **Flowers and Fruit** grow only on the adult part of the Strands, past `climber.adultFrom` of the Reach (the
+  far, upper part): `flowers.count` and `fruit.count` are per metre of adult Strand. Common Ivy flowers in
+  umbels in autumn and keeps black berries through winter; Virginia Creeper and Boston Ivy turn red and drop
+  their leaves in autumn, leaving blue-black berries on the bare Strands.
 - **No Host** (or nothing within Reach): it spreads as ground cover on the ground plane instead of throwing.
 - **Attachment Points** (`host.points`, `{ name, position, object? }`): attractors, not waypoints. Strands that
   come near (about 1.5 m on a surface, 3 m in the air) and head their way bend toward a point and cling there, then
