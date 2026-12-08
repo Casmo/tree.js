@@ -420,7 +420,9 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
   balcony planter. A mode only changes weights, so each mode is stable per Seed.
 
 ```ts
-import { attachmentPointsFrom, createPlant } from '@casmo/tree.js';
+import { attachmentPointsFrom, createPlant, type ClimberDefinition } from '@casmo/tree.js';
+import type { Object3D } from 'three/webgpu';
+declare const wall: Object3D, windowProxy: Object3D, planter: Object3D, gltf: { scene: Object3D }, ivyDefinition: ClimberDefinition;
 
 const host = { objects: [wall], points: attachmentPointsFrom(gltf.scene), clear: [windowProxy] };
 const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter] }, mode: 'trail' });
