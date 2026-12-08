@@ -80,8 +80,8 @@ renderer.setAnimationLoop(() => renderer.render(scene, camera));
 ```
 
 `createTree` is a shortcut for `createPlant(definition, { seed, growth, season })`: a tree is a Plant with
-Habit Tree. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with three meshes, `tree.wood`,
-`tree.leaves` and `tree.fruit` (empty without Fruit; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
+Habit Tree. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with four meshes, `tree.wood`,
+`tree.leaves`, `tree.fruit` and `tree.flowers` (empty without Fruit or Flowers; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
 
 ## WebGPURenderer is required
 
@@ -210,7 +210,7 @@ twist more mildly, so a Douglas Fir still reads as a fir.
   on the shared Wind clock). Leaves are teal, cyan or blue (three close Leaf Palettes), turning magenta or
   violet in autumn; evergreens stay teal all year. Made for dark and night scenes.
 
-Both keep the source's Season timing (leaf-out, leaf drop, blossom, Fruit) and use their own colours. Each
+Both keep the source's Season timing (leaf-out, leaf drop, Flowers, Fruit) and use their own colours. Each
 also ships a generic `broadleaf` and `conifer` that go fully overboard. Trees keep real-world sizes.
 
 ```ts
@@ -575,6 +575,35 @@ const apple = createTree({
 });
 ```
 
+**Flowers** are an optional `flowers` block, a fourth part next to wood, leaves and Fruit (ADR 0026):
+`type` is the Flower Type, which sets the pose (`'blossom'`, `'cup'` and `'umbel'` face out or up, `'raceme'`
+hangs and swings like a pendulum in the Wind, `'spike'` and `'head'` stand), `count` per outermost twig (a
+fraction is a chance, as for Fruit), `size` (the diameter; a raceme's or spike's length) and `sizeVariation`.
+Flowers only appear from **Flowering Growth** (`floweringGrowth`, default 0.6, `DEFAULT_FLOWERING_GROWTH`) and
+never before their twig is fully grown. Season comes from the `season.flowers` (amount: each Flower opens while
+the amount is above its own rank and drops when it falls below it; 1 all year when absent) and
+`season.flowerColor` tracks. A track may run across the year's end (give it keyframes at both ends), and repeat
+bloom is simply several peaks. The optional **Flower Palettes** (`palettes`, each a `flowerColor` track) let one
+Definition bloom in several colours: the Seed picks one per Plant (`pickFlowerPalette`), as for Leaf Palettes.
+Switch Flowers off with `tree.flowers.visible = false`:
+
+```ts
+import { createTree } from '@casmo/tree.js';
+
+const cherry = createTree({
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {},
+  flowers: { type: 'blossom', count: 3, size: 0.04 },
+  season: {
+    // Opens in the last days of winter, full in early spring, dropped by mid-spring.
+    flowers: [{ t: 0, value: 0.8 }, { t: 0.06, value: 1 }, { t: 0.15, value: 0 }, { t: 0.95, value: 0 }, { t: 1, value: 0.8 }],
+    flowerColor: [{ t: 0, value: '#f7c9d6' }],
+  },
+});
+cherry.flowers.visible = false; // the Flowers toggle
+```
+
 Older Definitions (`schemaVersion` 1 to 3) are migrated step by step when parsed, so the tree stays identical:
 a v2 `form: 'conifer'` becomes the equivalent cone `lengthProfile`, and v3 → v4 sets `habit: 'tree'`, moves
 `trunk`, `branches`, `roots` and `sculpts` into the `tree` Habit Block and renames the Sculpt action `delete`
@@ -587,7 +616,7 @@ belong to one Seed: they only change the tree of that Seed.
 ![A tree grows from a sapling, then goes through a year: blossom, summer, autumn colours, bare in winter](docs/images/growth-season.gif)
 
 **Growth** goes from 0 (sapling) to 1 (fully grown); branches sprout after their parent. **Season** goes from 0 (first day of spring) to 1 (last day of winter) and sets leaf colour, leaf
-coverage and blossom from the Definition's Season Profile (values outside 0..1 wrap around the year).
+coverage, Flowers and Fruit from the Definition's Season Profile (values outside 0..1 wrap around the year).
 Both only write a uniform, so they are cheap to animate every frame:
 
 ```ts
@@ -606,7 +635,7 @@ renderer.setAnimationLoop((time) => {
 Each tree's Seed shifts its timing a little (`variation.growth`, `variation.season`), so trees of one
 Definition don't change in lockstep. `SEASON_PROFILES.deciduous` and `.evergreen` are ready-made Season
 Profiles; write your own as keyframes in the Definition's `season` (`leafColor`, `leafCoverage`,
-`blossom`, `blossomColor`, and for Fruit `fruit` (amount: each Fruit shows above its own rank and swells
+for [Flowers](#tree-definitions-and-seeds) `flowers` and `flowerColor`, and for Fruit `fruit` (amount: each Fruit shows above its own rank and swells
 with the amount; 1 all year when absent) and `fruitColor` (ripening)), and optionally
 [Leaf Palettes](#leaf-palettes) for per-tree leaf colours.
 
@@ -625,15 +654,15 @@ import { createTree } from '@casmo/tree.js';
 const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { growthStart: 0.4 } }, { seed: 5, growth: 0.5 });
 ```
 
-Fruit appears from about Growth 0.7 (a little later per Fruit by its Seed), never before its twig is
-fully grown. At Growth 1 a tree looks exactly the same whatever its Leaf Start.
+Flowers appear from their Flowering Growth (about 0.6) and Fruit from about Growth 0.7 (a little later
+per Flower or Fruit by its Seed), never before their twig is fully grown. At Growth 1 a tree looks exactly the same whatever its Leaf Start.
 
 ### Leaf Palettes
 
 The optional `season.leafPalettes` gives one Definition several sets of leaf colours: each Leaf Palette is
 a full `leafColor` track across Season plus an `accent` colour (for the bark; the `whimsical` candy stripe
 uses it, other shadings ignore it). The Seed picks one per tree (from its own random stream, so nothing else
-about the tree changes), and the palette's colours replace `leafColor`; coverage, blossom and Fruit timing
+about the tree changes), and the palette's colours replace `leafColor`; coverage, Flower and Fruit timing
 stay. So a Forest of one Definition comes in several colours, one per Variant. Absent = every tree draws
 `leafColor`, as before.
 
@@ -742,8 +771,8 @@ Impostors also include their sway, bursts and all, in the Wind-aware velocity ch
 *400 trees from 4 Variants, with a per-tree Season (autumn towards the right).*
 
 A Forest draws many trees of one Definition from a few Variants (Seeds), each instanced, so 1,000 trees
-cost two draw calls per Variant (three with Fruit: `variant.fruit` is a third instanced mesh, null without
-Fruit). Every tree still looks its own: its Variant, rotation, Growth delay,
+cost two draw calls per Variant (one more each with Fruit and Flowers: `variant.fruit` and `variant.flowers`
+are instanced meshes too, null without Fruit or Flowers). Every tree still looks its own: its Variant, rotation, Growth delay,
 Season shift and wind phase come from a hash of the forest seed and the tree's id (or position), so adding
 or removing trees never changes the others.
 
@@ -1747,7 +1776,7 @@ Styles and the realistic textures load relative to the library's URL, so they co
 
 A Baked Tree is a static copy of one tree at a fixed Growth and Season (no Growth, Season or Wind left), with
 classic `MeshStandardMaterial`s, for other engines or tools. It has meshes `wood`, `leaves` and, when Fruit
-shows at the baked Growth and Season, `fruit`:
+or Flowers show at the baked Growth and Season, `fruit` and `flowers`:
 
 ```ts
 import { bakePlant, createTree, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';
