@@ -1,5 +1,7 @@
 # The Painterly Style compresses tree heights to 2–4 m
 
+_Superseded by ADR 0028 (every Style draws every Habit at real size; Target Height is opt-in)._
+
 Painterly is aimed at top-down (tycoon) games where trees should be only a bit taller than people, so the Style, not the app, scales each Species uniformly (trunk, branches, leaves, roots together, keeping proportions) so that a fully grown tree's height maps linearly from the Species' real height into 2.0–4.0 m, keeping the order between Species; its generic broadleaf and conifer Definitions are 3 m and 3.5 m. This breaks the earlier rule that a Style only chooses how a tree is drawn: a Style may now set a tree's overall size, never its shape. The other Styles keep real-world sizes.
 
 ## Considered Options
