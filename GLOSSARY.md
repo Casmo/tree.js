@@ -85,8 +85,20 @@ A Climber's own cheap check, each time it is drawn, whether its Host objects hav
 _Avoid_: Polling, change detection, listener
 
 **Plant Definition**:
-The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus the shape parameters of its Habit.
+The full parameter set that describes how a Plant is generated, independent of any Seed: a look shared by every Habit (leaves, bark, flowers, Fruit, colours, Season Profile) plus one Habit Block.
 _Avoid_: Config, preset, recipe
+
+**Habit Block**:
+The part of a Plant Definition that holds the shape of its Habit and the Sculpts made on it; a Plant Definition has exactly the one Habit Block of its Habit.
+_Avoid_: Shape section, habit config
+
+**Schema Version**:
+The version of the saved shape of a Plant Definition; a saved Definition of an older Schema Version is migrated step by step when it loads, and one of a newer Schema Version is refused.
+_Avoid_: File version, format version, library version
+
+**Species Version**:
+The version of the saved shape of a Species, kept apart from the Schema Version of Plant Definitions; a Species without one predates 1.0 and is migrated when it loads.
+_Avoid_: Schema Version (only for Plant Definitions)
 
 **Tree Definition**:
 A Plant Definition whose Habit is Tree: its shape is a trunk and branch levels.
@@ -313,11 +325,11 @@ A hand edit made in the Tree Editor to one branch or leaf area of the Plant prod
 _Avoid_: Override, tweak, manual edit
 
 **Cut**:
-A Sculpt on a Climber that prunes a Strand from a point along it onward, together with the Side Strands growing past that point.
-_Avoid_: Delete (removes a whole branch of a Tree), prune, trim
+A Sculpt that removes part of a Plant: on a Tree or Shrub a whole branch and everything growing from it, on a Climber a Strand from a point along it onward, together with the Side Strands growing past that point.
+_Avoid_: Delete, prune, trim
 
 **Dormant Sculpt**:
-A Sculpt on a Climber whose point along its Strand does not exist on the current routing, because the Strand is shorter or gone on this Host, or because the part it moves now clings; it is kept but does nothing until the Strand reaches that point again.
+A Sculpt on a Climber whose point along its Strand does not exist on the current routing, because the Strand is shorter or gone on this Host, or because the part it moves now clings; it is kept but does nothing until the Strand reaches that point again. Being dormant is never saved: it follows from the routing.
 _Avoid_: Broken Sculpt, orphan, invalid Sculpt
 
 **Forest**:

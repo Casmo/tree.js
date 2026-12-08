@@ -6,7 +6,7 @@ Because this lands right before 1.0, we make a **clean break** rather than carry
 
 A Style stays one look for all Habits: it splits into a shared look part and a per-Habit detail part (for trees, today's trunk and level detail and Twist recipes). A Habit may ship before every Style supports it, falling back to a default Style for the rest (which one is decided with the Styles for plants).
 
-Existing trees may change slightly for 1.0 if the shared back end needs it: snapshot and hash baselines are re-baselined once. Saved Tree Definitions still load without a schema migration, because a missing Habit means Tree.
+Existing trees may change slightly for 1.0 if the shared back end needs it: snapshot and hash baselines are re-baselined once. Saved Tree Definitions still load without a schema migration, because a missing Habit means Tree. (Superseded by ADR 0035: 1.0 needs Schema Version 4 and a v3 → v4 migration.)
 
 ## Considered Options
 
