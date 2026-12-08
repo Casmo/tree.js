@@ -61,3 +61,57 @@ export const GROUND: HostSurface = {
     return { point, normal: [0, 1, 0], distance: Math.sqrt(dx * dx + from[1] * from[1] + dz * dz) };
   },
 };
+
+/** An Attachment Point (ADR 0024) as routing sees it: named, in the Climber's own space. */
+export interface HostPoint {
+  name: string;
+  position: Vec3;
+}
+
+/**
+ * A Clear Zone (ADR 0031) as routing sees it, in the Climber's own space: a box (`min`..`max` in the zone's
+ * space, reached from the Climber's by the column-major matrix `toZone`) or a sphere. Strands never enter one.
+ */
+export type ClearZone =
+  | { shape: 'box'; min: Vec3; max: Vec3; toZone: readonly number[] }
+  | { shape: 'sphere'; center: Vec3; radius: number };
+
+const transform = (m: readonly number[], p: Vec3): Vec3 => {
+  const w = m[3]! * p[0] + m[7]! * p[1] + m[11]! * p[2] + m[15]!;
+  return [
+    (m[0]! * p[0] + m[4]! * p[1] + m[8]! * p[2] + m[12]!) / w,
+    (m[1]! * p[0] + m[5]! * p[1] + m[9]! * p[2] + m[13]!) / w,
+    (m[2]! * p[0] + m[6]! * p[1] + m[10]! * p[2] + m[14]!) / w,
+  ];
+};
+
+/** True when the segment `from` → `to` touches the Clear Zone (either end inside, or passing through it). */
+export function entersZone(zone: ClearZone, from: Vec3, to: Vec3): boolean {
+  if (zone.shape === 'sphere') {
+    const d: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    const f: Vec3 = [from[0] - zone.center[0], from[1] - zone.center[1], from[2] - zone.center[2]];
+    const dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    const t = dd > 0 ? Math.min(Math.max(-(f[0] * d[0] + f[1] * d[1] + f[2] * d[2]) / dd, 0), 1) : 0;
+    const c: Vec3 = [f[0] + d[0] * t, f[1] + d[1] * t, f[2] + d[2] * t];
+    return c[0] * c[0] + c[1] * c[1] + c[2] * c[2] <= zone.radius * zone.radius;
+  }
+  // A slab test in the zone's space.
+  const a = transform(zone.toZone, from);
+  const b = transform(zone.toZone, to);
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const d = b[i]! - a[i]!;
+    if (Math.abs(d) < 1e-12) {
+      if (a[i]! < zone.min[i]! || a[i]! > zone.max[i]!) return false;
+      continue;
+    }
+    let near = (zone.min[i]! - a[i]!) / d;
+    let far = (zone.max[i]! - a[i]!) / d;
+    if (near > far) [near, far] = [far, near];
+    t0 = Math.max(t0, near);
+    t1 = Math.min(t1, far);
+    if (t0 > t1) return false;
+  }
+  return true;
+}

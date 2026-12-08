@@ -14,19 +14,20 @@ import {
 } from 'three/webgpu';
 import { select, uniform } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
-import type { GeometryBuffers, PlantData, SkeletonOf } from '../generator';
+import type { ClimberLevels, GeometryBuffers, PlantData, SkeletonOf } from '../generator';
 import { clampGrowth, growthOptionsOf, growthPosition, rideGrowthPosition } from '../growth';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures } from '../materials/material-features';
 import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type PlantShaderHooks } from '../materials/shader-hooks';
-import { assertWebGPURenderer } from '../renderer';
+import { assertWebGPURenderer, webgpuRenderer } from '../renderer';
 import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette, type SeasonUniform } from '../season';
 import { checkedSeason } from '../season/check';
 import { textureReady, type TextureOptions } from '../textures';
 import { seedRandom } from '../random';
 import { applyWind, rideWindOffset, sceneWind, windOffset, Wind, WindBinding, WindResponse, type RideFrame } from '../wind';
 import { setWindMotion } from '../wind/motion';
+import { StrandDetailLevels, type ClimberLodSettings } from './strand-levels';
 
 /**
  * The Generator's per-vertex part attributes (`aLevel`, `aSeason`, `aWind`, ...) go into one
@@ -159,6 +160,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
   private readonly features: LiveMaterialFeatures;
   private readonly glow: InnerGlowUniforms | null;
   protected readonly hooks: LiveShaderHooks;
+  private strandLevels: StrandDetailLevels | null = null;
 
   /**
    * Resolves once every texture of this tree has loaded (at once for a tree without textures);
@@ -287,6 +289,37 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
   }
 
   /**
+   * @internal Gives a standalone Climber its per-Strand Detail Levels (ADR 0032): `levels.full` must be
+   * the data this Plant was built from. See `CreatePlantOptions.lod`.
+   */
+  useStrandDetailLevels(levels: ClimberLevels, settings: ClimberLodSettings): void {
+    const full = { wood: this.wood, leaves: this.leaves, fruit: this.fruit, flowers: this.flowers };
+    const lod = new StrandDetailLevels(settings, this, full, levels, (buffers, of) => {
+      const mesh = plantMesh(of.name, toBufferGeometry(buffers), of.material as Material);
+      mesh.onBeforeRender = (renderer, scene, camera) => lod.beforeRender(webgpuRenderer(renderer), scene, camera, mesh);
+      return mesh;
+    });
+    for (const mesh of Object.values(full)) {
+      mesh.onBeforeRender = (renderer, scene, camera) => lod.beforeRender(webgpuRenderer(renderer), scene, camera, mesh);
+    }
+    this.strandLevels = lod;
+  }
+
+  /**
+   * A standalone Climber's Detail Level settings (a copy, ADR 0032), null without lod. Setting `light` or
+   * `camera` (the other kept) takes effect on the next frame, without a rebuild. Throws a RangeError for
+   * an invalid distance (keeping the old one), and on a Plant without lod (switching it on needs a new Plant).
+   */
+  get lod(): ClimberLodSettings | null {
+    return this.strandLevels?.values ?? null;
+  }
+
+  set lod(value: Partial<ClimberLodSettings>) {
+    if (!this.strandLevels) throw new Error('This Plant has no Detail Levels: pass `lod` to createPlant for a Climber (switching them on needs a new Plant)');
+    this.strandLevels.update(value);
+  }
+
+  /**
    * Crown Normals amount (0..1), from the Definition's `materials.leaf.crownNormals`; null when it is off.
    * Setting it (clamped to 0..1) only writes a uniform: no regeneration, no recompile. Throws on a
    * tree without Crown Normals (switching the feature on needs a new tree).
@@ -412,6 +445,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
   /** Frees the GPU resources (geometries and materials) of this tree and removes it from its parent. */
   override dispose(): void {
     this.hooks.dispose();
+    this.strandLevels?.dispose();
     this.traverse((object) => {
       if (object instanceof Mesh) {
         object.geometry.dispose();

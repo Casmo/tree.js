@@ -1,5 +1,6 @@
 import type { PlantDefinition } from '../definition';
-import type { HostSurface, RideSample } from './host-surface';
+import type { ClearZone, HostPoint, HostSurface, RideSample } from './host-surface';
+import type { ClimberMode } from './strands';
 import type { StemSweep } from './mesh';
 import type { ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, PlantSkeleton, SkeletonBranch } from './types';
 import type { PartSway } from './wind';
@@ -78,6 +79,12 @@ export interface GrowContext {
   host?: HostSurface;
   /** A Climber's Reach limit, metres: lowers the Reach its Seed picks. Other Habits ignore it. */
   reach?: number;
+  /** A Climber's Attachment Points in its own space (ADR 0024). Other Habits ignore them. */
+  points?: readonly HostPoint[];
+  /** A Climber's Clear Zones in its own space (ADR 0031). Other Habits ignore them. */
+  clear?: readonly ClearZone[];
+  /** A Climber's Climber Mode (default `auto`). Other Habits ignore it. */
+  mode?: ClimberMode;
 }
 
 /** A Habit's skeleton builder: a pure function of its (parsed) Definition, the Seed and its context. */
