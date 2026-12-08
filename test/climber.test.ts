@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BoxGeometry, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three/webgpu';
 import { createPlant, createTree, hashPlantData, type ClimberDefinitionInput, type ClimberSkeleton, type GeometryBuffers, type Plant } from '../src/index';
 import { growPositions } from '../src/growth';
-import { commonIvy, parseSpecies, speciesNames } from '../src/species';
+import { bostonIvy, commonIvy, parseSpecies, speciesNames, virginiaCreeper } from '../src/species';
 import { evaluateSeason } from '../src/season/profile';
 import { loadStyle, STYLE_NAMES } from '../src/styles/registry';
 
@@ -197,7 +197,7 @@ describe('Climber Flowers and Fruit', () => {
 
 describe('Common Ivy', () => {
   it('ships as an evergreen clinging Climber Species', () => {
-    expect(speciesNames('climber')).toEqual(['common-ivy']);
+    expect(speciesNames('climber')).toContain('common-ivy');
     expect(parseSpecies(commonIvy)).toEqual(commonIvy);
     expect(commonIvy.climber.climbs).toBe('cling');
     const coverage = commonIvy.season.leafCoverage;
@@ -231,6 +231,15 @@ describe('Common Ivy', () => {
     }
   });
 
+  it('keeps its Flowers and Fruit per Strand at a Target Height: their counts per metre scale with its lengths', async () => {
+    const style = await loadStyle('realistic');
+    const full = style.apply(commonIvy);
+    const half = style.apply(commonIvy, undefined, { targetHeight: { scale: 0.5 } });
+    expect(half.flowers!.count).toBeCloseTo(full.flowers!.count * 2, 9);
+    expect(half.fruit!.count).toBeCloseTo(full.fruit!.count * 2, 9);
+    expect(half.flowers!.size).toBeCloseTo(full.flowers!.size / 2, 9);
+  });
+
   it('is drawn by every Style as a Climber that clings, with leaves counted per metre', async () => {
     for (const name of STYLE_NAMES) {
       const style = await loadStyle(name);
@@ -246,6 +255,68 @@ describe('Common Ivy', () => {
       expect(nodesOf(plant).filter((n) => n.normal).length / nodesOf(plant).length).toBeGreaterThan(0.8);
     }
   });
+});
+
+describe('Virginia Creeper and Boston Ivy', () => {
+  const parthenocissus = { 'virginia-creeper': virginiaCreeper, 'boston-ivy': bostonIvy };
+
+  it('ship next to Common Ivy as Clingers', () => {
+    expect(speciesNames('climber')).toEqual(['boston-ivy', 'common-ivy', 'virginia-creeper']);
+    expect(virginiaCreeper.scientificName).toBe('Parthenocissus quinquefolia');
+    expect(bostonIvy.scientificName).toBe('Parthenocissus tricuspidata');
+  });
+
+  for (const [id, species] of Object.entries(parthenocissus)) {
+    describe(id, () => {
+      it('validates and clings to a wall, the same for the same Seed and different across Seeds', async () => {
+        expect(parseSpecies(species)).toEqual(species);
+        expect(species.climber.climbs).toBe('cling');
+        for (const name of STYLE_NAMES) {
+          const definition = (await loadStyle(name)).apply(species);
+          const a = createPlant(definition, { seed: 1, host: { objects: [wall()] } });
+          const nodes = nodesOf(a);
+          expect(nodes.filter((n) => n.normal).length / nodes.length, name).toBeGreaterThan(0.8);
+          expect(Math.max(...nodes.map((n) => n.position[1])), name).toBeGreaterThan(1.5);
+          expect(hashPlantData(createPlant(definition, { seed: 1, host: { objects: [wall()] } }).data), name).toBe(hashPlantData(a.data));
+          expect(hashPlantData(createPlant(definition, { seed: 2, host: { objects: [wall()] } }).data), name).not.toBe(hashPlantData(a.data));
+        }
+      });
+
+      it('turns red in autumn and drops its leaves for winter', () => {
+        const at = (month: number) => evaluateSeason(species.season, month / 12);
+        // Months from March (0): June to August 3..5 green and in full leaf, October 7 red, December 9 bare.
+        for (const month of [3, 4, 5]) {
+          const [r, g] = at(month).leafColor;
+          expect(g, `month ${month}`).toBeGreaterThan(r);
+          expect(at(month).leafCoverage).toBe(1);
+        }
+        const [r, g, b] = at(7).leafColor;
+        expect(r).toBeGreaterThan(3 * g);
+        expect(r).toBeGreaterThan(b);
+        for (const month of [9, 10, 11]) expect(at(month).leafCoverage, `month ${month}`).toBe(0);
+      });
+
+      it('bears blue-black berries on its adult Strands from late summer, seen after leaf fall', async () => {
+        expect(species.fruit?.type).toBe('round');
+        const at = (month: number) => evaluateSeason(species.season, month / 12);
+        expect(at(2).fruit).toBe(0);
+        expect(at(6).fruit).toBe(1);
+        expect(at(8.5).fruit).toBe(1);
+        const [r, g, b] = at(8.5).fruitColor;
+        expect(b).toBeGreaterThan(r);
+        expect(Math.max(r, g, b)).toBeLessThan(0.08);
+        const plant = createPlant((await loadStyle('realistic')).apply(species), { seed: 4, host: { objects: [wall()] } });
+        const skeleton = skeletonOf(plant);
+        expect(skeleton.fruit.length).toBeGreaterThan(0);
+        const adult = species.climber.adultFrom * skeleton.reach;
+        for (const fruit of skeleton.fruit) {
+          const strand = skeleton.strands.find((s) => s.id === fruit.branch)!;
+          const nearest = strand.nodes.reduce((best, n) => (Math.hypot(...n.position.map((c, k) => c - fruit.position[k]!)) < Math.hypot(...best.position.map((c, k) => c - fruit.position[k]!)) ? n : best));
+          expect(nearest.distance).toBeGreaterThanOrEqual(adult - 0.06);
+        }
+      });
+    });
+  }
 });
 
 describe('Climber Growth and Season', () => {
