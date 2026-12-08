@@ -9,11 +9,13 @@ import {
   type Node,
   type NodeMaterial,
   type UniformNode,
+  Matrix4,
+  Vector3,
 } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { select, uniform } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import type { ClimberLevels, GeometryBuffers, PlantData, SkeletonOf } from '../generator';
-import { clampGrowth, growthOptionsOf, growthPosition } from '../growth';
+import { clampGrowth, growthOptionsOf, growthPosition, rideGrowthPosition } from '../growth';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures } from '../materials/material-features';
@@ -23,7 +25,7 @@ import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNo
 import { checkedSeason } from '../season/check';
 import { textureReady, type TextureOptions } from '../textures';
 import { seedRandom } from '../random';
-import { applyWind, sceneWind, windOffset, Wind, WindBinding, WindResponse } from '../wind';
+import { applyWind, rideWindOffset, sceneWind, windOffset, Wind, WindBinding, WindResponse, type RideFrame } from '../wind';
 import { setWindMotion } from '../wind/motion';
 import { StrandDetailLevels, type ClimberLodSettings } from './strand-levels';
 
@@ -92,6 +94,24 @@ export interface PlantOptions {
 }
 
 /**
+ * @internal What a Climber Rides (ADR 0025): its Host Tree and where the Tree sits in the Climber's space
+ * (Tree space → Climber space), as it was routed. Given by `createPlant`.
+ */
+export interface PlantRide {
+  tree: Plant;
+  toClimber: Matrix4;
+}
+
+/** A riding Climber's link to its Host Tree, on the GPU. */
+interface Riding extends RideFrame {
+  tree: Plant;
+  /** The Tree's base point in the Climber's space. */
+  base: UniformNode<'vec3', Vector3>;
+  /** 1 while the Climber follows the Tree's Season, 0 once the app overrides it. */
+  follow: UniformNode<'float', number>;
+}
+
+/**
  * A generated Plant as a three.js object (a tree is a Plant with Habit Tree; there is no separate
  * Tree class). Add it to a scene rendered by `WebGPURenderer`; `isPlant` marks it.
  * `growth`, `season` and the Wind only update uniforms: no regeneration, no recompile.
@@ -122,9 +142,21 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
   readonly growthUniform: UniformNode<'float', number>;
   /** The Season uniform the leaf, Fruit and Flower materials read (shared nodes may reference it). */
   readonly seasonUniform: SeasonUniform;
-  /** This tree's response to the Wind, from `definition.wind`; `windResponse.set(...)` changes it live. */
+  /**
+   * This tree's response to the Wind, from `definition.wind`; `windResponse.set(...)` changes it live. A
+   * Climber riding a Host Tree sways where it clings with the Tree's response; its own only sways its free parts.
+   */
   readonly windResponse: WindResponse;
-  private readonly windBinding: WindBinding;
+  /** @internal The Wind binding this Plant's materials sway with (a riding Climber sways with its Host Tree's). */
+  readonly windBinding: WindBinding;
+  /**
+   * The Host Tree this Climber Rides (ADR 0025): the first tree.js Tree among its Host's objects. It sways,
+   * grows and changes Season with that Tree on the GPU. null for a Climber on other Hosts and for other Habits.
+   */
+  readonly hostTree: Plant | null;
+  private readonly riding: Riding | null;
+  /** The Growth this Plant is drawn at (a riding Climber's, capped by its Host Tree's). */
+  private readonly effectiveGrowthNode: Node<'float'>;
   private readonly features: LiveMaterialFeatures;
   private readonly glow: InnerGlowUniforms | null;
   protected readonly hooks: LiveShaderHooks;
@@ -136,7 +168,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
    */
   readonly ready: Promise<void>;
 
-  constructor(definition: D, data: PlantData<SkeletonOf<D>>, options: PlantOptions = {}) {
+  constructor(definition: D, data: PlantData<SkeletonOf<D>>, options: PlantOptions = {}, ride?: PlantRide) {
     super();
     this.name = 'Plant';
     this.definition = definition;
@@ -147,57 +179,83 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     const look = definitionForSeed(definition, data.seed);
 
     this.growthUniform = uniform(clampGrowth(options.growth ?? 1));
-    const bark = createBarkMaterial(look, options.textures, this.growthUniform);
+    this.riding = ride ? ridingOf(ride) : null;
+    this.hostTree = ride?.tree ?? null;
+    // A riding Climber's own Growth is capped by its Host Tree's (ADR 0025).
+    const growth = this.riding ? this.growthUniform.min(this.riding.tree.growthUniform) : this.growthUniform;
+    this.effectiveGrowthNode = growth;
+    const bark = createBarkMaterial(look, options.textures, growth);
     const leaf = createLeafMaterial(look, options.textures);
     // A Climber grows along its Host, never scaled about its Rooting Point (ADR 0029).
     const grows = growthOptionsOf(definition.habit);
-    bark.positionNode = growthPosition(this.growthUniform, undefined, grows);
-    leaf.positionNode = growthPosition(this.growthUniform, undefined, grows);
-    this.wood = plantMesh('wood', toBufferGeometry(data.wood), bark);
-    this.leaves = plantMesh('leaves', toBufferGeometry(data.leaves), leaf);
+    const woodGeometry = toBufferGeometry(data.wood);
+    const leafGeometry = toBufferGeometry(data.leaves);
+    const fruitGeometry = toBufferGeometry(data.fruit);
+    const flowerGeometry = toBufferGeometry(data.flowers);
+    // Riding a Host Tree (ADR 0025): the parts that cling move with the Tree's wood as it grows.
+    const riding = this.riding;
+    const ridden = (geometry: BufferGeometry, position: Node<'vec3'>) =>
+      riding && geometry.hasAttribute('aHostGrowth') ? rideGrowthPosition(riding.tree.growthUniform, position, riding.base) : position;
+    bark.positionNode = ridden(woodGeometry, growthPosition(growth, undefined, grows));
+    leaf.positionNode = ridden(leafGeometry, growthPosition(growth, undefined, grows));
+    this.wood = plantMesh('wood', woodGeometry, bark);
+    this.leaves = plantMesh('leaves', leafGeometry, leaf);
     const textures = [bark.map, bark.normalMap, leaf.map].filter((t) => t !== null);
     this.ready = Promise.all(textures.map(textureReady)).then(() => undefined);
     this.ready.catch(() => {}); // only reported to whoever awaits it
     const fruit = createFruitMaterial(look);
-    this.fruit = plantMesh('fruit', toBufferGeometry(data.fruit), fruit);
+    this.fruit = plantMesh('fruit', fruitGeometry, fruit);
     const flowers = createFlowerMaterial(look);
-    this.flowers = plantMesh('flowers', toBufferGeometry(data.flowers), flowers);
+    this.flowers = plantMesh('flowers', flowerGeometry, flowers);
     this.add(this.wood, this.leaves, this.fruit, this.flowers);
 
-    this.windBinding = new WindBinding(options.wind ?? sceneWind);
+    // A riding Climber sways in its Host Tree's Wind unless given its own.
+    this.windBinding = new WindBinding(options.wind ?? riding?.tree.wind ?? sceneWind);
     this.windResponse = new WindResponse(definition.wind, {
       height: data.windHeight,
       phase: seedRandom(data.seed, 'wind') * Math.PI * 2,
     });
-    const offset = windOffset(this.windBinding, this.windResponse);
-    applyWind(this.wood.material as NodeMaterial, offset);
-    applyWind(this.leaves.material, offset);
 
-    const season = createSeasonNodes(look.season);
+    // Season: a riding Climber follows its Host Tree's unless the app overrides it (ADR 0025); the look comes
+    // from its own Season Profile.
+    const own = uniform(0);
+    const seasonNode = riding ? select(riding.follow.greaterThan(0.5), riding.tree.seasonUniform, own) : own;
+    const season = createSeasonNodes(look.season, seasonNode);
     applySeasonToLeafMaterial(this.leaves.material, season);
-    this.seasonUniform = season.season;
+    this.seasonUniform = own;
     // Fruit: Season scales it about its attachment point, then Growth, then Wind (with its twig).
-    const fruitSeason = createFruitSeasonNodes(look.season, this.seasonUniform);
+    const fruitSeason = createFruitSeasonNodes(look.season, seasonNode);
     fruit.colorNode = fruitSeason.color;
-    fruit.positionNode = growthPosition(this.growthUniform, fruitSeason.position, grows);
-    applyWind(fruit, offset);
+    fruit.positionNode = ridden(fruitGeometry, growthPosition(growth, fruitSeason.position, grows));
     // Flowers: as Fruit, from the flower tracks; they ride their twig in the Wind (a raceme also swings).
-    const flowerSeason = createFlowerSeasonNodes(look.season, this.seasonUniform);
+    const flowerSeason = createFlowerSeasonNodes(look.season, seasonNode);
     flowers.colorNode = flowerSeason.color;
-    flowers.positionNode = growthPosition(this.growthUniform, flowerSeason.position, grows);
+    flowers.positionNode = ridden(flowerGeometry, growthPosition(growth, flowerSeason.position, grows));
+
+    // Wind: the Plant's own sway, plus (riding a Host Tree) the Tree's sway where its parts cling.
     const pendulum = definition.flowers?.type === 'raceme';
-    const flowerOffset = pendulum ? windOffset(this.windBinding, this.windResponse, { pendulum }) : offset;
-    applyWind(flowers, flowerOffset);
-    // Wind-aware velocity (ADR 0011): only read by a scene pass with a velocity channel.
-    const motionOf = (frame: { pendulum?: boolean }, now: Node<'vec3'>) => ({
-      source: this.windBinding,
-      offset: now,
-      shift: (previous: Node<'float'>) => windOffset(this.windBinding, this.windResponse, { ...frame, time: previous }).sub(now),
-    });
-    const motion = motionOf({}, offset);
-    for (const material of [bark, leaf, fruit]) setWindMotion(material.positionNode as Node, motion);
-    setWindMotion(flowers.positionNode as Node, pendulum ? motionOf({ pendulum }, flowerOffset) : motion);
-    this.season = options.season ?? 0;
+    const windOf = (geometry: BufferGeometry, frame: { pendulum?: boolean; time?: Node<'float'> }) => {
+      const offset = windOffset(this.windBinding, this.windResponse, frame);
+      if (!riding || !geometry.hasAttribute('aHostGrowth')) return offset;
+      return offset.add(rideWindOffset(riding.tree.windBinding, riding.tree.windResponse, riding, frame.time));
+    };
+    const parts: [NodeMaterial, BufferGeometry, { pendulum?: boolean }][] = [
+      [bark, woodGeometry, {}],
+      [leaf, leafGeometry, {}],
+      [fruit, fruitGeometry, {}],
+      [flowers, flowerGeometry, { pendulum }],
+    ];
+    for (const [material, geometry, frame] of parts) {
+      const now = windOf(geometry, frame);
+      applyWind(material, now);
+      // Wind-aware velocity (ADR 0011): only read by a scene pass with a velocity channel.
+      setWindMotion(material.positionNode as Node, {
+        source: this.windBinding,
+        offset: now,
+        shift: (previous: Node<'float'>) => windOf(geometry, { ...frame, time: previous }).sub(now),
+      });
+    }
+    if (options.season !== undefined || !riding) this.season = options.season ?? 0;
     // Inner Glow (enchanted shading only): pulses with the shared Wind time, out of phase per tree by Seed.
     const glow = innerGlowOf(look);
     this.glow = glow && innerGlowUniforms(glow);
@@ -207,16 +265,17 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
         leaf,
         definition: look,
         crown: data.crown,
-        growth: this.growthUniform,
-        season: this.seasonUniform,
+        growth,
+        season: seasonNode,
         time: this.windBinding.uniforms.time,
         phase: uniform(seedRandom(data.seed, 'inner-glow') * Math.PI * 2),
       });
     }
     this.features = new LiveMaterialFeatures(definition, [
-      { leaf, materials: [bark, leaf, fruit, flowers], crown: data.crown, growth: this.growthUniform },
+      { leaf, materials: [bark, leaf, fruit, flowers], crown: data.crown, growth },
     ]);
-    const inputs = { season: this.seasonUniform, growth: this.growthUniform };
+    // Hooks get the Season and Growth the Plant is drawn with (ADR 0036).
+    const inputs = { season: seasonNode, growth };
     this.hooks = new LiveShaderHooks(
       [
         partHookTarget('bark', bark, this.wood.geometry, inputs),
@@ -342,11 +401,25 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
    * Only updates a uniform, so it is cheap to animate.
    */
   get season(): number {
-    return this.seasonUniform.value;
+    return this.riding && this.followHostSeason ? this.riding.tree.season : this.seasonUniform.value;
   }
 
   set season(value: number) {
     this.seasonUniform.value = checkedSeason(value);
+    if (this.riding) this.riding.follow.value = 0;
+  }
+
+  /**
+   * Whether this Climber follows its Host Tree's Season (ADR 0025): true by default for a Climber riding a
+   * Tree, until the app overrides it (the `season` option, or setting `season`). Set it to true to follow the
+   * Tree again. Always false without a Host Tree. Only a uniform: cheap.
+   */
+  get followHostSeason(): boolean {
+    return this.riding?.follow.value === 1;
+  }
+
+  set followHostSeason(value: boolean) {
+    if (this.riding) this.riding.follow.value = value ? 1 : 0;
   }
 
   /**
@@ -359,6 +432,14 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
 
   set growth(value: number) {
     this.growthUniform.value = clampGrowth(value);
+  }
+
+  /**
+   * The Growth this Plant is drawn at: its own `growth`, capped by its Host Tree's for a riding Climber
+   * (ADR 0025). Changing the Tree's Growth never re-routes the Climber.
+   */
+  get effectiveGrowth(): number {
+    return this.riding ? Math.min(this.growth, this.riding.tree.growth) : this.growth;
   }
 
   /** Frees the GPU resources (geometries and materials) of this tree and removes it from its parent. */
@@ -375,4 +456,15 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.removeFromParent();
     super.dispose();
   }
+}
+
+/** The GPU link of a Climber to the Host Tree it Rides: uniforms for where the Tree sits, and Season following. */
+function ridingOf({ tree, toClimber }: PlantRide): Riding {
+  return {
+    tree,
+    toClimber: uniform(toClimber.clone()),
+    toHost: uniform(toClimber.clone().invert()),
+    base: uniform(new Vector3().setFromMatrixPosition(toClimber)),
+    follow: uniform(1),
+  };
 }

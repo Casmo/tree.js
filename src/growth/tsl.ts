@@ -66,3 +66,20 @@ function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean, p
   }
   return plantScale ? sprouted.sub(sprouted.mul(float(1).sub(scale))) : sprouted;
 }
+
+/**
+ * Riding a Host Tree in TSL (ADR 0025; twin of `rideGrowPositions`): `position` (the Climber's own grown
+ * position) moved as the Tree's wood where the vertex clings, at the Tree's Growth `hostGrowth` (the Tree's
+ * own Growth uniform, so a Host Growth change is one uniform, never a Re-route). `hostBase` is the Tree's
+ * base point in the Climber's space. Only for a geometry with ride attributes.
+ */
+export function rideGrowthPosition(hostGrowth: Node<'float'>, position: Node<'vec3'>, hostBase: Node<'vec3'>): Node<'vec3'> {
+  const g = float(hostGrowth).clamp(0, 1);
+  const host = attribute<'vec3'>('aHostGrowth', 'vec3');
+  const origin = attribute<'vec3'>('aHostOrigin', 'vec3');
+  const thick = position.sub(attribute<'vec3'>('aHostThicken', 'vec3').mul(float(1).sub(thickness(g))));
+  const sprouted = thick.sub(thick.sub(origin).mul(float(1).sub(partProgress(g, host.x, host.y))));
+  const scaled = sprouted.sub(sprouted.sub(hostBase).mul(float(1).sub(growthScale(g))));
+  // Only riding vertices (aHostGrowth.z = 1) move with the Tree.
+  return position.add(scaled.sub(position).mul(host.z));
+}

@@ -46,7 +46,7 @@ interface StrandSpot {
 function adultSpots(wood: readonly StrandWood[], adult: number, count: number, random: Random): StrandSpot[] {
   if (!(count > 0)) return [];
   const out: StrandSpot[] = [];
-  for (const { strand, radii, segments, sway } of wood) {
+  for (const { strand, radii, segments, sway, rides } of wood) {
     const nodes = strand.nodes;
     if (nodes.length < 2) continue;
     const first = nodes[0]!.distance;
@@ -65,6 +65,8 @@ function adultSpots(wood: readonly StrandWood[], adult: number, count: number, r
       const tangent = normalize(sub(b.position, a.position));
       const hostNormal = f < 0.5 ? (a.normal ?? b.normal) : (b.normal ?? a.normal);
       const radius = radii[segment]! + (radii[segment + 1]! - radii[segment]!) * f;
+      // Riding a Host Tree (ADR 0025): it copies what its Strand's node copies.
+      const ride = rides?.[f < 0.5 ? segment : segment + 1];
       const around = hostNormal ?? perpendicular(tangent);
       const side = normalize(cross(tangent, around));
       const azimuth = hostNormal ? r.range(-CLINGING_SPREAD, CLINGING_SPREAD) : r.range(0, Math.PI * 2);
@@ -78,7 +80,7 @@ function adultSpots(wood: readonly StrandWood[], adult: number, count: number, r
         tangent,
         across,
         segment: segments[segment]!,
-        sway: { base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: false },
+        sway: { base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: false, ...(ride && { ride }) },
         r,
       });
     }

@@ -2,6 +2,8 @@ import type { ClimberDefinition } from '../definition';
 import { cos, pow, sin } from '../math';
 import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
+import type { RideSample } from './host-surface';
+import { strandRides } from './ride';
 import { strandFlowers, strandFruit } from './strand-parts';
 import { routeClimber, STRAND_STEP } from './strands';
 import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
@@ -47,14 +49,17 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const rules = { block, reach, clearance: block.radius * CLEARANCE, points: context.points, clear: context.clear, mode: context.mode };
   const routing = routeClimber(rules, seed, context.host);
   const { strands } = routing;
+  // Riding a Host Tree (ADR 0025): what each node copies from the Tree's wood where it clings.
+  const rides = strandRides(strands, context.host, block.radius * CLEARANCE + STRAND_STEP);
 
   const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);
-  const wood: StrandWood[] = strands.map((strand) => ({
+  const wood: StrandWood[] = strands.map((strand, s) => ({
     strand,
     sides: block.sides,
     radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
     segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
     sway: strand.nodes.map((node) => Math.min(node.free / CURTAIN_SWAY, 1)),
+    rides: rides[s]!,
   }));
 
   const leaves: SkeletonLeaf[] = [];
@@ -66,7 +71,7 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
   const tintRandom = createRandom(seed).fork('leaves').fork('tint');
   const half = definition.variation.color / 2;
   const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
-  wood.forEach(({ strand, segments, sway, radii }) => {
+  wood.forEach(({ strand, segments, sway, radii, rides }) => {
     for (const leaf of strandLeaves(definition, seed, strand, radii, tint)) {
       const { segment, f } = leaf;
       const window = segments[segment]!;
@@ -74,12 +79,13 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
       const unfold = { start, end: Math.min(start + LEAF_UNFOLD, 1) };
       leaves.push(leaf.leaf);
       leafGrowth.push({ leaf: unfold, twig: window, twigOrigin: strand.nodes[segment]!.position });
-      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true });
+      const ride = rides?.[f < 0.5 ? segment : segment + 1];
+      leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true, ...(ride && { ride }) });
       const support = strand.nodes[segment]!.twining?.support;
       if (hooking && support) {
         const hook = hookRound(strand, leaf.leaf, support, block.radius * HOOK_RADIUS, seed);
         hooks.push(hook);
-        hookWood.push(hookPart(hook, block.radius * HOOK_RADIUS, unfold));
+        hookWood.push(hookPart(hook, block.radius * HOOK_RADIUS, unfold, ride ?? null));
       }
     }
   });
@@ -126,8 +132,11 @@ function hookRound(strand: ClimberStrand, leaf: SkeletonLeaf, support: { centre:
   return { strand: strand.id, leaf: leaf.id, points };
 }
 
-/** A hook's wood: a thin Strand of its own that curls out over its leaf's unfold window and rides the Support (no sway). */
-function hookPart(hook: SkeletonHook, thickness: number, unfold: GrowthWindow): StrandWood {
+/**
+ * A hook's wood: a thin Strand of its own that curls out over its leaf's unfold window and holds the Support
+ * (no sway of its own; on a Host Tree it Rides with its leaf's ride).
+ */
+function hookPart(hook: SkeletonHook, thickness: number, unfold: GrowthWindow, ride: RideSample | null): StrandWood {
   const span = unfold.end - unfold.start;
   const nodes = hook.points.map((position, j) => ({
     position,
@@ -144,6 +153,7 @@ function hookPart(hook: SkeletonHook, thickness: number, unfold: GrowthWindow): 
     radii: nodes.map(() => thickness),
     segments: nodes.slice(1).map((_, k) => ({ start: unfold.start + (span * k) / nodes.length, end: unfold.start + (span * (k + 1)) / nodes.length })),
     sway: nodes.map(() => 0),
+    ...(ride && { rides: nodes.map(() => ride) }),
   };
 }
 
