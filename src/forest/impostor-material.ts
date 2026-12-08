@@ -419,6 +419,7 @@ export function createImpostorMaterial(
     parts: flowers ? ['bark', 'leaves', 'flowers'] : ['bark', 'leaves'],
     partWeight: (part) => weights[part](),
     vertexColors: false,
+    habit: definition.habit,
     season: treeSeason,
     growth: varying(instanceState().growth) as Node<'float'>,
     plantPosition: varying(modelWorldMatrix.mul(vec4(levelPlantPosition(), 1)).xyz) as Node<'vec3'>,

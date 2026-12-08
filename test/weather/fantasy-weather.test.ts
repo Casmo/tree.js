@@ -38,6 +38,7 @@ function shape(output: Node<'vec3'> | PlantShaderOutput): string {
 /** What a hook gets for a leaf fragment of a tree of `shading`. */
 const input = (shading: Shading): PlantShaderInput => ({
   part: 'leaves',
+  habit: 'tree',
   shading,
   color: vec3(0.1, 0.4, 0.3),
   roughness: float(0.8),
