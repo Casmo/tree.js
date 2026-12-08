@@ -28,6 +28,10 @@ _Avoid_: Support, target, surface
 A named point of a Host that draws nearby strands of a Climber toward it to cling there, like a nail or a wire on a wall; with only Attachment Points and no surfaces, strands are strung through the air between them.
 _Avoid_: Waypoint, anchor, snap point
 
+**Ride**:
+How a Climber on a tree follows that tree: it is grown once over the fully grown tree's wood and then sways, grows and changes Season along with the branch it clings to, never re-grown for it.
+_Avoid_: Follow, attach, parent
+
 **Rooting Point**:
 Where a Climber starts: the Plant's own position, settled on the nearest Host surface.
 _Avoid_: Root (a woody tree part), start, origin, base
