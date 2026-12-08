@@ -145,6 +145,12 @@ export interface VertexAttribute {
  * Leaf buffers also carry the twig each leaf rides on while it sprouts (ADR 0020): `aTwigGrowth` (vec2: the
  * twig's Growth window, start and end) and `aTwigOrigin` (vec3: the twig's base point, the pivot that carries
  * the leaf). A leaf's size is its own leaf curve times its twig's progress (see `growPositions`).
+ *
+ * A Climber that Rides a Host Tree (ADR 0025) carries what each vertex copies from the Tree where it clings
+ * (free parts: where they last clung), only when some part rides (see `RideSample`): `aHostWind` (the Tree's
+ * `aWind`), `aHostOrigin` (its `aOrigin`), `aHostGrowth` (vec3: the Tree's Growth window start and end, and
+ * 1 where the vertex rides, 0 elsewhere), `aHostThicken` (the Tree's vertex normal × radius) and `aHostPhase`
+ * (the point in the Tree's own space, its Wind phase). See `rideGrowPositions`.
  */
 export interface PlantAttributes {
   [name: string]: VertexAttribute;

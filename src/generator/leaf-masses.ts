@@ -248,7 +248,8 @@ export function massLeafGeometry(
       origin: base,
       season: { ...season, shift: season.shift + clamp01((depthLight - (1 - DEPTH)) / DEPTH) * SHELL_SEASON + massRandom[m]! * MASS_SEASON },
       ...leafPartGrowth(growth[l], base),
-      sway: massSway[m]!,
+      // A riding Climber's card rides (ADR 0025) where its own leaf clings.
+      sway: leafSways[l]!.ride ? { ...massSway[m]!, ride: leafSways[l]!.ride } : massSway[m]!,
     };
     corners.forEach((q, c) => {
       const v = l * 4 + c;

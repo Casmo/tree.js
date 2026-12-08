@@ -1,5 +1,5 @@
 import type { PlantDefinition } from '../definition';
-import type { ClearZone, HostPoint, HostSurface } from './host-surface';
+import type { ClearZone, HostPoint, HostSurface, RideSample } from './host-surface';
 import type { ClimberMode } from './strands';
 import type { StemSweep } from './mesh';
 import type { ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, PlantSkeleton, SkeletonBranch } from './types';
@@ -69,6 +69,8 @@ export interface StrandWood {
   segments: GrowthWindow[];
   /** Branch sway (`aWind.y`, 0..1) at each node: 0 where it clings, rising with its distance from the last cling. */
   sway: number[];
+  /** What each node copies from the Host Tree it Rides (ADR 0025); null where it rides nothing. Absent = none. */
+  rides?: (RideSample | null)[];
 }
 
 /** What a skeleton builder may be given besides its Definition and Seed: the runtime facts of one Plant. */

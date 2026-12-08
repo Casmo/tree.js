@@ -22,7 +22,7 @@ export type { ClimberLevel, ClimberLevels, IndexRange, PlantPart, StrandChunks }
 export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export { trunkHeight } from './tree';
-export { GROUND, type ClearZone, type HostPoint, type HostSurface, type SurfaceHit } from './host-surface';
+export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSample, type SurfaceHit } from './host-surface';
 export { CLIMBER_MODES, type ClimberMode } from './strands';
 export type { BranchWood, GrowContext, HabitSkeleton, SkeletonBuilder, StrandWood, WoodPart } from './habit';
 export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonOf, StrandNode, TreeSkeleton, Vec3 } from './types';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial } from 'three/webgpu';
-import { createPlant, createTree, hashPlantData, type ClimberDefinitionInput, type ClimberSkeleton, type GeometryBuffers, type Plant } from '../src/index';
-import { growPositions } from '../src/growth';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Vector3, PerspectiveCamera, Scene, WebGPURenderer, WGSLNodeBuilder, type Node, type NodeMaterial } from 'three/webgpu';
+import { MeshBVH } from 'three-mesh-bvh';
+import { createPlant, createTree, hashPlantData, Wind, type ClimberDefinitionInput, type ClimberSkeleton, type GeometryBuffers, type Plant } from '../src/index';
+import { growPositions, rideGrowPositions } from '../src/growth';
 import { bostonIvy, commonIvy, parseSpecies, speciesNames, virginiaCreeper } from '../src/species';
 import { evaluateSeason } from '../src/season/profile';
 import { loadStyle, STYLE_NAMES } from '../src/styles/registry';
@@ -385,3 +386,210 @@ function snapshot(mesh: Mesh) {
     boundsTree: (geometry as BufferGeometry & { boundsTree?: unknown }).boundsTree,
   };
 }
+
+describe('a Climber Riding a host Tree', () => {
+  // A short trunk, so the ivy reaches the branches.
+  const treeDefinition = { schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 1.5, radius: 0.3 } } } as const;
+  /** A Tree whose trunk surface is about 0.15 m behind the Climber's Rooting Point (the origin). */
+  const hostTree = (extra: object = {}) => {
+    const tree = createTree({ ...treeDefinition, ...extra });
+    tree.position.set(0, 0, -0.45);
+    return tree;
+  };
+  const tree = hostTree();
+  const plant = createPlant(ivy, { seed: 11, host: { objects: [tree] } });
+  const { wood, leaves } = plant.data;
+  const rides = (buffers: GeometryBuffers) => attribute(buffers, 'aHostGrowth', 2);
+
+  it('clings only to wood, never to leaves, Fruit or Flowers', () => {
+    const dressed = hostTree({ fruit: { type: 'round', count: 3 }, flowers: { type: 'cup', count: 3 } });
+    expect(dressed.fruit.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    expect(dressed.flowers.geometry.getAttribute('position').count).toBeGreaterThan(0);
+    // Routed exactly as over a plain mesh of the Tree's wood alone.
+    const woodOnly = new Mesh(dressed.wood.geometry, new MeshBasicMaterial());
+    woodOnly.position.copy(dressed.position);
+    const onDressed = createPlant(ivy, { seed: 11, host: { objects: [dressed] } });
+    const onWood = createPlant(ivy, { seed: 11, host: { objects: [woodOnly] } });
+    expect(skeletonOf(onDressed).groundCover).toBe(false);
+    expect(skeletonOf(onDressed).strands).toEqual(skeletonOf(onWood).strands);
+    expect(hashPlantData(onDressed.data)).toBe(hashPlantData(plant.data));
+  });
+
+  it('copies the Host Tree’s Wind and Growth where it clings', () => {
+    const riding = rides(wood).filter((r) => r === 1).length;
+    expect(riding / rides(wood).length).toBeGreaterThan(0.8);
+    expect(rides(leaves).filter((r) => r === 1).length / rides(leaves).length).toBeGreaterThan(0.8);
+    const trunkHeight = tree.data.windHeight;
+    const trunkSway = attribute(wood, 'aHostWind', 0);
+    const phaseY = attribute(wood, 'aHostPhase', 1);
+    const start = attribute(wood, 'aHostGrowth', 0);
+    const end = attribute(wood, 'aHostGrowth', 1);
+    const treeEnds = new Set(attribute(tree.data.wood, 'aGrowth', 1));
+    let high = 0;
+    rides(wood).forEach((r, v) => {
+      if (r !== 1) return;
+      // The Tree's trunk sway grows with the square of the height, here read at the clinging point in the Tree's space.
+      const h = Math.min(Math.max(phaseY[v]! / trunkHeight, 0), 1);
+      expect(trunkSway[v]!).toBeCloseTo(h * h, 1);
+      if (phaseY[v]! > 1) high++;
+      // Its Growth window is one of the Tree's branches'.
+      expect(treeEnds.has(end[v]!)).toBe(true);
+      expect(start[v]!).toBeLessThanOrEqual(end[v]!);
+    });
+    expect(high).toBeGreaterThan(0);
+    // Clinging parts have no sway of their own: they ride the Tree.
+    const own = attribute(wood, 'aWind', 1);
+    const free = nodesOf(plant).some((n) => !n.normal);
+    if (!free) expect(own.every((w) => w === 0)).toBe(true);
+  });
+
+  it('carries its Flowers and berries on the Tree too', async () => {
+    const tall = createTree({ ...treeDefinition, tree: { trunk: { length: 6, radius: 0.4 } } });
+    tall.position.set(0, 0, -0.55);
+    const flowering = createPlant((await loadStyle('realistic')).apply(commonIvy), { seed: 3, host: { objects: [tall] } });
+    for (const part of [flowering.data.flowers, flowering.data.fruit]) {
+      expect(part.positions.length).toBeGreaterThan(0);
+      expect(rides(part).filter((r) => r === 1).length / rides(part).length).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('rides only the Tree, not a wall next to it, and a Climber riding nothing has no ride attributes', () => {
+    expect(Object.keys(createPlant(ivy, { seed: 11, host: { objects: [wall()] } }).data.wood.attributes)).not.toContain('aHostWind');
+    const near = createTree({ ...treeDefinition, tree: { trunk: { length: 4, radius: 0.3 } } });
+    near.position.set(1.2, 0, 0.4);
+    const mixed = createPlant({ ...ivy, climber: { reach: [5, 6] } }, { seed: 12, host: { objects: [wall(), near] } });
+    const flags = rides(mixed.data.wood);
+    const z = attribute(mixed.data.wood, 'aOrigin', 2);
+    // On the wall's face (far from the trunk) nothing rides.
+    flags.forEach((r, v) => {
+      if (Math.abs(z[v]! - FACE) < 0.03 && Math.abs(attribute(mixed.data.wood, 'aOrigin', 0)[v]! - 1.2) > 0.6) expect(r).toBe(0);
+    });
+    expect(flags.some((r) => r === 0)).toBe(true);
+  });
+
+  it('grows with its branch: at any Host Growth its clinging parts stay on the Tree’s grown wood', () => {
+    const base = tree.position.toArray();
+    // The Tree's wood grown to Growth g, as a surface to measure against (in the Climber's space).
+    const grownTree = (g: number) => {
+      const geometry = new BufferGeometry();
+      const positions = growPositions(tree.data.wood, g);
+      for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) positions[i + k]! += base[k]!;
+      geometry.setAttribute('position', new BufferAttribute(positions, 3));
+      geometry.setIndex(new BufferAttribute(tree.data.wood.indices, 1));
+      return new MeshBVH(geometry);
+    };
+    const flags = rides(wood);
+    const distance = (bvh: MeshBVH, p: ArrayLike<number>, v: number) => bvh.closestPointToPoint(new Vector3(p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!))!.distance;
+    const full = grownTree(1);
+    const own = growPositions(wood, 1, { plantScale: false });
+    let clinging = 0;
+    for (const g of [0.2, 0.5, 0.8]) {
+      const bvh = grownTree(g);
+      const ridden = rideGrowPositions(wood, own, g, base);
+      const naive: number[] = [];
+      flags.forEach((r, v) => {
+        // The vertices that lie on the Tree's wood as routed (Curtains hang off it).
+        const routed = distance(full, own, v);
+        if (r !== 1 || routed > 0.05) return;
+        clinging++;
+        // About as far off the grown wood as it was routed off the full-grown wood (its tube's side may gain a
+        // little where a thinner branch curves away under it).
+        expect(distance(bvh, ridden, v), `vertex ${v} at Host Growth ${g}`).toBeLessThan(routed + 0.02);
+        naive.push(distance(bvh, own, v));
+      });
+      // Without riding, the full-grown ivy would float far off a young Tree.
+      expect(Math.max(...naive)).toBeGreaterThan(0.2);
+    }
+    expect(clinging).toBeGreaterThan(flags.length / 2);
+    // At Host Growth 1 the Climber is exactly as routed.
+    expect(rideGrowPositions(wood, wood.positions, 1, base)).toEqual(wood.positions);
+  });
+});
+
+/** The vertex shader (WGSL) three builds for `mesh`, without a GPU (as in growth.test.ts). */
+function vertexShader(mesh: Mesh): string {
+  const canvas = { style: {}, width: 1, height: 1, addEventListener() {}, removeEventListener() {}, getContext: () => null };
+  const renderer = new WebGPURenderer({ canvas: canvas as unknown as HTMLCanvasElement });
+  (renderer as unknown as { _bindings?: unknown })._bindings = undefined;
+  (renderer.backend as unknown as { device: unknown }).device = { limits: { maxUniformBufferBindingSize: 65536 } };
+  renderer.hasFeature = () => false;
+  const builder = new (WGSLNodeBuilder as unknown as new (object: Mesh, renderer: WebGPURenderer) => { scene: Scene; camera: PerspectiveCamera; build(): void; vertexShader: string })(mesh, renderer);
+  builder.scene = new Scene();
+  builder.camera = new PerspectiveCamera();
+  builder.build();
+  return builder.vertexShader;
+}
+
+describe('a riding Climber as a Plant', () => {
+  const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 1.5, radius: 0.3 } } });
+  tree.position.set(0, 0, -0.45);
+  /** Every node a material's vertex position (or colour) graph is built from. */
+  const graph = (node: unknown) => {
+    const nodes = new Set<unknown>();
+    (node as Node).traverse((n) => nodes.add(n));
+    return nodes;
+  };
+
+  it('knows the Tree it Rides; a Climber on a wall rides none', () => {
+    expect(createPlant(ivy, { seed: 1, host: { objects: [tree] } }).hostTree).toBe(tree);
+    expect(createPlant(ivy, { seed: 1, host: { objects: [wall()] } }).hostTree).toBeNull();
+    // With per-Strand Detail Levels too.
+    expect(createPlant(ivy, { seed: 1, host: { objects: [tree] }, lod: {} }).hostTree).toBe(tree);
+    expect(tree.hostTree).toBeNull();
+  });
+
+  it('sways with the Host Tree’s Wind Response and phase, and grows with the Tree’s Growth on the GPU', () => {
+    const plant = createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    for (const mesh of [plant.wood, plant.leaves]) {
+      const nodes = graph((mesh.material as NodeMaterial).positionNode);
+      expect(nodes.has(tree.windResponse.uniforms.phase)).toBe(true);
+      expect(nodes.has(tree.windResponse.uniforms.height)).toBe(true);
+      expect(nodes.has(tree.growthUniform)).toBe(true);
+    }
+    expect(plant.wind).toBe(tree.wind);
+    // The shaders build, reading what the Climber copied from the Tree; a Climber on a wall reads none of it.
+    for (const mesh of [plant.wood, plant.leaves]) expect(vertexShader(mesh as Mesh)).toContain('aHostWind');
+    expect(vertexShader(createPlant(ivy, { seed: 1, host: { objects: [wall()] } }).wood as Mesh)).not.toContain('aHost');
+    // With Wind Bursts on, the Tree's burst push reaches the ivy too.
+    const wind = new Wind();
+    const windy = createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 1.5, radius: 0.3 } } }, { wind });
+    windy.position.copy(tree.position);
+    const rider = createPlant(ivy, { seed: 1, host: { objects: [windy] } });
+    wind.burst({ x: 0, z: 0 });
+    expect(vertexShader(rider.wood as Mesh)).toContain('aHostWind');
+  });
+
+  it('caps its Growth by the Host Tree’s, and a Host Growth change never re-routes it', () => {
+    const plant = createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    const { data } = plant;
+    const hash = hashPlantData(data);
+    tree.growth = 0.3;
+    expect(plant.growth).toBe(1);
+    expect(plant.effectiveGrowth).toBe(0.3);
+    plant.growth = 0.2;
+    expect(plant.effectiveGrowth).toBe(0.2);
+    expect(plant.data).toBe(data);
+    expect(hashPlantData(plant.data)).toBe(hash);
+    tree.growth = 1;
+    expect(plant.effectiveGrowth).toBe(0.2);
+  });
+
+  it('follows the Host Tree’s Season unless overridden', () => {
+    const plant = createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    expect(plant.followHostSeason).toBe(true);
+    expect(graph(plant.leaves.material.colorNode).has(tree.seasonUniform)).toBe(true);
+    tree.season = 0.4;
+    expect(plant.season).toBe(0.4);
+    // Overridden by the app: at createPlant, or by setting it.
+    const directed = createPlant(ivy, { seed: 1, host: { objects: [tree] }, season: 0.7 });
+    expect(directed.followHostSeason).toBe(false);
+    expect(directed.season).toBe(0.7);
+    plant.season = 0.9;
+    tree.season = 0.1;
+    expect(plant.season).toBe(0.9);
+    expect(plant.followHostSeason).toBe(false);
+    plant.followHostSeason = true;
+    expect(plant.season).toBe(0.1);
+    tree.season = 0;
+  });
+});
