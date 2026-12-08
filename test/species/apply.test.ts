@@ -12,6 +12,8 @@ import stylizedPainterly from '../../src/styles/stylized-painterly';
 /** A small test Species: a short broadleaf with lobed leaves and plated bark. */
 const testOak: SpeciesDefinition = {
   id: 'test-oak',
+  habit: 'tree',
+  speciesVersion: 1,
   name: 'Test oak',
   form: 'broadleaf',
   trunk: { length: 3.5, radius: 0.3, taper: 0.5, lengthVariation: 0.15, bend: 0.12 },
@@ -30,6 +32,8 @@ const testOak: SpeciesDefinition = {
 /** A small needle-leaved test Species. */
 const testFir: SpeciesDefinition = {
   id: 'test-fir',
+  habit: 'tree',
+  speciesVersion: 1,
   name: 'Test fir',
   form: 'conifer',
   trunk: { length: 6, radius: 0.22, taper: 0.1, lengthVariation: 0.12, bend: 0.03 },

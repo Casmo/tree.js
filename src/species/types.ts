@@ -1,5 +1,6 @@
 import type {
   BarkType,
+  Habit,
   BranchLevelDefinition,
   FruitDefinition,
   HexColor,
@@ -57,13 +58,18 @@ export type SpeciesFruitDefinition = FruitDefinition;
 export type SpeciesRootsDefinition = Omit<RootsDefinition, 'sides' | 'sections'>;
 
 /**
- * Species: a named kind of real tree, described once, Style-neutral (ADR 0005). Plain JSON.
- * A Style turns it into an ordinary, complete Tree Definition: `createTree(lowPoly.apply(oak), { seed })`.
+ * Species: a named kind of real plant, described once, Style-neutral (ADR 0005). Plain JSON.
+ * A Style turns it into an ordinary, complete Plant Definition: `createPlant(lowPoly.apply(oak), { seed })`.
  * It holds no shading, polygon detail, textures or Style-specific leaf shape / count.
+ * Every Species has a Habit and a Species Version (ADR 0035); only Trees so far (a union per Habit later).
  */
 export interface SpeciesDefinition {
-  /** Kebab-case id, e.g. `'douglas-fir'`; kept as the Definition's `species`. */
+  /** Kebab-case id, e.g. `'douglas-fir'`, unique across Habits; kept as the Definition's `species`. */
   id: string;
+  /** Habit: what kind of plant this is. */
+  habit: Extract<Habit, 'tree'>;
+  /** Species Version (`CURRENT_SPECIES_VERSION`): the format of the Species data, apart from a Definition's `schemaVersion`. */
+  speciesVersion: 1;
   /** English display name, e.g. `'Douglas Fir'`; becomes the Definition's `name`. */
   name: string;
   /**
@@ -89,3 +95,9 @@ export interface SpeciesDefinition {
   wind: WindResponseDefinition;
   variation: VariationDefinition;
 }
+
+/**
+ * Species data as it may be given: also pre-1.0 Species, without `speciesVersion` (version 0) and, being Trees,
+ * without `habit`. `parseSpecies` (run by `loadSpecies` and `Style.apply`) migrates it to a {@link SpeciesDefinition}.
+ */
+export type SpeciesDefinitionInput = Omit<SpeciesDefinition, 'habit' | 'speciesVersion'> & { habit?: Habit; speciesVersion?: number };

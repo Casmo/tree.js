@@ -1,54 +1,60 @@
 {
-  "id": "elm",
-  "name": "Elm",
-  "scientificName": "Ulmus americana",
-  "description": "The American elm, famous for its tall, vase-shaped crown that once arched over city streets. Its leaves are lopsided at the base and turn yellow in autumn.",
+  "id": "maple",
+  "habit": "tree",
+  "speciesVersion": 1,
+  "name": "Maple",
+  "scientificName": "Acer saccharum",
+  "description": "The sugar maple, with a dense, rounded crown of hand-shaped leaves. It is famous for its blazing autumn colours and for maple syrup.",
   "form": "broadleaf",
   "trunk": {
-    "length": 3,
-    "radius": 0.42,
-    "taper": 0.4,
+    "length": 4.2,
+    "radius": 0.38,
+    "taper": 0.32,
     "lengthVariation": 0.1,
-    "bend": 0.06,
+    "bend": 0.08,
     "flare": 0.4
   },
   "branches": [
     {
-      "angleVariation": 0.12,
-      "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.4,
-      "bend": 0.08,
-      "gravity": 0,
-      "lengthProfile": [
-        {
-          "t": 0.82,
-          "value": 1.0
-        },
-        {
-          "t": 1.0,
-          "value": 0.85
-        }
-      ],
-      "count": 5,
-      "start": 0.82,
-      "end": 1,
-      "angle": 28,
-      "length": 2.4,
-      "radius": 0.7
-    },
-    {
       "angleVariation": 0.15,
       "spiral": 137.5,
       "lengthVariation": 0.15,
-      "taper": 0.45,
+      "taper": 0.4,
       "bend": 0.1,
-      "gravity": -0.25,
-      "count": 3,
-      "start": 0.4,
-      "end": 1,
-      "angle": 40,
-      "length": 0.4,
+      "gravity": 0.1,
+      "lengthProfile": [
+        {
+          "t": 0.42,
+          "value": 0.85
+        },
+        {
+          "t": 0.6,
+          "value": 1.0
+        },
+        {
+          "t": 0.85,
+          "value": 0.8
+        },
+        {
+          "t": 1.0,
+          "value": 0.4
+        }
+      ],
+      "angleProfile": [
+        {
+          "t": 0.42,
+          "value": 1.3
+        },
+        {
+          "t": 1.0,
+          "value": 0.55
+        }
+      ],
+      "count": 9,
+      "start": 0.42,
+      "end": 0.96,
+      "angle": 48,
+      "length": 0.55,
       "radius": 0.6
     },
     {
@@ -57,26 +63,26 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.1,
-      "gravity": -0.7,
-      "count": 3,
-      "start": 0.3,
+      "gravity": 0.2,
+      "count": 5,
+      "start": 0.25,
       "end": 1,
-      "angle": 40,
-      "length": 0.6,
+      "angle": 42,
+      "length": 0.55,
       "radius": 0.6
     }
   ],
   "foliage": {
-    "type": "broad",
-    "density": 0.45,
-    "size": 0.5,
-    "sizeVariation": 0.25,
-    "start": 0.1,
+    "type": "palmate",
+    "density": 0.55,
+    "size": 0.55,
+    "sizeVariation": 0.2,
+    "start": 0.05,
     "angle": 50
   },
   "bark": {
     "type": "furrowed",
-    "color": "#918878"
+    "color": "#958c80"
   },
   "roots": {
     "count": 5,
@@ -94,23 +100,23 @@
       },
       {
         "t": 0.2,
-        "value": "#3e6a2c"
+        "value": "#3f6e2a"
       },
       {
         "t": 0.52,
-        "value": "#3e6a2c"
+        "value": "#3f6e2a"
       },
       {
         "t": 0.6,
-        "value": "#c6a838"
+        "value": "#e8641c"
       },
       {
         "t": 0.7,
-        "value": "#a98232"
+        "value": "#d02a1c"
       },
       {
         "t": 0.97,
-        "value": "#a98232"
+        "value": "#d02a1c"
       },
       {
         "t": 1,
@@ -146,16 +152,20 @@
     "blossom": [
       {
         "t": 0,
+        "value": 0.3
+      },
+      {
+        "t": 0.06,
         "value": 0
       }
     ],
-    "blossomColor": "#d8d48a"
+    "blossomColor": "#c9b84a"
   },
   "wind": {
     "trunk": 0.08,
-    "branches": 0.35,
+    "branches": 0.3,
     "leaves": 0.7,
-    "frequency": 0.9
+    "frequency": 1
   },
   "variation": {
     "color": 0.1,

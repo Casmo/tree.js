@@ -1,86 +1,84 @@
 {
-  "id": "beech",
-  "name": "Beech",
-  "scientificName": "Fagus sylvatica",
-  "description": "A stately European broadleaf with smooth silver-grey bark and a dense, domed crown. Its glossy leaves turn copper in autumn and often cling on through winter.",
+  "id": "elm",
+  "habit": "tree",
+  "speciesVersion": 1,
+  "name": "Elm",
+  "scientificName": "Ulmus americana",
+  "description": "The American elm, famous for its tall, vase-shaped crown that once arched over city streets. Its leaves are lopsided at the base and turn yellow in autumn.",
   "form": "broadleaf",
   "trunk": {
-    "length": 3.6,
-    "radius": 0.48,
-    "taper": 0.42,
+    "length": 3,
+    "radius": 0.42,
+    "taper": 0.4,
     "lengthVariation": 0.1,
-    "bend": 0.05,
+    "bend": 0.06,
     "flare": 0.4
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.12,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.4,
       "bend": 0.08,
-      "gravity": 0.12,
+      "gravity": 0,
       "lengthProfile": [
         {
-          "t": 0.32,
-          "value": 0.95
-        },
-        {
-          "t": 0.6,
+          "t": 0.82,
           "value": 1.0
         },
         {
-          "t": 0.85,
-          "value": 0.8
-        },
-        {
           "t": 1.0,
-          "value": 0.4
+          "value": 0.85
         }
       ],
-      "angleProfile": [
-        {
-          "t": 0.32,
-          "value": 1.25
-        },
-        {
-          "t": 1.0,
-          "value": 0.5
-        }
-      ],
-      "count": 9,
-      "start": 0.32,
-      "end": 0.95,
-      "angle": 62,
-      "length": 0.8,
-      "radius": 0.55
+      "count": 5,
+      "start": 0.82,
+      "end": 1,
+      "angle": 28,
+      "length": 2.4,
+      "radius": 0.7
     },
     {
       "angleVariation": 0.15,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.08,
-      "gravity": 0.05,
-      "count": 5,
-      "start": 0.25,
+      "bend": 0.1,
+      "gravity": -0.25,
+      "count": 3,
+      "start": 0.4,
       "end": 1,
-      "angle": 45,
-      "length": 0.5,
+      "angle": 40,
+      "length": 0.4,
+      "radius": 0.6
+    },
+    {
+      "angleVariation": 0.15,
+      "spiral": 137.5,
+      "lengthVariation": 0.15,
+      "taper": 0.45,
+      "bend": 0.1,
+      "gravity": -0.7,
+      "count": 3,
+      "start": 0.3,
+      "end": 1,
+      "angle": 40,
+      "length": 0.6,
       "radius": 0.6
     }
   ],
   "foliage": {
     "type": "broad",
-    "density": 0.6,
+    "density": 0.45,
     "size": 0.5,
-    "sizeVariation": 0.2,
-    "start": 0.05,
-    "angle": 55
+    "sizeVariation": 0.25,
+    "start": 0.1,
+    "angle": 50
   },
   "bark": {
-    "type": "smooth",
-    "color": "#a6a8a2"
+    "type": "furrowed",
+    "color": "#918878"
   },
   "roots": {
     "count": 5,
@@ -94,31 +92,31 @@
     "leafColor": [
       {
         "t": 0,
-        "value": "#b2d35c"
+        "value": "#a5c45a"
       },
       {
         "t": 0.2,
-        "value": "#3c6a2a"
+        "value": "#3e6a2c"
       },
       {
         "t": 0.52,
-        "value": "#3c6a2a"
+        "value": "#3e6a2c"
       },
       {
         "t": 0.6,
-        "value": "#b8762e"
+        "value": "#c6a838"
       },
       {
         "t": 0.7,
-        "value": "#8e4e26"
+        "value": "#a98232"
       },
       {
         "t": 0.97,
-        "value": "#8e4e26"
+        "value": "#a98232"
       },
       {
         "t": 1,
-        "value": "#b2d35c"
+        "value": "#a5c45a"
       }
     ],
     "leafCoverage": [
@@ -131,11 +129,11 @@
         "value": 1
       },
       {
-        "t": 0.68,
+        "t": 0.62,
         "value": 1
       },
       {
-        "t": 0.85,
+        "t": 0.78,
         "value": 0
       },
       {
@@ -157,8 +155,8 @@
   },
   "wind": {
     "trunk": 0.08,
-    "branches": 0.3,
-    "leaves": 0.6,
+    "branches": 0.35,
+    "leaves": 0.7,
     "frequency": 0.9
   },
   "variation": {

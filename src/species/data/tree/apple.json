@@ -1,67 +1,65 @@
 {
-  "id": "cherry",
-  "name": "Cherry",
-  "scientificName": "Prunus avium",
-  "description": "A wild cherry with clouds of white blossom in spring and glossy dark red cherries in early summer. Its leaves turn orange and red in autumn.",
+  "id": "apple",
+  "habit": "tree",
+  "speciesVersion": 1,
+  "name": "Apple",
+  "scientificName": "Malus domestica",
+  "description": "The familiar orchard tree, with a rounded, spreading crown and white-pink blossom in spring. Its apples ripen from green to red by autumn.",
   "form": "broadleaf",
   "trunk": {
-    "length": 5,
+    "length": 2,
     "radius": 0.26,
-    "taper": 0.35,
+    "taper": 0.45,
     "lengthVariation": 0.12,
-    "bend": 0.1,
+    "bend": 0.28,
     "flare": 0.4
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.25,
       "spiral": 137.5,
       "lengthVariation": 0.15,
-      "taper": 0.4,
-      "bend": 0.12,
-      "gravity": 0.08,
+      "taper": 0.45,
+      "bend": 0.25,
+      "gravity": 0.2,
       "lengthProfile": [
         {
-          "t": 0.38,
-          "value": 0.95
-        },
-        {
-          "t": 0.65,
+          "t": 0.55,
           "value": 1.0
-        },
-        {
-          "t": 1.0,
-          "value": 0.45
-        }
-      ],
-      "angleProfile": [
-        {
-          "t": 0.38,
-          "value": 1.1
         },
         {
           "t": 1.0,
           "value": 0.7
         }
       ],
-      "count": 7,
-      "start": 0.38,
-      "end": 0.94,
-      "angle": 48,
-      "length": 0.55,
-      "radius": 0.55
+      "angleProfile": [
+        {
+          "t": 0.55,
+          "value": 1.1
+        },
+        {
+          "t": 1.0,
+          "value": 0.65
+        }
+      ],
+      "count": 5,
+      "start": 0.55,
+      "end": 0.98,
+      "angle": 62,
+      "length": 1.45,
+      "radius": 0.62
     },
     {
       "angleVariation": 0.15,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.12,
-      "gravity": 0.1,
+      "bend": 0.25,
+      "gravity": 0.2,
       "count": 3,
       "start": 0.3,
       "end": 1,
-      "angle": 40,
+      "angle": 48,
       "length": 0.55,
       "radius": 0.6
     },
@@ -70,12 +68,12 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.1,
-      "gravity": -0.1,
-      "count": 2,
+      "bend": 0.2,
+      "gravity": 0.1,
+      "count": 3,
       "start": 0.35,
       "end": 1,
-      "angle": 38,
+      "angle": 45,
       "length": 0.5,
       "radius": 0.6
     }
@@ -86,18 +84,18 @@
     "size": 0.45,
     "sizeVariation": 0.25,
     "start": 0.05,
-    "angle": 45
+    "angle": 50
   },
   "bark": {
-    "type": "smooth",
-    "color": "#a07a6a"
+    "type": "furrowed",
+    "color": "#8c8070"
   },
   "fruit": {
     "type": "round",
-    "count": 0.7,
-    "size": 0.18,
+    "count": 0.45,
+    "size": 0.34,
     "sizeVariation": 0.15,
-    "hang": 1
+    "hang": 0.95
   },
   "roots": {
     "count": 5,
@@ -115,23 +113,23 @@
       },
       {
         "t": 0.2,
-        "value": "#3f6e2c"
+        "value": "#3d6a2c"
       },
       {
-        "t": 0.54,
-        "value": "#3f6e2c"
+        "t": 0.5800000000000001,
+        "value": "#3d6a2c"
       },
       {
-        "t": 0.6,
-        "value": "#c8642a"
+        "t": 0.64,
+        "value": "#a39a3a"
       },
       {
-        "t": 0.7,
-        "value": "#a8332a"
+        "t": 0.74,
+        "value": "#9a6a2e"
       },
       {
         "t": 1,
-        "value": "#a8332a"
+        "value": "#9a6a2e"
       }
     ],
     "leafCoverage": [
@@ -140,19 +138,19 @@
         "value": 0
       },
       {
-        "t": 0.03,
+        "t": 0.04,
         "value": 0
       },
       {
-        "t": 0.15,
+        "t": 0.16,
         "value": 1
       },
       {
-        "t": 0.6,
+        "t": 0.64,
         "value": 1
       },
       {
-        "t": 0.72,
+        "t": 0.76,
         "value": 0
       }
     ],
@@ -162,58 +160,58 @@
         "value": 0
       },
       {
-        "t": 0.01,
+        "t": 0.04,
         "value": 0
       },
       {
-        "t": 0.06,
+        "t": 0.09,
         "value": 1
       },
       {
-        "t": 0.096,
+        "t": 0.126,
         "value": 0.9
       },
       {
-        "t": 0.15,
+        "t": 0.18,
         "value": 0
       }
     ],
-    "blossomColor": "#f7c9d6",
+    "blossomColor": "#f8dfe6",
     "fruit": [
       {
-        "t": 0.16,
+        "t": 0.2,
         "value": 0
       },
       {
-        "t": 0.26,
+        "t": 0.36,
         "value": 1
       },
       {
-        "t": 0.44,
+        "t": 0.62,
         "value": 1
       },
       {
-        "t": 0.52,
+        "t": 0.7,
         "value": 0
       }
     ],
     "fruitColor": [
       {
-        "t": 0.2,
-        "value": "#86b13c"
-      },
-      {
         "t": 0.3,
-        "value": "#d0262e"
+        "value": "#8db33a"
       },
       {
-        "t": 0.38,
-        "value": "#7a0d1c"
+        "t": 0.42,
+        "value": "#a7a83a"
+      },
+      {
+        "t": 0.55,
+        "value": "#c22f22"
       }
     ]
   },
   "wind": {
-    "trunk": 0.06,
+    "trunk": 0.05,
     "branches": 0.32,
     "leaves": 0.65,
     "frequency": 1

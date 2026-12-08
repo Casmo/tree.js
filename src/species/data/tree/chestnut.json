@@ -1,16 +1,18 @@
 {
-  "id": "walnut",
-  "name": "Walnut",
-  "scientificName": "Juglans regia",
-  "description": "The common walnut, a broad, spreading tree with aromatic compound leaves. Its green husks hold the familiar walnut in autumn.",
+  "id": "chestnut",
+  "habit": "tree",
+  "speciesVersion": 1,
+  "name": "Chestnut",
+  "scientificName": "Castanea sativa",
+  "description": "The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn.",
   "form": "broadleaf",
   "trunk": {
-    "length": 3.6,
-    "radius": 0.48,
-    "taper": 0.35,
+    "length": 4.4,
+    "radius": 0.6,
+    "taper": 0.38,
     "lengthVariation": 0.12,
-    "bend": 0.14,
-    "flare": 0.4
+    "bend": 0.22,
+    "flare": 0.8
   },
   "branches": [
     {
@@ -18,16 +20,16 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.15,
+      "bend": 0.2,
       "gravity": 0.18,
       "lengthProfile": [
         {
-          "t": 0.55,
+          "t": 0.45,
           "value": 1.0
         },
         {
           "t": 0.75,
-          "value": 0.95
+          "value": 1.0
         },
         {
           "t": 1.0,
@@ -36,20 +38,34 @@
       ],
       "angleProfile": [
         {
-          "t": 0.55,
-          "value": 1.1
+          "t": 0.45,
+          "value": 1.2
         },
         {
           "t": 1.0,
-          "value": 0.6
+          "value": 0.55
         }
       ],
-      "count": 5,
-      "start": 0.55,
+      "count": 7,
+      "start": 0.45,
       "end": 0.95,
-      "angle": 62,
-      "length": 0.95,
-      "radius": 0.62
+      "angle": 55,
+      "length": 0.9,
+      "radius": 0.6
+    },
+    {
+      "angleVariation": 0.15,
+      "spiral": 137.5,
+      "lengthVariation": 0.15,
+      "taper": 0.45,
+      "bend": 0.18,
+      "gravity": 0.2,
+      "count": 3,
+      "start": 0.3,
+      "end": 1,
+      "angle": 45,
+      "length": 0.55,
+      "radius": 0.6
     },
     {
       "angleVariation": 0.15,
@@ -58,54 +74,40 @@
       "taper": 0.45,
       "bend": 0.15,
       "gravity": 0.2,
-      "count": 3,
-      "start": 0.3,
-      "end": 1,
-      "angle": 48,
-      "length": 0.5,
-      "radius": 0.6
-    },
-    {
-      "angleVariation": 0.15,
-      "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.45,
-      "bend": 0.12,
-      "gravity": 0.15,
-      "count": 3,
-      "start": 0.35,
+      "count": 2,
+      "start": 0.4,
       "end": 1,
       "angle": 40,
-      "length": 0.45,
+      "length": 0.5,
       "radius": 0.6
     }
   ],
   "foliage": {
-    "type": "compound",
-    "density": 0.35,
-    "size": 0.85,
-    "sizeVariation": 0.25,
-    "start": 0.25,
-    "angle": 55
+    "type": "broad",
+    "density": 0.6,
+    "size": 0.72,
+    "sizeVariation": 0.2,
+    "start": 0.05,
+    "angle": 50
   },
   "bark": {
     "type": "furrowed",
-    "color": "#8a8278"
+    "color": "#8e8272"
   },
   "fruit": {
     "type": "nut",
     "count": 0.3,
-    "size": 0.12,
-    "sizeVariation": 0.15,
-    "hang": 0.4
+    "size": 0.14,
+    "sizeVariation": 0.2,
+    "hang": 0.25
   },
   "roots": {
-    "count": 5,
-    "length": 0.2,
+    "count": 7,
+    "length": 0.3,
     "lengthVariation": 0.3,
-    "radius": 0.3,
-    "angle": 14,
-    "bend": 0.3
+    "radius": 0.4,
+    "angle": 10,
+    "bend": 0.35
   },
   "season": {
     "leafColor": [
@@ -115,23 +117,23 @@
       },
       {
         "t": 0.2,
-        "value": "#66873a"
+        "value": "#33602a"
       },
       {
-        "t": 0.5,
-        "value": "#66873a"
+        "t": 0.52,
+        "value": "#33602a"
       },
       {
-        "t": 0.58,
-        "value": "#c4ac48"
+        "t": 0.6,
+        "value": "#bf9c38"
       },
       {
-        "t": 0.6799999999999999,
-        "value": "#8e7a40"
+        "t": 0.7,
+        "value": "#8c6a2c"
       },
       {
         "t": 0.97,
-        "value": "#8e7a40"
+        "value": "#8c6a2c"
       },
       {
         "t": 1,
@@ -148,11 +150,11 @@
         "value": 1
       },
       {
-        "t": 0.6,
+        "t": 0.62,
         "value": 1
       },
       {
-        "t": 0.72,
+        "t": 0.78,
         "value": 0
       },
       {
@@ -166,37 +168,45 @@
     ],
     "blossom": [
       {
-        "t": 0,
+        "t": 0.18,
+        "value": 0
+      },
+      {
+        "t": 0.24,
+        "value": 0.35
+      },
+      {
+        "t": 0.3,
         "value": 0
       }
     ],
-    "blossomColor": "#d8d48a",
+    "blossomColor": "#e8dc8a",
     "fruit": [
       {
         "t": 0.25,
         "value": 0
       },
       {
-        "t": 0.4,
+        "t": 0.42,
         "value": 1
       },
       {
-        "t": 0.62,
+        "t": 0.64,
         "value": 1
       },
       {
-        "t": 0.7,
+        "t": 0.72,
         "value": 0
       }
     ],
     "fruitColor": [
       {
-        "t": 0.35,
-        "value": "#7a9a3a"
+        "t": 0.38,
+        "value": "#9ab83a"
       },
       {
         "t": 0.6,
-        "value": "#5a4a2a"
+        "value": "#8a6a2a"
       }
     ]
   },
