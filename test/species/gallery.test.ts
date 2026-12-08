@@ -27,8 +27,8 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 29 Species', () => {
-    expect(SPECIES_NAMES).toHaveLength(29);
+  it('lists all 31 Species', () => {
+    expect(SPECIES_NAMES).toHaveLength(31);
     for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
 
@@ -41,7 +41,9 @@ describe('the Species gallery page', () => {
       for (const style of STYLES) expect(files, `${id} summer in ${style}`).toContain(`images/${id}-${style}.jpg`);
       expect(files).toContain(`../../src/species/data/${species.habit}/${id}.json`);
       expect(text).toContain(`import { ${camelCase(id)} } from '@casmo/tree.js/species';`);
-      expect(text).toMatch(new RegExp(`createTree\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
+      // A Tree with its createTree shortcut, any other Habit with createPlant.
+      const create = species.habit === 'tree' ? 'createTree' : 'createPlant';
+      expect(text).toMatch(new RegExp(`${create}\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
     });
   }
 
@@ -83,7 +85,7 @@ describe("the README's Species section", () => {
     expect(text).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 29 Species', () => {
+  it('lists all 31 Species', () => {
     for (const id of SPECIES_NAMES) expect(text, id).toContain(`\`${camelCase(id)}\``);
   });
 

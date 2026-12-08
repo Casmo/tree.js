@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 29 Species (`oak`, `douglasFir`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 31 Species (`oak`, `douglasFir`, `hydrangea`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -266,13 +266,13 @@ glTF ([Fantasy Baked Trees](#fantasy-baked-trees)). Every Species in both is in 
 
 ## Species
 
-[![All 29 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](docs/species/contact-sheet.jpg)](docs/species/README.md)
+[![All 31 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](docs/species/contact-sheet.jpg)](docs/species/README.md)
 
 *Every Species in `low-poly`, `stylized`, `realistic`, `painterly`, `whimsical` and `enchanted`; the [Species gallery](docs/species/README.md) has larger
 images (with Fruit or in autumn), a code example and the JSON of each.*
 
-29 real trees ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
-Type, Fruit, colours and Season Profile, and drawn in any Style:
+29 real trees and 2 Shrubs ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
+Type, Flowers, Fruit, colours and Season Profile, and drawn in any Style:
 
 ```ts
 import { createTree, loadStyle } from '@casmo/tree.js';
@@ -282,10 +282,11 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
+- **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
 
-`style.apply(species, overrides?)` returns an ordinary, complete Tree Definition, so it works everywhere a
+`style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
-importing two doesn't bundle the other 26.
+importing two doesn't bundle the other 29.
 
 ```ts
 import { createForest, createTree } from '@casmo/tree.js';
@@ -305,10 +306,10 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 29).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 31).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
-Every Species has a `habit` (all 29 are `'tree'`) and a `speciesVersion` (`1`, apart from a Definition's
+Every Species has a `habit` (`'tree'` or `'shrub'`) and a `speciesVersion` (`1`, apart from a Definition's
 `schemaVersion`). `speciesNames()` lists every Species and `speciesNames('tree')` only those of one Habit,
 without loading them (`SPECIES_HABITS` maps each id to its Habit). Ids are unique across Habits.
 `loadSpecies` and `Style.apply` validate a Species with `parseSpecies`, which also migrates pre-1.0 Species
@@ -317,6 +318,43 @@ Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/spec
 `https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/tree/douglas-fir.json`); the Tree Site publishes
 them at the same `species/<habit>/<id>.json` paths. In React:
 `<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).
+
+## Shrubs
+
+![Hydrangea in the realistic Style, in summer](docs/species/images/hydrangea-realistic.jpg)
+
+A Shrub is a Plant of Habit Shrub (ADR 0027): a clump of many thin Stems from the ground, with no trunk, Root Flare or
+Roots, carrying the same branch levels, leaves, Flowers and Fruit as a Tree. Its `shrub` Habit Block holds the
+`stems` (a Seed-picked `count` range, `length`, `clumpRadius` at the ground, a `fan` angle the edge Stems lean out
+by, `arch` under gravity, `lengthVariation`, and the Crown Shape curves `lengthProfile` / `angleProfile` over a
+Stem's place from the centre (0) to the edge (1) of the clump, for a mound or a ball), the `branches` and the
+`sculpts`. The Stems sprout staggered over Growth, so a young Shrub is a sparse tuft and an old one a dense mound,
+and they sway like branches from the ground. Sculpts (`cut`, `move`, `leaves`) work as on a Tree; a Stem's path is
+`"0"`, `"1"`, ...
+
+```ts
+import { createPlant, type PlantDefinitionInput } from '@casmo/tree.js';
+import { hydrangea, rugosaRose } from '@casmo/tree.js/species';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+const rose = createPlant(realistic.apply(rugosaRose), { seed: 2, season: 0.3 }); // pink or white cups in June
+const winter = createPlant(realistic.apply(hydrangea), { seed: 1, season: 0.85 }); // dried heads all winter
+const mound: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'shrub',
+  shrub: {
+    stems: { count: [8, 12], length: 1.2, clumpRadius: 0.2, fan: 40, arch: 0.2, lengthProfile: [{ t: 0, value: 1 }, { t: 1, value: 0.7 }] },
+    branches: [{ count: 4, angle: 40, length: 0.35 }],
+    sculpts: [{ action: 'cut', seed: 3, path: '2' }],
+  },
+};
+scene.add(rose, winter, createPlant(mound, { seed: 3, growth: 0.4 }));
+```
+
+**Rugosa Rose** has cup Flowers in pink or white Flower Palettes that bloom in June and again on and off until
+autumn, red round hips from late summer into winter and yellow-orange autumn leaves. **Hydrangea** has mophead
+`head` Flowers in white, pink or blue Palettes that fade to a papery brown and stay on the bare Stems through
+winter. Shrubs do not form Forests yet, and the Tree Editor starts from Trees only.
 
 ## Tree Definitions and Seeds
 
