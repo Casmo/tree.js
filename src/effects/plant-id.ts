@@ -40,6 +40,8 @@ function reserve(count: number): number {
 }
 
 function idOfPlant(tree: Plant): number {
+  // A Climber riding a Host Tree is picked, highlighted and outlined with it (ADR 0036).
+  if (tree.hostTree) return idOfPlant(tree.hostTree);
   let id = plantIds.get(tree);
   if (id === undefined) {
     id = reserve(1);
@@ -81,7 +83,9 @@ function blockAt(id: number): Block | undefined {
 }
 
 /**
- * The current Tree ID of a Tree or a Forest tree, or `undefined` for a Forest tree that was removed.
+ * The current Plant ID of a Plant or a Forest tree, or `undefined` for a Forest tree that was removed. A
+ * Climber riding a Host Tree has its Host's ID (ADR 0036): tell them apart by the part and Habit at the
+ * pixel (`readPlantPart`). Every other Plant, Climbers on other Hosts and Shrubs included, has its own.
  * IDs are handed out lazily, on first use: by this function or by the first draw with the Tree ID
  * channel, whichever comes first. So asking for a Tree's ID before it is drawn reserves it then
  * (and for a Forest tree the block of its Variant's current meshes). A Forest tree's ID is
