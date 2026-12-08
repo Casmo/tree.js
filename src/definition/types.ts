@@ -15,9 +15,9 @@
 export const CURRENT_SCHEMA_VERSION = 4;
 
 /** Habit (GLOSSARY.md): the growth form of a Plant, which decides its Habit Block and skeleton builder. */
-export type Habit = 'tree' | 'climber';
+export type Habit = 'tree' | 'climber' | 'shrub';
 /** Every Habit this version of the library grows. */
-export const HABITS: readonly Habit[] = ['tree', 'climber'];
+export const HABITS: readonly Habit[] = ['tree', 'climber', 'shrub'];
 
 /** `#rrggbb` colour string. */
 export type HexColor = string;
@@ -299,6 +299,58 @@ export interface FruitDefinition {
 }
 
 /**
+ * Flower Type (GLOSSARY.md): the kind of Flower a Plant bears, which sets its pose. `blossom` (a flat
+ * five-petalled flower, cherry or apple), `cup` (a bowl, a rose) and `umbel` (a dome of small florets, ivy)
+ * face out or up; `raceme` (a long cluster, wisteria) hangs and swings like a pendulum in the Wind; `spike`
+ * (an upright column, lavender) and `head` (a big ball, hydrangea) stand. Each Style decides how to draw it.
+ */
+export type FlowerType = 'blossom' | 'cup' | 'umbel' | 'raceme' | 'spike' | 'head';
+
+/** Every Flower Type. */
+export const FLOWER_TYPES: readonly FlowerType[] = ['blossom', 'cup', 'umbel', 'raceme', 'spike', 'head'];
+
+/** Flowering Growth of a `flowers` block without `floweringGrowth`. */
+export const DEFAULT_FLOWERING_GROWTH = 0.6;
+
+/**
+ * A Flower Palette (GLOSSARY.md): one alternative set of flower colours across Season. The Seed picks one
+ * per Plant (see `pickFlowerPalette`), whose `flowerColor` then replaces the Season Profile's `flowerColor`.
+ */
+export interface FlowerPalette {
+  /** Flower colour keyframes, as the Season Profile's `flowerColor`. */
+  flowerColor: Keyframe<HexColor>[];
+}
+
+/**
+ * Flowers (ADR 0026): their own plant part, grown on the fully grown outermost twigs (the trunk if there are
+ * no branch levels) from their own random stream, drawn as small solid shapes in the `flowers` mesh.
+ * Absent = no Flowers. Season comes from the Season Profile's `flowers` and `flowerColor` tracks.
+ */
+export interface FlowersDefinition {
+  /** Flower Type (shape and pose). */
+  type: FlowerType;
+  /**
+   * Flowers per outermost twig (>= 0). A fraction is a chance: 0.3 = one Flower on about 30% of the twigs,
+   * 1.5 = one on every twig and a second on about half (which twigs comes from the Seed).
+   */
+  count: number;
+  /** Flower size (its diameter; the length of a raceme or spike), metres (> 0). */
+  size: number;
+  /** Seed range: ± this fraction of `size` (0..1). */
+  sizeVariation: number;
+  /**
+   * Flowering Growth (GLOSSARY.md, 0..1): the Growth from which the Plant may carry Flowers, never before
+   * their twig is fully grown. Absent = {@link DEFAULT_FLOWERING_GROWTH}.
+   */
+  floweringGrowth?: number;
+  /**
+   * Flower Palettes (at least one): the Seed picks one per Plant, whose `flowerColor` replaces the Season
+   * Profile's `flowerColor`; the flower amount stays. Absent = every Plant blooms in `season.flowerColor`.
+   */
+  palettes?: FlowerPalette[];
+}
+
+/**
  * Roots (ADR 0007): their own tree part, grown after the Sculpt pass from the Root Flare of every
  * remaining Stem, each from its own random stream, and drawn in the wood mesh after the branches.
  * They run outward and down, taper to a point below the ground, grow with the trunk and never sway.
@@ -445,7 +497,7 @@ export interface Keyframe<V> {
 }
 
 /**
- * How leaf colour, leaf coverage and blossom change across Season. Each track needs
+ * How leaf colour, leaf coverage, Flowers and Fruit change across Season. Each track needs
  * at least one keyframe; keyframes are sorted by `t` (non-decreasing).
  */
 export interface SeasonProfileDefinition {
@@ -453,10 +505,15 @@ export interface SeasonProfileDefinition {
   leafColor: Keyframe<HexColor>[];
   /** Leaf coverage keyframes (0 = bare .. 1 = full). */
   leafCoverage: Keyframe<number>[];
-  /** Blossom amount keyframes (0 = none .. 1 = full bloom). */
-  blossom: Keyframe<number>[];
-  /** Blossom colour. */
-  blossomColor: HexColor;
+  /**
+   * Flower amount keyframes (0 = none .. 1 = every Flower open at full size); each Flower opens while the
+   * amount is above its own rank and drops when it falls below it, so Flowers open and drop in rank order.
+   * A track that runs across the year's end needs keyframes at both ends; repeat bloom is several peaks.
+   * Absent = 1 all year. Only used with `flowers`.
+   */
+  flowers?: Keyframe<number>[];
+  /** Flower colour keyframes. Absent = a pale pink (`DEFAULT_FLOWER_COLOR`) all year. Only used with `flowers`. */
+  flowerColor?: Keyframe<HexColor>[];
   /**
    * Fruit amount keyframes (0 = none .. 1 = all Fruit at full size); each Fruit shows while the amount
    * is above its own rank and swells with the amount. Absent = 1 all year. Only used with `fruit`.
@@ -467,7 +524,7 @@ export interface SeasonProfileDefinition {
   /**
    * Leaf Palettes: alternative leaf colours across Season (at least one). The Seed picks one per tree
    * (see `pickLeafPalette`), whose `leafColor` then replaces the `leafColor` track above; the
-   * coverage, blossom and Fruit timing stay. Absent = every tree draws `leafColor`.
+   * coverage, Flower and Fruit timing stay. Absent = every tree draws `leafColor`.
    */
   leafPalettes?: LeafPalette[];
 }
@@ -598,6 +655,59 @@ export interface ClimberBlock {
   sculpts: ClimberSculpt[];
 }
 
+/**
+ * The Stems of a Shrub (ADR 0027): a clump of many thin Stems growing from the ground, with no trunk,
+ * Root Flare or Roots. The Seed picks how many, where each stands in the clump and when each sprouts.
+ * A Stem's place in the clump runs from 0 (the centre) to 1 (the edge): it stands that far out on the
+ * clump and leans that share of `fan` out. The Crown Shape curves (ADR 0004) scale a Stem's length and
+ * lean by its place, so the Stems fit a mound or a ball outline.
+ */
+export interface StemsDefinition extends TwistSettings {
+  /** Stem count range `[min, max]` (integers, 1 <= min <= max): the Seed picks the number of Stems in it. */
+  count: [number, number];
+  /** Stem length at full Growth, metres (> 0), before the length curve and variation. */
+  length: number;
+  /** Seed range: the Seed scales each Stem's length by up to ± this fraction (0..1). */
+  lengthVariation: number;
+  /** Radius at the base, metres (> 0). */
+  radius: number;
+  /** Tip radius as a fraction of the base radius (0 = point, 1 = cylinder). */
+  taper: number;
+  /** Number of sides around a Stem (integer >= 3). */
+  sides: number;
+  /** Number of sections along a Stem (integer >= 1). */
+  sections: number;
+  /** Seed range: random wander of a Stem's course at every Section (0..1), as a branch level's `bend`. */
+  bend: number;
+  /** Clump radius, metres (>= 0): how far from the centre the outermost Stems stand at the ground. */
+  clumpRadius: number;
+  /** Fan, degrees (0..90): how far the outermost Stems lean out from upright; inner Stems lean less. */
+  fan: number;
+  /** Arch (0..1): how far gravity bends the Stems over towards their tips; 0 = straight, 1 = arching over. */
+  arch: number;
+  /**
+   * Crown Shape length curve over a Stem's place in the clump (0 = centre .. 1 = edge): multiplies its
+   * length. Absent = flat (1). A mound or a ball has long centre Stems and shorter edge ones.
+   */
+  lengthProfile?: Keyframe<number>[];
+  /** Crown Shape angle curve over a Stem's place in the clump (0 = centre .. 1 = edge): multiplies its lean. Absent = flat (1). */
+  angleProfile?: Keyframe<number>[];
+}
+
+/** A Sculpt on a Shrub: the same as on a Tree, addressed by branch path (a Stem is "0", "1", ...). */
+export type ShrubSculpt = TreeSculpt;
+
+/**
+ * The Habit Block of a Shrub (ADR 0027): its clump of Stems, the Tree's branch levels hung on them and
+ * the Sculpts made on it.
+ */
+export interface ShrubBlock {
+  stems: StemsDefinition;
+  /** Branching levels on the Stems (0..{@link MAX_BRANCH_LEVELS} entries), as on a Tree. */
+  branches: BranchLevelDefinition[];
+  sculpts: ShrubSculpt[];
+}
+
 /** The look every Habit shares (ADR 0023): everything in a Plant Definition outside its Habit Block. */
 export interface PlantLook {
   schemaVersion: typeof CURRENT_SCHEMA_VERSION;
@@ -609,14 +719,9 @@ export interface PlantLook {
   scientificName?: string;
   /** Short description of that Species (1-2 sentences), copied by `Style.apply`. Optional; never changes geometry. */
   description?: string;
-  /**
-   * The uniform scale a Style gave this tree's real size (> 0), set by Painterly (ADR 0013; 1 on its own
-   * hand-sized Definitions). The lengths here are already scaled, so it never changes geometry: it only
-   * records that the tree is Painterly-sized, so applying Painterly again (also after another Style) does
-   * not shrink it twice. Absent = real size.
-   */
-  styleScale?: number;
   leaves: LeavesDefinition;
+  /** Flowers on the outermost twigs; absent = none. */
+  flowers?: FlowersDefinition;
   /** Fruit on the outermost twigs; absent = none. */
   fruit?: FruitDefinition;
   materials: MaterialsDefinition;
@@ -637,11 +742,17 @@ export interface ClimberDefinition extends PlantLook {
   climber: ClimberBlock;
 }
 
+/** A Shrub Definition: a Plant Definition of Habit Shrub, whose shape is in its `shrub` Habit Block. */
+export interface ShrubDefinition extends PlantLook {
+  habit: 'shrub';
+  shrub: ShrubBlock;
+}
+
 /**
  * The full parameter set that describes how a Plant is generated, independent of any Seed: the shared
  * look plus exactly one Habit Block, named after its `habit` (ADR 0035). Narrow it on `habit`.
  */
-export type PlantDefinition = TreeDefinition | ClimberDefinition;
+export type PlantDefinition = TreeDefinition | ClimberDefinition | ShrubDefinition;
 
 /**
  * Deep partial for Definition input. Objects may omit fields (they get defaults); arrays
@@ -688,3 +799,5 @@ export type DefinitionOf<I> = I extends { habit: infer H }
 
 /** {@link PlantDefinitionInput} of Habit Climber. */
 export type ClimberDefinitionInput = DefinitionInputOf<ClimberDefinition>;
+/** {@link PlantDefinitionInput} of Habit Shrub. */
+export type ShrubDefinitionInput = DefinitionInputOf<ShrubDefinition>;

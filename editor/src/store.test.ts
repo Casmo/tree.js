@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DEFINITION, DefinitionError } from '@casmo/tree.js';
-import lowPoly from '@casmo/tree.js/styles/low-poly';
-import { commonIvy } from '@casmo/tree.js/species';
+import { readFileSync } from 'node:fs';
+import { DEFAULT_DEFINITION, DEFAULT_SHRUB_DEFINITION, DefinitionError } from '@casmo/tree.js';
 import { createEditorStore } from './store';
+import { treeOf } from './test-tree';
 
 describe('editor store', () => {
   it('starts from a Definition with Seed 1, fully grown, in summer', () => {
@@ -14,9 +14,9 @@ describe('editor store', () => {
   it('edits a parameter of the Definition and tells listeners what changed', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     const seen: [number, number][] = [];
-    store.subscribe((state, previous) => seen.push([previous.definition.tree.trunk.length, state.definition.tree.trunk.length]));
+    store.subscribe((state, previous) => seen.push([treeOf(previous.definition).trunk.length, treeOf(state.definition).trunk.length]));
     store.editDefinition({ tree: { trunk: { length: 7.5 } } });
-    expect(store.state.definition.tree.trunk.length).toBe(7.5);
+    expect(treeOf(store.state.definition).trunk.length).toBe(7.5);
     expect(seen).toEqual([[DEFAULT_DEFINITION.tree.trunk.length, 7.5]]);
   });
 
@@ -39,7 +39,7 @@ describe('editor store', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     store.loadDefinition('{"schemaVersion": 1, "trunk": {"length": 3}}', 'old.json');
     expect(store.state.definition.schemaVersion).toBe(DEFAULT_DEFINITION.schemaVersion);
-    expect(store.state.definition.tree.trunk.length).toBe(3);
+    expect(treeOf(store.state.definition).trunk.length).toBe(3);
     expect(store.state.source).toBe('old.json');
   });
 
@@ -55,9 +55,21 @@ describe('editor store', () => {
     expect(calls).toBe(1);
   });
 
-  it('refuses a Definition of another Habit (Trees only for now) and keeps the current one', () => {
+  it('opens a .tree.json of every older schema version (v1-v3), migrated to Schema Version 4', () => {
+    for (const version of ['1', '2-broadleaf', '2-conifer', '3']) {
+      const json = readFileSync(new URL(`../../test/fixtures/definition-v${version}.json`, import.meta.url), 'utf8');
+      const store = createEditorStore({ definition: DEFAULT_SHRUB_DEFINITION });
+      store.loadDefinition(json, `old-v${version}.tree.json`);
+      expect(store.state.definition).toMatchObject({ schemaVersion: 4, habit: 'tree' });
+      expect(store.state.source).toBe(`old-v${version}.tree.json`);
+    }
+  });
+
+  it('designs a Plant of any Habit: a Shrub loads and edits like a Tree', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
-    expect(() => store.loadDefinition(lowPoly.apply(commonIvy), 'ivy.tree.json')).toThrow(DefinitionError);
-    expect(store.state.definition).toEqual(DEFAULT_DEFINITION);
+    store.loadDefinition(JSON.stringify(DEFAULT_SHRUB_DEFINITION), 'shrub.plant.json');
+    expect(store.state.definition.habit).toBe('shrub');
+    store.editDefinition({ shrub: { stems: { fan: 60 } } });
+    expect(store.state.definition).toMatchObject({ habit: 'shrub', shrub: { stems: { fan: 60 } } });
   });
 });

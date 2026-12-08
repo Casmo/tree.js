@@ -9,12 +9,12 @@ import {
   withMaterialFeatures,
   type MaterialFeatures,
   type StyleName,
-  type TreeDefinition,
+  type PlantDefinition,
 } from '@casmo/tree.js';
 import type { EditorState, EditorStore } from './store';
 import { currentStyle } from './style-switch';
 
-export function hasMaterialFeatures(definition: TreeDefinition): boolean {
+export function hasMaterialFeatures(definition: PlantDefinition): boolean {
   return Object.keys(materialFeaturesOf(definition)).length > 0;
 }
 
@@ -26,8 +26,7 @@ export function suggestedMaterialFeatures(state: Pick<EditorState, 'definition' 
 
 /** Sets exactly these Material Features (`{}` = all off), as one history step; nothing when unchanged. */
 export function applyMaterialFeatures(store: EditorStore, features: MaterialFeatures): void {
-  // withMaterialFeatures keeps the Habit, so a Tree stays a Tree (the store checks it again).
-  const next = withMaterialFeatures(store.state.definition, features) as TreeDefinition;
+  const next = withMaterialFeatures(store.state.definition, features);
   if (sameJson(next, store.state.definition)) return;
   store.set({ definition: next });
 }
@@ -56,7 +55,7 @@ export function setMaterialFeature(store: EditorStore, key: keyof MaterialFeatur
  * values. Null when anything else changed, a feature was switched on or off (Crown Normals at 0 count
  * as off), or nothing changed.
  */
-export function liveMaterialFeatureChange(previous: TreeDefinition, next: TreeDefinition): MaterialFeatures | null {
+export function liveMaterialFeatureChange(previous: PlantDefinition, next: PlantDefinition): MaterialFeatures | null {
   if (sameJson(previous, next)) return null;
   const before = materialFeaturesOf(previous);
   const after = materialFeaturesOf(next);
@@ -64,7 +63,7 @@ export function liveMaterialFeatureChange(previous: TreeDefinition, next: TreeDe
   const translucency = !!before.translucency && !!after.translucency;
   const occlusion = !!before.occlusion && !!after.occlusion;
   // Both with the live values blanked out (in place, so the key order stays): equal = nothing else changed.
-  const blank = (definition: TreeDefinition): TreeDefinition => ({
+  const blank = (definition: PlantDefinition): PlantDefinition => ({
     ...definition,
     materials: {
       ...definition.materials,

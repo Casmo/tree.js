@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, DefinitionError, type DefinitionPatchOf, type TreeDefinition } from '../definition';
 import { angleBetween, apart, DEG, expectNoKinks, segments, sub, turnAbout } from '../../test/branch-geometry';
-import { generatePlant, hashPlantData, trunkHeight, type PlantData, type SkeletonBranch, type TreeSkeleton, type Vec3 } from './index';
+import { generatePlant, hashPlantData, trunkHeight, type SkeletonBranch, type Vec3, type PlantData, type TreeSkeleton } from './index';
 
 const base = parseDefinition({ schemaVersion: 3, branches: [{ count: 4 }, { count: 2 }], leaves: { count: 3 } });
 const grow = (trunk: NonNullable<DefinitionPatchOf<TreeDefinition>['tree']>['trunk'], seed = 5) => generatePlant(extendDefinition(base, { tree: { trunk } }), seed);

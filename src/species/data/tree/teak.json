@@ -66,6 +66,12 @@
     "type": "fibrous",
     "color": "#a39886"
   },
+  "flowers": {
+    "type": "spike",
+    "count": 0.5,
+    "size": 0.25,
+    "sizeVariation": 0.2
+  },
   "roots": {
     "count": 7,
     "length": 0.3,
@@ -127,7 +133,7 @@
         "value": 0.4
       }
     ],
-    "blossom": [
+    "flowers": [
       {
         "t": 0.4,
         "value": 0
@@ -145,7 +151,12 @@
         "value": 0
       }
     ],
-    "blossomColor": "#f2efe2"
+    "flowerColor": [
+      {
+        "t": 0,
+        "value": "#f2efe2"
+      }
+    ]
   },
   "wind": {
     "trunk": 0.06,

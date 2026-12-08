@@ -14,12 +14,12 @@ import { uniform } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import type { GeometryBuffers, PlantData, SkeletonOf } from '../generator';
 import { clampGrowth, growthOptionsOf, growthPosition } from '../growth';
-import { createBarkMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
+import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures } from '../materials/material-features';
 import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type PlantShaderHooks } from '../materials/shader-hooks';
 import { assertWebGPURenderer } from '../renderer';
-import { applySeasonToLeafMaterial, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette, type SeasonUniform } from '../season';
+import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette, type SeasonUniform } from '../season';
 import { checkedSeason } from '../season/check';
 import { textureReady, type TextureOptions } from '../textures';
 import { seedRandom } from '../random';
@@ -112,9 +112,14 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
   readonly leaves: Mesh<BufferGeometry, MeshStandardNodeMaterial>;
   /** Fruit (empty geometry when the Definition has no Fruit). */
   readonly fruit: Mesh<BufferGeometry, MeshStandardNodeMaterial>;
-  /** This tree's Growth uniform (read by the wood, leaf and Fruit materials' `positionNode`). */
+  /**
+   * Flowers (ADR 0026; empty geometry when the Definition has no Flowers). The Flowers toggle: set
+   * `flowers.visible = false` to switch them off (as `fruit.visible` does for Fruit).
+   */
+  readonly flowers: Mesh<BufferGeometry, MeshStandardNodeMaterial>;
+  /** This tree's Growth uniform (read by the wood, leaf, Fruit and Flower materials' `positionNode`). */
   readonly growthUniform: UniformNode<'float', number>;
-  /** The Season uniform the leaf and Fruit materials read (shared nodes may reference it). */
+  /** The Season uniform the leaf, Fruit and Flower materials read (shared nodes may reference it). */
   readonly seasonUniform: SeasonUniform;
   /** This tree's response to the Wind, from `definition.wind`; `windResponse.set(...)` changes it live. */
   readonly windResponse: WindResponse;
@@ -153,7 +158,9 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.ready.catch(() => {}); // only reported to whoever awaits it
     const fruit = createFruitMaterial(look);
     this.fruit = plantMesh('fruit', toBufferGeometry(data.fruit), fruit);
-    this.add(this.wood, this.leaves, this.fruit);
+    const flowers = createFlowerMaterial(look);
+    this.flowers = plantMesh('flowers', toBufferGeometry(data.flowers), flowers);
+    this.add(this.wood, this.leaves, this.fruit, this.flowers);
 
     this.windBinding = new WindBinding(options.wind ?? sceneWind);
     this.windResponse = new WindResponse(definition.wind, {
@@ -172,9 +179,22 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     fruit.colorNode = fruitSeason.color;
     fruit.positionNode = growthPosition(this.growthUniform, fruitSeason.position, grows);
     applyWind(fruit, offset);
+    // Flowers: as Fruit, from the flower tracks; they ride their twig in the Wind (a raceme also swings).
+    const flowerSeason = createFlowerSeasonNodes(look.season, this.seasonUniform);
+    flowers.colorNode = flowerSeason.color;
+    flowers.positionNode = growthPosition(this.growthUniform, flowerSeason.position, grows);
+    const pendulum = definition.flowers?.type === 'raceme';
+    const flowerOffset = pendulum ? windOffset(this.windBinding, this.windResponse, { pendulum }) : offset;
+    applyWind(flowers, flowerOffset);
     // Wind-aware velocity (ADR 0011): only read by a scene pass with a velocity channel.
-    const motion = { source: this.windBinding, offset, shift: (previous: Node<'float'>) => windOffset(this.windBinding, this.windResponse, { time: previous }).sub(offset) };
+    const motionOf = (frame: { pendulum?: boolean }, now: Node<'vec3'>) => ({
+      source: this.windBinding,
+      offset: now,
+      shift: (previous: Node<'float'>) => windOffset(this.windBinding, this.windResponse, { ...frame, time: previous }).sub(now),
+    });
+    const motion = motionOf({}, offset);
     for (const material of [bark, leaf, fruit]) setWindMotion(material.positionNode as Node, motion);
+    setWindMotion(flowers.positionNode as Node, pendulum ? motionOf({ pendulum }, flowerOffset) : motion);
     this.season = options.season ?? 0;
     // Inner Glow (enchanted shading only): pulses with the shared Wind time, out of phase per tree by Seed.
     const glow = innerGlowOf(look);
@@ -192,7 +212,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
       });
     }
     this.features = new LiveMaterialFeatures(definition, [
-      { leaf, materials: [bark, leaf, fruit], crown: data.crown, growth: this.growthUniform },
+      { leaf, materials: [bark, leaf, fruit, flowers], crown: data.crown, growth: this.growthUniform },
     ]);
     const inputs = { season: this.seasonUniform, growth: this.growthUniform };
     this.hooks = new LiveShaderHooks(
@@ -200,6 +220,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
         partHookTarget('bark', bark, this.wood.geometry, inputs),
         partHookTarget('leaves', leaf, this.leaves.geometry, inputs),
         partHookTarget('fruit', fruit, this.fruit.geometry, inputs),
+        partHookTarget('flowers', flowers, this.flowers.geometry, inputs),
       ],
       definition.materials.shading,
       options.shaderHooks,
@@ -284,7 +305,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
 
   /**
    * Season: 0 (first day of spring) .. 1 (last day of winter); sets leaf colour, leaf coverage,
-   * blossom and Fruit (amount, size, colour) from the Definition's Season Profile. Values outside 0..1 wrap around the year.
+   * Flowers and Fruit (amount, size, colour) from the Definition's Season Profile. Values outside 0..1 wrap around the year.
    * Only updates a uniform, so it is cheap to animate.
    */
   get season(): number {

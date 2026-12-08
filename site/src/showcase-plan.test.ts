@@ -1,16 +1,15 @@
 import { STYLE_NAMES } from '@casmo/tree.js';
+import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
-import { treeSpecies } from './catalogue-build';
 import { FULL_TIER, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, showcaseTier, showcaseTreeHref } from './showcase-plan';
-import { TREE_SPECIES_NAMES } from './species-page';
 
-const SPECIES_IDS = TREE_SPECIES_NAMES.map((name) => treeSpecies(name).id);
+const SPECIES_IDS = SPECIES_NAMES.map((name) => SPECIES_BY_NAME[name].id);
 
 describe('the Showcase layout', () => {
   it('mixes broadleaf and conifer Species that all exist', () => {
     expect(SHOWCASE_SPECIES.length).toBeGreaterThanOrEqual(6);
     for (const id of SHOWCASE_SPECIES) expect(SPECIES_IDS).toContain(id);
-    const forms = new Set(SHOWCASE_SPECIES.map((id) => TREE_SPECIES_NAMES.map(treeSpecies).find((s) => s.id === id)!.form));
+    const forms = new Set(SHOWCASE_SPECIES.map((id) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)!).map((s) => (s.habit === 'tree' ? s.form : s.habit)));
     expect(forms).toEqual(new Set(['broadleaf', 'conifer']));
   });
 
@@ -84,7 +83,7 @@ describe('the Showcase backdrop', () => {
 
 describe('a tree’s link', () => {
   it('is its Species Page in the current Style, relative to the home page', () => {
-    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('trees/douglas-fir/?style=whimsical');
+    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('plants/douglas-fir/?style=whimsical');
   });
 });
 

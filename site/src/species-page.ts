@@ -1,8 +1,8 @@
-// The Species Page (/trees/<species-id>/): its title, facts, pre-rendered image and code snippet.
+// The Species Page (/plants/<species-id>/): its title, facts, pre-rendered image and code snippet.
 // Pure: used at build time to prerender every Species Page (species-page-build.ts) and in the
 // browser to show the page in the current Style and Seed (species-page-main.ts, later the Viewer).
 import type { BarkType, FruitType, SpeciesDefinition, StyleName, TreeForm } from '@casmo/tree.js';
-import { speciesNames, type SpeciesName, type SpeciesNameOf, type TreeSpeciesDefinition } from '@casmo/tree.js/species';
+import { SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
 import { leafTypeLabel } from './catalogue-view';
 
 /** The Seed a Species Page starts with: the one its pre-rendered images were made with (`npm run gallery`). */
@@ -15,16 +15,10 @@ export interface SpeciesShown {
   seed: number;
 }
 
-/** Id of a Species the site shows. */
-export type TreeSpeciesName = SpeciesNameOf<'tree'>;
+const isSpeciesName = (value: string | undefined): value is SpeciesName => value !== undefined && (SPECIES_NAMES as readonly string[]).includes(value);
 
-/** Ids of the Species the site shows, sorted: the tree Species (Tree-only until the site shows Climbers). */
-export const TREE_SPECIES_NAMES: readonly TreeSpeciesName[] = speciesNames('tree');
-
-const isSpeciesName = (value: string | undefined): value is TreeSpeciesName => value !== undefined && (TREE_SPECIES_NAMES as readonly string[]).includes(value);
-
-/** `value` (a page's data-species) as the id of a Species the site shows; throws for anything else. */
-export function parseSpeciesName(value: string | undefined): TreeSpeciesName {
+/** `value` (a page's data-species) as a Species id; throws for anything else. */
+export function parseSpeciesName(value: string | undefined): SpeciesName {
   if (isSpeciesName(value)) return value;
   throw new Error(`Unknown Species "${value}"`);
 }
@@ -45,10 +39,10 @@ export function speciesTitle(species: SpeciesDefinition): string {
   return species.scientificName ? `${species.name} (${species.scientificName}) - tree.js` : `${species.name} - tree.js`;
 }
 
-/** The facts: Form, Leaf Type, Bark Type and Fruit Type ('None' without Fruit). */
-export function speciesFacts(species: TreeSpeciesDefinition): SpeciesFact[] {
+/** The facts: Form (a Tree's; a Shrub shows its Habit), Leaf Type, Bark Type and Fruit Type ('None' without Fruit). */
+export function speciesFacts(species: SpeciesDefinition): SpeciesFact[] {
   return [
-    { label: 'Form', value: FORM_LABELS[species.form] },
+    species.habit === 'tree' ? { label: 'Form', value: FORM_LABELS[species.form] } : { label: 'Habit', value: 'Shrub' },
     { label: 'Leaf Type', value: leafTypeLabel(species.foliage.type) },
     { label: 'Bark Type', value: barkTypeLabel(species.bark.type) },
     { label: 'Fruit Type', value: fruitTypeLabel(species.fruit?.type) },

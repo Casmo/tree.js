@@ -3,7 +3,7 @@
 // swaps it in for the `<!-- site-nav -->` placeholder of each page.
 
 /** A top-level section of the site, by its first path segment ('' is Home). */
-export type NavSection = '' | 'trees' | 'styles' | 'getting-started' | 'editor';
+export type NavSection = '' | 'plants' | 'styles' | 'getting-started' | 'editor';
 
 export const GITHUB_URL = 'https://github.com/Casmo/tree.js';
 export const NPM_URL = 'https://www.npmjs.com/package/@casmo/tree.js';
@@ -11,13 +11,13 @@ export const NPM_URL = 'https://www.npmjs.com/package/@casmo/tree.js';
 /** Internal entries: path from the site root. Tree Site pages carry the remembered Style (`data-site-link`); the Tree Editor does not read it. */
 const INTERNAL: { label: string; section: NavSection; site: boolean }[] = [
   { label: 'Home', section: '', site: true },
-  { label: 'Trees', section: 'trees', site: true },
+  { label: 'Plants', section: 'plants', site: true },
   { label: 'Styles', section: 'styles', site: true },
   { label: 'Getting started', section: 'getting-started', site: true },
   { label: 'Editor', section: 'editor', site: false },
 ];
 
-/** The relative path from a page (its path inside the site, e.g. 'trees/oak/index.html') back to the site root: './', '../', … */
+/** The relative path from a page (its path inside the site, e.g. 'plants/oak/index.html') back to the site root: './', '../', … */
 export function rootOf(pagePath: string): string {
   const depth = pagePath.replace(/^\/+/, '').split('/').length - 1;
   return depth === 0 ? './' : '../'.repeat(depth);
@@ -29,7 +29,7 @@ export function sectionOf(pagePath: string): NavSection {
   return INTERNAL.find((entry) => entry.section !== '' && entry.section === first)?.section ?? '';
 }
 
-/** Nav markup (skip link + sticky header) for the page at `pagePath` (path inside the site, e.g. 'trees/index.html'). */
+/** Nav markup (skip link + sticky header) for the page at `pagePath` (path inside the site, e.g. 'plants/index.html'). */
 export function renderNav(pagePath: string): string {
   const root = rootOf(pagePath);
   const current = sectionOf(pagePath);

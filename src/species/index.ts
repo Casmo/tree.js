@@ -37,8 +37,11 @@ export function speciesNames(habit?: Habit): SpeciesName[] {
  * Downloads a Species (dynamic import) and resolves to it, validated and migrated to the current Species Version
  * (`parseSpecies`). Rejects for an unknown id.
  */
-export async function loadSpecies(id: SpeciesName): Promise<SpeciesDefinition> {
+export async function loadSpecies<N extends SpeciesName>(id: N): Promise<SpeciesOf<N>> {
   const load = Object.hasOwn(SPECIES_LOADERS, id) ? SPECIES_LOADERS[id] : undefined;
   if (!load) throw new Error(`Unknown tree.js Species "${id}". Species: ${SPECIES_NAMES.join(', ')}.`);
-  return parseSpecies((await load()).default);
+  return parseSpecies((await load()).default) as SpeciesOf<N>;
 }
+
+/** The Species of an id, narrowed to its Habit (`SpeciesOf<'oak'>` is a Tree Species). */
+export type SpeciesOf<N extends SpeciesName> = Extract<SpeciesDefinition, { habit: (typeof SPECIES_HABITS)[N] }>;

@@ -6,7 +6,7 @@
 // whole drag becomes ONE store change - one undo step - when the pointer is released. Escape cancels.
 // Picking uses the generated mesh, i.e. the tree's fully grown shape without Wind.
 import * as THREE from 'three/webgpu';
-import type { TreeDefinition, Vec3 } from '@casmo/tree.js';
+import type { PlantDefinition, Vec3 } from '@casmo/tree.js';
 import type { PanelContext } from '../panels/types';
 import type { EditorState } from '../store';
 import { brushBranches, dragTurn, nearestBranch } from './pick';
@@ -24,8 +24,8 @@ interface Hit {
 }
 
 type Stroke =
-  | { tool: 'move'; path: string; base: Vec3; from: Vec3; plane: THREE.Plane; edited: TreeDefinition | null }
-  | { tool: 'paint'; painted: Set<string>; edited: TreeDefinition | null };
+  | { tool: 'move'; path: string; base: Vec3; from: Vec3; plane: THREE.Plane; edited: PlantDefinition | null }
+  | { tool: 'paint'; painted: Set<string>; edited: PlantDefinition | null };
 
 const HIGHLIGHT = '#ff7a1a';
 
@@ -211,7 +211,7 @@ export class SculptViewport {
     this.showHighlight([]);
   }
 
-  private commit(definition: TreeDefinition): void {
+  private commit(definition: PlantDefinition): void {
     try {
       this.context.store.set({ definition });
       this.context.report(null);
@@ -222,7 +222,7 @@ export class SculptViewport {
   }
 
   /** Shows `definition` in the preview without touching the store (during a stroke). */
-  private showEdited(definition: TreeDefinition): void {
+  private showEdited(definition: PlantDefinition): void {
     const next = { ...this.context.store.state, definition };
     this.context.preview.show(next, this.shown);
     this.shown = next;
@@ -231,7 +231,8 @@ export class SculptViewport {
   private brushTargets(hit: Hit): string[] {
     const tree = this.context.preview.tree;
     if (!tree) return [];
-    return brushBranches(tree.data.skeleton.branches, tree.definition.tree.branches.length, hit.point, this.brushSize);
+    const { branches } = tree.definition.habit === 'tree' ? tree.definition.tree : tree.definition.shrub;
+    return brushBranches(tree.data.skeleton.branches, branches.length, hit.point, this.brushSize);
   }
 
   private subtree(path: string): string[] {

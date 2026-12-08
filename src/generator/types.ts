@@ -36,6 +36,12 @@ export interface SkeletonBranch {
    * (ADR 0021). Absent for side branches, Stems and Roots.
    */
   tip?: true;
+  /**
+   * A Shrub's Stem only (ADR 0027): when it sprouts from the ground, as a share (0..1) of the Growth
+   * timeline before the warp of `variation.growth`; the Seed picks it, so a young Shrub has only a few Stems.
+   * Absent for every other part: a Tree's Stems are there from Growth 0.
+   */
+  sprout?: number;
 }
 
 /**
@@ -97,7 +103,13 @@ export interface SkeletonFruit {
   tint: Vec3;
 }
 
-/** The skeleton of a Tree: Stems and branch levels, with leaves, Fruit and Roots. */
+/**
+ * One Flower (ADR 0026). `id` is `<branch path>/<index>`, stable for a given Definition and Seed. Its
+ * `direction` is its pose (facing out or up, hanging, standing; see `FlowerType`).
+ */
+export type SkeletonFlower = SkeletonFruit;
+
+/** The skeleton of a Tree: Stems and branch levels, with leaves, Flowers, Fruit and Roots. */
 export interface TreeSkeleton {
   habit: 'tree';
   /** Stems (trunks) first, then breadth first: all of level 1, all of level 2, ... */
@@ -105,6 +117,8 @@ export interface TreeSkeleton {
   leaves: SkeletonLeaf[];
   /** Fruit on the outermost twigs (empty without a `fruit` block). */
   fruit: SkeletonFruit[];
+  /** Flowers on the fully grown outermost twigs (empty without a `flowers` block). */
+  flowers: SkeletonFlower[];
   /**
    * Roots (ADR 0007), Stem by Stem (empty without a `roots` block), with paths `<stem path>/r<i>`
    * (e.g. "0/r0", "0/r1") and their Stem's path as `parent` (see `SkeletonRoot`).
@@ -134,7 +148,7 @@ export interface VertexAttribute {
  */
 export interface PlantAttributes {
   [name: string]: VertexAttribute;
-  /** Part level: 0 = trunk, n = branching level n, leaves = number of branch levels + 1, Fruit = levels + 2. */
+  /** Part level: 0 = trunk, n = branching level n, leaves = number of branch levels + 1, Fruit = levels + 2, Flowers = levels + 3. */
   aLevel: VertexAttribute;
   /** Position of the vertex along its part, 0 at the base to 1 at the tip. */
   aAlong: VertexAttribute;
@@ -152,14 +166,15 @@ export interface PlantAttributes {
   aGrowth: VertexAttribute;
   /**
    * Season (vec3): x = timing shift from the Seed (within ± `variation.season`), y = coverage rank,
-   * z = blossom rank (0..1, leaves only; 0 on wood). See `leafSeason` in src/season.
-   * On Fruit: y = the Fruit's rank, z = 0 (see `fruitSeason`).
+   * z = flower rank (0..1, leaves only, for the Impostor's flower tint; 0 on wood). See `leafSeason` in src/season.
+   * On Fruit: y = the Fruit's rank, z = 0 (see `fruitSeason`); on Flowers: y = the Flower's rank, z = 0 (see `flowerSeason`).
    */
   aSeason: VertexAttribute;
   /**
    * Wind weights (vec3, each 0..1): x = trunk sway (pinned at the ground, 1 at the trunk top),
    * y = branch sway (0 on the trunk, rising towards the outermost twigs), z = leaf flutter (0 on wood,
-   * 0 at a leaf base, 1 at its tip). Fruit has its twig's branch sway at the attachment point and no flutter. See `generator/wind.ts`.
+   * 0 at a leaf base, 1 at its tip). Fruit and Flowers have their twig's branch sway at the attachment point and no flutter;
+   * a raceme's z runs from 0 to −1 instead (its pendulum swing). See `generator/wind.ts`.
    */
   aWind: VertexAttribute;
 }
@@ -191,14 +206,33 @@ export interface LeafGrowth {
   twigOrigin: Vec3;
 }
 
-/** Growth windows per part, parallel to `TreeSkeleton.branches`, `.leaves` and `.fruit`. */
+/**
+ * The skeleton of a Shrub (ADR 0027): its clump of Stems and the branch levels on them, with leaves,
+ * Flowers and Fruit. No Roots (`roots` is always empty).
+ */
+export interface ShrubSkeleton {
+  habit: 'shrub';
+  /** Stems first (with their `sprout`), then breadth first: all of level 1, all of level 2, ... */
+  branches: SkeletonBranch[];
+  leaves: SkeletonLeaf[];
+  /** Fruit on the outermost twigs (empty without a `fruit` block). */
+  fruit: SkeletonFruit[];
+  /** Flowers on the fully grown outermost twigs (empty without a `flowers` block). */
+  flowers: SkeletonFlower[];
+  /** Always empty: a Shrub has no Roots (kept so every skeleton reads alike). */
+  roots: SkeletonRoot[];
+}
+
+/** Growth windows per part, parallel to `TreeSkeleton.branches`, `.leaves`, `.fruit` and `.flowers`. */
 export interface GrowthTiming {
   branches: GrowthWindow[];
   /** Each leaf's own window, from Leaf Start (plus its stagger) to Growth 1; it also rides on its twig's sprout (ADR 0020). */
   leaves: GrowthWindow[];
   /** Fruit grows only in the last part of Growth (from about 0.7), on a fully grown twig. */
   fruit: GrowthWindow[];
-  /** Roots grow like the trunk: present from Growth 0 ({ start: 0, end: 0 }), scaled with the whole tree. */
+  /** Flowers grow from Flowering Growth (about 0.6), on a fully grown twig. */
+  flowers: GrowthWindow[];
+  /** Roots grow like the trunk: present from Growth 0 ({ start: 0, end: 0 }), scaled with the whole tree. Empty for a Shrub. */
   roots: GrowthWindow[];
 }
 
@@ -254,21 +288,23 @@ export interface ClimberSkeleton {
   leaves: SkeletonLeaf[];
   /** Fruit (none yet). */
   fruit: SkeletonFruit[];
+  /** Flowers (none yet). */
+  flowers: SkeletonFlower[];
 }
 
 /** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */
-export type PlantSkeleton = TreeSkeleton | ClimberSkeleton;
-
-/** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
+export type PlantSkeleton = TreeSkeleton | ClimberSkeleton | ShrubSkeleton;
 
 /** The skeleton each Habit grows, by Habit. */
 interface SkeletonByHabit {
   tree: TreeSkeleton;
   climber: ClimberSkeleton;
+  shrub: ShrubSkeleton;
 }
 /** The skeleton a Plant Definition of type `D` grows. */
 export type SkeletonOf<D extends { habit: keyof SkeletonByHabit }> = SkeletonByHabit[D['habit']];
 
+/** Everything the Generator produces for one Definition + Seed. Pure data, Node-safe. */
 export interface PlantData<S extends PlantSkeleton = PlantSkeleton> {
   seed: number;
   skeleton: S;
@@ -278,6 +314,8 @@ export interface PlantData<S extends PlantSkeleton = PlantSkeleton> {
   leaves: GeometryBuffers;
   /** Fruit solids, vertex coloured (the Seed's tint). Empty buffers without Fruit. */
   fruit: GeometryBuffers;
+  /** Flower solids, vertex coloured (the Seed's tint). Empty buffers without Flowers. */
+  flowers: GeometryBuffers;
   /** When each part grows (the Seed shifts it within `variation.growth`). Also in the `aGrowth` attribute. */
   growth: GrowthTiming;
   /**

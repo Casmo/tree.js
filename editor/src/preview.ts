@@ -1,11 +1,11 @@
-// Live preview: one Tree on WebGPURenderer, kept in sync with the editor store.
+// Live preview: one Plant (of any Habit) on WebGPURenderer, kept in sync with the editor store.
 // A new Definition or Seed regenerates the tree; Growth, Season and retuning a Material Feature that
 // stays on (Crown Normals amount, Leaf Translucency settings, Structural Occlusion strength) only write
 // its uniforms.
 // Rendering is on demand (one frame per change, or while the camera moves).
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createTree, type Plant, type TreeDefinition } from '@casmo/tree.js';
+import { createPlant, type Plant, type PlantDefinition } from '@casmo/tree.js';
 import { framingBox } from './framing';
 import { liveInnerGlowChange } from './inner-glow';
 import { liveMaterialFeatureChange } from './material-features';
@@ -28,8 +28,8 @@ export class Preview {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
   readonly controls: OrbitControls;
-  /** The tree on show (replaced when the Definition or Seed changes). */
-  tree: Plant<TreeDefinition> | null = null;
+  /** The tree on show (replaced when the Definition or Seed changes). The editor designs Trees and Shrubs (Climbers come later). */
+  tree: Plant<Exclude<PlantDefinition, { habit: 'climber' }>> | null = null;
   /** The preview's sun (casts shadows only while asked to, see {@link setSunShadows}). */
   readonly sun = new THREE.DirectionalLight('#ffffff', 2.5);
   /** The camera's distance from the framed tree (see {@link frame}), in metres. */
@@ -120,7 +120,7 @@ export class Preview {
         this.tree.growth = state.growth;
         this.tree.season = state.season;
       } else if (regenerate) {
-        const tree = createTree(state.definition, { seed: state.seed, growth: state.growth, season: state.season });
+        const tree = createPlant(state.definition, { seed: state.seed, growth: state.growth, season: state.season }) as Plant<Exclude<PlantDefinition, { habit: 'climber' }>>;
         this.tree?.dispose();
         this.tree = tree;
         this.scene.add(tree);

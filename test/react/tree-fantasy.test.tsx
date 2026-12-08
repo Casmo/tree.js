@@ -1,14 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { DEFAULT_INNER_GLOW, hashPlantData, type Plant, type TreeDefinition } from '../../src/index';
+import { DEFAULT_INNER_GLOW, hashPlantData, type Plant as TreeObject, type TreeDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import { Tree } from '../../src/react';
 import { oak } from '../../src/species';
 import whimsical from '../../src/styles/whimsical';
 import enchanted from '../../src/styles/enchanted';
-
-/** A Plant of Habit Tree: every Plant these tests put in the scene is one. */
-type TreeObject = Plant<TreeDefinition>;
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,7 +31,7 @@ describe('<Tree> with a Fantasy Style Definition (React Three Fiber)', () => {
     renderer = await ReactThreeTestRenderer.create(<Tree definition={definition} seed={7} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.definition.materials.shading).toBe('whimsical');
-    expect(tree.definition.tree.trunk.twistStyle).toBe('corkscrew');
+    expect((tree.definition as TreeDefinition).tree.trunk.twistStyle).toBe('corkscrew');
     expect(hashPlantData(tree.data)).toBe(hashPlantData(generatePlant(definition, 7)));
     expect((tree.wood.material as { isWhimsicalMaterial?: boolean }).isWhimsicalMaterial).toBe(true);
     expect((tree.leaves.material as { isWhimsicalMaterial?: boolean }).isWhimsicalMaterial).toBe(true);
@@ -47,7 +44,7 @@ describe('<Tree> with a Fantasy Style Definition (React Three Fiber)', () => {
     renderer = await ReactThreeTestRenderer.create(<Tree definition={definition} seed={7} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.definition.materials.shading).toBe('enchanted');
-    expect(tree.definition.tree.trunk.twistStyle).toBe('snake');
+    expect((tree.definition as TreeDefinition).tree.trunk.twistStyle).toBe('snake');
     expect(hashPlantData(tree.data)).toBe(hashPlantData(generatePlant(definition, 7)));
     expect((tree.wood.material as { isEnchantedMaterial?: boolean }).isEnchantedMaterial).toBe(true);
     expect(tree.leaves.material.emissiveNode).not.toBeNull();

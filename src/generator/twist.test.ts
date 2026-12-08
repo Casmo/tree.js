@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, type BranchLevelDefinition, type TreeDefinitionInput } from '../definition';
 import { angleBetween, apart, carried, cross, DEG, dot, expectNoKinks, mean, scale, segments, sideAt, sub, turnAbout, turned, turnsAround, unit } from '../../test/branch-geometry';
-import { generatePlant, hashPlantData, type PlantData, type SkeletonBranch, type TreeSkeleton, type Vec3 } from './index';
+import { generatePlant, hashPlantData, type SkeletonBranch, type Vec3, type PlantData, type TreeSkeleton } from './index';
 
 /** Turns of a branch: the local peaks of how far its segments swing away from its start direction. */
 const turnsOf = (b: SkeletonBranch) => {
@@ -379,7 +379,7 @@ describe('Corkscrew rolls its bark and what grows on it (ADR 0016)', () => {
     generatePlant(
       parseDefinition({
         schemaVersion: 4,
-        habit: 'tree' as const,
+        habit: 'tree',
         tree: {
           branches: more.map((m, i) => ({ count: i === 0 ? 3 : 6, sections: i === 0 ? 2 : 7, bend: 0, gravity: 0, spiral: 0, ...m })),
         },

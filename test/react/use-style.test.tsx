@@ -1,12 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Suspense } from 'react';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import type { Plant, PlantStyle, TreeDefinition } from '../../src/index';
+import type { Plant as TreeObject, PlantStyle, TreeDefinition } from '../../src/index';
 import { Tree, useStyle } from '../../src/react';
 import { oak } from '../../src/species';
-
-/** A Plant of Habit Tree: every Plant these tests put in the scene is one. */
-type TreeObject = Plant<TreeDefinition>;
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -112,7 +109,7 @@ describe('useStyle', () => {
     const [species, conifer] = renderer.scene.children.map((c) => c.instance as TreeObject);
     expect(species!.definition).toEqual(painterly.apply(oak));
     expect(species!.definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
-    expect(species!.definition.tree.trunk.length).toBeLessThan(oak.trunk.length * 0.5); // drawn at its Painterly size
+    expect((species!.definition as TreeDefinition).tree.trunk.length).toBe(oak.trunk.length); // drawn at real size (ADR 0028)
     expect(conifer!.definition).toEqual(painterly.conifer);
     expect(species!.leaves.geometry.getAttribute('position').count).toBeGreaterThan(0);
     await renderer.unmount();

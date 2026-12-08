@@ -37,7 +37,7 @@ const GUIDE: Record<StyleName, { summary: string; examples: string[] }> = {
     examples: ['oak', 'douglas-fir', 'birch', 'walnut'],
   },
   painterly: {
-    summary: 'Hand-painted: soft wrapped light, crowns of clumped Leaf Masses from a dark core to a sunlit edge, and painted bark. Every tree is scaled to 2-4 m for top-down and tycoon cameras.',
+    summary: 'Hand-painted: soft wrapped light, crowns of clumped Leaf Masses from a dark core to a sunlit edge, and painted bark. Made for top-down and tycoon cameras; ask for a Target Height of [2, 4] to keep trees small.',
     examples: ['beech', 'cedar', 'apple', 'baobab'],
   },
   whimsical: {
@@ -69,8 +69,8 @@ export function styleSections(): StyleSection[] {
         id,
         name: species.name,
         scientificName: species.scientificName ?? '',
-        thumbnail: `../trees/${thumbnailPath(id, style)}`,
-        href: `../trees/${id}/?style=${style}`,
+        thumbnail: `../plants/${thumbnailPath(id, style)}`,
+        href: `../plants/${id}/?style=${style}`,
       };
     }),
   }));

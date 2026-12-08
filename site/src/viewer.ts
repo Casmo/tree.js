@@ -5,7 +5,7 @@
 // auto-rotates, the camera glides or the tree sways in the Wind.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createTree, loadStyle, Wind, type Plant, type TreeDefinition } from '@casmo/tree.js';
+import { createTree, loadStyle, Wind, type Plant } from '@casmo/tree.js';
 import { loadSpecies } from '@casmo/tree.js/species';
 import { Snow, snowCoverHooks } from '@casmo/tree.js/weather';
 import { gpuBackend, type GpuBackend } from './browser';
@@ -44,8 +44,8 @@ export class Viewer {
   readonly wind = new Wind({ direction: [1, 0, 0.4], strength: 0 });
   /** The Snow Cover amount (the Snow slider), followed by the tree's Snow Cover hooks. */
   readonly snow = new Snow();
-  /** The tree on show (replaced when the Style or Seed changes). Tree-only until the site shows Climbers. */
-  tree: Plant<TreeDefinition> | null = null;
+  /** The tree on show (replaced when the Style or Seed changes). */
+  tree: Plant | null = null;
   /** Trees generated so far: Growth and Season never add one, a Style or Seed change does. */
   generations = 0;
   /** Frames drawn so far. */

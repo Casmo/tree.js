@@ -1,6 +1,7 @@
-import { birch, douglasFir, oak } from '@casmo/tree.js/species';
+import { SPECIES_BY_NAME } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
 import { parseSpeciesName, speciesFacts, speciesImagePath, speciesSnippet, speciesTitle } from './species-page';
+import { prerenderSpeciesPage, SPECIES_PAGES, speciesOfPage } from './species-page-build';
 
 describe('the Species Page', () => {
   it('reads its Species id from the page and rejects anything that is not a Species', () => {
@@ -10,21 +11,21 @@ describe('the Species Page', () => {
   });
 
   it('is titled with the English and Scientific Name', () => {
-    expect(speciesTitle(oak)).toBe('Oak (Quercus robur) - tree.js');
+    expect(speciesTitle(SPECIES_BY_NAME.oak)).toBe('Oak (Quercus robur) - tree.js');
   });
 
   it('lists Form, Leaf Type, Bark Type and Fruit Type', () => {
-    expect(speciesFacts(oak)).toEqual([
+    expect(speciesFacts(SPECIES_BY_NAME.oak)).toEqual([
       { label: 'Form', value: 'Broadleaf' },
       { label: 'Leaf Type', value: 'Lobed' },
       { label: 'Bark Type', value: 'Furrowed' },
       { label: 'Fruit Type', value: 'Nut' },
     ]);
-    expect(speciesFacts(douglasFir).map((fact) => fact.value)).toEqual(['Conifer', 'Needle', 'Furrowed', 'Cone']);
+    expect(speciesFacts(SPECIES_BY_NAME['douglas-fir']).map((fact) => fact.value)).toEqual(['Conifer', 'Needle', 'Furrowed', 'Cone']);
   });
 
   it('says a Species without Fruit bears none', () => {
-    expect(speciesFacts(birch)).toContainEqual({ label: 'Fruit Type', value: 'None' });
+    expect(speciesFacts(SPECIES_BY_NAME.birch)).toContainEqual({ label: 'Fruit Type', value: 'None' });
   });
 
   it('shows the pre-rendered image of the Species in the Style, next to the Catalogue thumbnails', () => {
@@ -49,5 +50,19 @@ describe('the Species Page', () => {
     expect(snippet).toContain("import { douglasFir } from '@casmo/tree.js/species';");
     expect(snippet).toContain("import stylizedPainterly from '@casmo/tree.js/styles/stylized-painterly';");
     expect(snippet).toContain('createTree(stylizedPainterly.apply(douglasFir), { seed: 42 });');
+  });
+});
+
+describe('the Species Pages in the site', () => {
+  it('live at plants/<species-id>/, one per Species', () => {
+    expect(SPECIES_PAGES).toContain('plants/oak/index.html');
+    expect(speciesOfPage('/plants/douglas-fir/index.html')).toBe('douglas-fir');
+    expect(speciesOfPage('plants/oak/index.html')).toBe('oak');
+    expect(speciesOfPage('trees/oak/index.html')).toBeUndefined();
+    expect(speciesOfPage('plants/index.html')).toBeUndefined();
+  });
+
+  it('link back to the Catalogue as "All plants"', () => {
+    expect(prerenderSpeciesPage('<!-- species-page -->', 'oak')).toContain('<a href="../" data-site-link><span aria-hidden="true">← </span>All plants</a>');
   });
 });

@@ -52,10 +52,10 @@ test('the Style strip switches the forest, stops auto-cycling and becomes the re
   await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'whimsical', null, { timeout: 120_000 });
   expect(await showcaseState(page)).toMatchObject({ autoCycling: false, style: 'whimsical' });
   expect(await page.evaluate(() => window.treeSite!.style)).toBe('whimsical');
-  await expect(page.getByRole('link', { name: 'Browse trees' })).toHaveAttribute('href', 'trees/?style=whimsical');
-  await expect(page.locator('.featured-species img').first()).toHaveAttribute('src', 'trees/thumbnails/oak-whimsical.jpg');
+  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=whimsical');
+  await expect(page.locator('.featured-species img').first()).toHaveAttribute('src', 'plants/thumbnails/oak-whimsical.jpg');
   // Remembered across the site.
-  await page.goto(`${SITE}trees/`);
+  await page.goto(`${SITE}plants/`);
   await page.waitForFunction(() => window.treeSite?.status === 'ready');
   expect(await page.evaluate(() => window.treeSite!.style)).toBe('whimsical');
 });
@@ -95,7 +95,7 @@ test('hovering a tree Highlights it, and clicking it opens its Species Page in t
   await page.mouse.move(tree!.x, tree!.y);
   await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, tree!.species, { timeout: 30_000 });
   await page.mouse.click(tree!.x, tree!.y);
-  await page.waitForURL(`${SITE}trees/${tree!.species}/?style=low-poly`, { timeout: 30_000 });
+  await page.waitForURL(`${SITE}plants/${tree!.species}/?style=low-poly`, { timeout: 30_000 });
   await expect(page.locator('main.species')).toHaveAttribute('data-species', tree!.species);
 });
 
@@ -105,15 +105,15 @@ test('the CTAs, the Style links and the featured Species below the Showcase lead
   await page.route(/\/assets\/showcase-[^/]*\.js$/, (route) => route.fulfill({ status: 404, body: 'blocked' }));
   await page.goto(`${SITE}?style=painterly`);
   await page.waitForFunction(() => window.treeSite?.status === 'ready');
-  await expect(page.getByRole('link', { name: 'Browse trees' })).toHaveAttribute('href', 'trees/?style=painterly');
+  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=painterly');
   await expect(page.getByRole('link', { name: 'Open Editor' })).toHaveAttribute('href', 'editor/');
   const styleLinks = page.locator('.style-links a');
   await expect(styleLinks).toHaveCount(STYLES.length);
   for (const [i, style] of STYLES.entries()) await expect(styleLinks.nth(i)).toHaveAttribute('href', `styles/?style=painterly#${style}`);
   const cards = page.locator('.featured-species .card-link');
   expect(await cards.count()).toBeGreaterThanOrEqual(4);
-  await expect(cards.first()).toHaveAttribute('href', 'trees/oak/?style=painterly');
-  await expect(page.locator('.featured-species img').first()).toHaveAttribute('src', 'trees/thumbnails/oak-painterly.jpg');
+  await expect(cards.first()).toHaveAttribute('href', 'plants/oak/?style=painterly');
+  await expect(page.locator('.featured-species img').first()).toHaveAttribute('src', 'plants/thumbnails/oak-painterly.jpg');
   // Every link and thumbnail resolves inside the artefact.
   const urls = await page.evaluate(() => [
     ...[...document.querySelectorAll<HTMLAnchorElement>('.home-body a')].map((a) => a.href.split('#')[0]!),
@@ -123,7 +123,7 @@ test('the CTAs, the Style links and the featured Species below the Showcase lead
   await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.status === 'error');
   await expect(page.locator('.showcase-status')).toHaveText('The live Showcase needs a browser with WebGPU or WebGL2.');
   await cards.first().click();
-  await page.waitForURL(`${SITE}trees/oak/?style=painterly`);
+  await page.waitForURL(`${SITE}plants/oak/?style=painterly`);
 });
 
 // Tiers (#179): what the Showcase draws depends on the device and the visitor's preferences.
@@ -190,7 +190,7 @@ test('without WebGPU or WebGL2 the promo video and its poster show instead of th
   // No promise of orbiting or clicking trees in a video.
   await expect(page.getByText(/Drag to look around/)).toBeHidden();
   // The rest of the home page: the remembered Style, the CTAs and the featured Species.
-  await expect(page.getByRole('link', { name: 'Browse trees' })).toHaveAttribute('href', 'trees/?style=whimsical');
+  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=whimsical');
   await page.locator('.featured-species .card-link').first().click();
-  await page.waitForURL(`${SITE}trees/oak/?style=whimsical`);
+  await page.waitForURL(`${SITE}plants/oak/?style=whimsical`);
 });

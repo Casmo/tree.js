@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition, DefinitionError } from '../definition';
 import { withoutTipBranches } from '../../test/definitions';
-import { generatePlant, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData, type TreeSkeleton, type Vec3 } from './index';
+import { generatePlant, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData, type Vec3, type TreeSkeleton } from './index';
 
 const base = parseDefinition({
   schemaVersion: 3,

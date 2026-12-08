@@ -16,7 +16,7 @@ export { DefinitionError } from './schema';
  * Throws {@link DefinitionError} naming the first bad field (`field`, e.g. `tree.branches[1].angle`).
  * Never mutates `input`.
  */
-export function parseDefinition<I>(input: I): DefinitionOf<I> {
+export function parseDefinition<const I>(input: I): DefinitionOf<I> {
   return parse(input) as DefinitionOf<I>;
 }
 

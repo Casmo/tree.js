@@ -1,0 +1,259 @@
+{
+  "id": "rugosa-rose",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Rugosa Rose",
+  "scientificName": "Rosa rugosa",
+  "description": "A tough, rounded rose bush of many arching stems with wrinkled leaves. Its pink or white cup flowers come in early summer and again until autumn, followed by glossy red hips that last into winter.",
+  "stems": {
+    "count": [
+      7,
+      11
+    ],
+    "length": 1.2,
+    "lengthVariation": 0.2,
+    "radius": 0.013,
+    "taper": 0.45,
+    "bend": 0.15,
+    "clumpRadius": 0.22,
+    "fan": 35,
+    "arch": 0.15,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 0.92
+      },
+      {
+        "t": 1,
+        "value": 0.7
+      }
+    ]
+  },
+  "branches": [
+    {
+      "count": 4,
+      "start": 0.3,
+      "end": 0.95,
+      "angle": 48,
+      "angleVariation": 0.25,
+      "spiral": 137.5,
+      "length": 0.4,
+      "lengthVariation": 0.25,
+      "radius": 0.7,
+      "taper": 0.5,
+      "bend": 0.2,
+      "gravity": -0.1
+    }
+  ],
+  "foliage": {
+    "type": "compound",
+    "density": 0.5,
+    "size": 0.13,
+    "sizeVariation": 0.25,
+    "start": 0.1,
+    "angle": 50
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#6e5a3e"
+  },
+  "flowers": {
+    "type": "cup",
+    "count": 0.8,
+    "size": 0.08,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.5,
+    "palettes": [
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#c8327a"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#d9488c"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#f4f0ea"
+          }
+        ]
+      }
+    ]
+  },
+  "fruit": {
+    "type": "round",
+    "count": 0.4,
+    "size": 0.025,
+    "sizeVariation": 0.2,
+    "hang": 0.4
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#9cc25a"
+      },
+      {
+        "t": 0.08,
+        "value": "#8bbb4e"
+      },
+      {
+        "t": 0.2,
+        "value": "#3f6b2a"
+      },
+      {
+        "t": 0.55,
+        "value": "#3f6b2a"
+      },
+      {
+        "t": 0.6,
+        "value": "#c9a632"
+      },
+      {
+        "t": 0.68,
+        "value": "#c9562a"
+      },
+      {
+        "t": 1,
+        "value": "#c9562a"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.05,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 1
+      },
+      {
+        "t": 0.72,
+        "value": 0
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 0
+      },
+      {
+        "t": 0.23,
+        "value": 1
+      },
+      {
+        "t": 0.33,
+        "value": 1
+      },
+      {
+        "t": 0.38,
+        "value": 0.35
+      },
+      {
+        "t": 0.45,
+        "value": 0.6
+      },
+      {
+        "t": 0.52,
+        "value": 0.3
+      },
+      {
+        "t": 0.6,
+        "value": 0.45
+      },
+      {
+        "t": 0.67,
+        "value": 0.3
+      },
+      {
+        "t": 0.7,
+        "value": 0
+      }
+    ],
+    "fruit": [
+      {
+        "t": 0,
+        "value": 0.6
+      },
+      {
+        "t": 0.12,
+        "value": 0
+      },
+      {
+        "t": 0.38,
+        "value": 0
+      },
+      {
+        "t": 0.45,
+        "value": 1
+      },
+      {
+        "t": 0.85,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 0.6
+      }
+    ],
+    "fruitColor": [
+      {
+        "t": 0,
+        "value": "#a82a1c"
+      },
+      {
+        "t": 0.4,
+        "value": "#7ea03a"
+      },
+      {
+        "t": 0.47,
+        "value": "#d0361f"
+      },
+      {
+        "t": 0.85,
+        "value": "#c02e1c"
+      },
+      {
+        "t": 1,
+        "value": "#a82a1c"
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.55,
+    "leaves": 0.7,
+    "frequency": 1.3
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

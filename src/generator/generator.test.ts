@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generatePlant, hashPlantData, type GeometryBuffers, type PlantData, type SkeletonBranch, type TreeSkeleton, type Vec3 } from './index';
+import { generatePlant, hashPlantData, type GeometryBuffers, type SkeletonBranch, type Vec3, type PlantData, type TreeSkeleton } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
 

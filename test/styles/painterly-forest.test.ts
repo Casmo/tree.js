@@ -6,7 +6,10 @@ import { InstancedMesh, Mesh, type Object3D } from 'three/webgpu';
 import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition, type TreeDefinition } from '../../src/index';
 import { generateLightTree, generatePlant } from '../../src/generator';
 import { PaintedNodeMaterial } from '../../src/materials';
-import { loadSpecies, speciesNames, type TreeSpeciesDefinition } from '../../src/species';
+import { loadSpecies, speciesNames } from '../../src/species';
+
+/** A Forest grows Trees only for now (Shrub Forests come with their own Light level). */
+const SPECIES_NAMES = speciesNames('tree');
 
 const painterly = await loadStyle('painterly');
 const stylized = await loadStyle('stylized');
@@ -74,9 +77,8 @@ describe('painterly in a Forest costs about what stylized does', () => {
   const triangles = (definition: TreeDefinition) =>
     [generatePlant(definition, 42), generateLightTree(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
 
-  // The Light Detail Level is a Tree's: every Tree Species.
-  it.each(speciesNames('tree'))('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {
-    const species = (await loadSpecies(id)) as TreeSpeciesDefinition;
+  it.each(SPECIES_NAMES)('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {
+    const species = await loadSpecies(id);
     const [paintedFull, paintedLight] = triangles(painterly.apply(species));
     const [stylizedFull, stylizedLight] = triangles(stylized.apply(species));
     expect(paintedFull).toBeLessThanOrEqual(stylizedFull! * 1.3);

@@ -12,6 +12,7 @@ import type {
   LeafPalette,
   Spin,
   PlantDefinition,
+  ShrubDefinition,
   TreeDefinition,
   TreeForm,
   TwistStyle,
@@ -114,7 +115,7 @@ function leafColorOf(palette: FantasyPalette, { full, fall, bare }: LeafTiming):
 
 /**
  * The Season Profile of `season` in a Fantasy Style: its Leaf Palettes and leaf colours replaced by the
- * recipe's, timed to its own leaf coverage; coverage, blossom and Fruit are kept.
+ * recipe's, timed to its own leaf coverage; coverage, Flowers and Fruit are kept.
  */
 export function fantasySeason(recipe: FantasyRecipe, season: PlantDefinition['season']): PlantDefinition['season'] {
   const timing = leafTiming(season.leafCoverage);
@@ -150,15 +151,21 @@ export function applyFantasy<D extends PlantDefinition>(recipe: FantasyRecipe, d
  */
 export function applyTwist<D extends PlantDefinition>(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: D, form: TreeForm): D {
   // A Climber's Twist (on its free parts only, ADR 0028) comes with the per-Habit Style detail.
-  if (definition.habit !== 'tree') return definition;
+  if (definition.habit === 'climber') return definition;
   const twist = recipe[form];
+  const levels = (branches: BranchLevelDefinition[]) => branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) }));
+  // A Shrub's Stems take the trunk's Twist, its branch levels the branches' (the full recipe, ADR 0028).
+  if (definition.habit === 'shrub') {
+    const { shrub } = definition as ShrubDefinition;
+    return { ...definition, shrub: { ...shrub, stems: { ...shrub.stems, ...twist.trunk }, branches: levels(shrub.branches) } };
+  }
   const { tree } = definition as TreeDefinition;
   return {
     ...definition,
     tree: {
       ...tree,
       trunk: { ...tree.trunk, ...twist.trunk },
-      branches: tree.branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) })),
+      branches: levels(tree.branches),
     },
   };
 }

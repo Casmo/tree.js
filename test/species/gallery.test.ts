@@ -1,5 +1,5 @@
 // The Species gallery (docs/species/README.md, images by `npm run gallery`) and the README's Species
-// section: both must show every Tree Species of the collection, so the owner can review each one's look.
+// section: both must show every Species of the collection, so the owner can review each one's look.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,8 +10,10 @@ const root = resolve(import.meta.dirname, '../..');
 const galleryFile = resolve(root, 'docs/species/README.md');
 const gallery = existsSync(galleryFile) ? readFileSync(galleryFile, 'utf8') : '';
 const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
-/** The gallery and the README's Species section show the Tree Species. */
-const TREES = collection.speciesNames('tree');
+// Climbers are drawn on a Demo Host, which the gallery renderer does not have yet: the gallery shows the other
+// Species, and the README lists them all.
+const ALL_SPECIES = collection.SPECIES_NAMES;
+const SPECIES_NAMES = ALL_SPECIES.filter((id) => collection.SPECIES_HABITS[id] !== 'climber');
 const { STYLE_NAMES: STYLES } = await import('../../src/styles/names');
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const speciesOf = (id: string) => (collection as unknown as Record<string, SpeciesDefinition>)[camelCase(id)]!;
@@ -28,12 +30,12 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 29 Tree Species', () => {
-    expect(TREES).toHaveLength(29);
-    for (const id of TREES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
+  it('lists all 31 Species that are not Climbers', () => {
+    expect(SPECIES_NAMES).toHaveLength(31);
+    for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
 
-  for (const id of TREES) {
+  for (const id of SPECIES_NAMES) {
     it(`${id}: an image per Style, a code example and a link to its JSON file`, () => {
       const species = speciesOf(id);
       const text = section(gallery, species.name);
@@ -42,7 +44,9 @@ describe('the Species gallery page', () => {
       for (const style of STYLES) expect(files, `${id} summer in ${style}`).toContain(`images/${id}-${style}.jpg`);
       expect(files).toContain(`../../src/species/data/${species.habit}/${id}.json`);
       expect(text).toContain(`import { ${camelCase(id)} } from '@casmo/tree.js/species';`);
-      expect(text).toMatch(new RegExp(`createTree\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
+      // A Tree with its createTree shortcut, any other Habit with createPlant.
+      const create = species.habit === 'tree' ? 'createTree' : 'createPlant';
+      expect(text).toMatch(new RegExp(`${create}\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
     });
   }
 
@@ -59,7 +63,7 @@ describe('the Species gallery page', () => {
 
   it('tags the strong-Roots Species (oaks, chestnut, mahogany, teak, redwood, sequoia) with "Roots", and no other', () => {
     const strong = ['chestnut', 'mahogany', 'oak', 'red-oak', 'redwood', 'sequoia', 'teak', 'white-oak'];
-    for (const id of TREES) {
+    for (const id of SPECIES_NAMES) {
       const name = speciesOf(id).name;
       const traits = section(gallery, name).split('\n').find((line) => line.startsWith(`\`${camelCase(id)}\` · `)) ?? '';
       expect(traits, id).not.toBe('');
@@ -84,8 +88,8 @@ describe("the README's Species section", () => {
     expect(text).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 29 Tree Species', () => {
-    for (const id of TREES) expect(text, id).toContain(`\`${camelCase(id)}\``);
+  it('lists all 32 Species', () => {
+    for (const id of ALL_SPECIES) expect(text, id).toContain(`\`${camelCase(id)}\``);
   });
 
   it('has a three-line usage example', () => {

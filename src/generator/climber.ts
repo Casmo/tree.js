@@ -68,14 +68,15 @@ export function buildClimberSkeleton(definition: ClimberDefinition, seed: number
     }
   });
 
-  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: [] };
+  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: [], flowers: [] };
   return {
     skeleton,
-    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: [], roots: [] },
+    growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: [], flowers: [], roots: [] },
     wood,
     leafGrowth,
     leafSway,
     fruitSway: [],
+    flowerSway: [],
     levels: 1,
     // Clinging parts ride the Host: no trunk sway; Curtains sway by their distance from the last cling.
     wind: { height: CURTAIN_SWAY, trunk: false },

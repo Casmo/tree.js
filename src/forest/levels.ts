@@ -23,8 +23,8 @@ import { drawsDetailLevel, INSTANCE_STRIDE, type LevelInstance } from './nodes';
 
 /** Detail Levels a Variant can draw: Full, Light and Impostor. Lists and draw arguments have room for all three. */
 export const LEVEL_COUNT = 3;
-/** Meshes (materials) one Detail Level draws at most: wood, leaves and Fruit. */
-export const MAX_LEVEL_PARTS = 3;
+/** Meshes (materials) one Detail Level draws at most: wood, leaves, Fruit and Flowers. */
+export const MAX_LEVEL_PARTS = 4;
 /** u32s per indexed indirect draw: indexCount, instanceCount, firstIndex, baseVertex, firstInstance. */
 const ARGS_STRIDE = 5;
 /** vec4s per tree in the GPU tree data: rotation, state (as the instance data), position. */

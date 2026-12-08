@@ -1,15 +1,15 @@
 // Species example: pick any Species of the collection and any built-in Style; the Style turns the
-// Species into a Tree Definition (`style.apply(species)`) and createTree grows it.
+// Species into a Plant Definition (`style.apply(species)`) and createPlant grows it (a Tree or a Shrub).
 // Query parameters (also kept in sync with the pickers, so a view can be shared):
 //   ?species=<id>  a Species id (default oak), e.g. douglas-fir
 //   ?style=low-poly|stylized|realistic|painterly  (default low-poly)
 //   ?seed=<n>  (default 1)   ?season=<0..1>  (default 0.37, summer)
 import * as THREE from 'three/webgpu';
-import { createTree, loadStyle, STYLE_NAMES, type StyleName, type Plant, type TreeDefinition } from '@casmo/tree.js';
+import { createPlant, loadStyle, STYLE_NAMES, type StyleName, type Plant } from '@casmo/tree.js';
 // The namespace import bundles every Species, for their names in the picker; an app that knows
 // which Species it needs imports them by name (`import { oak } ...`) or uses loadSpecies(id).
 import * as collection from '@casmo/tree.js/species';
-import { SPECIES_NAMES, type SpeciesName, type TreeSpeciesDefinition } from '@casmo/tree.js/species';
+import { SPECIES_NAMES, type SpeciesDefinition, type SpeciesName } from '@casmo/tree.js/species';
 import { framingBox } from '../framing';
 
 declare global {
@@ -35,19 +35,20 @@ const statusEl = document.getElementById('status')!;
 const speciesSelect = document.getElementById('species') as HTMLSelectElement;
 const styleSelect = document.getElementById('style') as HTMLSelectElement;
 
-// The tree Species only: this example grows its pick with createTree.
-const SPECIES = new Map<string, TreeSpeciesDefinition>(
+const SPECIES = new Map<string, SpeciesDefinition>(
   Object.values(collection)
-    .filter((value): value is TreeSpeciesDefinition => typeof value === 'object' && value !== null && 'id' in value && 'habit' in value && value.habit === 'tree')
+    .filter((value): value is SpeciesDefinition => typeof value === 'object' && value !== null && 'habit' in value && 'id' in value)
     .map((species) => [species.id, species]),
 );
 
-for (const form of ['broadleaf', 'conifer'] as const) {
+// Trees by Form, then the Shrubs.
+const groupOf = (species: SpeciesDefinition) => (species.habit === 'tree' ? species.form : species.habit);
+for (const form of ['broadleaf', 'conifer', 'shrub'] as const) {
   const group = document.createElement('optgroup');
   group.label = form[0]!.toUpperCase() + form.slice(1);
   for (const id of SPECIES_NAMES) {
     const species = SPECIES.get(id);
-    if (species?.form === form) group.append(new Option(species.name, id));
+    if (species && groupOf(species) === form) group.append(new Option(species.name, id));
   }
   speciesSelect.append(group);
 }
@@ -83,7 +84,7 @@ function frame(object: THREE.Object3D): void {
   ground.scale.setScalar(Math.max(size.x, size.z, size.y * 0.6));
 }
 
-let tree: Plant<TreeDefinition> | undefined;
+let tree: Plant | undefined;
 let request = 0;
 
 /** Grows the picked Species in the picked Style, replacing the previous tree. */
@@ -96,7 +97,7 @@ async function show(): Promise<void> {
   for (const key of ['seed', 'season']) if (params.has(key)) query.set(key, params.get(key)!);
   history.replaceState(null, '', `?${query}`);
   const style = await loadStyle(styleName); // each Style is its own chunk
-  const next = createTree(style.apply(SPECIES.get(id)!), { seed, season });
+  const next = createPlant(style.apply(SPECIES.get(id)!), { seed, season });
   await next.ready; // the realistic Style's textures
   if (current !== request) return next.dispose(); // a newer pick won
   tree?.dispose();

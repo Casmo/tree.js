@@ -146,8 +146,6 @@ describe('pod and seedhead across the Season', () => {
   const lingering = (ripe: string): SeasonProfileDefinition => ({
     leafColor: [{ t: 0, value: '#00ff00' }],
     leafCoverage: [{ t: 0, value: 1 }],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#ffffff',
     fruit: [
       { t: 0, value: 1 },
       { t: 0.05, value: 1 },

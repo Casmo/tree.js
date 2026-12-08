@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 30 Species (`oak`, `douglasFir`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 32 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -80,8 +80,8 @@ renderer.setAnimationLoop(() => renderer.render(scene, camera));
 ```
 
 `createTree` is a shortcut for `createPlant(definition, { seed, growth, season })`: a tree is a Plant with
-Habit Tree. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with three meshes, `tree.wood`,
-`tree.leaves` and `tree.fruit` (empty without Fruit; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
+Habit Tree. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with four meshes, `tree.wood`,
+`tree.leaves`, `tree.fruit` and `tree.flowers` (empty without Fruit or Flowers; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
 
 ## WebGPURenderer is required
 
@@ -120,17 +120,29 @@ A Style is a ready-made look with one Tree Definition per Form (`broadleaf`, `co
 | `low-poly` | faceted (flat shading), solid colours, clump and needle leaves |
 | `stylized` | soft two-tone (toon) shading, round leaf puffs, pink blossom in early spring |
 | `realistic` | textured bark (with normal map) and leaf cards |
-| `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; small trees (2-4 m) for top-down and tycoon cameras |
+| `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; made for top-down and tycoon cameras |
 | `whimsical` | a [Fantasy Style](#fantasy-styles): every tree swirls as one Corkscrew, crisp toon bands with a coloured rim light, big round pom-pom puffs in candy colours (a Leaf Palette per tree), cream bark with a candy stripe |
 | `enchanted` | a [Fantasy Style](#fantasy-styles): sinuous Snake trunks and branches, deep blue-violet bark with glowing veins, sparse glowing leaf cards (teal, magenta in autumn) with an Inner Glow; cool light, made for dark and night scenes |
 | `stylized-painterly` | [Enchanted's shapes in Painterly's paint](#stylized-painterly): sinuous Snake trunks and boughs with Enchanted's twists, spin and gravity, drawn with Painterly's painted light, painted bark and Leaf Masses in the Species' own colours; real sizes |
 
-Painterly is the one Style that also sets a tree's size: it scales every Species uniformly so that its
-height maps from the real one into 2-4 m (keeping the order between Species; its own `broadleaf` and
-`conifer` are 3 m and 3.5 m), so trees stay only a little taller than people in a tycoon view
-([ADR 0013](docs/adr/0013-painterly-compresses-tree-heights.md)). It records the scale in the Definition's
-optional `styleScale`, so applying Painterly again, also after another Style, never shrinks a tree twice.
-The other Styles keep real-world sizes. Its crowns are drawn to read from above as well as from the side
+Every Style draws at real size ([ADR 0028](docs/adr/0028-every-style-draws-every-habit-at-real-size.md)).
+To draw smaller (or larger), ask `apply` for a **Target Height**, in any Style. A height range maps the
+catalogue's real heights into it linearly, keeping the order between Species (the lowest Species lands a tenth
+of the range above its bottom, the tallest a tenth below its top, so every Seed stays inside); a plain scale
+multiplies every length. The Plant is scaled uniformly and the scaled lengths are written into the Definition,
+so it keeps its size in any Style it is drawn in later (and a second Target Height scales it again):
+
+```ts
+import { oak } from '@casmo/tree.js/species';
+import painterly from '@casmo/tree.js/styles/painterly';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+// Trees only a little taller than people in a tycoon view: every Species within 2-4 m.
+const smallOak = painterly.apply(oak, undefined, { targetHeight: [2, 4] });
+const halfOak = realistic.apply(oak, undefined, { targetHeight: { scale: 0.5 } });
+```
+
+Painterly's own `broadleaf` and `conifer` are hand-sized at 3 m and 3.5 m. Painterly's crowns are drawn to read from above as well as from the side
 ([ADR 0014](docs/adr/0014-painterly-leaf-masses-are-clumped-spray-cards.md)):
 
 ![A painterly Forest from a tycoon camera, about 55 degrees down, and a painterly broadleaf from straight above](docs/images/painterly-views.png)
@@ -210,7 +222,7 @@ twist more mildly, so a Douglas Fir still reads as a fir.
   on the shared Wind clock). Leaves are teal, cyan or blue (three close Leaf Palettes), turning magenta or
   violet in autumn; evergreens stay teal all year. Made for dark and night scenes.
 
-Both keep the source's Season timing (leaf-out, leaf drop, blossom, Fruit) and use their own colours. Each
+Both keep the source's Season timing (leaf-out, leaf drop, Flowers, Fruit) and use their own colours. Each
 also ships a generic `broadleaf` and `conifer` that go fully overboard. Trees keep real-world sizes.
 
 ```ts
@@ -266,13 +278,13 @@ glTF ([Fantasy Baked Trees](#fantasy-baked-trees)). Every Species in both is in 
 
 ## Species
 
-[![All 29 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](docs/species/contact-sheet.jpg)](docs/species/README.md)
+[![All 31 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](docs/species/contact-sheet.jpg)](docs/species/README.md)
 
 *Every Species in `low-poly`, `stylized`, `realistic`, `painterly`, `whimsical` and `enchanted`; the [Species gallery](docs/species/README.md) has larger
 images (with Fruit or in autumn), a code example and the JSON of each.*
 
-29 real trees ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
-Type, Fruit, colours and Season Profile, and drawn in any Style:
+29 real trees and 2 Shrubs ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
+Type, Flowers, Fruit, colours and Season Profile, and drawn in any Style:
 
 ```ts
 import { createTree, loadStyle } from '@casmo/tree.js';
@@ -282,10 +294,12 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
+- **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
+- **Climber**: `commonIvy` (see [Climbers](#climbers); not in the gallery images yet, which need a Demo Host)
 
-`style.apply(species, overrides?)` returns an ordinary, complete Tree Definition, so it works everywhere a
+`style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
-importing two doesn't bundle the other 26.
+importing two doesn't bundle the other 29.
 
 ```ts
 import { createForest, createTree } from '@casmo/tree.js';
@@ -305,10 +319,10 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 30).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 32).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
-Every Species has a `habit` (the 29 trees are `'tree'`, Common Ivy is `'climber'`, see [Climbers](#climbers)) and a `speciesVersion` (`1`, apart from a Definition's
+Every Species has a `habit` (`'tree'`, `'shrub'` or `'climber'`) and a `speciesVersion` (`1`, apart from a Definition's
 `schemaVersion`). `speciesNames()` lists every Species and `speciesNames('tree')` only those of one Habit,
 without loading them (`SPECIES_HABITS` maps each id to its Habit). Ids are unique across Habits.
 `loadSpecies` and `Style.apply` validate a Species with `parseSpecies`, which also migrates pre-1.0 Species
@@ -317,6 +331,43 @@ Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/spec
 `https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/tree/douglas-fir.json`); the Tree Site publishes
 them at the same `species/<habit>/<id>.json` paths. In React:
 `<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).
+
+## Shrubs
+
+![Hydrangea in the realistic Style, in summer](docs/species/images/hydrangea-realistic.jpg)
+
+A Shrub is a Plant of Habit Shrub (ADR 0027): a clump of many thin Stems from the ground, with no trunk, Root Flare or
+Roots, carrying the same branch levels, leaves, Flowers and Fruit as a Tree. Its `shrub` Habit Block holds the
+`stems` (a Seed-picked `count` range, `length`, `clumpRadius` at the ground, a `fan` angle the edge Stems lean out
+by, `arch` under gravity, `lengthVariation`, and the Crown Shape curves `lengthProfile` / `angleProfile` over a
+Stem's place from the centre (0) to the edge (1) of the clump, for a mound or a ball), the `branches` and the
+`sculpts`. The Stems sprout staggered over Growth, so a young Shrub is a sparse tuft and an old one a dense mound,
+and they sway like branches from the ground. Sculpts (`cut`, `move`, `leaves`) work as on a Tree; a Stem's path is
+`"0"`, `"1"`, ...
+
+```ts
+import { createPlant, type PlantDefinitionInput } from '@casmo/tree.js';
+import { hydrangea, rugosaRose } from '@casmo/tree.js/species';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+const rose = createPlant(realistic.apply(rugosaRose), { seed: 2, season: 0.3 }); // pink or white cups in June
+const winter = createPlant(realistic.apply(hydrangea), { seed: 1, season: 0.85 }); // dried heads all winter
+const mound: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'shrub',
+  shrub: {
+    stems: { count: [8, 12], length: 1.2, clumpRadius: 0.2, fan: 40, arch: 0.2, lengthProfile: [{ t: 0, value: 1 }, { t: 1, value: 0.7 }] },
+    branches: [{ count: 4, angle: 40, length: 0.35 }],
+    sculpts: [{ action: 'cut', seed: 3, path: '2' }],
+  },
+};
+scene.add(rose, winter, createPlant(mound, { seed: 3, growth: 0.4 }));
+```
+
+**Rugosa Rose** has cup Flowers in pink or white Flower Palettes that bloom in June and again on and off until
+autumn, red round hips from late summer into winter and yellow-orange autumn leaves. **Hydrangea** has mophead
+`head` Flowers in white, pink or blue Palettes that fade to a papery brown and stay on the bare Stems through
+winter. Shrubs do not form Forests yet, and the Tree Editor starts from Trees only.
 
 ## Climbers
 
@@ -626,6 +677,35 @@ const apple = createTree({
 });
 ```
 
+**Flowers** are an optional `flowers` block, a fourth part next to wood, leaves and Fruit (ADR 0026):
+`type` is the Flower Type, which sets the pose (`'blossom'`, `'cup'` and `'umbel'` face out or up, `'raceme'`
+hangs and swings like a pendulum in the Wind, `'spike'` and `'head'` stand), `count` per outermost twig (a
+fraction is a chance, as for Fruit), `size` (the diameter; a raceme's or spike's length) and `sizeVariation`.
+Flowers only appear from **Flowering Growth** (`floweringGrowth`, default 0.6, `DEFAULT_FLOWERING_GROWTH`) and
+never before their twig is fully grown. Season comes from the `season.flowers` (amount: each Flower opens while
+the amount is above its own rank and drops when it falls below it; 1 all year when absent) and
+`season.flowerColor` tracks. A track may run across the year's end (give it keyframes at both ends), and repeat
+bloom is simply several peaks. The optional **Flower Palettes** (`palettes`, each a `flowerColor` track) let one
+Definition bloom in several colours: the Seed picks one per Plant (`pickFlowerPalette`), as for Leaf Palettes.
+Switch Flowers off with `tree.flowers.visible = false`:
+
+```ts
+import { createTree } from '@casmo/tree.js';
+
+const cherry = createTree({
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {},
+  flowers: { type: 'blossom', count: 3, size: 0.04 },
+  season: {
+    // Opens in the last days of winter, full in early spring, dropped by mid-spring.
+    flowers: [{ t: 0, value: 0.8 }, { t: 0.06, value: 1 }, { t: 0.15, value: 0 }, { t: 0.95, value: 0 }, { t: 1, value: 0.8 }],
+    flowerColor: [{ t: 0, value: '#f7c9d6' }],
+  },
+});
+cherry.flowers.visible = false; // the Flowers toggle
+```
+
 Older Definitions (`schemaVersion` 1 to 3) are migrated step by step when parsed, so the tree stays identical:
 a v2 `form: 'conifer'` becomes the equivalent cone `lengthProfile`, and v3 → v4 sets `habit: 'tree'`, moves
 `trunk`, `branches`, `roots` and `sculpts` into the `tree` Habit Block and renames the Sculpt action `delete`
@@ -638,7 +718,7 @@ belong to one Seed: they only change the tree of that Seed.
 ![A tree grows from a sapling, then goes through a year: blossom, summer, autumn colours, bare in winter](docs/images/growth-season.gif)
 
 **Growth** goes from 0 (sapling) to 1 (fully grown); branches sprout after their parent. **Season** goes from 0 (first day of spring) to 1 (last day of winter) and sets leaf colour, leaf
-coverage and blossom from the Definition's Season Profile (values outside 0..1 wrap around the year).
+coverage, Flowers and Fruit from the Definition's Season Profile (values outside 0..1 wrap around the year).
 Both only write a uniform, so they are cheap to animate every frame:
 
 ```ts
@@ -657,7 +737,7 @@ renderer.setAnimationLoop((time) => {
 Each tree's Seed shifts its timing a little (`variation.growth`, `variation.season`), so trees of one
 Definition don't change in lockstep. `SEASON_PROFILES.deciduous` and `.evergreen` are ready-made Season
 Profiles; write your own as keyframes in the Definition's `season` (`leafColor`, `leafCoverage`,
-`blossom`, `blossomColor`, and for Fruit `fruit` (amount: each Fruit shows above its own rank and swells
+for [Flowers](#tree-definitions-and-seeds) `flowers` and `flowerColor`, and for Fruit `fruit` (amount: each Fruit shows above its own rank and swells
 with the amount; 1 all year when absent) and `fruitColor` (ripening)), and optionally
 [Leaf Palettes](#leaf-palettes) for per-tree leaf colours.
 
@@ -676,15 +756,15 @@ import { createTree } from '@casmo/tree.js';
 const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { growthStart: 0.4 } }, { seed: 5, growth: 0.5 });
 ```
 
-Fruit appears from about Growth 0.7 (a little later per Fruit by its Seed), never before its twig is
-fully grown. At Growth 1 a tree looks exactly the same whatever its Leaf Start.
+Flowers appear from their Flowering Growth (about 0.6) and Fruit from about Growth 0.7 (a little later
+per Flower or Fruit by its Seed), never before their twig is fully grown. At Growth 1 a tree looks exactly the same whatever its Leaf Start.
 
 ### Leaf Palettes
 
 The optional `season.leafPalettes` gives one Definition several sets of leaf colours: each Leaf Palette is
 a full `leafColor` track across Season plus an `accent` colour (for the bark; the `whimsical` candy stripe
 uses it, other shadings ignore it). The Seed picks one per tree (from its own random stream, so nothing else
-about the tree changes), and the palette's colours replace `leafColor`; coverage, blossom and Fruit timing
+about the tree changes), and the palette's colours replace `leafColor`; coverage, Flower and Fruit timing
 stay. So a Forest of one Definition comes in several colours, one per Variant. Absent = every tree draws
 `leafColor`, as before.
 
@@ -793,8 +873,8 @@ Impostors also include their sway, bursts and all, in the Wind-aware velocity ch
 *400 trees from 4 Variants, with a per-tree Season (autumn towards the right).*
 
 A Forest draws many trees of one Definition from a few Variants (Seeds), each instanced, so 1,000 trees
-cost two draw calls per Variant (three with Fruit: `variant.fruit` is a third instanced mesh, null without
-Fruit). Every tree still looks its own: its Variant, rotation, Growth delay,
+cost two draw calls per Variant (one more each with Fruit and Flowers: `variant.fruit` and `variant.flowers`
+are instanced meshes too, null without Fruit or Flowers). Every tree still looks its own: its Variant, rotation, Growth delay,
 Season shift and wind phase come from a hash of the forest seed and the tree's id (or position), so adding
 or removing trees never changes the others.
 
@@ -828,9 +908,12 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 
 Far trees cover a few pixels but still cost their full mesh. With `lod` a Forest draws each tree at a
 **Detail Level** for its distance from the camera: **Full** up close, **Light** (the same Variant
-regenerated with fewer faces and larger leaves, every branch in place) in the middle distance, and an
+regenerated with fewer faces and larger leaves, every branch in place, and about half its Fruit and Flowers,
+a stable pick, drawn coarser) in the middle distance, and an
 **Impostor** far away: one camera-facing card per tree, lit by your lights from baked normals, that still
-follows Season (leaf colour, leaf drop down to bare branches, blossom) and sways in the Wind. Neighbouring
+follows Season (leaf colour, leaf drop down to bare branches, Flowers) and sways in the Wind. Impostors bake
+no flower geometry: as the Flowers open, the leaf texels take the flower colour by their flower rank (the
+share follows the Season's flower amount; `leafFlower` is its CPU twin). Neighbouring
 levels cross-fade with an ordered dither, so trees never pop. A compute pass picks the levels on the GPU
 every frame and fills indirect draws, so there is no per-tree work on the CPU. A tree that is not fully
 grown is never an Impostor.
@@ -992,7 +1075,7 @@ Material Features are a different thing from [Tree Effects](#tree-effects): thos
 
 A Tree Shader Hook is the one supported way to change how a tree's surface is shaded (snow, rain, drought
 colour, a painterly foliage look) without touching its materials. You hand the library a
-[TSL](https://threejs.org/docs/#api/en/nodes/TSL) function per tree part (`bark`, `leaves` or `fruit`),
+[TSL](https://threejs.org/docs/#api/en/nodes/TSL) function per plant part (`bark`, `leaves`, `fruit` or `flowers`),
 and it applies it inside that part's node materials, which it keeps building and rewiring itself for
 Growth, Season and Wind. Don't patch `tree.leaves.material` yourself; set a hook instead.
 
@@ -1048,7 +1131,7 @@ forest.shaderHooks = {}; // set, change or remove at runtime, as on a Tree
 
 The hook runs at every [Detail Level](#detail-levels): Full and Light trees share the Variant's materials,
 and Impostors apply it while they are drawn, to their baked colour, normals and Season data, with
-`part` set per texel (bark or leaves; Impostors have no Fruit). So far trees follow a hook, and its
+`part` set per texel (bark, leaves, and flowers on the leaf texels its flower rank tints; Impostors have no Fruit). So far trees follow a hook, and its
 uniforms, live: changing a hook never rebakes an Impostor. `season`, `growth` and `plantPosition` are each
 tree's own.
 
@@ -1115,14 +1198,14 @@ snow.set({
   color: '#f4f8ff',  // sRGB, like any three.js colour
   slope: 60,         // the steepest surface (degrees from level, 0..90) that still holds snow
   softness: 25,      // degrees below `slope` over which the snow thins out to none (0: a hard edge)
-  strength: { bark: 1, leaves: 1, fruit: 0.5 }, // how much snow each part takes
+  strength: { bark: 1, leaves: 1, fruit: 0.5, flowers: 1 }, // how much snow each part takes (default 1 each)
 });
 ```
 
 It draws to suit the Style: hard flat caps on low-poly, toon bands on stylized, soft lit snow with a slight
 sparkle on realistic, brushed snow with a ragged edge on painterly, sugar frosting (a thick cap whose crisp
 edge runs down in drips, sparkling with sugar) on whimsical, and faintly glowing frost on enchanted (pale
-rime that glitters; frosted leaves keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
+rime that glitters; frosted leaves and Flowers keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
 winter branches when the leaves are gone, and undersides stay bare. It stacks like any hooks and always runs
 before your own. At amount 0, or without the hooks set, trees look exactly as before.
 `snowCoverHooks({ snow })` follows another `Snow` than `sceneSnow`. For snow of your own, start from
@@ -1150,7 +1233,7 @@ wet.set({
   color: '#d8e0ea',  // the tint wet surfaces take on
   slope: 140,        // the steepest surface (degrees from level, 0..180: facing down) that still gets wet
   softness: 60,      // degrees below `slope` over which it dries out to none (0: a hard edge)
-  strength: { bark: 1, leaves: 0.8, fruit: 0.5 }, // how much each part takes
+  strength: { bark: 1, leaves: 0.8, fruit: 0.5, flowers: 0.5 }, // how much each part takes (these are the defaults)
   darkening: 0.4,    // how much darker a soaked surface gets
   sheen: 0.6,        // how much its roughness drops
 });
@@ -1179,8 +1262,8 @@ than `sceneWetness`. For a look of your own, write your own hook instead, using 
 
 `@casmo/tree.js/effects` has opt-in post-processing (TSL nodes for three.js `RenderPipeline`) that only
 changes the pixels of trees: an **outline**, a **leaf glow** and **colour grading**. Trees look fine
-without them. Every tree.js material (wood, leaves and Fruit, of Trees and Forests) is found automatically (a per-object tree mask in
-an MRT output), so no tree has to be registered.
+without them. Every tree.js material (wood, leaves, Fruit and Flowers, of Trees and Forests) is found automatically (a per-object tree mask in
+an MRT output), so no tree has to be registered. Flowers count as leaves in the mask, so the leaf glow covers them.
 
 ```ts
 import { createPlantEffects } from '@casmo/tree.js/effects';
@@ -1798,7 +1881,7 @@ Styles and the realistic textures load relative to the library's URL, so they co
 
 A Baked Tree is a static copy of one tree at a fixed Growth and Season (no Growth, Season or Wind left), with
 classic `MeshStandardMaterial`s, for other engines or tools. It has meshes `wood`, `leaves` and, when Fruit
-shows at the baked Growth and Season, `fruit`:
+or Flowers show at the baked Growth and Season, `fruit` and `flowers`:
 
 ```ts
 import { bakePlant, createTree, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';

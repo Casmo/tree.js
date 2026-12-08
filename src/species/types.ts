@@ -3,11 +3,13 @@ import type {
   ClimberBlock,
   Habit,
   BranchLevelDefinition,
+  FlowersDefinition,
   FruitDefinition,
   HexColor,
   LeafType,
   RootsDefinition,
   SeasonProfileDefinition,
+  StemsDefinition,
   TreeForm,
   TrunkDefinition,
   VariationDefinition,
@@ -55,10 +57,22 @@ export interface SpeciesBarkDefinition {
  */
 export type SpeciesFruitDefinition = FruitDefinition;
 
+/**
+ * A Species' Flowers (ADR 0026), copied as is into the Plant Definition's `flowers` block; the Style decides
+ * how each Flower Type is drawn (its shading).
+ */
+export type SpeciesFlowersDefinition = FlowersDefinition;
+
 /** A Species' Roots (ADR 0007): {@link RootsDefinition} without the polygon detail (`sides`, `sections`), which the Style chooses. */
 export type SpeciesRootsDefinition = Omit<RootsDefinition, 'sides' | 'sections'>;
 
-/** The fields every Species has, whatever its Habit. */
+/**
+ * A Shrub Species' Stems (ADR 0027): the shape fields of {@link StemsDefinition}, without the polygon detail
+ * (`sides`, `sections`), which the Style chooses.
+ */
+export type SpeciesStemsDefinition = Omit<StemsDefinition, 'sides' | 'sections'>;
+
+/** What every Species has, whatever its Habit. */
 interface SpeciesBase {
   /** Kebab-case id, e.g. `'douglas-fir'`, unique across Habits; kept as the Definition's `species`. */
   id: string;
@@ -75,10 +89,12 @@ interface SpeciesBase {
   description?: string;
   foliage: SpeciesFoliageDefinition;
   bark: SpeciesBarkDefinition;
+  /** Optional Flowers. */
+  flowers?: SpeciesFlowersDefinition;
   /** Optional Fruit. */
   fruit?: SpeciesFruitDefinition;
-  /** Season Profile (tracks beyond the four required ones are optional and default like in a Plant Definition). */
-  season: Pick<SeasonProfileDefinition, 'leafColor' | 'leafCoverage' | 'blossom' | 'blossomColor'> & Partial<SeasonProfileDefinition>;
+  /** Season Profile (tracks beyond the two required ones are optional and default like in a Plant Definition). */
+  season: Pick<SeasonProfileDefinition, 'leafColor' | 'leafCoverage'> & Partial<SeasonProfileDefinition>;
   wind: WindResponseDefinition;
   variation: VariationDefinition;
 }
@@ -100,6 +116,18 @@ export interface TreeSpeciesDefinition extends SpeciesBase {
   roots?: SpeciesRootsDefinition;
 }
 
+/**
+ * A Shrub Species (ADR 0027): a clump of Stems with branch levels on them, Style-neutral like a Tree Species.
+ * It has no Form, trunk or Roots.
+ */
+export interface ShrubSpeciesDefinition extends SpeciesBase {
+  habit: 'shrub';
+  /** The clump of Stems, with its Crown Shape outline. */
+  stems: SpeciesStemsDefinition;
+  /** Branch levels on the Stems, with their Crown Shape curves. */
+  branches: SpeciesBranchLevelDefinition[];
+}
+
 /** A Species' `climber` block: the Climber Habit Block without its polygon detail (`sides`) and Sculpts. */
 export type SpeciesClimberDefinition = Omit<ClimberBlock, 'sides' | 'sculpts'>;
 
@@ -108,18 +136,12 @@ export type SpeciesClimberDefinition = Omit<ClimberBlock, 'sides' | 'sculpts'>;
  * foliage `size` is the real size of one leaf. A Style turns it into a Climber Definition.
  */
 export interface ClimberSpeciesDefinition extends SpeciesBase {
-  /** Habit: what kind of plant this is. */
   habit: 'climber';
   climber: SpeciesClimberDefinition;
 }
 
-/**
- * Species: a named kind of real plant, described once, Style-neutral (ADR 0005). Plain JSON.
- * A Style turns it into an ordinary, complete Plant Definition: `createPlant(lowPoly.apply(oak), { seed })`.
- * It holds no shading, polygon detail, textures or Style-specific leaf shape / count.
- * Every Species has a Habit and a Species Version (ADR 0035); narrow it on `habit`.
- */
-export type SpeciesDefinition = TreeSpeciesDefinition | ClimberSpeciesDefinition;
+/** A Species of any Habit (ADR 0035); narrow it on `habit`. */
+export type SpeciesDefinition = TreeSpeciesDefinition | ClimberSpeciesDefinition | ShrubSpeciesDefinition;
 
 /** The Species of Habit `H`. */
 export type SpeciesOf<H extends Habit> = Extract<SpeciesDefinition, { habit: H }>;
@@ -130,4 +152,5 @@ export type SpeciesOf<H extends Habit> = Extract<SpeciesDefinition, { habit: H }
  */
 export type SpeciesDefinitionInput =
   | (Omit<TreeSpeciesDefinition, 'habit' | 'speciesVersion'> & { habit?: 'tree'; speciesVersion?: number })
-  | (Omit<ClimberSpeciesDefinition, 'speciesVersion'> & { speciesVersion?: number });
+  | (Omit<ClimberSpeciesDefinition, 'speciesVersion'> & { speciesVersion?: number })
+  | (Omit<ShrubSpeciesDefinition, 'speciesVersion'> & { speciesVersion?: number });

@@ -1,20 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { loadStyle, parseDefinition, STYLE_NAMES } from '@casmo/tree.js';
-import { oak, speciesNames } from '@casmo/tree.js/species';
-import { loadStart, parseStartId, SPECIES_GROUPS, startId, STARTS, STYLE_CHOICES } from './starts';
+import { hydrangea, oak, speciesNames } from '@casmo/tree.js/species';
+import { habitOfStart, loadStart, parseStartId, SPECIES_GROUPS, startId, STARTS, STYLE_CHOICES } from './starts';
+import { treeOf } from './test-tree';
+
+const SPECIES_NAMES = speciesNames();
 
 describe('starting points', () => {
-  it('offers every Tree Species of the collection, grouped by Form, plus the generic Forms', () => {
-    const generic = SPECIES_GROUPS.find((group) => group.label === 'Generic');
+  it('groups the Start picker by Habit: Trees (Generic, then by Form), then Climbers, then Shrubs', () => {
+    expect(SPECIES_GROUPS.map(({ habit, label }) => [habit, label])).toEqual([
+      ['tree', 'Trees: Generic'],
+      ['tree', 'Trees: Broadleaf'],
+      ['tree', 'Trees: Conifer'],
+      ['climber', 'Climbers'],
+      ['shrub', 'Shrubs'],
+    ]);
+    const shrubs = SPECIES_GROUPS.find((group) => group.habit === 'shrub');
+    expect(shrubs?.species).toEqual([
+      { id: 'hydrangea', label: 'Hydrangea' },
+      { id: 'rugosa-rose', label: 'Rugosa Rose' },
+    ]);
+  });
+
+  it('offers every Species of the collection, Trees grouped by Form, plus the generic Forms', () => {
+    const generic = SPECIES_GROUPS.find((group) => group.label === 'Trees: Generic');
     expect(generic?.species.map(({ id, label }) => [id, label])).toEqual([
       ['broadleaf', 'Generic broadleaf'],
       ['conifer', 'Generic conifer'],
     ]);
     const species = SPECIES_GROUPS.filter((group) => group !== generic).flatMap((group) => group.species.map(({ id }) => id));
-    expect([...species].sort()).toEqual([...speciesNames('tree')].sort());
-    // Tree-only until the editor designs Climbers.
-    expect(species).not.toContain('common-ivy');
-    const broadleaves = SPECIES_GROUPS.find((group) => group.label === 'Broadleaf');
+    expect([...species].sort()).toEqual([...SPECIES_NAMES].sort());
+    const broadleaves = SPECIES_GROUPS.find((group) => group.label === 'Trees: Broadleaf');
     expect(broadleaves?.species).toContainEqual({ id: 'oak', label: 'Oak' });
   });
 
@@ -22,8 +38,18 @@ describe('starting points', () => {
     expect(STYLE_CHOICES.map((style) => style.id)).toEqual(STYLE_NAMES);
   });
 
-  it('every Tree Species × Style is a start, as "<species>/<style>"', () => {
-    expect(STARTS).toHaveLength((speciesNames('tree').length + 2) * STYLE_NAMES.length);
+  it('a Shrub starts only from a Species (there is no generic Shrub), in every Style', async () => {
+    expect(parseStartId('hydrangea/realistic')).toEqual({ id: 'hydrangea/realistic', tree: { kind: 'species', id: 'hydrangea' }, style: 'realistic' });
+    expect(habitOfStart(parseStartId('hydrangea/low-poly')!)).toBe('shrub');
+    expect(habitOfStart(parseStartId('conifer/low-poly')!)).toBe('tree');
+    expect(habitOfStart(parseStartId('oak/low-poly')!)).toBe('tree');
+    const definition = await loadStart('hydrangea/realistic');
+    expect(definition).toEqual((await loadStyle('realistic')).apply(hydrangea));
+    expect(definition.habit).toBe('shrub');
+  });
+
+  it('every Species × Style is a start, as "<species>/<style>"', () => {
+    expect(STARTS).toHaveLength((SPECIES_NAMES.length + 2) * STYLE_NAMES.length);
     expect(STARTS.map((start) => start.id)).toEqual(expect.arrayContaining(['oak/realistic', 'broadleaf/low-poly', 'conifer/stylized']));
   });
 
@@ -35,12 +61,12 @@ describe('starting points', () => {
     expect(parseDefinition(definition)).toEqual(definition);
   });
 
-  it('a Painterly Species start is Painterly applied to the Species (at its Painterly size)', async () => {
+  it('a Painterly Species start is Painterly applied to the Species (at real size, ADR 0028)', async () => {
     expect(parseStartId('oak/painterly')).toEqual({ id: 'oak/painterly', tree: { kind: 'species', id: 'oak' }, style: 'painterly' });
     const definition = await loadStart('oak/painterly');
     expect(definition).toEqual((await loadStyle('painterly')).apply(oak));
     expect(definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
-    expect(definition.tree.trunk.length).toBeLessThan(oak.trunk.length * 0.5);
+    expect(treeOf(definition).trunk.length).toBe(oak.trunk.length);
   });
 
   it.each(STYLE_NAMES.flatMap((style) => (['broadleaf', 'conifer'] as const).map((form) => [style, form] as const)))(
@@ -67,7 +93,6 @@ describe('starting points', () => {
     expect(parseStartId('low-poly/conifer')).toEqual({ id: 'conifer/low-poly', tree: { kind: 'generic', form: 'conifer' }, style: 'low-poly' });
     expect(parseStartId('my-tree.json')).toBeNull();
     expect(parseStartId('nope/realistic')).toBeNull();
-    expect(parseStartId('common-ivy/realistic')).toBeNull();
     expect(parseStartId('oak/watercolour')).toBeNull();
   });
 

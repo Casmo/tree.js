@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
 
-// The Viewer on a Species Page (/trees/<species-id>/) in the built Pages artefact (`npm run build:pages`
+// The Viewer on a Species Page (/plants/<species-id>/) in the built Pages artefact (`npm run build:pages`
 // -> site/dist), served statically under /tree.js/ like GitHub Pages. Drawn with SwiftShader WebGPU.
 const dist = resolve(import.meta.dirname, '../site/dist');
 const SITE = 'https://example.test/tree.js/';
@@ -13,7 +13,7 @@ test.describe.configure({ timeout: 90_000 });
 /** Opens a Species Page and waits for its Viewer to reach `status` (default 'ready'). */
 async function openViewer(page: Page, path: string, status = 'ready') {
   await serveStatic(page, { [SITE]: dist });
-  const response = await page.goto(`${SITE}trees/${path}`);
+  const response = await page.goto(`${SITE}plants/${path}`);
   expect(response?.status()).toBe(200);
   await page.waitForFunction((status) => window.treeSite?.viewer?.status === status, status, { timeout: 60_000 });
 }
@@ -186,7 +186,7 @@ test('the Style switch regenerates the tree and becomes the remembered Style', a
   await expect.poll(() => query(page)).toBe('?style=low-poly&season=0.6');
   expect(await page.evaluate(() => localStorage.getItem('tree-site:style'))).toBe('low-poly');
   await expect(page.locator('.species-snippet code')).toContainText('lowPoly.apply(oak)');
-  await expect(page.getByRole('link', { name: 'All trees' })).toHaveAttribute('href', '../?style=low-poly');
+  await expect(page.getByRole('link', { name: 'All plants' })).toHaveAttribute('href', '../?style=low-poly');
 
   // Another Species Page, without ?style=, opens in the picked Style.
   await openViewer(page, 'birch/');

@@ -150,13 +150,6 @@
         "value": 0.85
       }
     ],
-    "blossom": [
-      {
-        "t": 0,
-        "value": 0
-      }
-    ],
-    "blossomColor": "#e8e2b0",
     "fruit": [
       {
         "t": 0.2,

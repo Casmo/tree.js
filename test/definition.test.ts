@@ -21,15 +21,10 @@ import {
 } from '../src/index';
 import { withoutTipBranches } from './definitions';
 
+/** Parses a Definition that is a Tree (the fixtures and v1-v3 data are all Trees). */
+const parseTree = (input: unknown) => parseDefinition(input) as TreeDefinition;
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
-
-/** Parses a Definition the test knows to be a Tree (every fixture here is one, migrated or not). */
-function parseTree(input: unknown): TreeDefinition {
-  const def = parseDefinition(input);
-  if (def.habit !== 'tree') throw new Error(`expected a Tree, got Habit "${def.habit}"`);
-  return def;
-}
 
 function fieldOf(fn: () => unknown): string {
   try {
@@ -106,8 +101,10 @@ describe('Definition migration', () => {
   // re-recorded once when the trunk's base ring sank below the ground (ADR 0007: only that ring changed), and once
   // when leaves rode on their twig from Leaf Start (ADR 0020: only the leaves' Growth attributes changed).
   // Tip Branches (ADR 0019) add branches to these trees; turned off, the trees are exactly as before.
+  // The broadleaf's blossom migrates to Flowers (ADR 0026), re-recorded in the one Tree re-baseline (#210); without
+  // its Flowers it hashed 528a77fb, f654c2bb and 33e534b7 as before (wood and leaves are unchanged).
   const before = {
-    broadleaf: { 1: '528a77fb', 7: 'f654c2bb', 42: '33e534b7' },
+    broadleaf: { 1: '346db114', 7: 'df71119b', 42: '99845c35' },
     conifer: { 1: '2c27f8d2', 7: '9947b4f3', 42: 'f7031b28' },
   } as const;
   for (const [form, hashes] of Object.entries(before)) {
@@ -169,6 +166,13 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
     for (const [seed, hash] of Object.entries(before)) expect(hashPlantData(generatePlant(def, Number(seed))), seed).toBe(hash);
   });
 
+  it('drops a Painterly-sized v3 tree\'s styleScale and keeps its stored, already small lengths (ADR 0028)', () => {
+    const def = parseDefinition({ ...v3(), styleScale: 0.21 });
+    expect(def).not.toHaveProperty('styleScale');
+    expect(def.tree.trunk.length).toBe(7);
+    expect(def).toEqual(parseDefinition(v3()));
+  });
+
   it('never mutates the v3 input it migrates', () => {
     const input = v3();
     const copy = structuredClone(input);
@@ -177,7 +181,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
   });
 
   it('accepts a v4 Definition and round-trips it through JSON', () => {
-    const def = parseTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 6 }, sculpts: [{ seed: 2, path: '0.1', action: 'cut' }] } });
+    const def = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 6 }, sculpts: [{ seed: 2, path: '0.1', action: 'cut' }] } });
     expect(def.tree.trunk.length).toBe(6);
     expect(def.tree.branches).toEqual(DEFAULT_DEFINITION.tree.branches);
     expect(parseDefinition(JSON.parse(JSON.stringify(def)))).toEqual(def);
@@ -189,7 +193,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
 
   const refused: [string, unknown, string, RegExp][] = [
     ['a missing Habit', { schemaVersion: 4, tree: {} }, 'habit', /habit is missing/],
-    ['an unknown Habit', { schemaVersion: 4, habit: 'vine', vine: {} }, 'habit', /must be one of "tree", "climber", got "vine"/],
+    ['an unknown Habit', { schemaVersion: 4, habit: 'vine', vine: {} }, 'habit', /must be one of "tree", "climber", "shrub", got "vine"/],
     ['a Habit Block in a v3 Definition', { schemaVersion: 3, habit: 'tree', tree: {} }, 'habit', /is not a field of Schema Version 3/],
     ['a missing Habit Block', { schemaVersion: 4, habit: 'tree' }, 'tree', /tree is missing: a Plant of Habit "tree" needs its tree Habit Block/],
     ['a Habit Block that is not an object', { schemaVersion: 4, habit: 'tree', tree: [] }, 'tree', /must be an object/],
@@ -198,6 +202,7 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
     ['a shape field outside its Habit Block', { schemaVersion: 4, habit: 'tree', tree: {}, trunk: {} }, 'trunk', /trunk belongs in the tree Habit Block/],
     ['a bad field inside the Habit Block', { schemaVersion: 4, habit: 'tree', tree: { trunk: { radius: -1 } } }, 'tree.trunk.radius', /must be a number > 0/],
     ['an unknown field in the Habit Block', { schemaVersion: 4, habit: 'tree', tree: { leaves: {} } }, 'tree.leaves', /is not a known field/],
+    ['styleScale in v4 (dropped with Painterly\'s compression)', { schemaVersion: 4, habit: 'tree', tree: {}, styleScale: 0.5 }, 'styleScale', /is not a known field/],
     ['the v3 Sculpt action delete in v4', { schemaVersion: 4, habit: 'tree', tree: { sculpts: [{ seed: 1, path: '0', action: 'delete' }] } }, 'tree.sculpts[0].action', /"cut"/],
   ];
   it.each(refused)('refuses %s with a DefinitionError', (_name, input, field, message) => {
@@ -206,8 +211,8 @@ describe('Schema Version 4: Habit Blocks (ADR 0035)', () => {
   });
 
   it('a Cut removes the branch and everything growing from it, on a Tree', () => {
-    const def = parseTree({ schemaVersion: 4, habit: 'tree', tree: {} });
-    const cut = parseTree({ ...def, tree: { ...def.tree, sculpts: [{ seed: 3, path: '0.1', action: 'cut' }] } });
+    const def = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {} });
+    const cut = parseDefinition({ ...def, tree: { ...def.tree, sculpts: [{ seed: 3, path: '0.1', action: 'cut' }] } });
     const paths = (d: typeof def) => generatePlant(d, 3).skeleton.branches.map((b) => b.path);
     expect(paths(def)).toContain('0.1');
     expect(paths(cut).filter((p) => p === '0.1' || p.startsWith('0.1.'))).toEqual([]);
@@ -379,13 +384,13 @@ describe('Definition validation names the bad field', () => {
     ['bark colour', { schemaVersion: 2, materials: { bark: { color: 'brown' } } }, 'materials.bark.color'],
     ['texture url', { schemaVersion: 2, materials: { leaf: { map: 3 } } }, 'materials.leaf.map'],
     ['shading', { schemaVersion: 2, materials: { shading: 'pbr' } }, 'materials.shading'],
-    ['empty keyframe track', { schemaVersion: 2, season: { blossom: [] } }, 'season.blossom'],
+    ['empty keyframe track', { schemaVersion: 2, season: { leafCoverage: [] } }, 'season.leafCoverage'],
     ['keyframe value', { schemaVersion: 2, season: { leafCoverage: [{ t: 0, value: 2 }] } }, 'season.leafCoverage[0].value'],
     ['keyframe missing t', { schemaVersion: 2, season: { leafColor: [{ value: '#ffffff' }] } }, 'season.leafColor[0].t'],
     [
       'unsorted keyframes',
-      { schemaVersion: 2, season: { blossom: [{ t: 0.5, value: 1 }, { t: 0.2, value: 0 }] } },
-      'season.blossom[1].t',
+      { schemaVersion: 2, season: { leafCoverage: [{ t: 0.5, value: 1 }, { t: 0.2, value: 0 }] } },
+      'season.leafCoverage[1].t',
     ],
     ['wind frequency', { schemaVersion: 2, wind: { frequency: 0 } }, 'wind.frequency'],
     ['variation range', { schemaVersion: 2, variation: { season: 1.5 } }, 'variation.season'],
@@ -429,7 +434,7 @@ describe('loading Definitions from JSON', () => {
   it('createTree accepts a Definition from parsed JSON', () => {
     const tree = createTree(JSON.parse(json) as unknown as PlantDefinitionInput, { seed: 1 });
     expect(tree.definition.name).toBe('oak');
-    expect(tree.definition.tree.trunk.length).toBe(6);
+    expect((tree.definition as TreeDefinition).tree.trunk.length).toBe(6);
   });
 
   it('parseDefinition accepts a JSON string and reports bad JSON', () => {

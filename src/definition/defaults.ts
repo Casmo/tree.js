@@ -3,6 +3,7 @@ import {
   type BranchLevelDefinition,
   type ClimberBlock,
   type ClimberDefinition,
+  type FlowersDefinition,
   type FruitDefinition,
   type GroundTintDefinition,
   type HexColor,
@@ -10,6 +11,7 @@ import {
   type Keyframe,
   type OcclusionDefinition,
   type RootsDefinition,
+  type ShrubDefinition,
   type TranslucencyDefinition,
   type TreeDefinition,
 } from './types';
@@ -39,6 +41,14 @@ export const DEFAULT_FRUIT: FruitDefinition = {
   size: 0.12,
   sizeVariation: 0.2,
   hang: 0.7,
+};
+
+/** Defaults for the fields of a `flowers` block (a Definition has no Flowers unless it has the block). */
+export const DEFAULT_FLOWERS: FlowersDefinition = {
+  type: 'blossom',
+  count: 2,
+  size: 0.05,
+  sizeVariation: 0.2,
 };
 
 /** Defaults for the fields of a `tree.roots` block (a Tree has no Roots unless it has the block). */
@@ -81,6 +91,12 @@ export const DEFAULT_FRUIT_AMOUNT: Keyframe<number>[] = [{ t: 0, value: 1 }];
 
 /** Fruit colour when the Season Profile has no `fruitColor` track. */
 export const DEFAULT_FRUIT_COLOR: Keyframe<HexColor>[] = [{ t: 0, value: '#b8322a' }];
+
+/** Flower amount when the Season Profile has no `flowers` track: every Flower open all year. */
+export const DEFAULT_FLOWER_AMOUNT: Keyframe<number>[] = [{ t: 0, value: 1 }];
+
+/** Flower colour when the Season Profile has no `flowerColor` track (and the Flowers have no Flower Palettes). */
+export const DEFAULT_FLOWER_COLOR: Keyframe<HexColor>[] = [{ t: 0, value: '#f7c6d9' }];
 
 /**
  * The documented defaults: a small broadleaf tree with two branching levels.
@@ -136,8 +152,6 @@ export const DEFAULT_DEFINITION: TreeDefinition = {
       { t: 0.97, value: 0 },
       { t: 1, value: 0.3 },
     ],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#f7c6d9',
   },
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.8, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
@@ -191,9 +205,40 @@ export const DEFAULT_CLIMBER_DEFINITION: ClimberDefinition = {
       { t: 0.3, value: '#2f5a22' },
     ],
     leafCoverage: [{ t: 0, value: 1 }],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#c8d26a',
   },
   wind: { trunk: 0, branches: 0.6, leaves: 0.7, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
+};
+
+/**
+ * The documented defaults of a Shrub: a rounded, deciduous clump about 1.2 m high of thin arching Stems
+ * with one branch level. Anything a Shrub Definition leaves out is taken from here (its `shrub` Habit Block
+ * included); the look is the same as {@link DEFAULT_DEFINITION}'s.
+ */
+export const DEFAULT_SHRUB_DEFINITION: ShrubDefinition = {
+  schemaVersion: CURRENT_SCHEMA_VERSION,
+  name: '',
+  habit: 'shrub',
+  shrub: {
+    stems: {
+      count: [8, 14],
+      length: 1.2,
+      lengthVariation: 0.2,
+      radius: 0.012,
+      taper: 0.4,
+      sides: 5,
+      sections: 6,
+      bend: 0.1,
+      clumpRadius: 0.15,
+      fan: 45,
+      arch: 0.3,
+    },
+    branches: [{ ...DEFAULT_BRANCH_LEVEL, count: 4, start: 0.3, angle: 40, length: 0.35, radius: 0.7, sides: 4, sections: 3 }],
+    sculpts: [],
+  },
+  leaves: { ...DEFAULT_DEFINITION.leaves, count: 6, size: 0.08 },
+  materials: DEFAULT_DEFINITION.materials,
+  season: DEFAULT_DEFINITION.season,
+  wind: { trunk: 0.1, branches: 0.6, leaves: 0.8, frequency: 1.2 },
+  variation: DEFAULT_DEFINITION.variation,
 };

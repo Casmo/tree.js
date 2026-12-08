@@ -1,5 +1,5 @@
 import type { DefinitionPatch, TreeDefinition } from '../definition';
-import type { StyledDefinition, StyleSource } from './apply';
+import type { StyleApplyOptions, StyledDefinition, StyleSource } from './apply';
 
 /**
  * A Style: a visual look shipped with the library. It turns any Species into a Tree Definition
@@ -16,9 +16,10 @@ export interface PlantStyle {
    * shading, polygon detail, leaf shape / count / size / texture (from the Leaf Type and density)
    * and bark (from the Bark Type and colour). Given a Tree Definition instead, it re-applies only
    * the look and keeps every shape field (its Habit Block: trunk, branches, Crown Shape, Sculpts; and Season, Wind).
-   * Painterly also scales the tree uniformly to 2-4 m and records it in `styleScale` (ADR 0013), unless
-   * the source is already Painterly-sized (has a `styleScale`, or is a Painterly Definition): it never
-   * shrinks a tree twice. The other Styles keep real sizes.
+   * Every Style draws at real size (ADR 0028). `options.targetHeight` opts in to another size, in any Style:
+   * a height range such as `[2, 4]` (the catalogue's real heights map into it linearly, keeping their order,
+   * for top-down and tycoon games) or `{ scale }`. The Plant is scaled uniformly and the scaled lengths are
+   * written into the Definition (applying a Target Height again scales again).
    * A Fantasy Style (Whimsical or Enchanted) also writes its own Twist recipe onto the trunk and every branch level
    * (milder for conifers), its bark colour, Season leaf colours and Leaf Palettes, keeping the source's
    * Season timing (ADR 0017). The other Styles keep what a Fantasy Style wrote.
@@ -26,11 +27,12 @@ export interface PlantStyle {
    * A Climber Species gets this Style's shading, bark, leaf shape and Strand sides (`climber.sides`); its leaves
    * keep their real size and are counted per metre of Strand (`climber.leafSpacing`). Fantasy colours apply,
    * Twist and Painterly's size do not (yet).
-   * `overrides` are merged on top like `extendDefinition`. Pure.
+   * `overrides` are merged on top like `extendDefinition`, after the Target Height. Pure.
    *
    * ```ts
    * createTree(lowPoly.apply(oak, { tree: { trunk: { length: 8 } } }), { seed: 42 });
+   * createTree(painterly.apply(oak, undefined, { targetHeight: [2, 4] }), { seed: 42 }); // a 2-4 m oak
    * ```
    */
-  apply<S extends StyleSource>(source: S, overrides?: DefinitionPatch): StyledDefinition<S>;
+  apply<S extends StyleSource>(source: S, overrides?: DefinitionPatch, options?: StyleApplyOptions): StyledDefinition<S>;
 }

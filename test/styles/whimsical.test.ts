@@ -19,13 +19,13 @@ import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
 import { generatePlant } from '../../src/generator';
 import { coneCurve } from '../../src/definition/crown-shape';
-import { loadSpecies, oak, SPECIES_NAMES, speciesNames, type TreeSpeciesDefinition } from '../../src/species';
+import { loadSpecies, oak, speciesNames } from '../../src/species';
+
+/** The Twist recipe here is a Tree's (trunk, Roots, Root Flare); Shrubs get theirs with the Styles' per-Habit detail. */
+const SPECIES_NAMES = speciesNames('tree');
 import stylized from '../../src/styles/stylized';
 
 const whimsical = await import('../../src/styles/whimsical');
-/** The Tree Species, loaded as such: the Twist recipe twists a Tree's trunk and branch levels. */
-const TREES = speciesNames('tree');
-const loadTree = async (id: (typeof TREES)[number]) => (await loadSpecies(id)) as TreeSpeciesDefinition;
 
 describe('whimsical Style: registration', () => {
   it('is a built-in Style labelled "Whimsical", drawn with the whimsical shading', async () => {
@@ -66,8 +66,8 @@ describe('whimsical Style: registration', () => {
 describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
   const corkscrew = { twistStyle: 'corkscrew', spin: 'random' };
 
-  it.each(TREES)('%s: corkscrews on every level with Follow Twist, milder for a conifer', async (id) => {
-    const species = await loadTree(id);
+  it.each(SPECIES_NAMES)('%s: corkscrews on every level with Follow Twist, milder for a conifer', async (id) => {
+    const species = await loadSpecies(id);
     const definition = whimsical.default.apply(species);
     const conifer = species.form === 'conifer';
     expect(definition.tree.trunk).toMatchObject({ ...corkscrew, twist: conifer ? 0.25 : 0.45, twists: 2 });
@@ -79,8 +79,8 @@ describe('whimsical.apply: the Corkscrew Twist recipe (ADR 0017)', () => {
     });
   });
 
-  it.each(TREES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
-    const species = await loadTree(id);
+  it.each(SPECIES_NAMES)('%s: keeps its Crown Shape, branch counts, Fruit, Roots and Root Flare', async (id) => {
+    const species = await loadSpecies(id);
     const definition = whimsical.default.apply(species);
     expect(definition.tree.branches).toHaveLength(species.branches.length);
     species.branches.forEach((level, i) => {
@@ -112,12 +112,12 @@ describe('whimsical.apply: colours from the Style, Season timing from the source
   const paletteAt = (definition: PlantDefinition, palette: number, season: number) =>
     evaluateSeason({ ...definition.season, leafColor: definition.season.leafPalettes![palette]!.leafColor }, season).leafColor;
 
-  it.each(SPECIES_NAMES)('%s: keeps the Species\' leaf coverage, blossom and Fruit timing', async (id) => {
+  it.each(SPECIES_NAMES)('%s: keeps the Species\' leaf coverage, Flower and Fruit timing', async (id) => {
     const species = await loadSpecies(id);
     const { season } = whimsical.default.apply(species);
     expect(season.leafCoverage).toEqual(species.season.leafCoverage);
-    expect(season.blossom).toEqual(species.season.blossom);
-    expect(season.blossomColor).toEqual(species.season.blossomColor);
+    expect(season.flowers).toEqual(species.season.flowers);
+    expect(season.flowerColor).toEqual(species.season.flowerColor);
     if (species.season.fruit) expect(season.fruit).toEqual(species.season.fruit);
   });
 
@@ -257,7 +257,6 @@ describe('the Whimsical showpieces', () => {
   for (const [form, definition] of Object.entries(forms)) {
     it(`${form}: is a complete, valid Definition at real size, in the Style's colours and shading`, () => {
       expect(parseDefinition(definition)).toEqual(definition);
-      expect(definition.styleScale).toBeUndefined();
       expect(definition.tree.trunk.length).toBeGreaterThan(4);
       expect(definition.materials.shading).toBe('whimsical');
       expect(definition.season.leafPalettes).toHaveLength(5);

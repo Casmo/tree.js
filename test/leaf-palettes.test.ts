@@ -31,8 +31,6 @@ const base: PlantDefinitionInput = {
       { t: 0.7, value: 1 },
       { t: 0.8, value: 0 },
     ],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#ffffff',
   },
 };
 

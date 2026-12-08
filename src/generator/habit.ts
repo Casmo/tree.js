@@ -24,9 +24,11 @@ export interface HabitSkeleton {
   leafSway: PartSway[];
   /** How each Fruit sways (with its twig), parallel to the skeleton's Fruit. */
   fruitSway: PartSway[];
+  /** How each Flower sways (with its twig), parallel to the skeleton's Flowers. */
+  flowerSway: PartSway[];
   /**
-   * The deepest wood level below level 0 (a Tree's branch levels, a Climber's Side Strands). Leaves are
-   * drawn as level `levels + 1` and Fruit as `levels + 2` (`aLevel`).
+   * The deepest wood level below level 0 (a Tree's or Shrub's branch levels, a Climber's Side Strands).
+   * Leaves are drawn as level `levels + 1`, Fruit as `levels + 2` and Flowers as `levels + 3` (`aLevel`).
    */
   levels: number;
   /**

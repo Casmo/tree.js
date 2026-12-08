@@ -4,8 +4,9 @@ import { woodSeasonAttribute } from '../season/profile';
 import { growStemsAndBranches } from './branches';
 import { crownVolume } from './crown';
 import { COARSE_SIDES, emptyGeometry, fruitGeometry, fruitGrowth, placeFruit } from './fruit';
+import { flowerGeometry, flowerGrowth, placeFlowers } from './flowers';
 import { growthTiming, leafGrowth, leafWindow } from './growth';
-import { trunkHeight } from './index';
+import { trunkHeight } from './tree';
 import { shapedLeafGeometry } from './leaf-shapes';
 import { placeLeaves } from './leaves';
 import { mergeBuffers, sweepBranch } from './mesh';
@@ -14,7 +15,7 @@ import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
-import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData } from './types';
+import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData, TreeSkeleton } from './types';
 import { branchSway, fruitSways, leafSways, writeTrunkSway } from './wind';
 
 /** Fewest sides around a part of the Light level (a triangle). */
@@ -26,6 +27,8 @@ const MIN_SECTIONS = 1;
 const MAX_LEAF_GROWTH = 2.5;
 /** The share of the Full tree's Fruit the Light level keeps (each Fruit by its own stable random number). */
 const LIGHT_FRUIT_SHARE = 0.5;
+/** The share of the Full Plant's Flowers the Light level keeps (each Flower by its own stable random number, ADR 0026). */
+const LIGHT_FLOWER_SHARE = 0.5;
 
 const halfSides = (sides: number) => Math.max(MIN_SIDES, Math.round(sides / 2));
 const halfSections = (sections: number) => Math.max(MIN_SECTIONS, Math.round(sections / 2));
@@ -85,14 +88,15 @@ export function lightDefinition(definition: TreeDefinition, override: Definition
  * - leaves grow on the outermost Light branches, and only where the Full tree has leaves on that branch
  *   or the branches growing from it (Sculpts deleting branches or painting leaves carry over);
  * - about half the Full tree's Fruit (each kept or not by its own stable random number) hangs where it
- *   hangs in Full, drawn coarse (a Fruit that is already coarse cannot get fewer faces otherwise).
+ *   hangs in Full, drawn coarse (a Fruit that is already coarse cannot get fewer faces otherwise);
+ * - likewise about half its Flowers sit where they sit in Full, drawn coarser (one vertex per petal around).
  *
  * Growth, Wind and Season attributes are those of the Full tree: a surviving branch (and its Fruit) grows,
  * sways and changes with the Season exactly as in Full; a Light leaf grows with the same leaf timing as a
  * Full one (`leafWindow`: from Leaf Start, riding on the nearest Full twig, see {@link lightLeafGrowth}). Leaves and Fruit keep the Full `aLevel`. With `materials.occlusion` the meshes carry
  * `aOcclusion` like Full, so the Light meshes can share the Variant's materials. Pure and deterministic.
  */
-export function generateLightTree(definition: TreeDefinition, seed: number, override?: DefinitionPatch): PlantData {
+export function generateLightTree(definition: TreeDefinition, seed: number, override?: DefinitionPatch): PlantData<TreeSkeleton> {
   const light = lightDefinition(definition, override);
   const random = createRandom(seed);
 
@@ -106,6 +110,10 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
   const fullFruitGrowth = fruitGrowth(seed, fullFruit, fullGrowth);
   const kept = fullFruit.map((f) => seedRandom(seed, `light/fruit/${f.id}`) < LIGHT_FRUIT_SHARE);
   const fruit = fullFruit.filter((_, i) => kept[i]);
+  const fullFlowers = placeFlowers(definition, fullBranches, definition.tree.branches.length, random.fork('flowers'));
+  const fullFlowerGrowth = flowerGrowth(seed, fullFlowers, fullGrowth, definition.flowers?.floweringGrowth);
+  const keptFlower = fullFlowers.map((f) => seedRandom(seed, `light/flower/${f.id}`) < LIGHT_FLOWER_SHARE);
+  const flowers = fullFlowers.filter((_, i) => keptFlower[i]);
 
   // The branches that carry Full leaves (on them or on the branches growing from them).
   const leafy = new Set<string>();
@@ -138,6 +146,7 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
     branches: branches.map((b, i) => fullGrowth.get(b.path) ?? own.branches[i]!),
     leaves: leaves.map((leaf) => leafWindow(light, seed, leaf)),
     fruit: fullFruitGrowth.filter((_, i) => kept[i]),
+    flowers: fullFlowerGrowth.filter((_, i) => keptFlower[i]),
     roots: roots.map(() => ({ start: 0, end: 0 })),
   };
   const sway = new Map([...branchSway(branches, light.tree.branches.length), ...branchSway(fullBranches, definition.tree.branches.length)]);
@@ -169,12 +178,15 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
   const fruitBuffers = light.fruit
     ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, fruitSways(fruit, sway))
     : emptyGeometry();
-  const skeleton = { habit: 'tree' as const, branches, leaves, fruit, roots };
+  const flowerBuffers = definition.flowers
+    ? flowerGeometry(flowers, definition.flowers.type, definition.tree.branches.length + 3, seed, definition.variation, growth.flowers, fruitSways(flowers, sway), true)
+    : emptyGeometry();
+  const skeleton = { habit: 'tree' as const, branches, leaves, fruit, flowers, roots };
   const height = trunkHeight(skeleton);
-  for (const buffers of [wood, leafBuffers, fruitBuffers]) writeTrunkSway(buffers, height);
+  for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, height);
   const crown = crownVolume(leafBuffers.positions, branches);
-  if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, growth, crown, windHeight: height };
+  if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
+  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: height };
 }
 
 /**

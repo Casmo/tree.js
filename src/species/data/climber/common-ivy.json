@@ -37,9 +37,7 @@
       { "t": 0.1, "value": "#4f8a32" },
       { "t": 0.25, "value": "#2c5220" }
     ],
-    "leafCoverage": [{ "t": 0, "value": 1 }],
-    "blossom": [{ "t": 0, "value": 0 }],
-    "blossomColor": "#c8d26a"
+    "leafCoverage": [{ "t": 0, "value": 1 }]
   },
   "wind": {
     "trunk": 0,

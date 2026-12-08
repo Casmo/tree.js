@@ -2,6 +2,8 @@ import {
   DEFAULT_BRANCH_LEVEL,
   DEFAULT_CLIMBER_DEFINITION,
   DEFAULT_DEFINITION,
+  DEFAULT_SHRUB_DEFINITION,
+  DEFAULT_FLOWERS,
   DEFAULT_FRUIT,
   DEFAULT_GROUND_TINT,
   DEFAULT_INNER_GLOW,
@@ -12,6 +14,7 @@ import {
 import {
   BARK_TYPES,
   CLIMBING_WAYS,
+  FLOWER_TYPES,
   FRUIT_TYPES,
   CURRENT_SCHEMA_VERSION,
   LEAF_TYPES,
@@ -25,6 +28,8 @@ import {
   type BranchLevelDefinition,
   type ClimberBlock,
   type CutSculpt,
+  type FlowerPalette,
+  type FlowersDefinition,
   type FruitDefinition,
   type GroundTintDefinition,
   type InnerGlowDefinition,
@@ -42,6 +47,8 @@ import {
   type MoveSculpt,
   type TreeSculpt,
   type TreeBlock,
+  type ShrubBlock,
+  type StemsDefinition,
   type Habit,
   HABITS,
   type PlantDefinition,
@@ -280,6 +287,34 @@ const climberBlockFields: { [K in keyof ClimberBlock]-?: Schema<ClimberBlock[K]>
   ),
 };
 
+/** Stem count range `[min, max]`: integers, 1 <= min <= max. */
+const countRange = refine(
+  leaf<[number, number]>('[min, max] integers >= 1', (v) => Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && x >= 1)),
+  ([min, max]) => (max < min ? ['1', `must be >= the minimum (${min}), got ${max}`] : null),
+);
+
+/** The `shrub` Habit Block (ADR 0027): a clump of Stems, the Tree's branch levels on them and the Sculpts on it. */
+const shrubBlockFields: { [K in keyof ShrubBlock]-?: Schema<ShrubBlock[K]> } = {
+  stems: obj<StemsDefinition>({
+    count: countRange,
+    length: positive,
+    lengthVariation: unit,
+    radius: positive,
+    taper: unit,
+    sides: intAtLeast(3),
+    sections: intAtLeast(1),
+    bend: unit,
+    clumpRadius: nonNegative,
+    fan: range(0, 90),
+    arch: unit,
+    lengthProfile: optional(track(nonNegative)),
+    angleProfile: optional(track(nonNegative)),
+    ...twistFields,
+  }),
+  branches: arr(branchLevel, { max: MAX_BRANCH_LEVELS, itemFallback: DEFAULT_BRANCH_LEVEL }),
+  sculpts: arr(treeSculpt),
+};
+
 type LookKey = Exclude<keyof PlantLook, 'schemaVersion'>;
 /** What a Plant Definition says about itself (it comes first, before the Habit Block). */
 const aboutFields = {
@@ -287,7 +322,6 @@ const aboutFields = {
   species: optional(text),
   scientificName: optional(text),
   description: optional(text),
-  styleScale: optional(positive),
 } satisfies { [K in LookKey]?: Schema<PlantLook[K]> };
 /** The look every Habit shares: with {@link aboutFields}, the fields of a Plant Definition outside its Habit Block. Mirrors PlantLook in types.ts. */
 const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<PlantLook[K]> } = {
@@ -303,6 +337,17 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
     massLayering: optional(positive),
     growthStart: optional(unit),
   }),
+  flowers: optionalBlock<FlowersDefinition>(
+    obj<FlowersDefinition>({
+      type: oneOf(...FLOWER_TYPES),
+      count: nonNegative,
+      size: positive,
+      sizeVariation: unit,
+      floweringGrowth: optional(unit),
+      palettes: optional(arr(obj<FlowerPalette>({ flowerColor: track(hexColor) }), { min: 1 })),
+    }),
+    DEFAULT_FLOWERS,
+  ),
   fruit: optionalBlock<FruitDefinition>(
     obj<FruitDefinition>({
       type: oneOf(...FRUIT_TYPES),
@@ -345,8 +390,8 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
   season: obj<SeasonProfileDefinition>({
     leafColor: track(hexColor),
     leafCoverage: track(unit),
-    blossom: track(unit),
-    blossomColor: hexColor,
+    flowers: optional(track(unit)),
+    flowerColor: optional(track(hexColor)),
     fruit: optional(track(unit)),
     fruitColor: optional(track(hexColor)),
     leafPalettes: optional(arr(obj<LeafPalette>({ leafColor: track(hexColor), accent: hexColor }), { min: 1 })),
@@ -363,9 +408,10 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
 const HABIT_BLOCKS: { [H in Habit]: { fields: Record<string, Schema<unknown>>; defaults: Extract<PlantDefinition, { habit: H }> } } = {
   tree: { fields: treeBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_DEFINITION },
   climber: { fields: climberBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_CLIMBER_DEFINITION },
+  shrub: { fields: shrubBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_SHRUB_DEFINITION },
 };
-/** Habit Block names of Habits still to come (ADR 0035), refused with a clear message instead of "not a known field". */
-const RESERVED_BLOCKS = ['shrub'];
+/** Habit Block names of Habits still to come (ADR 0035), refused with a clear message instead of "not a known field" (none now). */
+const RESERVED_BLOCKS: string[] = [];
 
 /**
  * The whole Plant Definition schema (current version): the shared look plus exactly the one Habit Block named

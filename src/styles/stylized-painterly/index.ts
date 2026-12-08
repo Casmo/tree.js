@@ -89,6 +89,6 @@ const stylizedPainterly: PlantStyle = {
   name: 'stylized-painterly',
   broadleaf,
   conifer,
-  apply: (source, overrides) => applyStyle('stylized-painterly', source, overrides),
+  apply: (source, overrides, options) => applyStyle('stylized-painterly', source, overrides, options),
 };
 export default stylizedPainterly;

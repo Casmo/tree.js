@@ -14,7 +14,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { exportName, speciesFiles, speciesPath } from './generate-species.mjs';
+import { exportName, speciesIds, speciesPath } from './generate-species.mjs';
 import { startSpeciesRenderer, STYLES, SUMMER } from './species-renderer.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '../..');
@@ -35,10 +35,11 @@ function fruitShot(species) {
   return { name: 'fruit', label: 'with Fruit', season: Math.min(ripe, lastFull) };
 }
 
-/** The autumn shot: for broadleaves that drop their leaves, on their last day of full leaf (coloured, not yet falling). */
+/** The autumn shot: for broadleaves and Shrubs that drop their leaves, on their last day of full leaf (coloured, not yet falling). */
 function autumnShot(species) {
   const coverage = species.season.leafCoverage;
-  if (species.form !== 'broadleaf' || !coverage.some((k) => k.value === 0)) return undefined;
+  const broadleaved = species.habit === 'shrub' || species.form === 'broadleaf';
+  if (!broadleaved || !coverage.some((k) => k.value === 0)) return undefined;
   return { name: 'autumn', label: 'autumn', season: coverage.filter((k) => k.value >= 1).at(-1).t };
 }
 
@@ -66,12 +67,13 @@ const STRONG_ROOTS = 7;
 
 const traits = (s) =>
   [
-    `${s.form}`,
+    `${s.form ?? s.habit}`,
     `${s.foliage.type} leaves`,
     `${s.bark.type} bark`,
     s.fruit ? `Fruit: ${s.fruit.type}` : null,
     (s.roots?.count ?? 0) >= STRONG_ROOTS ? 'Roots' : null,
-    (s.trunk.stems ?? 1) > 1 ? `${s.trunk.stems} Stems` : null,
+    s.stems ? `${s.stems.count[0]}-${s.stems.count[1]} Stems` : null,
+    (s.trunk?.stems ?? 1) > 1 ? `${s.trunk.stems} Stems` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -80,7 +82,7 @@ const traits = (s) =>
 export function galleryPage(list) {
   const anchors = (form) =>
     list
-      .filter((s) => s.form === form)
+      .filter((s) => (s.form ?? s.habit) === form)
       .map((s) => `[${s.name}](#${s.name.toLowerCase().replace(/\s+/g, '-')})`)
       .join(' · ');
   const out = [
@@ -90,12 +92,13 @@ export function galleryPage(list) {
     '',
     `All ${list.length} Species of \`@casmo/tree.js/species\` in the built-in Styles ${STYLES.join(', ')} (Seed ${SEED}, summer = Season ${SUMMER}),`,
     'plus a shot with ripe Fruit for Species with seasonal Fruit and an autumn shot for the deciduous broadleaves. Each Species is',
-    'plain JSON; any Style turns it into a Tree Definition: `createTree(lowPoly.apply(oak), { seed: 1 })`.',
+    'plain JSON; any Style turns it into a Plant Definition: `createTree(lowPoly.apply(oak), { seed: 1 })`, `createPlant(lowPoly.apply(hydrangea), { seed: 1 })`.',
     'Images are rendered by `npm run gallery` with the same renderer as the e2e tests (SwiftShader WebGPU).',
     'Try them live in [`examples/species`](../../examples/species/main.ts) or start from one in the Tree Editor.',
     '',
     `- **Broadleaf**: ${anchors('broadleaf')}`,
     `- **Conifer**: ${anchors('conifer')}`,
+    ...(list.some((s) => s.habit === 'shrub') ? [`- **Shrub**: ${anchors('shrub')}`] : []),
     '',
     `![Every Species in the ${STYLES.join(', ')} Styles](contact-sheet.jpg)`,
   ];
@@ -109,6 +112,9 @@ export function galleryPage(list) {
       return `| ${all.find((x) => x.shot === shot).label} | ${cells.join(' | ')} |`;
     });
     const name = exportName(species.id);
+    // A Tree has its shortcut; every other Habit is created with createPlant.
+    const create = species.habit === 'tree' ? 'createTree' : 'createPlant';
+    const variable = species.habit === 'tree' ? 'tree' : species.habit;
     out.push(
       '',
       `## ${species.name}`,
@@ -120,11 +126,11 @@ export function galleryPage(list) {
       ...rows,
       '',
       '```ts',
-      "import { createTree } from '@casmo/tree.js';",
+      `import { ${create} } from '@casmo/tree.js';`,
       `import { ${name} } from '@casmo/tree.js/species';`,
       "import lowPoly from '@casmo/tree.js/styles/low-poly';",
       '',
-      `const tree = createTree(lowPoly.apply(${name}), { seed: ${SEED} });`,
+      `const ${variable} = ${create}(lowPoly.apply(${name}), { seed: ${SEED} });`,
       '```',
     );
   }
@@ -153,8 +159,7 @@ async function main() {
   const args = process.argv.slice(2);
   const options = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => [...a.slice(2).split('='), true].slice(0, 2)));
   const ids = args.filter((a) => !a.startsWith('--'));
-  // The tree Species: the gallery shows Trees only until it shows Climbers.
-  const list = speciesFiles().filter((s) => s.habit === 'tree').map(({ id }) => load(id));
+  const list = speciesIds().map(load);
   mkdirSync(IMAGES, { recursive: true });
 
   const renderer = await startSpeciesRenderer({ port: Number(options.port ?? 5197), size: SIZE });

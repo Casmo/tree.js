@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEFINITION } from '@casmo/tree.js';
 import { createEditorStore } from './store';
 import { createHistory } from './history';
+import { treeOf } from './test-tree';
 
 const setup = () => {
   let time = 0;
@@ -27,7 +28,7 @@ describe('editor history', () => {
     expect(store.state.seed).toBe(9);
     history.undo();
     expect(store.state.seed).toBe(1);
-    expect(store.state.definition.tree.trunk.length).toBe(7.5);
+    expect(treeOf(store.state.definition).trunk.length).toBe(7.5);
     history.undo();
     expect(store.state).toEqual(initial);
     expect(history.canUndo).toBe(false);
@@ -65,9 +66,9 @@ describe('editor history', () => {
     later(50);
     store.editDefinition({ tree: { trunk: { radius: 0.4 } } }); // another Definition parameter
     history.undo();
-    expect(store.state.definition.tree.trunk).toMatchObject({ length: 6, radius: DEFAULT_DEFINITION.tree.trunk.radius });
+    expect(treeOf(store.state.definition).trunk).toMatchObject({ length: 6, radius: DEFAULT_DEFINITION.tree.trunk.radius });
     history.undo();
-    expect(store.state.definition.tree.trunk.length).toBe(DEFAULT_DEFINITION.tree.trunk.length);
+    expect(treeOf(store.state.definition).trunk.length).toBe(DEFAULT_DEFINITION.tree.trunk.length);
     history.undo();
     expect(store.state).toMatchObject({ growth: 0.6, season: 0.37 });
     history.undo();

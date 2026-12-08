@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, FRUIT_TYPES, type FruitType, type TreeDefinition } from '../../src/index';
-import type { TreeSpeciesDefinition } from '../../src/species';
+import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, FRUIT_TYPES, type FruitType, type SpeciesDefinition, type TreeDefinition, type TreeSpeciesDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import lowPoly from '../../src/styles/low-poly';
 import stylized from '../../src/styles/stylized';
@@ -31,7 +30,7 @@ const testOak: TreeSpeciesDefinition = {
 };
 
 /** A small needle-leaved test Species. */
-const testFir: TreeSpeciesDefinition = {
+const testFir: SpeciesDefinition = {
   id: 'test-fir',
   habit: 'tree',
   speciesVersion: 1,
@@ -88,7 +87,7 @@ describe('Style.apply: a Species becomes a complete Tree Definition', () => {
   }
 });
 
-const withLeaves = (type: TreeSpeciesDefinition['foliage']['type']): TreeSpeciesDefinition => ({ ...testOak, foliage: { ...testOak.foliage, type } });
+const withLeaves = (type: SpeciesDefinition['foliage']['type']): SpeciesDefinition => ({ ...testOak, foliage: { ...testOak.foliage, type } });
 
 describe('Style.apply: each Style draws the Leaf Type and Bark Type its own way', () => {
   it('low-poly: needle and scale become needles, the other Leaf Types clumps; flat shading, no textures', () => {
@@ -209,7 +208,7 @@ describe('Style.apply draws Fruit the Style\'s way', () => {
     ...testOak,
     fruit: { type, count: 1, size: 0.2, sizeVariation: 0.1, hang: 0.8 },
   });
-  const trianglesPerFruit = (definition: TreeDefinition) => {
+  const trianglesPerFruit = (definition: ReturnType<typeof parseDefinition>) => {
     const data = generatePlant(definition, 1);
     return data.fruit.indices.length / 3 / data.skeleton.fruit.length;
   };
@@ -225,11 +224,7 @@ describe('Style.apply draws Fruit the Style\'s way', () => {
 
   it('keeps the Species\' Fruit (type, count, size, hang) and a fractional count', () => {
     const species = { ...withFruit('cone'), fruit: { type: 'cone' as const, count: 0.35, size: 0.2, sizeVariation: 0.1, hang: 0.8 } };
-    for (const style of [lowPoly, stylized, realistic]) expect(style.apply(species).fruit).toMatchObject(species.fruit);
-    // Painterly shrinks the whole tree (ADR 0013): the Fruit keeps its size relative to the trunk.
-    const { fruit, tree: { trunk } } = painterly.apply(species);
-    expect(fruit).toMatchObject({ ...species.fruit, size: expect.any(Number) });
-    expect(fruit!.size / trunk.length).toBeCloseTo(species.fruit.size / species.trunk.length, 6);
+    for (const style of [lowPoly, stylized, realistic, painterly]) expect(style.apply(species).fruit).toMatchObject(species.fruit);
   });
 
   it('painterly: Fruit is drawn smooth (6 sides) with the painted shading, like the stylized Style', () => {
@@ -328,26 +323,17 @@ describe('Style.apply on a Tree Definition re-applies only the look', () => {
       tree: {
         trunk: { length: 5.5 },
       },
-      season: { blossom: [{ t: 0, value: 0.5 }] },
+      season: { flowers: [{ t: 0, value: 0.5 }] },
     });
     const withSculpt = { ...edited, tree: { ...edited.tree, sculpts: [{ action: 'cut' as const, seed: 7, path: '0.1' }] } };
-    const { trunk } = withSculpt.tree;
     for (const style of Object.values(lookStyles)) {
-      let restyled = style.apply(withSculpt);
-      if (style === painterly) {
-        // Painterly also sets the overall size (ADR 0013): scaled uniformly, the shape is the same.
-        const factor = restyled.tree.trunk.length / trunk.length;
-        expect(restyled.tree.trunk.radius / trunk.radius).toBeCloseTo(factor, 6);
-        restyled = { ...restyled, tree: { ...restyled.tree, trunk: { ...restyled.tree.trunk, length: trunk.length, radius: trunk.radius } } };
-      }
+      const restyled = style.apply(withSculpt);
       expect(shapeOf(restyled)).toEqual(shapeOf(withSculpt));
       expect(restyled.tree.branches[0]!.lengthProfile).toEqual(testOak.branches[0]!.lengthProfile);
       // The look is exactly what the Style gives the Species.
       const fresh = style.apply(testOak);
       expect(restyled.materials).toEqual(fresh.materials);
-      // Painterly's leaf size follows the tree's height (ADR 0013), and this tree is taller than testOak.
-      expect({ ...restyled.leaves, size: 0 }).toEqual({ ...fresh.leaves, size: 0 });
-      if (style !== painterly) expect(restyled.leaves.size).toBe(fresh.leaves.size);
+      expect(restyled.leaves).toEqual(fresh.leaves);
       expect(restyled.tree.trunk.sides).toBe(fresh.tree.trunk.sides);
       expect(restyled.tree.branches.map((b) => b.sections)).toEqual(fresh.tree.branches.map((b) => b.sections));
     }

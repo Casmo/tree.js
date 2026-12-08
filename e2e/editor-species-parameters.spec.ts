@@ -3,8 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { validateBytes } from 'gltf-validator';
-import { parseTreeDefinition } from '../editor/src/store';
-import { DEFAULT_FRUIT, DEFAULT_ROOTS } from '../src/index';
+import { DEFAULT_FRUIT, DEFAULT_ROOTS, parseDefinition, type TreeDefinition } from '../src/index';
 
 async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
@@ -15,7 +14,7 @@ async function waitForEditor(page: Page) {
     return {
       status,
       error,
-      definition: store!.state.definition,
+      definition: store!.state.definition as TreeDefinition,
       plantId: preview?.tree?.id,
       fruitVertices: preview?.tree?.fruit.geometry.getAttribute('position')?.count ?? 0,
       woodVertices: preview?.tree?.wood.geometry.getAttribute('position')?.count ?? 0,
@@ -86,7 +85,7 @@ test('the Root Flare slider widens the trunk into the ground, exports in the JSO
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
-  const exported = parseTreeDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
+  const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8')) as TreeDefinition;
   expect(exported.tree.trunk.flare).toBe(0.6);
 
   await undoAll(page);
@@ -170,7 +169,7 @@ test('Fruit can be added, tuned with its Season tracks, removed, and exports', a
   // Export JSON keeps it all.
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
-  const exported = parseTreeDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
+  const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8')) as TreeDefinition;
   expect(exported.fruit).toEqual(tuned.definition.fruit);
   expect(exported.season.fruit).toEqual(seasoned.definition.season.fruit);
 
@@ -200,7 +199,7 @@ test('Roots can be added right after the Trunk panel, tuned, removed, and export
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const initial = await waitForEditor(page);
   expect(initial.definition).not.toHaveProperty('roots');
-  const panelIds = await page.locator('section[id^="panel-"]').evaluateAll((sections) => sections.map((section) => section.id));
+  const panelIds = await page.locator('section[id^="panel-"]:not([hidden])').evaluateAll((sections) => sections.map((section) => section.id));
   expect(panelIds[panelIds.indexOf('panel-trunk') + 1]).toBe('panel-roots');
 
   await page.getByRole('button', { name: 'Add Roots', exact: true }).click();
@@ -223,7 +222,7 @@ test('Roots can be added right after the Trunk panel, tuned, removed, and export
 
   const jsonDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
-  const exported = parseTreeDefinition(await readFile((await (await jsonDownload).path())!, 'utf8'));
+  const exported = parseDefinition(await readFile((await (await jsonDownload).path())!, 'utf8')) as TreeDefinition;
   expect(exported.tree.roots).toEqual(tuned.definition.tree.roots);
 
   await page.getByRole('button', { name: 'Remove Roots', exact: true }).click();

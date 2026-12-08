@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { parseTreeDefinition } from '../editor/src/store';
-import { createTree, hashPlantData } from '../src/index';
+import { createTree, hashPlantData, parseDefinition, type TreeDefinition } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -14,7 +14,7 @@ async function waitForEditor(page: Page) {
     return {
       status,
       error,
-      state: store!.state,
+      state: store!.state as TreeEditorState,
       paths: tree?.data.skeleton.branches.map((b) => b.path) ?? [],
       leaves: tree?.data.skeleton.leaves.length ?? 0,
     };
@@ -122,7 +122,7 @@ test('paint leaves away with the brush, export JSON and import it again', async 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
   const json = await readFile((await (await downloading).path())!, 'utf8');
-  const exported = parseTreeDefinition(json);
+  const exported = parseDefinition(json) as TreeDefinition;
   expect(exported.tree.sculpts).toEqual(sculpts);
   // The library grows the same sculpted tree from the exported JSON.
   expect(createTree(exported, { seed: 1 }).data.skeleton.leaves.length).toBe(painted.leaves);

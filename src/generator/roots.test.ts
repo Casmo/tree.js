@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROOTS, extendDefinition, type DefinitionPatchOf, parseDefinition, type TreeDefinition, DefinitionError } from '../definition';
+import { DEFAULT_ROOTS, extendDefinition, type DefinitionPatchOf, type TreeDefinition, parseDefinition, DefinitionError } from '../definition';
 import { createRandom } from '../random';
 import { generatePlant, hashGeometry, hashPlantData, type GeometryBuffers, type PlantData, type TreeSkeleton } from './index';
 import { growRoots } from './roots';

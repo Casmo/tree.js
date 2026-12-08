@@ -17,6 +17,7 @@ export type SpeciesName =
   | 'elm'
   | 'hemlock'
   | 'hickory'
+  | 'hydrangea'
   | 'juniper'
   | 'mahogany'
   | 'maple'
@@ -28,6 +29,7 @@ export type SpeciesName =
   | 'plum'
   | 'red-oak'
   | 'redwood'
+  | 'rugosa-rose'
   | 'sequoia'
   | 'spruce'
   | 'teak'
@@ -50,6 +52,7 @@ export const SPECIES_HABITS = {
   'elm': 'tree',
   'hemlock': 'tree',
   'hickory': 'tree',
+  'hydrangea': 'shrub',
   'juniper': 'tree',
   'mahogany': 'tree',
   'maple': 'tree',
@@ -61,6 +64,7 @@ export const SPECIES_HABITS = {
   'plum': 'tree',
   'red-oak': 'tree',
   'redwood': 'tree',
+  'rugosa-rose': 'shrub',
   'sequoia': 'tree',
   'spruce': 'tree',
   'teak': 'tree',
@@ -84,6 +88,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'elm': () => import('./data/tree/elm.json'),
   'hemlock': () => import('./data/tree/hemlock.json'),
   'hickory': () => import('./data/tree/hickory.json'),
+  'hydrangea': () => import('./data/shrub/hydrangea.json'),
   'juniper': () => import('./data/tree/juniper.json'),
   'mahogany': () => import('./data/tree/mahogany.json'),
   'maple': () => import('./data/tree/maple.json'),
@@ -95,6 +100,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'plum': () => import('./data/tree/plum.json'),
   'red-oak': () => import('./data/tree/red-oak.json'),
   'redwood': () => import('./data/tree/redwood.json'),
+  'rugosa-rose': () => import('./data/shrub/rugosa-rose.json'),
   'sequoia': () => import('./data/tree/sequoia.json'),
   'spruce': () => import('./data/tree/spruce.json'),
   'teak': () => import('./data/tree/teak.json'),

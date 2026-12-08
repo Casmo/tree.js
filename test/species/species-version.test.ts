@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadSpecies, SPECIES_BY_NAME, SPECIES_HABITS, SPECIES_NAMES, speciesNames } from '../../src/species';
 import { speciesSources } from '../../scripts/generate-species.mjs';
-import { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError, SEASON_PROFILES, type SpeciesDefinitionInput } from '../../src/index';
+import { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError, SEASON_PROFILES, type PlantDefinition } from '../../src/index';
 import lowPoly from '../../src/styles/low-poly';
 
 /** A pre-1.0 Species, as shipped by 0.x: no `habit`, no `speciesVersion`. */
@@ -38,6 +38,20 @@ describe('parseSpecies', () => {
 
   it('migrates a pre-1.0 Species without `habit` to a Tree at Species Version 1', () => {
     expect(parseSpecies(preOne)).toEqual({ ...preOne, habit: 'tree', speciesVersion: 1 });
+  });
+
+  it("migrates a pre-1.0 Species' blossom to Flowers of type blossom, and drops an all-zero blossom (ADR 0026)", () => {
+    const blossom = [{ t: 0, value: 0 }, { t: 0.06, value: 1 }, { t: 0.15, value: 0 }];
+    const cherry = parseSpecies({ ...preOne, season: { ...preOne.season, blossom, blossomColor: '#f7c9d6' } });
+    expect(cherry.flowers).toEqual({ type: 'blossom' });
+    expect(cherry.season).toEqual({ ...preOne.season, flowers: blossom, flowerColor: [{ t: 0, value: '#f7c9d6' }] });
+    const bare = parseSpecies({ ...preOne, season: { ...preOne.season, blossom: [{ t: 0, value: 0 }], blossomColor: '#ffffff' } });
+    expect(bare).toEqual({ ...preOne, habit: 'tree', speciesVersion: 1 });
+  });
+
+  it('validates a Species\' Flowers with the Plant Definition\'s rules', () => {
+    expect(parseSpecies({ ...current, flowers: { type: 'cup', count: 1, size: 0.08, sizeVariation: 0.2 } }).flowers?.type).toBe('cup');
+    expect(() => parseSpecies({ ...current, flowers: { type: 'tulip' } })).toThrow(/flowers\.type/);
   });
 
   it('accepts a JSON string and never mutates its input', () => {
@@ -90,7 +104,7 @@ describe('parseSpecies', () => {
 describe('Style.apply and Species Versions', () => {
   it('draws a pre-1.0 Species the same as its migrated Species', () => {
     expect(lowPoly.apply(preOne as never)).toEqual(lowPoly.apply(parseSpecies(preOne)));
-    expect(lowPoly.apply(preOne as SpeciesDefinitionInput).habit).toBe('tree');
+    expect((lowPoly.apply(preOne as never) as PlantDefinition).habit).toBe('tree');
   });
 
   it('refuses an invalid Species', () => {

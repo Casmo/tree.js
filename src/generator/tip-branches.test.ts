@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, type DefinitionPatchOf, type TreeDefinition } from '../definition';
+import { extendDefinition, parseDefinition, type DefinitionPatch } from '../definition';
 import { oak } from '../species';
 import { loadStyle, STYLE_NAMES } from '../styles/registry';
 import { angleBetween, carried, segments, sideAt, turnAbout, unit, sub } from '../../test/branch-geometry';
@@ -8,7 +8,7 @@ import { length } from './vec';
 
 // Both levels grow Tip Branches by default (ADR 0021); level 2 is the outermost, so its twigs have none.
 const base = parseDefinition({ schemaVersion: 3, branches: [{ count: 4 }, { count: 2 }], leaves: { count: 3 } });
-const grow = (patch: DefinitionPatchOf<TreeDefinition> = {}, seed = 5) => generatePlant(extendDefinition(base, patch), seed);
+const grow = (patch: DefinitionPatch = {}, seed = 5) => generatePlant(extendDefinition(base, patch), seed);
 const byPath = (data: PlantData<TreeSkeleton>) => new Map(data.skeleton.branches.map((b) => [b.path, b]));
 const last = (b: SkeletonBranch) => b.points[b.points.length - 1]!;
 const levels = (...tipBranches: number[]) => base.tree.branches.map((level, i) => ({ ...level, tipBranches: tipBranches[i] ?? 0 }));

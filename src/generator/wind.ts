@@ -6,9 +6,10 @@ import type { GeometryBuffers, SkeletonBranch } from './types';
  *
  * - trunk sway: (height / trunk height)², clamped: the trunk bends from the ground and carries
  *   everything above it.
- * - branch sway: 0 on the trunk; along a branch of level L it rises by 1/levels from the value its
+ * - branch sway: 0 on the trunk (a Shrub's Stems sway like a branch level, from 0 at the ground); along a branch of level L it rises by 1/levels from the value its
  *   parent has at the attach point, so joints never tear and the outermost twigs reach up to 1.
- * - leaf flutter: 0 on wood; along a leaf from 0 at its base to 1 at its tip.
+ * - leaf flutter: 0 on wood; along a leaf from 0 at its base to 1 at its tip. A raceme's pendulum swing
+ *   is the same channel negated: 0 at its stalk to −1 at its tip.
  */
 export interface PartSway {
   /** Branch sway at the base of the part. */
@@ -17,17 +18,27 @@ export interface PartSway {
   gain: number;
   /** True for leaves: leaf flutter = along. */
   flutter: boolean;
+  /**
+   * True for a raceme (ADR 0026): it swings like a pendulum, written as a negative `aWind.z` (−along), which
+   * the Wind reads as a swing along the Wind rather than a flutter along the normal. Absent = false.
+   */
+  pendulum?: boolean;
 }
 
 export const NO_SWAY: PartSway = { base: 0, gain: 0, flutter: false };
 
-/** Branch sway of every branch (by path). `branches` must be ordered parents first (the skeleton is). */
-export function branchSway(branches: SkeletonBranch[], levels: number): Map<string, PartSway> {
-  const gain = levels > 0 ? 1 / levels : 0;
+/**
+ * Branch sway of every branch (by path). `branches` must be ordered parents first (the skeleton is).
+ * With `swayingStems` (a Shrub, ADR 0027) the Stems sway like one more branch level, from 0 at the
+ * ground: every level then gains 1 / (levels + 1). Without it a Stem is a trunk and has no branch sway.
+ */
+export function branchSway(branches: SkeletonBranch[], levels: number, swayingStems = false): Map<string, PartSway> {
+  const steps = swayingStems ? levels + 1 : levels;
+  const gain = steps > 0 ? 1 / steps : 0;
   const out = new Map<string, PartSway>();
   for (const branch of branches) {
     if (branch.parent === null) {
-      out.set(branch.path, NO_SWAY);
+      out.set(branch.path, swayingStems ? { base: 0, gain, flutter: false } : NO_SWAY);
       continue;
     }
     const parent = out.get(branch.parent)!;
