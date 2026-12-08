@@ -314,7 +314,6 @@ describe('the Enchanted showpieces', () => {
   for (const [form, definition] of Object.entries(forms)) {
     it(`${form}: is a complete, valid Definition at real size, in the Style's colours, shading and Inner Glow`, () => {
       expect(parseDefinition(definition)).toEqual(definition);
-      expect(definition.styleScale).toBeUndefined();
       expect(definition.tree.trunk.length).toBeGreaterThan(4);
       expect(definition.materials.shading).toBe('enchanted');
       expect(definition.materials.innerGlow).toBeDefined();

@@ -33,12 +33,12 @@ describe('starting points', () => {
     expect(parseDefinition(definition)).toEqual(definition);
   });
 
-  it('a Painterly Species start is Painterly applied to the Species (at its Painterly size)', async () => {
+  it('a Painterly Species start is Painterly applied to the Species (at real size, ADR 0028)', async () => {
     expect(parseStartId('oak/painterly')).toEqual({ id: 'oak/painterly', tree: { kind: 'species', id: 'oak' }, style: 'painterly' });
     const definition = await loadStart('oak/painterly');
     expect(definition).toEqual((await loadStyle('painterly')).apply(oak));
     expect(definition).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' } });
-    expect(definition.tree.trunk.length).toBeLessThan(oak.trunk.length * 0.5);
+    expect(definition.tree.trunk.length).toBe(oak.trunk.length);
   });
 
   it.each(STYLE_NAMES.flatMap((style) => (['broadleaf', 'conifer'] as const).map((form) => [style, form] as const)))(

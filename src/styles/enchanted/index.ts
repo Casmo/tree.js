@@ -81,5 +81,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The enchanted Style. */
-const enchanted: PlantStyle = { name: 'enchanted', broadleaf, conifer, apply: (source, overrides) => applyStyle('enchanted', source, overrides) };
+const enchanted: PlantStyle = { name: 'enchanted', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('enchanted', source, overrides, options) };
 export default enchanted;

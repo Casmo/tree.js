@@ -1,4 +1,4 @@
-// @casmo/tree.js/styles/painterly: painted, small trees for top-down games (ADR 0013, ADR 0014).
+// @casmo/tree.js/styles/painterly: painted trees, made for top-down games (ADR 0014; real size, ADR 0028).
 // Soft warm wrap lighting with a painted crown gradient (`painted` shading), crowns of a few Leaf Masses
 // made of alpha-cut painted spray cards, smooth painted bark. Pure data plus `apply` (shared with the
 // other Styles), fetched only when imported. Textures: dist/textures/painterly/*.png (see ../realistic).
@@ -19,7 +19,6 @@ export { BARK_TEXTURES, LEAF_TEXTURES };
 export const broadleaf: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Painterly broadleaf',
-  styleScale: 1,
   habit: 'tree',
   tree: {
     trunk: { length: 1.6, radius: 0.117, taper: 0.45, sides: 10, sections: 6, lengthVariation: 0.08, bend: 0.2, flare: 0.6, flareSections: 3 },
@@ -51,7 +50,6 @@ export const broadleaf: TreeDefinition = {
 export const conifer: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Painterly conifer',
-  styleScale: 1,
   habit: 'tree',
   tree: {
     trunk: { length: 2.93, radius: 0.0915, taper: 0.15, sides: 8, sections: 6, lengthVariation: 0.08, bend: 0.05, flare: 0.4, flareSections: 3 },
@@ -74,5 +72,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The painterly Style. */
-const painterly: PlantStyle = { name: 'painterly', broadleaf, conifer, apply: (source, overrides) => applyStyle('painterly', source, overrides) };
+const painterly: PlantStyle = { name: 'painterly', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('painterly', source, overrides, options) };
 export default painterly;

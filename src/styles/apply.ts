@@ -1,7 +1,7 @@
 // Style.apply (ADR 0005): a Style turns a Style-neutral Species (or an existing Tree Definition)
 // into a complete Tree Definition by choosing only the look: shading, polygon detail, how the
-// Leaf Type and Bark Type are drawn, and textures. Shape fields pass through untouched; only Painterly
-// also sets the overall size (ADR 0013, ./painterly/height.ts), a Fantasy Style also sets Twist and
+// Leaf Type and Bark Type are drawn, and textures. Shape fields pass through untouched and every Style draws at real size
+// unless a Target Height is asked for (ADR 0028, ./target-height.ts); a Fantasy Style also sets Twist and
 // brings its own colours (ADR 0017, ./fantasy.ts), and Stylized Painterly sets Enchanted's Twist only (ADR 0018).
 import { extendDefinition, parseDefinition, type DefinitionPatch } from '../definition/parse';
 import {
@@ -23,7 +23,7 @@ import type { SpeciesBarkDefinition, SpeciesDefinition, SpeciesDefinitionInput, 
 import { styleOfShading, styleShading, type StyleName } from './names';
 import { materialFeaturesOf } from './material-features';
 import { BARK_TEXTURES, LEAF_TEXTURES } from './realistic/textures';
-import { compressHeight } from './painterly/height';
+import { applyTargetHeight, type TargetHeight } from './target-height';
 import { applyFantasy, applyTwist, type FantasyRecipe, type FantasyTwistRecipe } from './fantasy';
 import { WHIMSICAL } from './whimsical/recipe';
 import { ENCHANTED } from './enchanted/recipe';
@@ -190,6 +190,12 @@ const LOOKS = {
 } satisfies Record<StyleName, StyleLook>;
 
 /** What `Style.apply` accepts: a Species (also pre-1.0 Species data, migrated), or a Plant Definition to re-style. */
+/** Options of `Style.apply` beyond the look. */
+export interface StyleApplyOptions {
+  /** Draw the Plant at this Target Height instead of its real size (ADR 0028): a height range `[min, max]` or `{ scale }`. */
+  targetHeight?: TargetHeight;
+}
+
 export type StyleSource = SpeciesDefinition | SpeciesDefinitionInput | PlantDefinition | PlantDefinitionInput;
 
 /** `{ [key]: value }` for an optional block that is present, `{}` when it is absent (to spread). */
@@ -301,7 +307,7 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
  * Applies a built-in Style's look to a Species or a Tree Definition (see `PlantStyle.apply`).
  * Pure: never mutates its inputs.
  */
-export function applyStyle(name: StyleName, source: StyleSource, overrides?: DefinitionPatch): PlantDefinition {
+export function applyStyle(name: StyleName, source: StyleSource, overrides?: DefinitionPatch, options?: StyleApplyOptions): PlantDefinition {
   const isDefinition = 'schemaVersion' in source;
   // A Species is validated and migrated to the current Species Version first (ADR 0035).
   const species = isDefinition ? undefined : parseSpecies(source);
@@ -314,9 +320,7 @@ export function applyStyle(name: StyleName, source: StyleSource, overrides?: Def
   if (fantasy) definition = parseDefinition(applyFantasy(fantasy, definition, form));
   // Stylized Painterly writes Enchanted's Twist only and keeps the source's colours and Season.
   if (twist) definition = parseDefinition(applyTwist(twist, definition, form));
-  // Painterly sets the overall size (ADR 0013): real-sized trees shrink to 2-4 m. A Painterly-sized tree
-  // (a `styleScale`, kept through other Styles) or a Painterly Definition from before `styleScale` is
-  // already small; re-applying Painterly to it keeps its size.
-  if (name === 'painterly' && !(isDefinition && source.materials?.shading === 'painted')) definition = compressHeight(definition);
+  // Every Style draws at real size; a Target Height is opt-in and written into the lengths (ADR 0028).
+  if (options?.targetHeight !== undefined) definition = applyTargetHeight(definition, options.targetHeight);
   return overrides ? extendDefinition(definition, overrides) : definition;
 }

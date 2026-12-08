@@ -120,17 +120,29 @@ A Style is a ready-made look with one Tree Definition per Form (`broadleaf`, `co
 | `low-poly` | faceted (flat shading), solid colours, clump and needle leaves |
 | `stylized` | soft two-tone (toon) shading, round leaf puffs, pink blossom in early spring |
 | `realistic` | textured bark (with normal map) and leaf cards |
-| `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; small trees (2-4 m) for top-down and tycoon cameras |
+| `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; made for top-down and tycoon cameras |
 | `whimsical` | a [Fantasy Style](#fantasy-styles): every tree swirls as one Corkscrew, crisp toon bands with a coloured rim light, big round pom-pom puffs in candy colours (a Leaf Palette per tree), cream bark with a candy stripe |
 | `enchanted` | a [Fantasy Style](#fantasy-styles): sinuous Snake trunks and branches, deep blue-violet bark with glowing veins, sparse glowing leaf cards (teal, magenta in autumn) with an Inner Glow; cool light, made for dark and night scenes |
 | `stylized-painterly` | [Enchanted's shapes in Painterly's paint](#stylized-painterly): sinuous Snake trunks and boughs with Enchanted's twists, spin and gravity, drawn with Painterly's painted light, painted bark and Leaf Masses in the Species' own colours; real sizes |
 
-Painterly is the one Style that also sets a tree's size: it scales every Species uniformly so that its
-height maps from the real one into 2-4 m (keeping the order between Species; its own `broadleaf` and
-`conifer` are 3 m and 3.5 m), so trees stay only a little taller than people in a tycoon view
-([ADR 0013](docs/adr/0013-painterly-compresses-tree-heights.md)). It records the scale in the Definition's
-optional `styleScale`, so applying Painterly again, also after another Style, never shrinks a tree twice.
-The other Styles keep real-world sizes. Its crowns are drawn to read from above as well as from the side
+Every Style draws at real size ([ADR 0028](docs/adr/0028-every-style-draws-every-habit-at-real-size.md)).
+To draw smaller (or larger), ask `apply` for a **Target Height**, in any Style. A height range maps the
+catalogue's real heights into it linearly, keeping the order between Species (the lowest Species lands a tenth
+of the range above its bottom, the tallest a tenth below its top, so every Seed stays inside); a plain scale
+multiplies every length. The Plant is scaled uniformly and the scaled lengths are written into the Definition,
+so it keeps its size in any Style it is drawn in later (and a second Target Height scales it again):
+
+```ts
+import { oak } from '@casmo/tree.js/species';
+import painterly from '@casmo/tree.js/styles/painterly';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+// Trees only a little taller than people in a tycoon view: every Species within 2-4 m.
+const smallOak = painterly.apply(oak, undefined, { targetHeight: [2, 4] });
+const halfOak = realistic.apply(oak, undefined, { targetHeight: { scale: 0.5 } });
+```
+
+Painterly's own `broadleaf` and `conifer` are hand-sized at 3 m and 3.5 m. Painterly's crowns are drawn to read from above as well as from the side
 ([ADR 0014](docs/adr/0014-painterly-leaf-masses-are-clumped-spray-cards.md)):
 
 ![A painterly Forest from a tycoon camera, about 55 degrees down, and a painterly broadleaf from straight above](docs/images/painterly-views.png)

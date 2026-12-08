@@ -104,5 +104,5 @@ export const conifer: TreeDefinition = {
 };
 
 /** The stylized Style. */
-const stylized: PlantStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides) => applyStyle('stylized', source, overrides) };
+const stylized: PlantStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('stylized', source, overrides, options) };
 export default stylized;
