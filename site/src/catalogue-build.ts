@@ -3,7 +3,7 @@
 // thumbnails to copy into the artefact.
 import { STYLE_NAMES } from '@casmo/tree.js';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
-import { catalogue, catalogueSpecies, thumbnailPath, type CatalogueSpecies } from './catalogue';
+import { catalogue, catalogueHabits, catalogueSpecies, thumbnailPath, type CatalogueSpecies } from './catalogue';
 import { renderFilters, renderGroups } from './catalogue-view';
 import { DEFAULT_STYLE } from './remembered-style';
 
@@ -17,8 +17,8 @@ export const CATALOGUE_DATA_ID = 'catalogue-species';
 export function prerenderCatalogue(html: string): string {
   const data = JSON.stringify(CATALOGUE_SPECIES).replaceAll('<', '\\u003c');
   return html
-    .replace('<!-- catalogue-filters -->', renderFilters(DEFAULT_STYLE))
-    .replace('<!-- catalogue-cards -->', renderGroups(catalogue(CATALOGUE_SPECIES, { leafTypes: [], bearsFruit: false, query: '', style: DEFAULT_STYLE })))
+    .replace('<!-- catalogue-filters -->', renderFilters(DEFAULT_STYLE, catalogueHabits(CATALOGUE_SPECIES)))
+    .replace('<!-- catalogue-cards -->', renderGroups(catalogue(CATALOGUE_SPECIES, { habits: [], leafTypes: [], bearsFruit: false, query: '', style: DEFAULT_STYLE })))
     .replace('<!-- catalogue-data -->', `<script type="application/json" id="${CATALOGUE_DATA_ID}">${data}</script>`);
 }
 

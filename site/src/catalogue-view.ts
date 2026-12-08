@@ -1,7 +1,7 @@
 // The Catalogue's markup, as HTML strings: the cards (prerendered into plants/index.html at build time,
 // re-rendered by trees-page.ts whenever the filters change) and the filter controls. Pure.
 import { LEAF_TYPES, STYLE_NAMES, styleLabel, type LeafType, type StyleName } from '@casmo/tree.js';
-import type { CatalogueCard, CatalogueGroup } from './catalogue';
+import type { CatalogueCard, CatalogueGroup, CatalogueHabit } from './catalogue';
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -41,27 +41,47 @@ export function renderCard(card: CatalogueCard, index = 0): string {
   ].join('');
 }
 
-/** The visible groups: a `section.catalogue-group[data-form]` per Form with a heading and its card grid. */
+/** A `section` with a heading (`h2`/`h3`) and a count, labelled by its heading. */
+const groupSection = (kind: 'group' | 'subgroup', attr: string, key: string, label: string, count: number, body: string) => {
+  const heading = kind === 'group' ? 'h2' : 'h3';
+  return [
+    `<section class="catalogue-${kind}" ${attr}="${key}" aria-labelledby="group-${key}">`,
+    `<${heading} id="group-${key}">${label} <span class="group-count">${count}</span></${heading}>`,
+    body,
+    '</section>',
+  ].join('');
+};
+
+/**
+ * The visible groups: a `section.catalogue-group[data-habit]` per Habit with a heading and its card
+ * grid; Trees hold a `section.catalogue-subgroup[data-form]` per Form instead of one grid.
+ */
 export function renderGroups(groups: readonly CatalogueGroup[]): string {
   let index = 0;
+  const grid = (cards: readonly CatalogueCard[]) => `<ul class="card-grid">${cards.map((card) => renderCard(card, index++)).join('')}</ul>`;
   return groups
-    .map(({ form, label, cards }) =>
-      [
-        `<section class="catalogue-group" data-form="${form}" aria-labelledby="group-${form}">`,
-        `<h2 id="group-${form}">${label} <span class="group-count">${cards.length}</span></h2>`,
-        `<ul class="card-grid">${cards.map((card) => renderCard(card, index++)).join('')}</ul>`,
-        '</section>',
-      ].join(''),
+    .map(({ habit, label, cards, forms }) =>
+      groupSection(
+        'group',
+        'data-habit',
+        habit,
+        label,
+        cards.length,
+        forms ? forms.map((sub) => groupSection('subgroup', 'data-form', sub.form, sub.label, sub.cards.length, grid(sub.cards))).join('') : grid(cards),
+      ),
     )
     .join('');
 }
 
-/** The filter controls: name search, Leaf Type and Fruit chips (toggle buttons), and the Style. */
-export function renderFilters(style: StyleName): string {
+/** The filter controls: name search, Habit (one chip per Habit in `habits`), Leaf Type and Fruit chips (toggle buttons), and the Style. */
+export function renderFilters(style: StyleName, habits: readonly { habit: CatalogueHabit; label: string }[]): string {
   const chip = (label: string, attrs: string) => `<button type="button" class="chip" aria-pressed="false" ${attrs}>${label}</button>`;
   return [
     '<div class="filter filter-search"><label for="catalogue-search">Search by name</label>',
     '<input id="catalogue-search" type="search" name="q" placeholder="Name or Scientific Name" autocomplete="off" /></div>',
+    '<fieldset class="filter"><legend>Habit</legend><div class="chips">',
+    ...habits.map(({ habit, label }) => chip(label, `data-habit="${habit}"`)),
+    '</div></fieldset>',
     '<fieldset class="filter"><legend>Leaf Type</legend><div class="chips">',
     ...LEAF_TYPES.map((type) => chip(leafTypeLabel(type), `data-leaf="${type}"`)),
     '</div></fieldset>',

@@ -24,9 +24,13 @@ const search = (page: Page) => page.getByRole('searchbox', { name: 'Search by na
 const chip = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
 
-test('shows all 29 Species as image cards, grouped into broadleaf and conifer', async ({ page }) => {
+test('shows all 29 Species as image cards, grouped by Habit, with broadleaf and conifer inside Trees', async ({ page }) => {
   const requested = await openCatalogue(page);
   await expect(cards(page)).toHaveCount(29);
+  // Every Species is a Tree for now: one Habit group (empty Habits are left out), Form subgroups inside it.
+  await expect(page.locator('.catalogue-group')).toHaveCount(1);
+  await expect(group(page, 'Trees').locator('.card')).toHaveCount(29);
+  await expect(group(page, 'Trees').getByRole('heading', { level: 3 })).toHaveText(['Broadleaf 21', 'Conifer 8']);
   await expect(group(page, 'Broadleaf').locator('.card')).toHaveCount(21);
   await expect(group(page, 'Conifer').locator('.card-name')).toHaveText(['Cedar', 'Douglas Fir', 'Hemlock', 'Juniper', 'Pine', 'Redwood', 'Sequoia', 'Spruce']);
   await expect(page.getByRole('status')).toHaveText('29 plants');
@@ -53,6 +57,21 @@ test('Leaf Type chips narrow the cards (any chosen type) and are kept in the URL
   expect(params(page)).toMatchObject({ leaf: 'lobed,needle' });
   await chip(page, 'Needle').click();
   await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak']);
+});
+
+test('the Habit filter narrows the cards to the chosen Habits and is kept in the URL', async ({ page }) => {
+  await openCatalogue(page);
+  // A chip per Habit that has Species.
+  await expect(page.getByRole('group', { name: 'Habit' }).getByRole('button')).toHaveText(['Trees']);
+  await chip(page, 'Trees').click();
+  await expect(chip(page, 'Trees')).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards(page)).toHaveCount(29);
+  expect(params(page)).toMatchObject({ habit: 'tree' });
+  await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeAttached();
+  // A Habit without Species in the URL leaves nothing to show.
+  await openCatalogue(page, '?habit=shrub');
+  await expect(cards(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No plants match these filters' })).toBeVisible();
 });
 
 test('the Fruit chip shows only Species that bear Fruit', async ({ page }) => {
@@ -130,6 +149,8 @@ test('the Catalogue opens in the remembered Style', async ({ page }) => {
 test('chips, the search field and cards are reachable by keyboard', async ({ page }) => {
   await openCatalogue(page);
   await search(page).focus();
+  await page.keyboard.press('Tab');
+  await expect(chip(page, 'Trees')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(chip(page, 'Broad')).toBeFocused();
   await page.keyboard.press('Space');

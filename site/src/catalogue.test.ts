@@ -1,20 +1,50 @@
-import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
+import { SPECIES_BY_NAME, SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
-import { catalogue, catalogueSpecies, filtersFromSearch, filtersToSearch, type CatalogueFilters } from './catalogue';
+import { catalogue, catalogueHabits, catalogueSpecies, filtersFromSearch, filtersToSearch, type CatalogueFilters, type CatalogueGroup, type CatalogueSpecies } from './catalogue';
 
 const ALL = SPECIES_NAMES.map((id) => catalogueSpecies(id, SPECIES_BY_NAME[id]));
-const NONE: CatalogueFilters = { leafTypes: [], bearsFruit: false, query: '', style: 'realistic' };
+const NONE: CatalogueFilters = { habits: [], leafTypes: [], bearsFruit: false, query: '', style: 'realistic' };
 const ids = (filters: Partial<CatalogueFilters>) => catalogue(ALL, { ...NONE, ...filters }).flatMap((group) => group.cards.map((card) => card.id));
+const forms = (group: CatalogueGroup | undefined) => group?.forms?.map((sub) => [sub.form, sub.label, sub.cards.length]);
+
+// Climbers and Shrubs as the Catalogue would see them (the Species data has none yet).
+const other = (id: string, name: string, habit: CatalogueSpecies['habit']): CatalogueSpecies => ({ id: id as SpeciesName, name, scientificName: '', habit, leafType: 'broad', fruit: false });
+const MIXED = [...ALL, other('hydrangea', 'Hydrangea', 'shrub'), other('ivy', 'Common Ivy', 'climber'), other('creeper', 'Boston Ivy', 'climber')];
 
 describe('the Catalogue', () => {
-  it('shows every Species, broadleaves first, then conifers, each group by name', () => {
+  it('shows every Species under Trees, broadleaves first, then conifers, each Form by name', () => {
     const groups = catalogue(ALL, NONE);
-    expect(groups.map((group) => [group.form, group.label, group.cards.length])).toEqual([
+    expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([['tree', 'Trees', 29]]);
+    expect(forms(groups[0])).toEqual([
       ['broadleaf', 'Broadleaf', 21],
       ['conifer', 'Conifer', 8],
     ]);
-    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Cedar', 'Douglas Fir', 'Hemlock', 'Juniper', 'Pine', 'Redwood', 'Sequoia', 'Spruce']);
+    expect(groups[0]!.forms![1]!.cards.map((card) => card.name)).toEqual(['Cedar', 'Douglas Fir', 'Hemlock', 'Juniper', 'Pine', 'Redwood', 'Sequoia', 'Spruce']);
     expect(groups[0]!.cards.slice(0, 3).map((card) => card.name)).toEqual(['Almond', 'Apple', 'Ash']);
+    expect(groups[0]!.cards[21]!.name).toBe('Cedar');
+  });
+
+  it('groups the Species by Habit: Trees, Climbers, Shrubs, with Form subgroups inside Trees only', () => {
+    const groups = catalogue(MIXED, NONE);
+    expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([
+      ['tree', 'Trees', 29],
+      ['climber', 'Climbers', 2],
+      ['shrub', 'Shrubs', 1],
+    ]);
+    expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Boston Ivy', 'Common Ivy']);
+    expect(groups[1]!.forms).toBeUndefined();
+    expect(groups[2]!.forms).toBeUndefined();
+  });
+
+  it('narrows to the chosen Habits (any of them), leaving the other groups out', () => {
+    expect(catalogue(MIXED, { ...NONE, habits: ['shrub', 'climber'] }).map((group) => group.habit)).toEqual(['climber', 'shrub']);
+    expect(catalogue(MIXED, { ...NONE, habits: ['tree'] }).map((group) => group.habit)).toEqual(['tree']);
+    expect(catalogue(MIXED, { ...NONE, habits: ['climber'], query: 'boston' }).flatMap((group) => group.cards.map((card) => card.id))).toEqual(['creeper']);
+  });
+
+  it('lists the Habits that have Species, in Catalogue order', () => {
+    expect(catalogueHabits(ALL)).toEqual([{ habit: 'tree', label: 'Trees' }]);
+    expect(catalogueHabits(MIXED).map(({ habit }) => habit)).toEqual(['tree', 'climber', 'shrub']);
   });
 
   it('narrows to the chosen Leaf Types (any of them)', () => {
@@ -36,7 +66,7 @@ describe('the Catalogue', () => {
   });
 
   it('leaves out a Form with no matching Species, and returns no groups when nothing matches', () => {
-    expect(catalogue(ALL, { ...NONE, leafTypes: ['needle'] }).map((group) => group.form)).toEqual(['conifer']);
+    expect(forms(catalogue(ALL, { ...NONE, leafTypes: ['needle'] })[0])?.map(([form]) => form)).toEqual(['conifer']);
     expect(catalogue(ALL, { ...NONE, query: 'palm tree' })).toEqual([]);
   });
 
@@ -54,19 +84,19 @@ describe('the Catalogue', () => {
 describe('the Catalogue filters in the URL', () => {
   it('writes only the filters that narrow, plus the Style', () => {
     expect(filtersToSearch(NONE)).toBe('?style=realistic');
-    expect(filtersToSearch({ leafTypes: ['scale', 'needle'], bearsFruit: true, query: 'red oak', style: 'painterly' })).toBe(
-      '?leaf=needle,scale&fruit=1&q=red+oak&style=painterly',
+    expect(filtersToSearch({ habits: ['shrub', 'tree'], leafTypes: ['scale', 'needle'], bearsFruit: true, query: 'red oak', style: 'painterly' })).toBe(
+      '?habit=tree,shrub&leaf=needle,scale&fruit=1&q=red+oak&style=painterly',
     );
   });
 
   it('reads them back', () => {
-    const filters: CatalogueFilters = { leafTypes: ['lobed', 'compound'], bearsFruit: true, query: 'oak', style: 'enchanted' };
+    const filters: CatalogueFilters = { habits: ['climber', 'shrub'], leafTypes: ['lobed', 'compound'], bearsFruit: true, query: 'oak', style: 'enchanted' };
     expect(filtersFromSearch(filtersToSearch(filters), 'realistic')).toEqual({ ...filters, leafTypes: ['lobed', 'compound'] });
-    expect(filtersFromSearch('?leaf=needle&q=pine', 'whimsical')).toEqual({ leafTypes: ['needle'], bearsFruit: false, query: 'pine', style: 'whimsical' });
+    expect(filtersFromSearch('?leaf=needle&q=pine', 'whimsical')).toEqual({ habits: [], leafTypes: ['needle'], bearsFruit: false, query: 'pine', style: 'whimsical' });
   });
 
   it('ignores unknown values: no filters and the given Style', () => {
     expect(filtersFromSearch('', 'low-poly')).toEqual({ ...NONE, style: 'low-poly' });
-    expect(filtersFromSearch('?leaf=fern,needle,needle&fruit=yes&style=cubist', 'realistic')).toEqual({ ...NONE, leafTypes: ['needle'] });
+    expect(filtersFromSearch('?habit=fern,shrub&leaf=fern,needle,needle&fruit=yes&style=cubist', 'realistic')).toEqual({ ...NONE, habits: ['shrub'], leafTypes: ['needle'] });
   });
 });

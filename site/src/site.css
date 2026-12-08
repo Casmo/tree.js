@@ -74,6 +74,8 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
 
 .catalogue-results { grid-area: results; display: flex; flex-direction: column; gap: 40px; }
 .catalogue-group h2 { font-size: 22px; margin: 0 0 16px; display: flex; align-items: baseline; gap: 10px; }
+.catalogue-subgroup + .catalogue-subgroup { margin-top: 28px; }
+.catalogue-subgroup h3 { font-size: 17px; margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; color: var(--muted); }
 .group-count { font-size: 14px; font-weight: 500; color: var(--muted); }
 .card-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
