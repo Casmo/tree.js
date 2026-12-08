@@ -6,7 +6,7 @@ import './site.css';
 
 export interface TreeSiteHandle {
   status: 'loading' | 'ready';
-  /** The page's section: '' (Home), 'trees', 'styles', 'getting-started'. */
+  /** The page's section: '' (Home), 'plants', 'styles', 'getting-started'. */
   page: string;
   /** The Style this page shows (the remembered Style). */
   style: StyleName;

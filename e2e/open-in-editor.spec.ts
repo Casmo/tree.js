@@ -19,7 +19,7 @@ async function open(page: Page, path: string) {
 
 /** Opens a Species Page and waits for its Viewer to be drawn. */
 async function openViewer(page: Page, path: string) {
-  await open(page, `trees/${path}`);
+  await open(page, `plants/${path}`);
   await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: 60_000 });
 }
 
@@ -58,7 +58,7 @@ test('the E key does nothing while typing in a text field', async ({ page }) => 
   await page.evaluate(() => document.querySelector('.species-info')!.append(Object.assign(document.createElement('input'), { type: 'text', id: 'typing' })));
   await page.locator('#typing').pressSequentially('tree');
   await expect(page.locator('#typing')).toHaveValue('tree');
-  expect(new URL(page.url()).pathname).toBe('/tree.js/trees/oak/');
+  expect(new URL(page.url()).pathname).toBe('/tree.js/plants/oak/');
 });
 
 test('without 3D the button opens the Species, Style and Seed from the URL', async ({ page }) => {
@@ -69,7 +69,7 @@ test('without 3D the button opens the Species, Style and Seed from the URL', asy
       return type === 'webgl2' || type === 'webgl' || type === 'webgpu' ? null : getContext.call(this, type as '2d', ...(rest as []));
     } as typeof getContext;
   });
-  await open(page, 'trees/birch/?style=whimsical&seed=7&growth=0.25');
+  await open(page, 'plants/birch/?style=whimsical&seed=7&growth=0.25');
   await page.waitForFunction(() => window.treeSite?.viewer?.status === 'unsupported');
   // The Tree Editor cannot draw here either, so check the page it was asked for.
   const request = page.waitForRequest((request) => new URL(request.url()).pathname === '/tree.js/editor/');
@@ -78,7 +78,7 @@ test('without 3D the button opens the Species, Style and Seed from the URL', asy
 });
 
 test('a Catalogue card opens its Species in the Tree Editor in the current Style', async ({ page }) => {
-  await open(page, 'trees/?style=painterly');
+  await open(page, 'plants/?style=painterly');
   await page.waitForFunction(() => window.treeSite?.status === 'ready');
   await page.getByRole('combobox', { name: 'Style' }).selectOption('low-poly');
   const shortcut = page.getByRole('link', { name: 'Open in Editor: White Oak' });

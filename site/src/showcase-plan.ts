@@ -208,5 +208,5 @@ export function showcaseBackdrop(style: StyleName): ShowcaseBackdrop {
 
 /** The Species Page a tree in the Showcase opens, in the current Style (relative to the home page). */
 export function showcaseTreeHref(species: SpeciesName, style: StyleName): string {
-  return linkWithStyle(`trees/${species}/`, style);
+  return linkWithStyle(`plants/${species}/`, style);
 }

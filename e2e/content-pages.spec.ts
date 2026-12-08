@@ -31,7 +31,7 @@ test.describe('Styles page', () => {
       const links = section.getByRole('link');
       expect(await links.count()).toBeGreaterThanOrEqual(3);
       for (const href of await links.evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href))) {
-        expect(href).toMatch(new RegExp(`^${SITE}trees/[a-z-]+/\\?style=${style}$`));
+        expect(href).toMatch(new RegExp(`^${SITE}plants/[a-z-]+/\\?style=${style}$`));
       }
     }
     // Every example image loads from the Catalogue's thumbnails.
@@ -42,8 +42,8 @@ test.describe('Styles page', () => {
 
   test('the Species links keep their own Style, not the remembered one', async ({ page }) => {
     await open(page, 'styles/?style=whimsical');
-    await expect(page.getByRole('region', { name: 'Low-poly', exact: true }).getByRole('link').first()).toHaveAttribute('href', '../trees/oak/?style=low-poly');
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Trees', exact: true })).toHaveAttribute('href', '../trees/?style=whimsical');
+    await expect(page.getByRole('region', { name: 'Low-poly', exact: true }).getByRole('link').first()).toHaveAttribute('href', '../plants/oak/?style=low-poly');
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Plants', exact: true })).toHaveAttribute('href', '../plants/?style=whimsical');
   });
 
   test('the Style index jumps to a section', async ({ page }) => {

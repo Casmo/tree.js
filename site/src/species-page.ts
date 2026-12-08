@@ -1,4 +1,4 @@
-// The Species Page (/trees/<species-id>/): its title, facts, pre-rendered image and code snippet.
+// The Species Page (/plants/<species-id>/): its title, facts, pre-rendered image and code snippet.
 // Pure: used at build time to prerender every Species Page (species-page-build.ts) and in the
 // browser to show the page in the current Style and Seed (species-page-main.ts, later the Viewer).
 import type { BarkType, FruitType, SpeciesDefinition, StyleName, TreeForm } from '@casmo/tree.js';

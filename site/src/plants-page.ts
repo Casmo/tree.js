@@ -1,8 +1,8 @@
-// The Catalogue page (/trees/): wires the prerendered filters to the cards. Every change re-renders
+// The Catalogue page (/plants/): wires the prerendered filters to the cards. Every change re-renders
 // the cards, writes the filters to the URL (replaceState) and, for the Style, updates the remembered
 // Style and the Style carried by the site's links.
 import { LEAF_TYPES, type LeafType, type StyleName } from '@casmo/tree.js';
-import { catalogue, filtersFromSearch, filtersToSearch, type CatalogueFilters, type CatalogueSpecies } from './catalogue';
+import { catalogue, catalogueHabits, filtersFromSearch, filtersToSearch, type CatalogueFilters, type CatalogueHabit, type CatalogueSpecies } from './catalogue';
 import { renderGroups } from './catalogue-view';
 import { browserStorage, linkStyle, startPage, type TreeSiteHandle } from './page';
 import { rememberedStyle } from './remembered-style';
@@ -14,11 +14,12 @@ export interface CatalogueHandle extends TreeSiteHandle {
   visible: string[];
 }
 
-const handle = startPage('trees') as CatalogueHandle;
+const handle = startPage('plants') as CatalogueHandle;
 const list = JSON.parse(document.getElementById('catalogue-species')!.textContent!) as CatalogueSpecies[];
 const form = document.getElementById('catalogue-filters') as HTMLFormElement;
 const search = document.getElementById('catalogue-search') as HTMLInputElement;
 const styleSelect = document.getElementById('catalogue-style') as HTMLSelectElement;
+const habitChips = [...form.querySelectorAll<HTMLButtonElement>('[data-habit]')];
 const leafChips = [...form.querySelectorAll<HTMLButtonElement>('[data-leaf]')];
 const fruitChip = form.querySelector<HTMLButtonElement>('[data-fruit]')!;
 const results = document.getElementById('catalogue-results')!;
@@ -32,6 +33,7 @@ let filters = filtersFromSearch(location.search, handle.style);
 function showFilters(): void {
   search.value = filters.query;
   styleSelect.value = filters.style;
+  for (const chip of habitChips) chip.setAttribute('aria-pressed', String(filters.habits.includes(chip.dataset.habit as CatalogueHabit)));
   for (const chip of leafChips) chip.setAttribute('aria-pressed', String(filters.leafTypes.includes(chip.dataset.leaf as LeafType)));
   fruitChip.setAttribute('aria-pressed', String(filters.bearsFruit));
 }
@@ -43,8 +45,8 @@ function render(): void {
   results.innerHTML = renderGroups(groups);
   results.hidden = visible.length === 0;
   empty.hidden = visible.length > 0;
-  count.textContent = visible.length === 1 ? '1 tree' : `${visible.length} trees`;
-  const narrowed = filters.leafTypes.length + (filters.bearsFruit ? 1 : 0) + (filters.query.trim() ? 1 : 0);
+  count.textContent = visible.length === 1 ? '1 plant' : `${visible.length} plants`;
+  const narrowed = filters.habits.length + filters.leafTypes.length + (filters.bearsFruit ? 1 : 0) + (filters.query.trim() ? 1 : 0);
   toggle.textContent = narrowed > 0 ? `Filters (${narrowed})` : 'Filters';
   Object.assign(handle, { filters, visible });
 }
@@ -61,11 +63,20 @@ function update(next: Partial<CatalogueFilters>): void {
 }
 
 function reset(): void {
-  filters = { ...filters, leafTypes: [], bearsFruit: false, query: '' };
+  filters = { ...filters, habits: [], leafTypes: [], bearsFruit: false, query: '' };
   showFilters();
   update({});
 }
 
+const HABIT_ORDER = catalogueHabits(list).map(({ habit }) => habit);
+for (const chip of habitChips) {
+  chip.addEventListener('click', () => {
+    const habit = chip.dataset.habit as CatalogueHabit;
+    const on = !filters.habits.includes(habit);
+    update({ habits: HABIT_ORDER.filter((h) => (h === habit ? on : filters.habits.includes(h))) });
+    chip.setAttribute('aria-pressed', String(on));
+  });
+}
 for (const chip of leafChips) {
   chip.addEventListener('click', () => {
     const type = chip.dataset.leaf as LeafType;
