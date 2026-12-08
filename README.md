@@ -47,7 +47,7 @@ npm install @casmo/tree.js three
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
-| `@casmo/tree.js/react` | `<Tree>`, `<Forest>`, `<Wind>`, `useTreeStyle`, `<ScenePipeline>` for React Three Fiber |
+| `@casmo/tree.js/react` | `<Plant>` (`<Tree>` for short), `<Forest>`, `<Wind>`, `useStyle`, `<ScenePipeline>` for React Three Fiber |
 
 ## Quick start
 
@@ -79,8 +79,9 @@ scene.add(tree);
 renderer.setAnimationLoop(() => renderer.render(scene, camera));
 ```
 
-A `Tree` is a three.js `Group` with three meshes, `tree.wood`, `tree.leaves` and `tree.fruit` (empty
-without Fruit; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
+`createTree` is a shortcut for `createPlant(definition, { seed, growth, season })`: a tree is a Plant with
+Habit Tree. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with three meshes, `tree.wood`,
+`tree.leaves` and `tree.fruit` (empty without Fruit; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
 
 ## WebGPURenderer is required
 
@@ -324,9 +325,9 @@ small. The Seed picks one individual tree within the Definition's ranges: the sa
 always give exactly the same tree.
 
 ```ts
-import { createTree, fetchDefinition, parseDefinition, TreeDefinitionError, type TreeDefinitionInput } from '@casmo/tree.js';
+import { createTree, fetchDefinition, parseDefinition, DefinitionError, type PlantDefinitionInput } from '@casmo/tree.js';
 
-const birch: TreeDefinitionInput = {
+const birch: PlantDefinitionInput = {
   schemaVersion: 3,
   trunk: { length: 6, radius: 0.15 },
   branches: [
@@ -344,7 +345,7 @@ const tree = createTree(fromEditor, { seed: 7 });
 try {
   parseDefinition('{"schemaVersion": 3, "trunk": {"length": -1}}');
 } catch (error) {
-  if (error instanceof TreeDefinitionError) console.warn(error.field, error.message); // 'trunk.length'
+  if (error instanceof DefinitionError) console.warn(error.field, error.message); // 'trunk.length'
 }
 ```
 
@@ -475,9 +476,9 @@ trunk's base ring sits a tenth of its radius below the ground (also without flar
 uneven terrain:
 
 ```ts
-import { createTree, extendDefinition, type TreeDefinitionInput } from '@casmo/tree.js';
+import { createTree, extendDefinition, type PlantDefinitionInput } from '@casmo/tree.js';
 
-const oak: TreeDefinitionInput = { schemaVersion: 3, trunk: { length: 5, radius: 0.35, flare: 0.8 } };
+const oak: PlantDefinitionInput = { schemaVersion: 3, trunk: { length: 5, radius: 0.35, flare: 0.8 } };
 const flared = createTree(oak, { seed: 3 });
 const slender = extendDefinition(oak, { trunk: { flare: 0.15 } }); // a hint of a flare, same crown
 ```
@@ -530,7 +531,7 @@ const defaults = DEFAULT_GROUND_TINT; // { color: '#3f4a2a', height: 0.5, streng
 The **Crown Volume** is one smooth ellipsoid around all leaves of the fully grown tree (every Stem's
 together), fitted as tightly as an axis-aligned ellipsoid can be. The Generator always computes it,
 deterministically per Definition and Seed, and keeps it next to the geometry as `data.crown = { center, radii }`
-(tree space, metres), so the meshes and `hashTreeData` are unchanged. Use it in your own shaders or
+(tree space, metres), so the meshes and `hashPlantData` are unchanged. Use it in your own shaders or
 gameplay: `crownDistance` is 0 at its centre, 1 on its shell and more outside, and `crownNormal` is the
 ellipsoid's outward normal through a point. A tree without leaves gets a Volume around its branches.
 
@@ -745,15 +746,15 @@ const forest = createForest(lowPoly.conifer, placements, { variants: 4, seed: 1,
 scene.add(forest);
 
 forest.season = 0.65; // every tree, each with its own shift
-forest.addTree({ id: 'new', position: [-4, 0, 0] });
-forest.removeTree(17); // by id, key or ForestTree
+forest.addPlant({ id: 'new', position: [-4, 0, 0] });
+forest.removePlant(17); // by id, key or ForestPlant
 const tree = forest.get('new');
 if (tree) tree.growth = 0.3; // per-tree Growth and Season
 
 // Which tree did the user click?
 const raycaster = new Raycaster(); // set from the pointer: raycaster.setFromCamera(pointer, camera)
 const [hit] = raycaster.intersectObject(forest);
-if (hit) console.log(forest.treeAt(hit)?.key);
+if (hit) console.log(forest.plantAt(hit)?.key);
 ```
 
 `forest.dispose()` frees everything. `forest.ready` resolves once its textures have loaded.
@@ -795,7 +796,7 @@ forest.lod = { impostor: 120 }; // distances, fade and the camera that picks the
   at once. To show neither switch, render once and `await forest.lodReady` before the forest is seen.
 - One camera picks every tree's level: the first non-shadow camera that draws the Forest in a frame, or
   `lod.camera`. Shadow passes and other cameras reuse its levels.
-- Raycasting, `forest.treeAt`, `addTree`/`removeTree`, live Material Features and Tree Effects work as
+- Raycasting, `forest.plantAt`, `addPlant`/`removePlant`, live Material Features and Tree Effects work as
   without `lod`, at every Detail Level.
 - **Memory**: the Impostors are baked into atlases of `impostorAtlas.size`² pixels (default 2048, with
   `frames` 12 × 12 directions from the horizon to straight above), in render targets per Variant: the
@@ -938,17 +939,17 @@ roughness:
 | `color` | The base colour (linear rgb): after Season, Ground Tint, textures and the Seed's tint, before lighting |
 | `roughness` | The part's roughness before the hook |
 | `normal` | The world-space normal the fragment is lit with, after Wind and Growth (and Crown Normals, the bark normal map) |
-| `position`, `treePosition` | The fragment's world position, and the tree's own (the foot of its trunk) |
+| `position`, `plantPosition` | The fragment's world position, and the tree's own (the foot of its trunk) |
 | `season`, `growth` | The tree's Season and Growth (0..1) |
 | `part`, `shading` | The tree part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
 
 ```ts
-import { createTree, type TreeShaderHook } from '@casmo/tree.js';
+import { createTree, type PlantShaderHook } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 import { mix, smoothstep, uniform, vec3 } from 'three/tsl';
 
 const frost = uniform(0.5); // animate the hook with uniforms: no rebuild
-const frosty: TreeShaderHook = ({ color, normal, roughness }) => ({
+const frosty: PlantShaderHook = ({ color, normal, roughness }) => ({
   color: mix(color, vec3(0.9, 0.95, 1), smoothstep(0.3, 0.8, normal.y).mul(frost)),
   roughness: roughness.mul(0.8),
 });
@@ -983,7 +984,7 @@ forest.shaderHooks = {}; // set, change or remove at runtime, as on a Tree
 The hook runs at every [Detail Level](#detail-levels): Full and Light trees share the Variant's materials,
 and Impostors apply it while they are drawn, to their baked colour, normals and Season data, with
 `part` set per texel (bark or leaves; Impostors have no Fruit). So far trees follow a hook, and its
-uniforms, live: changing a hook never rebakes an Impostor. `season`, `growth` and `treePosition` are each
+uniforms, live: changing a hook never rebakes an Impostor. `season`, `growth` and `plantPosition` are each
 tree's own.
 
 ### Scene-wide default and stacking
@@ -992,12 +993,12 @@ tree's own.
 `sceneWind` is shared:
 
 ```ts
-import { createTree, setSceneShaderHooks, stackShaderHooks, type TreeShaderHook } from '@casmo/tree.js';
+import { createTree, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 import { vec3 } from 'three/tsl';
 
-const dusk: TreeShaderHook = ({ color }) => color.mul(vec3(1, 0.85, 0.7));
-const pale: TreeShaderHook = ({ color }) => color.mul(1.2);
+const dusk: PlantShaderHook = ({ color }) => color.mul(vec3(1, 0.85, 0.7));
+const pale: PlantShaderHook = ({ color }) => color.mul(1.2);
 setSceneShaderHooks({ bark: dusk, leaves: dusk });
 
 const tree = createTree(stylized.broadleaf, {
@@ -1071,7 +1072,7 @@ shared the way `sceneWind` is: `sceneWetness`, or a `Wetness` of your own. It li
 point, `@casmo/tree.js/weather`, so a game without weather never loads it:
 
 ```ts
-import { createTree, setSceneShaderHooks, stackShaderHooks, type TreeShaderHook } from '@casmo/tree.js';
+import { createTree, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 import { sceneWetness, wetnessHooks } from '@casmo/tree.js/weather';
 
@@ -1090,7 +1091,7 @@ wet.set({
 });
 
 // Stacks with your own hooks: the ready-made ones always run first.
-const mine: TreeShaderHook = ({ color }) => color.mul(1.1);
+const mine: PlantShaderHook = ({ color }) => color.mul(1.1);
 const tree = createTree(stylized.broadleaf, { shaderHooks: stackShaderHooks({ leaves: mine }, wet) });
 ```
 
@@ -1117,14 +1118,14 @@ without them. Every tree.js material (wood, leaves and Fruit, of Trees and Fores
 an MRT output), so no tree has to be registered.
 
 ```ts
-import { createTreeEffects } from '@casmo/tree.js/effects';
+import { createPlantEffects } from '@casmo/tree.js/effects';
 
-const effects = createTreeEffects(renderer, scene, camera, { effects: 'stylized' }); // the Style's suggested combination
+const effects = createPlantEffects(renderer, scene, camera, { effects: 'stylized' }); // the Style's suggested combination
 renderer.setAnimationLoop(() => effects.render()); // instead of renderer.render(scene, camera)
 effects.set({ outline: { color: '#203018', thickness: 2 }, grade: { saturation: 1.1 } }); // or null = none
 ```
 
-Each Style has a suggested combination (`SUGGESTED_TREE_EFFECTS`): `low-poly` has a colour grade, ink
+Each Style has a suggested combination (`SUGGESTED_PLANT_EFFECTS`): `low-poly` has a colour grade, ink
 [Inner Lines](#inner-lines) and a dark outline that is also drawn [between overlapping trees](#outline-between-overlapping-trees);
 `stylized` has a warm grade, a leaf glow, soft Inner Lines and a soft outline; `realistic` only a gentle
 grade and a faint leaf glow (no ink); `painterly` only a gentle warm grade: it is complete in its own
@@ -1133,11 +1134,11 @@ soft plum Inner Lines and a plum (not black) cartoon outline; `enchanted` a cool
 leaf glow over its glowing crowns, and no ink (it would cut the glow).
 
 > **Changed in this release:** the `low-poly` and `stylized` suggestions now include Inner Lines, and
-> `low-poly` also `outline.betweenTrees`. Apps that use either suggestion get a changed look (ink lines
+> `low-poly` also `outline.betweenPlants`. Apps that use either suggestion get a changed look (ink lines
 > inside the crown, and for low-poly between overlapping trees) and extra channels in the scene pass:
 > the `normal` channel for both, and for low-poly also the [Tree ID](#tree-id) channel (a scene pass with
-> the Tree ID renders without MSAA). In your own pipeline, request those channels from `treeEffectsPass`
-> (see below). Use your own settings, e.g. `{ ...SUGGESTED_TREE_EFFECTS.stylized, innerLines: undefined }`,
+> the Tree ID renders without MSAA). In your own pipeline, request those channels from `plantEffectsPass`
+> (see below). Use your own settings, e.g. `{ ...SUGGESTED_PLANT_EFFECTS.stylized, innerLines: undefined }`,
 > to keep the old look.
 
 Pass `selection: [tree]` to outline only some trees. In your own pipeline, the effects are nodes that
@@ -1146,104 +1147,104 @@ compose with your other effects:
 ```ts
 import * as THREE from 'three/webgpu';
 import { float, screenUV, vec4 } from 'three/tsl';
-import { applyTreeEffects, SUGGESTED_TREE_EFFECTS, treeEffectsPass } from '@casmo/tree.js/effects';
+import { applyPlantEffects, SUGGESTED_PLANT_EFFECTS, plantEffectsPass } from '@casmo/tree.js/effects';
 
 const pipeline = new THREE.RenderPipeline(renderer);
-// The low-poly suggestion's Inner Lines need the normal channel, its betweenTrees outline the Tree ID.
-const input = treeEffectsPass(scene, camera, null, { normal: true, treeId: true }); // { pass, color, mask, ... }
-const trees = applyTreeEffects(input, SUGGESTED_TREE_EFFECTS['low-poly']); // or treeOutline / leafGlow / treeColorGrade
+// The low-poly suggestion's Inner Lines need the normal channel, its betweenPlants outline the Tree ID.
+const input = plantEffectsPass(scene, camera, null, { normal: true, plantId: true }); // { pass, color, mask, ... }
+const trees = applyPlantEffects(input, SUGGESTED_PLANT_EFFECTS['low-poly']); // or plantOutline / leafGlow / plantColorGrade
 const vignette = float(1).sub(screenUV.sub(0.5).length().mul(0.9).pow(2)); // your own effect on top
 pipeline.outputNode = vec4(trees.rgb.mul(vignette), 1);
 renderer.setAnimationLoop(() => pipeline.render());
 ```
 
-To add the tree mask to a scene pass you already have, merge `treeMaskMRT()` into its MRT and read the
-mask with `scenePass.getTextureNode(TREE_MASK)`.
+To add the tree mask to a scene pass you already have, merge `plantMaskMRT()` into its MRT and read the
+mask with `scenePass.getTextureNode(PLANT_MASK)`.
 
 ### Tree ID
 
 To tell trees apart on screen (GPU picking, your own per-tree effects), add the opt-in **Tree ID**
 channel: an extra MRT target in which every tree writes its own number. Each Tree has one ID for all
 its parts (wood, leaves, Fruit), and each tree of a Forest has its own. Nothing else changes: the tree
-mask, its format and the `treeEffectsPass` default stay as they are.
+mask, its format and the `plantEffectsPass` default stay as they are.
 
 ```ts
 import { mrt, output, pass } from 'three/tsl';
-import { readTreeId, TREE_ID, treeFromId, treeIdMRT, treeIdTexture, treeMaskMRT } from '@casmo/tree.js/effects';
+import { readPlantId, PLANT_ID, plantFromId, plantIdMRT, plantIdTexture, plantMaskMRT } from '@casmo/tree.js/effects';
 
 const scenePass = pass(scene, camera);
-scenePass.setMRT(mrt({ output }).merge(treeMaskMRT()).merge(treeIdMRT()));
-treeIdTexture(scenePass); // makes the target one 32-bit unsigned integer per pixel
-const ids = scenePass.getTextureNode(TREE_ID); // read it with exact texel loads (ids.load(...)), never filtered
+scenePass.setMRT(mrt({ output }).merge(plantMaskMRT()).merge(plantIdMRT()));
+plantIdTexture(scenePass); // makes the target one 32-bit unsigned integer per pixel
+const ids = scenePass.getTextureNode(PLANT_ID); // read it with exact texel loads (ids.load(...)), never filtered
 
 renderer.domElement.addEventListener('click', async (event) => {
-  const id = await readTreeId(renderer, scenePass, event.offsetX, event.offsetY); // CSS pixels
-  const tree = treeFromId(id); // the Tree or ForestTree, or undefined (0 = no tree)
+  const id = await readPlantId(renderer, scenePass, event.offsetX, event.offsetY); // CSS pixels
+  const tree = plantFromId(id); // the Tree or ForestPlant, or undefined (0 = no tree)
 });
 ```
 
 - **Encoding:** `r32uint`, 0 = not a tree. A Forest Variant reserves a block of IDs the size of its
   capacity, and its trees write block start + slot, at every Detail Level (Impostors included). The
-  tree mask, outline, Inner Lines and Highlight work on far trees too; raycasting and `forest.treeAt`
+  tree mask, outline, Inner Lines and Highlight work on far trees too; raycasting and `forest.plantAt`
   keep hitting the full meshes.
 - **No MSAA:** an integer target cannot be multisampled, so turning on the Tree ID turns MSAA off on
-  that scene pass: `treeIdTexture` sets `samples: 0`, also with an `antialias: true` renderer. This
-  applies wherever the ID channel is on: `treeIdTexture`, `treeEffectsPass(..., { treeId: true })`,
-  and in `TreeEffects` the `treeId: true` option, `outline.betweenTrees`, `highlight` and the
-  `low-poly` suggestion (which uses `betweenTrees`). Add FXAA or SMAA after the pass if you need
+  that scene pass: `plantIdTexture` sets `samples: 0`, also with an `antialias: true` renderer. This
+  applies wherever the ID channel is on: `plantIdTexture`, `plantEffectsPass(..., { plantId: true })`,
+  and in `PlantEffects` the `plantId: true` option, `outline.betweenPlants`, `highlight` and the
+  `low-poly` suggestion (which uses `betweenPlants`). Add FXAA or SMAA after the pass if you need
   smooth edges there.
 - **Limits:** IDs are handed out by one registry for the whole page on first use: the first time a
-  tree is drawn with the channel or asked for with `treeIdOf(tree)`, whichever comes first. They are
+  tree is drawn with the channel or asked for with `plantIdOf(tree)`, whichever comes first. They are
   never reused: about 4.29 billion per session. The registry keeps no tree alive. The ID ignores the
   outline's `selection`.
 - **Frame-relative:** a Forest tree's ID follows its instance slot. Removing a tree (the last tree
   moves into its slot) or a Variant growing past its capacity can change the IDs of other trees. So
-  resolve an ID with `treeFromId` in the frame it was read, and ask `treeIdOf(tree)` for a tree's
+  resolve an ID with `plantFromId` in the frame it was read, and ask `plantIdOf(tree)` for a tree's
   current ID; a removed tree resolves to `undefined`.
-- `readTreeId` reads the pixel under a point of the canvas from the last render of the pass (it
+- `readPlantId` reads the pixel under a point of the canvas from the last render of the pass (it
   handles the target's index, the y flip and the device pixel ratio). It works on WebGPU and on the
   WebGL2 fallback.
 - **WebGL2 fallback:** three clears every target there as floats, which is invalid for an integer
-  target, so `treeIdTexture` makes the pass clear the ID target itself right before every render (a
+  target, so `plantIdTexture` makes the pass clear the ID target itself right before every render (a
   frame with nothing drawn reads 0). three's own clear still logs a GL warning
   (a `GL_INVALID_OPERATION` from `clearBufferfv`) in the console each frame; it is harmless.
 
-#### Picking with `TreeEffects` and the opt-in channels
+#### Picking with `PlantEffects` and the opt-in channels
 
 The ready-made pipeline only renders the channels its settings need. Without them (`effects: null`,
-or grade, glow and outline without `betweenTrees`) the scene pass is exactly `{ output, treeMask }` with the 8-bit mask, as
-always. Pass `treeId: true` to keep the Tree ID channel on without any effect needing it, then pick
+or grade, glow and outline without `betweenPlants`) the scene pass is exactly `{ output, plantMask }` with the 8-bit mask, as
+always. Pass `plantId: true` to keep the Tree ID channel on without any effect needing it, then pick
 with one call:
 
 ```ts
-import { createTreeEffects } from '@casmo/tree.js/effects';
+import { createPlantEffects } from '@casmo/tree.js/effects';
 
-const effects = createTreeEffects(renderer, scene, camera, { effects: 'stylized', treeId: true });
+const effects = createPlantEffects(renderer, scene, camera, { effects: 'stylized', plantId: true });
 renderer.domElement.addEventListener('pointermove', async (event) => {
-  const tree = await effects.pick(event.offsetX, event.offsetY); // Tree, ForestTree or undefined
+  const tree = await effects.pick(event.offsetX, event.offsetY); // Tree, ForestPlant or undefined
 });
 ```
 
 `pick` reads the ID from the last render and resolves it right away (IDs are frame-relative). Without
-the Tree ID channel it throws an error that names the `treeId` option. The scene pass's MRT (and with
+the Tree ID channel it throws an error that names the `plantId` option. The scene pass's MRT (and with
 it the compiled materials of your scene) only changes when `set()` needs a different set of channels;
 switching between settings that need the same channels keeps it. When the channels do change,
 `effects.scenePass` is a new pass (three cannot remove a target from a pass, nor turn MSAA back on
 for it), so read `effects.scenePass` again after such a `set()` instead of keeping the old one. In your own pipeline,
-`treeEffectsPass(scene, camera, selection, { treeId: true })` adds the channel and fills in the
-effects' `treeId` input.
+`plantEffectsPass(scene, camera, selection, { plantId: true })` adds the channel and fills in the
+effects' `plantId` input.
 
 #### Outline between overlapping trees
 
 By default the outline goes around all trees together, so trees that overlap on screen merge into one
-shape. With `betweenTrees` the outline is also drawn where a tree lies in front of another one, for a
+shape. With `betweenPlants` the outline is also drawn where a tree lies in front of another one, for a
 Tree and a Tree, two Forest trees, or a Tree and a Forest tree:
 
 ```ts
-import { createTreeEffects } from '@casmo/tree.js/effects';
+import { createPlantEffects } from '@casmo/tree.js/effects';
 
-const effects = createTreeEffects(renderer, scene, camera, {
-  effects: { outline: { color: '#18230f', thickness: 2, betweenTrees: true } },
+const effects = createPlantEffects(renderer, scene, camera, {
+  effects: { outline: { color: '#18230f', thickness: 2, betweenPlants: true } },
 });
 ```
 
@@ -1251,9 +1252,9 @@ The line is drawn on a selected tree pixel when the pixel `thickness` px away is
 different Tree ID) that is further away, so it lies on the front tree's side, with the outline's own
 colour, thickness and strength (with a standard, reversed or logarithmic depth buffer). It is off by
 default (the outline stays as it was). It needs the Tree
-ID: `TreeEffects` turns the channel on for it, and switching `betweenTrees` on or off builds a new
-graph. In your own pipeline, use `treeEffectsPass(scene, camera, selection, { treeId: true })`, which
-also fills in the `depth` input; `treeOutline` throws when the `treeId` or `depth` input is missing.
+ID: `PlantEffects` turns the channel on for it, and switching `betweenPlants` on or off builds a new
+graph. In your own pipeline, use `plantEffectsPass(scene, camera, selection, { plantId: true })`, which
+also fills in the `depth` input; `plantOutline` throws when the `plantId` or `depth` input is missing.
 
 ### Inner Lines
 
@@ -1265,17 +1266,17 @@ tree pixels too: the silhouette is left to the outline. They work with a standar
 (`reversedDepthBuffer`) or logarithmic (`logarithmicDepthBuffer`) depth buffer.
 
 ```ts
-import { createTreeEffects } from '@casmo/tree.js/effects';
+import { createPlantEffects } from '@casmo/tree.js/effects';
 
-const effects = createTreeEffects(renderer, scene, camera, {
+const effects = createPlantEffects(renderer, scene, camera, {
   effects: { outline: {}, innerLines: { color: '#1d2a14', thickness: 1, strength: 1, normalThreshold: 0.4, depthThreshold: 0.02 } },
 });
 ```
 
 Inner Lines need view normals, so with `innerLines` the ready-made pipeline adds a `normal` channel
-(RGBA8) to its scene pass; without it the pass stays `{ output, treeMask }`. Order of the effects:
-grade, glow, inner lines, outline. In your own pipeline, `treeEffectsPass(scene, camera, selection, { normal: true })`
-fills in the `normal`, `depth` and `camera` inputs, or merge `treeNormalMRT()` into your scene pass.
+(RGBA8) to its scene pass; without it the pass stays `{ output, plantMask }`. Order of the effects:
+grade, glow, inner lines, outline. In your own pipeline, `plantEffectsPass(scene, camera, selection, { normal: true })`
+fills in the `normal`, `depth` and `camera` inputs, or merge `plantNormalMRT()` into your scene pass.
 `innerLines()` throws an error naming the missing input when `normal`, `depth` or `camera` is missing.
 
 If your pipeline already renders normals (for GTAO, SSR and the like), pass that texture instead of
@@ -1285,15 +1286,15 @@ RGBA8 target) or `'direction'` (the normal itself, e.g. in a float target):
 ```ts
 import * as THREE from 'three/webgpu';
 import { mrt, normalView, output, pass } from 'three/tsl';
-import { innerLines, TREE_MASK, treeMaskMRT, treeOutline } from '@casmo/tree.js/effects';
+import { innerLines, PLANT_MASK, plantMaskMRT, plantOutline } from '@casmo/tree.js/effects';
 
 const scenePass = pass(scene, camera);
-scenePass.setMRT(mrt({ output, normal: normalView }).merge(treeMaskMRT())); // your MRT, plus the tree mask
-scenePass.getTexture(TREE_MASK).type = THREE.UnsignedByteType;
+scenePass.setMRT(mrt({ output, normal: normalView }).merge(plantMaskMRT())); // your MRT, plus the tree mask
+scenePass.getTexture(PLANT_MASK).type = THREE.UnsignedByteType;
 const normal = scenePass.getTextureNode('normal'); // also feeds your GTAO / SSR
 const input = {
   color: scenePass.getTextureNode('output'),
-  mask: scenePass.getTextureNode(TREE_MASK),
+  mask: scenePass.getTextureNode(PLANT_MASK),
   depth: scenePass.getTextureNode('depth'),
   camera,
   normal,
@@ -1301,7 +1302,7 @@ const input = {
 };
 const lined = innerLines(input, { strength: 0.8 });
 const pipeline = new THREE.RenderPipeline(renderer);
-pipeline.outputNode = treeOutline({ ...input, color: lined });
+pipeline.outputNode = plantOutline({ ...input, color: lined });
 ```
 
 ### Highlight
@@ -1312,9 +1313,9 @@ changes pixels next to a tree (its ring). It is never on by default and in no su
 the Tree ID, so `highlight` turns that channel on (and with it `pick`):
 
 ```ts
-import { createTreeEffects } from '@casmo/tree.js/effects';
+import { createPlantEffects } from '@casmo/tree.js/effects';
 
-const effects = createTreeEffects(renderer, scene, camera, {
+const effects = createPlantEffects(renderer, scene, camera, {
   effects: { outline: {}, highlight: { color: '#ffe066', tint: 0.25, brightness: 1.25, outlineColor: '#ffd23f', thickness: 2, pulse: 0 } },
 });
 renderer.domElement.addEventListener('pointermove', async (event) => {
@@ -1330,23 +1331,23 @@ renderer.domElement.addEventListener('pointermove', async (event) => {
   `thickness` (px) of the ring, `strength` (0..1) and `pulse` (Hz, 0 = off): tint and brightness swing
   between their value and half of it, the ring stays solid.
 - It is applied last (grade, glow, inner lines, outline, then highlight), so it is always on top. In your own
-  pipeline: `treeHighlight(input, highlighted, options)`, with the `treeId` input of
-  `treeEffectsPass(scene, camera, null, { treeId: true })`, or `applyTreeEffects(input, settings, highlighted)`.
+  pipeline: `plantHighlight(input, highlighted, options)`, with the `plantId` input of
+  `plantEffectsPass(scene, camera, null, { plantId: true })`, or `applyPlantEffects(input, settings, highlighted)`.
 
 ### Custom Tree Effects
 
-Add a Tree Effect of your own to `TreeEffects`, such as a brush look on the foliage only. It is built
+Add a Tree Effect of your own to `PlantEffects`, such as a brush look on the foliage only. It is built
 the way the built-in ones are: from the colour so far and the tree mask, returning a colour node and an
 `update()` that changes its uniforms live. The tree mask's `r` is 1 on any tree pixel, `g` on leaf
 pixels only and `b` on the selected trees'.
 
 ```ts
 import { mix, uniform, vec4 } from 'three/tsl';
-import { createTreeEffects, type CustomTreeEffect } from '@casmo/tree.js/effects';
+import { createPlantEffects, type CustomPlantEffect } from '@casmo/tree.js/effects';
 
-const foliage: CustomTreeEffect<{ strength: number }> = {
+const foliage: CustomPlantEffect<{ strength: number }> = {
   before: 'outline', // where it runs among the built-in effects (default: last, under the Highlight; 'end': over it)
-  // channels: { treeId: true, normal: true }, // only if it reads them: the scene pass adds them
+  // channels: { plantId: true, normal: true }, // only if it reads them: the scene pass adds them
   build(input, options) {
     const strength = uniform(options.strength);
     const look = input.color.rgb; // your look here (this is the bare pass-through)
@@ -1355,7 +1356,7 @@ const foliage: CustomTreeEffect<{ strength: number }> = {
   },
 };
 
-const effects = createTreeEffects(renderer, scene, camera, { effects: 'stylized' });
+const effects = createPlantEffects(renderer, scene, camera, { effects: 'stylized' });
 effects.addEffect(foliage, { strength: 1 });
 effects.updateEffect(foliage, { strength: 0.5 }); // live: no new graph, no recompile
 effects.removeEffect(foliage);
@@ -1367,7 +1368,7 @@ effects.removeEffect(foliage);
   effects at the same place run in the order they were added. The default, `'highlight'`, runs it after
   every other built-in effect and under the Highlight.
 - The input has the colour so far (`color`), the tree mask (`mask`), `depth` and `camera`, plus the
-  optional channels it declares in `channels` (`treeId`, `normal` with `normalEncoding`), which the scene
+  optional channels it declares in `channels` (`plantId`, `normal` with `normalEncoding`), which the scene
   pass then adds (a new scene pass, as for the built-in effects). Undeclared channels are never in its
   input, even when a built-in effect has them on.
 - Custom effects stay through `effects.set()`, which rebuilds them with their latest options when it
@@ -1377,7 +1378,7 @@ effects.removeEffect(foliage);
 - The [Scene Pipeline](#scene-pipeline) takes the same custom effects, with the same `addEffect`,
   `updateEffect`, `removeEffect` and `customEffects`: see [Custom Tree Effects in the Scene
   Pipeline](#custom-tree-effects-in-the-scene-pipeline).
-- In your own pipeline, call `effect.build(input, options)` on the output of `applyTreeEffects` (or any
+- In your own pipeline, call `effect.build(input, options)` on the output of `applyPlantEffects` (or any
   colour) yourself. See [`examples/custom-effect`](examples/custom-effect/main.ts) for the bare setup of a
   foliage-only effect.
 
@@ -1408,7 +1409,7 @@ pipeline.set({ style: 'realistic' }); // same parts on: only uniforms change, no
 pipeline.dispose(); // also restores your scene.fogNode
 ```
 
-`ScenePipeline` replaces `TreeEffects` (use one or the other): the same options (`selection`, `treeId`,
+`ScenePipeline` replaces `PlantEffects` (use one or the other): the same options (`selection`, `plantId`,
 `highlighted`) and the same `set`, `pick`, `highlighted`, `scenePass`, `settings`, `render` and `dispose`,
 plus `pipeline` (the `RenderPipeline`).
 With no `style` and no overrides it adds nothing and renders exactly like `renderer.render()`.
@@ -1426,7 +1427,7 @@ forest (trees 10-30 m away); scale it up for large worlds:
 | `enchanted` | AgX | SMAA | yes | strong, low threshold (the Inner Glow blooms) | distance + low mist, violet | - |
 
 SMAA is in every suggestion because the [Tree ID](#tree-id) channel turns MSAA off. TRAA and motion
-blur are never suggested. Override a whole group with `treeEffects` or `sceneEffects` (a Style name,
+blur are never suggested. Override a whole group with `plantEffects` or `sceneEffects` (a Style name,
 settings or `null`; no deep merge, so spread the suggestion to change a part):
 
 ```ts
@@ -1435,7 +1436,7 @@ import { createScenePipeline, SUGGESTED_SCENE_EFFECTS } from '@casmo/tree.js/sce
 
 const sun = scene.getObjectByName('sun') as DirectionalLight;
 createScenePipeline(renderer, scene, camera, {
-  treeEffects: 'low-poly', // or null: no Tree Effects
+  plantEffects: 'low-poly', // or null: no Tree Effects
   sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.realistic, antialias: 'traa', fog: { near: 60, far: 600 } },
   sun, // a DirectionalLight or PointLight that already casts shadows
 });
@@ -1456,16 +1457,16 @@ createScenePipeline(renderer, scene, camera, {
 ### Custom Tree Effects in the Scene Pipeline
 
 A [custom Tree Effect](#custom-tree-effects) goes into the Scene Pipeline the same way as into
-`TreeEffects`. It runs among the Tree Effects, at the place its `before` names (`'end'`: after the
+`PlantEffects`. It runs among the Tree Effects, at the place its `before` names (`'end'`: after the
 Highlight), so on tree pixels and before every Scene Effect (god rays, bloom, tone mapping and anti-aliasing see its result):
 
 ```ts
 import { vec4 } from 'three/tsl';
-import type { CustomTreeEffect } from '@casmo/tree.js/effects';
+import type { CustomPlantEffect } from '@casmo/tree.js/effects';
 import { createScenePipeline } from '@casmo/tree.js/scene';
 
 // The bare foliage-only setup of Custom Tree Effects above (put your look in place of `input.color.rgb`).
-const foliage: CustomTreeEffect<{ strength: number }> = {
+const foliage: CustomPlantEffect<{ strength: number }> = {
   before: 'outline',
   build: (input) => ({ node: vec4(input.color.rgb, input.color.a), update: () => {} }),
 };
@@ -1477,7 +1478,7 @@ pipeline.set({ style: 'realistic' }); // the custom effect stays, rebuilt with i
 pipeline.removeEffect(foliage);
 ```
 
-- The channels it declares (`treeId`, `normal`) are added to the scene pass by the same rule as for the
+- The channels it declares (`plantId`, `normal`) are added to the scene pass by the same rule as for the
   built-in effects, and go again when it is removed and nothing else needs them.
 - With no custom effect the pipeline is unchanged. A custom effect alone (no Style, no overrides) makes
   the pipeline render through its `RenderPipeline` instead of `renderer.render()`.
@@ -1497,18 +1498,18 @@ default), for apps that already have a `RenderPipeline`. Pick by what you need:
 | `sceneGodrays(color, depth, camera, sun, options)` | linear colours | light shafts; needs the shadow-casting `sun` and the scene pass's depth |
 | `sceneMotionBlur(color, velocity, options)` | linear colours | fast camera or strong Wind; velocity from `windVelocityMRT()` |
 | `sceneBloom(color, options)` | linear colours | bright skies or emissive parts should glow; before tone mapping |
-| `applySceneEffects(input, settings)` | the whole stack as one node | you want a Style's look in your own pipeline (like `applyTreeEffects`) |
+| `applySceneEffects(input, settings)` | the whole stack as one node | you want a Style's look in your own pipeline (like `applyPlantEffects`) |
 
 ```ts
 import * as THREE from 'three/webgpu';
 import { mrt, output, pass } from 'three/tsl';
-import { applyTreeEffects, SUGGESTED_TREE_EFFECTS, treeMaskMRT, TREE_MASK } from '@casmo/tree.js/effects';
+import { applyPlantEffects, SUGGESTED_PLANT_EFFECTS, plantMaskMRT, PLANT_MASK } from '@casmo/tree.js/effects';
 import { sceneAntialias, sceneBloom, sceneMotionBlur, sceneToneMapping, windVelocityMRT, WIND_VELOCITY } from '@casmo/tree.js/scene';
 
 const scenePass = pass(scene, camera);
-scenePass.setMRT(mrt({ output }).merge(treeMaskMRT()).merge(windVelocityMRT())); // Wind-aware velocity
+scenePass.setMRT(mrt({ output }).merge(plantMaskMRT()).merge(windVelocityMRT())); // Wind-aware velocity
 const color = scenePass.getTextureNode();
-const trees = applyTreeEffects({ color, mask: scenePass.getTextureNode(TREE_MASK) }, SUGGESTED_TREE_EFFECTS.realistic); // grade + leaf glow: no extra channels
+const trees = applyPlantEffects({ color, mask: scenePass.getTextureNode(PLANT_MASK) }, SUGGESTED_PLANT_EFFECTS.realistic); // grade + leaf glow: no extra channels
 const blurred = sceneMotionBlur(trees, scenePass.getTextureNode(WIND_VELOCITY));
 const display = sceneToneMapping(sceneBloom(blurred, { strength: 0.1 }), { mapping: 'agx' });
 const pipeline = new THREE.RenderPipeline(renderer);
@@ -1528,7 +1529,7 @@ node for your own MRT. TRAA changes your scene pass: `sceneAntialias(color, 'tra
 
 ![Two low-poly trees rendered with React Three Fiber](docs/images/react.png)
 
-`@casmo/tree.js/react` has `<Tree>`, `<Forest>`, `<Wind>` and `useTreeStyle` (and, opt-in, the [hooks, weather, Wind Bursts and custom Tree Effects](#tree-shader-hooks-weather-wind-bursts-and-custom-tree-effects-in-react)). Trees use TSL node
+`@casmo/tree.js/react` has `<Plant>` (and `<Tree>`, a shortcut for it), `<Forest>`, `<Wind>` and `useStyle` (and, opt-in, the [hooks, weather, Wind Bursts and custom Tree Effects](#tree-shader-hooks-weather-wind-bursts-and-custom-tree-effects-in-react)). Trees use TSL node
 materials, so give `<Canvas>` a `WebGPURenderer` (it falls back to WebGL2 by itself). R3F v9 takes an
 async `gl` factory, which must `await renderer.init()` before it returns:
 
@@ -1537,10 +1538,10 @@ import * as THREE from 'three/webgpu';
 import { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
-import { Forest, Tree, Wind, useTreeStyle } from '@casmo/tree.js/react';
+import { Forest, Tree, Wind, useStyle } from '@casmo/tree.js/react';
 
 function Trees() {
-  const lowPoly = useTreeStyle('low-poly'); // dynamic import; suspends while it loads
+  const lowPoly = useStyle('low-poly'); // dynamic import; suspends while it loads
   return (
     <>
       <Tree style={lowPoly} form="broadleaf" seed={1} growth={0.8} season={0.4} />
@@ -1585,14 +1586,14 @@ createRoot(document.getElementById('root')!).render(<App />);
 - `growth`, `season`, `wind`, `castShadow`/`receiveShadow` and `<Wind>` props only update uniforms or flags on the same tree
   (`tree.wind = otherWind` does the same outside React).
 - A new `seed`, `definition` (compared by value) or `style`/`form` regenerates the tree. Trees are disposed of on unmount.
-- `style` also takes a Style name (`<Tree style="low-poly" />`), which suspends like `useTreeStyle`. The `ref` is the tree.js `Tree` (or `Forest`) object.
+- `style` also takes a Style name (`<Tree style="low-poly" />`), which suspends like `useStyle`. The `ref` is the tree.js `Tree` (or `Forest`) object.
 - `<Forest>` diffs its `placements` by id: changing the array plants and cuts trees without touching the others; per-tree `growth`/`season` override the forest's.
 - `<Forest lod>` takes `createForest`'s `lod`. Switching it on or off (or a new `impostorAtlas`/`lightDefinition`) rebuilds the forest; new distances, `fade` or `camera` only write `forest.lod`.
 - Use `shadows="percentage"` (plain `shadows` asks for a shadow type WebGPURenderer no longer has).
 
 `<ScenePipeline>` renders the canvas through a [Scene Pipeline](#scene-pipeline) (same options as
 `createScenePipeline`). It takes over rendering (`useFrame` priority 1), follows the camera, calls `set()`
-when `style`/`treeEffects`/`sceneEffects` change and disposes of the pipeline on unmount. `sun` takes a
+when `style`/`plantEffects`/`sceneEffects` change and disposes of the pipeline on unmount. `sun` takes a
 light or a ref. The `ref` and `useScenePipeline()` (for children) give the `ScenePipeline` (`null` until
 built). It lazily loads `@casmo/tree.js/scene` (so apps without it don't bundle it) and suspends on
 its first render until that has loaded: put it inside a `<Suspense>` boundary (like `<Tree style>`), and
@@ -1604,7 +1605,7 @@ import type { DirectionalLight } from 'three/webgpu';
 import { ScenePipeline, useScenePipeline } from '@casmo/tree.js/react';
 
 function PickOnClick() {
-  const pipeline = useScenePipeline(); // needs `treeId` for pick()
+  const pipeline = useScenePipeline(); // needs `plantId` for pick()
   return <mesh onClick={(e) => void pipeline?.pick(e.nativeEvent.offsetX, e.nativeEvent.offsetY)} />;
 }
 
@@ -1613,7 +1614,7 @@ function Look() {
   return (
     <>
       <directionalLight ref={sun} position={[5, 8, 3]} castShadow />
-      <ScenePipeline style="realistic" sun={sun} treeId>
+      <ScenePipeline style="realistic" sun={sun} plantId>
         <PickOnClick />
       </ScenePipeline>
     </>
@@ -1633,17 +1634,17 @@ import {
   ScenePipeline,
   SnowCover,
   Tree,
-  TreeEffect,
+  PlantEffect,
   Wetness,
   useWindBurst,
-  type CustomTreeEffect,
-  type TreeShaderHooks,
+  type CustomPlantEffect,
+  type PlantShaderHooks,
 } from '@casmo/tree.js/react';
 
 // Module scope (or useMemo): a new function is a new hook, and a new hook rebuilds the node graph.
-const autumn: TreeShaderHooks = { leaves: ({ color }) => mix(color, vec3(0.9, 0.5, 0.1), 0.5) };
-const dusk: TreeShaderHooks = { bark: ({ color }) => color.mul(vec3(1, 0.85, 0.7)) };
-const foliage: CustomTreeEffect<{ strength: number }> = {
+const autumn: PlantShaderHooks = { leaves: ({ color }) => mix(color, vec3(0.9, 0.5, 0.1), 0.5) };
+const dusk: PlantShaderHooks = { bark: ({ color }) => color.mul(vec3(1, 0.85, 0.7)) };
+const foliage: CustomPlantEffect<{ strength: number }> = {
   before: 'outline',
   build: (input) => ({ node: vec4(input.color.rgb, input.color.a), update: () => {} }), // your look here
 };
@@ -1661,7 +1662,7 @@ function Park({ snow, rain }: { snow: number; rain: number }) {
         <planeGeometry args={[40, 40]} />
       </mesh>
       <ScenePipeline style="stylized">
-        <TreeEffect effect={foliage} options={{ strength: 0.5 }} />
+        <PlantEffect effect={foliage} options={{ strength: 0.5 }} />
       </ScenePipeline>
     </>
   );
@@ -1682,7 +1683,7 @@ function Park({ snow, rain }: { snow: number; rain: number }) {
   `@casmo/tree.js/weather` with a dynamic import on first use, so apps without weather never bundle it:
   they suspend like `<ScenePipeline>` (call `preloadWeather()` to start the download early).
 - `useWindBurst(wind?)` returns a stable function that starts a [Wind Burst](#wind-burst).
-- `<TreeEffect effect options>` inside a `<ScenePipeline>` adds a [custom Tree
+- `<PlantEffect effect options>` inside a `<ScenePipeline>` adds a [custom Tree
   Effect](#custom-tree-effects-in-the-scene-pipeline) while mounted. New `options` (compared by value) go
   through `updateEffect` (no new graph); it stays through Style changes, moves into a rebuilt pipeline, and
   is removed on unmount. Several at the same place run in the order they mounted.
@@ -1713,7 +1714,7 @@ entry points and the library (with a trailing-slash entry for its subpaths):
 <script type="module">
   import * as THREE from 'three/webgpu';
   import { createTree, loadStyle } from '@casmo/tree.js';
-  import { createTreeEffects } from '@casmo/tree.js/effects.js'; // subpaths: dist/<name>.js
+  import { createPlantEffects } from '@casmo/tree.js/effects.js'; // subpaths: dist/<name>.js
 
   const lowPoly = await loadStyle('low-poly'); // or import '@casmo/tree.js/styles/low-poly.js'
   const tree = createTree(lowPoly.broadleaf, { seed: 3 });
@@ -1726,24 +1727,24 @@ Styles and the realistic textures load relative to the library's URL, so they co
 
 ## Baked Trees (glTF export)
 
-![An autumn low-poly tree exported with exportBakedTree and loaded back with GLTFLoader, on a turntable](docs/images/baked.gif)
+![An autumn low-poly tree exported with exportBakedPlant and loaded back with GLTFLoader, on a turntable](docs/images/baked.gif)
 
-*A `.glb` from `exportBakedTree(tree, { season: 0.6 })`, loaded back with three.js' `GLTFLoader`.*
+*A `.glb` from `exportBakedPlant(tree, { season: 0.6 })`, loaded back with three.js' `GLTFLoader`.*
 
 A Baked Tree is a static copy of one tree at a fixed Growth and Season (no Growth, Season or Wind left), with
 classic `MeshStandardMaterial`s, for other engines or tools. It has meshes `wood`, `leaves` and, when Fruit
 shows at the baked Growth and Season, `fruit`:
 
 ```ts
-import { bakeTree, createTree, disposeBakedTree, exportBakedTree } from '@casmo/tree.js';
+import { bakePlant, createTree, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';
 
 const tree = createTree({ schemaVersion: 3 }, { seed: 4 });
-const glb = await exportBakedTree(tree, { growth: 1, season: 0.6 }); // ArrayBuffer (.glb); binary: false = glTF JSON
+const glb = await exportBakedPlant(tree, { growth: 1, season: 0.6 }); // ArrayBuffer (.glb); binary: false = glTF JSON
 const url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
 
-const baked = bakeTree(tree, { season: 0.6 }); // a THREE.Group, e.g. for your own exporter
+const baked = bakePlant(tree, { season: 0.6 }); // a THREE.Group, e.g. for your own exporter
 // ...export it, then free its geometries and materials:
-disposeBakedTree(baked);
+disposeBakedPlant(baked);
 ```
 
 ## Using a Baked Tree in other engines
@@ -1753,13 +1754,13 @@ A Baked Tree carries its Material Features (Crown Normals, Leaf Translucency, St
 Material Feature set, the `.glb` is exactly what it was without them.
 
 ```ts
-import { createTree, exportBakedTree, extendDefinition } from '@casmo/tree.js';
+import { createTree, exportBakedPlant, extendDefinition } from '@casmo/tree.js';
 
 const definition = extendDefinition({ schemaVersion: 3 }, {
   materials: { leaf: { crownNormals: 1, translucency: { strength: 0.5, edge: 0.6, ambient: 0.3 } }, occlusion: { strength: 0.7 } },
 });
 const tree = createTree(definition, { seed: 4 });
-const glb = await exportBakedTree(tree, { occlusionInVertexColors: true }); // the option works for bakeTree too
+const glb = await exportBakedPlant(tree, { occlusionInVertexColors: true }); // the option works for bakePlant too
 ```
 
 | glTF channel | What it holds | Unity | Godot 4 | Unreal | Blender |
@@ -1776,7 +1777,7 @@ Importer support differs between versions; the columns show where each value goe
 already has `materials.occlusion.strength` applied. Use `_OCCLUSION` as AO directly, and only read
 `extras.treejs.occlusion.strength` if you rebuild the effect from scratch.
 
-**`occlusionInVertexColors`** (default `false`, in `bakeTree` and `exportBakedTree`): engines that only read
+**`occlusionInVertexColors`** (default `false`, in `bakePlant` and `exportBakedPlant`): engines that only read
 vertex colours show the occlusion without a custom shader. The trade-off: `COLOR_0` darkens all light,
 direct sunlight included, while Structural Occlusion in tree.js (and `_OCCLUSION` used as AO) darkens only
 ambient and indirect light. Leave it off when your engine can read `_OCCLUSION`, or keep the strength lower.
@@ -1871,7 +1872,7 @@ It is published on GitHub Pages
 | --- | --- | --- | --- |
 | [`examples/vanilla`](examples/vanilla/main.ts) | `/examples/vanilla/` | one tree in plain three.js; `?style=low-poly&form=conifer&seed=2&growth=0.6&season=0.7&wind=0.5`; from above: `?style=painterly&view=tycoon\|top`; at night (no light, only the Inner Glow shows): `?style=enchanted&night=1&windTime=0` | <img src="docs/images/example-vanilla.png" alt="examples/vanilla" width="160"> |
 | [`examples/cdn`](examples/cdn/index.html) | `/examples/cdn/` | no bundler: a single HTML page with an import map | <img src="docs/images/example-cdn.png" alt="examples/cdn" width="160"> |
-| [`examples/react`](examples/react/main.tsx) | `/examples/react/` | React Three Fiber: `<Tree>`, `<Wind>`, `useTreeStyle`; `?scene=forest` for `<Forest>`, `?scene=pipeline` for `<ScenePipeline>` | <img src="docs/images/example-react.png" alt="examples/react" width="160"> |
+| [`examples/react`](examples/react/main.tsx) | `/examples/react/` | React Three Fiber: `<Tree>`, `<Wind>`, `useStyle`; `?scene=forest` for `<Forest>`, `?scene=pipeline` for `<ScenePipeline>` | <img src="docs/images/example-react.png" alt="examples/react" width="160"> |
 | [`examples/forest`](examples/forest/main.ts) | `/examples/forest/` | a 400-tree Forest; `?trees=&variants=&style=&season=`; a tycoon camera: `?style=painterly&view=tycoon`; a glowing Enchanted Forest at night: `?style=enchanted&night=1&windTime=0` | <img src="docs/images/example-forest.png" alt="examples/forest" width="160"> |
 | [`examples/large-forest`](examples/large-forest/main.ts) | `/examples/large-forest/` | 10,000 trees with Detail Levels on and off: frame times, draw calls, triangles and trees per Detail Level; `?trees=&lod=0&frames=&orbit=` | <img src="docs/images/example-large-forest.png" alt="examples/large-forest" width="160"> |
 | [`examples/effects`](examples/effects/main.ts) | `/examples/effects/` | Tree Effects per Style; `?style=stylized&effects=outline` | <img src="docs/images/example-effects.png" alt="examples/effects" width="160"> |
