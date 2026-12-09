@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Box3, BoxGeometry, BufferAttribute, Mesh, MeshBasicMaterial, Vector3, type Object3D } from 'three/webgpu';
-import { bakePlant, createPlant, createTree, type ClimberDefinitionInput } from '../src/index';
+import { bakePlant, createPlant, createTree, exportBakedPlant, type ClimberDefinitionInput } from '../src/index';
+import { installGltfExporterGlobals } from './fixtures/node-gltf';
 import { loadSpecies } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 
@@ -145,9 +146,9 @@ describe('bakePlant: Climbers and their Host', () => {
   });
 });
 
-function expectBoxClose(actual: Box3, expected: Box3) {
+function expectBoxClose(actual: Box3, expected: Box3, digits = 3) {
   for (const key of ['min', 'max'] as const) {
-    for (const axis of ['x', 'y', 'z'] as const) expect(actual[key][axis]).toBeCloseTo(expected[key][axis], 3);
+    for (const axis of ['x', 'y', 'z'] as const) expect(actual[key][axis]).toBeCloseTo(expected[key][axis], digits);
   }
 }
 
@@ -203,5 +204,93 @@ describe('bakePlant: windAttributes', () => {
       expect(Math.abs(hostWind.getX(v) - woodWind.getX(nearest))).toBeLessThan(0.1);
     }
     expect(riding).toBeGreaterThan(10);
+  });
+});
+
+/**
+ * Replays Growth `g` (and a riding Climber's Host Growth `hostGrowth`) on a mesh baked with `growthAttributes`, as
+ * the README tells another engine to, with its constants (sapling scale 0.2, sapling thickness 0.4).
+ */
+function replay(mesh: Mesh, g: number, plantScale: boolean, hostGrowth = 1): Box3 {
+  const geometry = mesh.geometry;
+  const get = (name: string) => geometry.getAttribute(name);
+  const [position, window, origin, thicken, twig, twigOrigin] = ['position', '_growth', '_growth_origin', '_growth_thicken', '_twig_growth', '_twig_origin'].map(get);
+  const [hostWindow, hostOrigin, hostThicken] = ['_host_growth', '_host_origin', '_host_thicken'].map(get);
+  const hostBase = mesh.userData.hostBase as number[] | undefined;
+  const progress = (start: number, end: number, x = g) => Math.min(Math.max((x - end) / Math.max(end - start, 1e-5) + 1, 0), 1);
+  const smooth = (p: number) => p * p * (3 - 2 * p);
+  const grown: Vector3[] = [];
+  for (let v = 0; v < position!.count; v++) {
+    const twigP = twig ? smooth(progress(twig.getX(v), twig.getY(v))) : 1;
+    const own = progress(window!.getX(v), window!.getY(v));
+    const shrink = 1 - (twig ? (1 - (1 - own) ** 2) * twigP : smooth(own));
+    const p = new Vector3().fromBufferAttribute(position!, v).addScaledVector(new Vector3().fromBufferAttribute(thicken!, v), -(0.6 - 0.6 * g));
+    p.lerp(new Vector3().fromBufferAttribute(origin!, v), shrink);
+    if (twig) p.lerp(new Vector3().fromBufferAttribute(twigOrigin!, v), 1 - twigP);
+    if (plantScale) p.multiplyScalar(0.2 + 0.8 * g);
+    if (hostWindow && hostWindow.getZ(v) === 1) {
+      p.addScaledVector(new Vector3().fromBufferAttribute(hostThicken!, v), -(0.6 - 0.6 * hostGrowth));
+      p.lerp(new Vector3().fromBufferAttribute(hostOrigin!, v), 1 - smooth(progress(hostWindow.getX(v), hostWindow.getY(v), hostGrowth)));
+      p.lerp(new Vector3(...hostBase!), 1 - (0.2 + 0.8 * hostGrowth));
+    }
+    grown.push(p);
+  }
+  // Like the bake, leave out the triangles that have not sprouted yet (no area).
+  const box = new Box3();
+  const index = geometry.index;
+  const corner = (i: number) => grown[index ? index.getX(i) : i]!;
+  for (let t = 0; t < (index ?? position!).count; t += 3) {
+    const [a, b, c] = [corner(t), corner(t + 1), corner(t + 2)];
+    if (new Vector3().crossVectors(b!.clone().sub(a!), c!.clone().sub(a!)).lengthSq() < 1e-12) continue;
+    box.expandByPoint(a!).expandByPoint(b!).expandByPoint(c!);
+  }
+  return box;
+}
+
+const meshBox = (mesh: Mesh) => new Box3().setFromBufferAttribute(mesh.geometry.getAttribute('position') as BufferAttribute);
+
+describe('bakePlant: growthAttributes', () => {
+  it('bake the full-grown Plant, from which the documented Growth replay gives the Plant at its Growth', () => {
+    const tree = createTree(lowPoly.broadleaf, { seed: 4, growth: 0.45, season: 0.4 });
+    const baked = bakePlant(tree, { growthAttributes: true });
+    expect(baked.userData).toMatchObject({ growth: 0.45, growthAttributes: true });
+    const full = bakePlant(tree, { growth: 1 });
+    const young = bakePlant(tree);
+    for (const name of ['wood', 'leaves']) {
+      const mesh = baked.getObjectByName(name) as Mesh;
+      expectBoxClose(meshBox(mesh), meshBox(full.getObjectByName(name) as Mesh));
+      expectBoxClose(replay(mesh, 0.45, true), meshBox(young.getObjectByName(name) as Mesh), 2);
+    }
+  });
+
+  it('let a riding Climber replay its own Growth and its Host Tree\'s', () => {
+    const tree = hostTree();
+    createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    const strands = (growth: number, growthAttributes = false) =>
+      bakePlant(tree, { growth, growthAttributes }).getObjectByName('Test Ivy')!.getObjectByName('strands') as Mesh;
+    const mesh = strands(0.5, true);
+    expect(mesh.parent!.userData).toMatchObject({ growth: 1, hostGrowth: 0.5, growthAttributes: true });
+    expectBoxClose(meshBox(mesh), meshBox(strands(1)));
+    // Its own Growth is capped by the Tree's (ADR 0025).
+    expectBoxClose(replay(mesh, 0.5, false, 0.5), meshBox(strands(0.5)), 2);
+  });
+
+  it('are kept by the glTF export, with the Wind attributes', async () => {
+    const uninstall = installGltfExporterGlobals();
+    try {
+      const tree = hostTree();
+      createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+      const gltf = (await exportBakedPlant(tree, { binary: false, windAttributes: true, growthAttributes: true })) as {
+        nodes: { name: string; mesh?: number }[];
+        meshes: { primitives: { attributes: Record<string, number> }[] }[];
+      };
+      const names = (name: string) => Object.keys(gltf.meshes[gltf.nodes.find((n) => n.name === name)!.mesh!]!.primitives[0]!.attributes);
+      const plain = ['_GROWTH', '_GROWTH_ORIGIN', '_GROWTH_THICKEN', '_WIND', '_WIND_ORIGIN', '_WIND_PHASE', '_WIND_RANDOM'];
+      expect(names('wood')).toEqual(expect.arrayContaining(plain));
+      expect(names('leaves')).toEqual(expect.arrayContaining([...plain, '_TWIG_GROWTH', '_TWIG_ORIGIN']));
+      expect(names('strands')).toEqual(expect.arrayContaining([...plain, '_HOST_GROWTH', '_HOST_ORIGIN', '_HOST_THICKEN', '_HOST_WIND', '_HOST_PHASE']));
+    } finally {
+      uninstall();
+    }
   });
 });

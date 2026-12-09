@@ -119,6 +119,8 @@ interface BakedGrowth {
   scale: number;
   /** The opt-in per-vertex Wind and Growth attributes of a part (none by default). */
   attributes(buffers: GeometryBuffers): Record<string, { array: Float32Array; itemSize: number }>;
+  /** With `growthAttributes`, a riding Climber's Host Tree base point (its space) for its meshes' extras; else null. */
+  hostBase: number[] | null;
 }
 
 /**
@@ -138,8 +140,50 @@ function bakedGrowth(plant: Plant, growth: number, hostGrowth: number | null, op
       return base && host < 1 ? rideGrowPositions(buffers, positions, host, base) : positions;
     },
     scale: grows.plantScale === false ? 1 : treeScale(own),
-    attributes: (buffers) => ({ ...(options.windAttributes ? windAttributes(buffers) : {}) }),
+    attributes: (buffers) => ({ ...(options.windAttributes ? windAttributes(buffers) : {}), ...(full ? growthAttributes(buffers) : {}) }),
+    hostBase: full ? base : null,
   };
+}
+
+/**
+ * The opt-in Growth attributes of a part (`growthAttributes`, ADR 0033), glTF custom attributes (names
+ * upper-cased) on the full-grown geometry. The Growth model of `growPositions` (see the README, "Replaying
+ * Growth", for the formulas):
+ *
+ * - `_GROWTH` (vec2): the part's Growth window (start, end).
+ * - `_GROWTH_ORIGIN` (vec3): the point the part sprouts from (a leaf: where it is attached).
+ * - `_GROWTH_THICKEN` (vec3): the vertex's offset from its part's centre line (normal × radius), thinned with Growth.
+ * - Leaves also: `_TWIG_GROWTH` (vec2: the twig's window) and `_TWIG_ORIGIN` (vec3: the twig's base), which a
+ *   leaf rides on (ADR 0020).
+ * - Riding Climbers also: `_HOST_GROWTH` (vec3: the Host Tree's window where the vertex clings, z = 1 when it
+ *   rides, else 0), `_HOST_ORIGIN` (vec3) and `_HOST_THICKEN` (vec3), as the Tree's wood there, and the Tree's
+ *   base point in the mesh's `extras.hostBase`.
+ */
+function growthAttributes(buffers: GeometryBuffers): Record<string, { array: Float32Array; itemSize: number }> {
+  const { aGrowth, aOrigin, aTwigGrowth, aTwigOrigin, aHostGrowth, aHostOrigin, aHostThicken } = buffers.attributes;
+  const count = buffers.positions.length / 3;
+  const window = new Float32Array(count * 2);
+  const thicken = new Float32Array(count * 3);
+  for (let v = 0; v < count; v++) {
+    window[v * 2] = aGrowth.array[v * 3]!;
+    window[v * 2 + 1] = aGrowth.array[v * 3 + 1]!;
+    for (let k = 0; k < 3; k++) thicken[v * 3 + k] = buffers.normals[v * 3 + k]! * aGrowth.array[v * 3 + 2]!;
+  }
+  const out: Record<string, { array: Float32Array; itemSize: number }> = {
+    _growth: { array: window, itemSize: 2 },
+    _growth_origin: { array: aOrigin.array, itemSize: 3 },
+    _growth_thicken: { array: thicken, itemSize: 3 },
+  };
+  if (aTwigGrowth && aTwigOrigin) {
+    out._twig_growth = { array: aTwigGrowth.array, itemSize: 2 };
+    out._twig_origin = { array: aTwigOrigin.array, itemSize: 3 };
+  }
+  if (aHostGrowth && aHostOrigin && aHostThicken) {
+    out._host_growth = { array: aHostGrowth.array, itemSize: 3 };
+    out._host_origin = { array: aHostOrigin.array, itemSize: 3 };
+    out._host_thicken = { array: aHostThicken.array, itemSize: 3 };
+  }
+  return out;
 }
 
 /**
@@ -691,6 +735,8 @@ function bakeOne(tree: Plant, options: BakeOptions, hostGrowth: number | null, b
     });
     group.add(bakedMesh(definition.habit, 'flowers', flowerGeometry, material));
   }
+
+  if (at.hostBase) for (const mesh of group.children) mesh.userData.hostBase = at.hostBase;
 
   // The Climbers riding this Tree, at the Tree's baked Growth and (following it) Season, where they stand on it.
   if (options.climbers ?? true) {
