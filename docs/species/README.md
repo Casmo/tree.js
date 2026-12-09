@@ -4,7 +4,7 @@
 
 All 31 Species of `@casmo/tree.js/species` in the built-in Styles low-poly, stylized, realistic, painterly, whimsical, enchanted, stylized-painterly (Seed 1, summer = Season 0.37),
 plus a shot with ripe Fruit for Species with seasonal Fruit and an autumn shot for the deciduous broadleaves. Each Species is
-plain JSON; any Style turns it into a Plant Definition: `createTree(lowPoly.apply(oak), { seed: 1 })`, `createPlant(lowPoly.apply(hydrangea), { seed: 1 })`.
+plain JSON; any Style turns it into a Plant Definition: `createPlant(lowPoly.apply(oak), { seed: 1 })`.
 Images are rendered by `npm run gallery` with the same renderer as the e2e tests (SwiftShader WebGPU).
 Try them live in [`examples/species`](../../examples/species/main.ts) or start from one in the Tree Editor.
 
@@ -25,11 +25,11 @@ Try them live in [`examples/species`](../../examples/species/main.ts) or start f
 | autumn | <img src="images/almond-low-poly-autumn.jpg" width="200" alt="Almond, low-poly, autumn"> | <img src="images/almond-stylized-autumn.jpg" width="200" alt="Almond, stylized, autumn"> | <img src="images/almond-realistic-autumn.jpg" width="200" alt="Almond, realistic, autumn"> | <img src="images/almond-painterly-autumn.jpg" width="200" alt="Almond, painterly, autumn"> | <img src="images/almond-whimsical-autumn.jpg" width="200" alt="Almond, whimsical, autumn"> | <img src="images/almond-enchanted-autumn.jpg" width="200" alt="Almond, enchanted, autumn"> | <img src="images/almond-stylized-painterly-autumn.jpg" width="200" alt="Almond, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { almond } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(almond), { seed: 1 });
+const tree = createPlant(lowPoly.apply(almond), { seed: 1 });
 ```
 
 ## Apple
@@ -43,11 +43,11 @@ const tree = createTree(lowPoly.apply(almond), { seed: 1 });
 | autumn | <img src="images/apple-low-poly-autumn.jpg" width="200" alt="Apple, low-poly, autumn"> | <img src="images/apple-stylized-autumn.jpg" width="200" alt="Apple, stylized, autumn"> | <img src="images/apple-realistic-autumn.jpg" width="200" alt="Apple, realistic, autumn"> | <img src="images/apple-painterly-autumn.jpg" width="200" alt="Apple, painterly, autumn"> | <img src="images/apple-whimsical-autumn.jpg" width="200" alt="Apple, whimsical, autumn"> | <img src="images/apple-enchanted-autumn.jpg" width="200" alt="Apple, enchanted, autumn"> | <img src="images/apple-stylized-painterly-autumn.jpg" width="200" alt="Apple, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { apple } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(apple), { seed: 1 });
+const tree = createPlant(lowPoly.apply(apple), { seed: 1 });
 ```
 
 ## Ash
@@ -60,11 +60,11 @@ const tree = createTree(lowPoly.apply(apple), { seed: 1 });
 | autumn | <img src="images/ash-low-poly-autumn.jpg" width="200" alt="Ash, low-poly, autumn"> | <img src="images/ash-stylized-autumn.jpg" width="200" alt="Ash, stylized, autumn"> | <img src="images/ash-realistic-autumn.jpg" width="200" alt="Ash, realistic, autumn"> | <img src="images/ash-painterly-autumn.jpg" width="200" alt="Ash, painterly, autumn"> | <img src="images/ash-whimsical-autumn.jpg" width="200" alt="Ash, whimsical, autumn"> | <img src="images/ash-enchanted-autumn.jpg" width="200" alt="Ash, enchanted, autumn"> | <img src="images/ash-stylized-painterly-autumn.jpg" width="200" alt="Ash, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { ash } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(ash), { seed: 1 });
+const tree = createPlant(lowPoly.apply(ash), { seed: 1 });
 ```
 
 ## Baobab
@@ -78,11 +78,11 @@ const tree = createTree(lowPoly.apply(ash), { seed: 1 });
 | autumn | <img src="images/baobab-low-poly-autumn.jpg" width="200" alt="Baobab, low-poly, autumn"> | <img src="images/baobab-stylized-autumn.jpg" width="200" alt="Baobab, stylized, autumn"> | <img src="images/baobab-realistic-autumn.jpg" width="200" alt="Baobab, realistic, autumn"> | <img src="images/baobab-painterly-autumn.jpg" width="200" alt="Baobab, painterly, autumn"> | <img src="images/baobab-whimsical-autumn.jpg" width="200" alt="Baobab, whimsical, autumn"> | <img src="images/baobab-enchanted-autumn.jpg" width="200" alt="Baobab, enchanted, autumn"> | <img src="images/baobab-stylized-painterly-autumn.jpg" width="200" alt="Baobab, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { baobab } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(baobab), { seed: 1 });
+const tree = createPlant(lowPoly.apply(baobab), { seed: 1 });
 ```
 
 ## Beech
@@ -95,11 +95,11 @@ const tree = createTree(lowPoly.apply(baobab), { seed: 1 });
 | autumn | <img src="images/beech-low-poly-autumn.jpg" width="200" alt="Beech, low-poly, autumn"> | <img src="images/beech-stylized-autumn.jpg" width="200" alt="Beech, stylized, autumn"> | <img src="images/beech-realistic-autumn.jpg" width="200" alt="Beech, realistic, autumn"> | <img src="images/beech-painterly-autumn.jpg" width="200" alt="Beech, painterly, autumn"> | <img src="images/beech-whimsical-autumn.jpg" width="200" alt="Beech, whimsical, autumn"> | <img src="images/beech-enchanted-autumn.jpg" width="200" alt="Beech, enchanted, autumn"> | <img src="images/beech-stylized-painterly-autumn.jpg" width="200" alt="Beech, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { beech } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(beech), { seed: 1 });
+const tree = createPlant(lowPoly.apply(beech), { seed: 1 });
 ```
 
 ## Birch
@@ -112,11 +112,11 @@ const tree = createTree(lowPoly.apply(beech), { seed: 1 });
 | autumn | <img src="images/birch-low-poly-autumn.jpg" width="200" alt="Birch, low-poly, autumn"> | <img src="images/birch-stylized-autumn.jpg" width="200" alt="Birch, stylized, autumn"> | <img src="images/birch-realistic-autumn.jpg" width="200" alt="Birch, realistic, autumn"> | <img src="images/birch-painterly-autumn.jpg" width="200" alt="Birch, painterly, autumn"> | <img src="images/birch-whimsical-autumn.jpg" width="200" alt="Birch, whimsical, autumn"> | <img src="images/birch-enchanted-autumn.jpg" width="200" alt="Birch, enchanted, autumn"> | <img src="images/birch-stylized-painterly-autumn.jpg" width="200" alt="Birch, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { birch } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(birch), { seed: 1 });
+const tree = createPlant(lowPoly.apply(birch), { seed: 1 });
 ```
 
 ## Cedar
@@ -128,11 +128,11 @@ const tree = createTree(lowPoly.apply(birch), { seed: 1 });
 | summer | <img src="images/cedar-low-poly.jpg" width="200" alt="Cedar, low-poly, summer"> | <img src="images/cedar-stylized.jpg" width="200" alt="Cedar, stylized, summer"> | <img src="images/cedar-realistic.jpg" width="200" alt="Cedar, realistic, summer"> | <img src="images/cedar-painterly.jpg" width="200" alt="Cedar, painterly, summer"> | <img src="images/cedar-whimsical.jpg" width="200" alt="Cedar, whimsical, summer"> | <img src="images/cedar-enchanted.jpg" width="200" alt="Cedar, enchanted, summer"> | <img src="images/cedar-stylized-painterly.jpg" width="200" alt="Cedar, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { cedar } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(cedar), { seed: 1 });
+const tree = createPlant(lowPoly.apply(cedar), { seed: 1 });
 ```
 
 ## Cherry
@@ -146,11 +146,11 @@ const tree = createTree(lowPoly.apply(cedar), { seed: 1 });
 | autumn | <img src="images/cherry-low-poly-autumn.jpg" width="200" alt="Cherry, low-poly, autumn"> | <img src="images/cherry-stylized-autumn.jpg" width="200" alt="Cherry, stylized, autumn"> | <img src="images/cherry-realistic-autumn.jpg" width="200" alt="Cherry, realistic, autumn"> | <img src="images/cherry-painterly-autumn.jpg" width="200" alt="Cherry, painterly, autumn"> | <img src="images/cherry-whimsical-autumn.jpg" width="200" alt="Cherry, whimsical, autumn"> | <img src="images/cherry-enchanted-autumn.jpg" width="200" alt="Cherry, enchanted, autumn"> | <img src="images/cherry-stylized-painterly-autumn.jpg" width="200" alt="Cherry, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { cherry } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(cherry), { seed: 1 });
+const tree = createPlant(lowPoly.apply(cherry), { seed: 1 });
 ```
 
 ## Chestnut
@@ -164,11 +164,11 @@ const tree = createTree(lowPoly.apply(cherry), { seed: 1 });
 | autumn | <img src="images/chestnut-low-poly-autumn.jpg" width="200" alt="Chestnut, low-poly, autumn"> | <img src="images/chestnut-stylized-autumn.jpg" width="200" alt="Chestnut, stylized, autumn"> | <img src="images/chestnut-realistic-autumn.jpg" width="200" alt="Chestnut, realistic, autumn"> | <img src="images/chestnut-painterly-autumn.jpg" width="200" alt="Chestnut, painterly, autumn"> | <img src="images/chestnut-whimsical-autumn.jpg" width="200" alt="Chestnut, whimsical, autumn"> | <img src="images/chestnut-enchanted-autumn.jpg" width="200" alt="Chestnut, enchanted, autumn"> | <img src="images/chestnut-stylized-painterly-autumn.jpg" width="200" alt="Chestnut, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { chestnut } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(chestnut), { seed: 1 });
+const tree = createPlant(lowPoly.apply(chestnut), { seed: 1 });
 ```
 
 ## Douglas Fir
@@ -180,11 +180,11 @@ const tree = createTree(lowPoly.apply(chestnut), { seed: 1 });
 | summer | <img src="images/douglas-fir-low-poly.jpg" width="200" alt="Douglas Fir, low-poly, summer"> | <img src="images/douglas-fir-stylized.jpg" width="200" alt="Douglas Fir, stylized, summer"> | <img src="images/douglas-fir-realistic.jpg" width="200" alt="Douglas Fir, realistic, summer"> | <img src="images/douglas-fir-painterly.jpg" width="200" alt="Douglas Fir, painterly, summer"> | <img src="images/douglas-fir-whimsical.jpg" width="200" alt="Douglas Fir, whimsical, summer"> | <img src="images/douglas-fir-enchanted.jpg" width="200" alt="Douglas Fir, enchanted, summer"> | <img src="images/douglas-fir-stylized-painterly.jpg" width="200" alt="Douglas Fir, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { douglasFir } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(douglasFir), { seed: 1 });
+const tree = createPlant(lowPoly.apply(douglasFir), { seed: 1 });
 ```
 
 ## Elm
@@ -197,11 +197,11 @@ const tree = createTree(lowPoly.apply(douglasFir), { seed: 1 });
 | autumn | <img src="images/elm-low-poly-autumn.jpg" width="200" alt="Elm, low-poly, autumn"> | <img src="images/elm-stylized-autumn.jpg" width="200" alt="Elm, stylized, autumn"> | <img src="images/elm-realistic-autumn.jpg" width="200" alt="Elm, realistic, autumn"> | <img src="images/elm-painterly-autumn.jpg" width="200" alt="Elm, painterly, autumn"> | <img src="images/elm-whimsical-autumn.jpg" width="200" alt="Elm, whimsical, autumn"> | <img src="images/elm-enchanted-autumn.jpg" width="200" alt="Elm, enchanted, autumn"> | <img src="images/elm-stylized-painterly-autumn.jpg" width="200" alt="Elm, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { elm } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(elm), { seed: 1 });
+const tree = createPlant(lowPoly.apply(elm), { seed: 1 });
 ```
 
 ## Hemlock
@@ -213,11 +213,11 @@ const tree = createTree(lowPoly.apply(elm), { seed: 1 });
 | summer | <img src="images/hemlock-low-poly.jpg" width="200" alt="Hemlock, low-poly, summer"> | <img src="images/hemlock-stylized.jpg" width="200" alt="Hemlock, stylized, summer"> | <img src="images/hemlock-realistic.jpg" width="200" alt="Hemlock, realistic, summer"> | <img src="images/hemlock-painterly.jpg" width="200" alt="Hemlock, painterly, summer"> | <img src="images/hemlock-whimsical.jpg" width="200" alt="Hemlock, whimsical, summer"> | <img src="images/hemlock-enchanted.jpg" width="200" alt="Hemlock, enchanted, summer"> | <img src="images/hemlock-stylized-painterly.jpg" width="200" alt="Hemlock, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { hemlock } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(hemlock), { seed: 1 });
+const tree = createPlant(lowPoly.apply(hemlock), { seed: 1 });
 ```
 
 ## Hickory
@@ -231,11 +231,11 @@ const tree = createTree(lowPoly.apply(hemlock), { seed: 1 });
 | autumn | <img src="images/hickory-low-poly-autumn.jpg" width="200" alt="Hickory, low-poly, autumn"> | <img src="images/hickory-stylized-autumn.jpg" width="200" alt="Hickory, stylized, autumn"> | <img src="images/hickory-realistic-autumn.jpg" width="200" alt="Hickory, realistic, autumn"> | <img src="images/hickory-painterly-autumn.jpg" width="200" alt="Hickory, painterly, autumn"> | <img src="images/hickory-whimsical-autumn.jpg" width="200" alt="Hickory, whimsical, autumn"> | <img src="images/hickory-enchanted-autumn.jpg" width="200" alt="Hickory, enchanted, autumn"> | <img src="images/hickory-stylized-painterly-autumn.jpg" width="200" alt="Hickory, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { hickory } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(hickory), { seed: 1 });
+const tree = createPlant(lowPoly.apply(hickory), { seed: 1 });
 ```
 
 ## Hydrangea
@@ -264,11 +264,11 @@ const shrub = createPlant(lowPoly.apply(hydrangea), { seed: 1 });
 | summer | <img src="images/juniper-low-poly.jpg" width="200" alt="Juniper, low-poly, summer"> | <img src="images/juniper-stylized.jpg" width="200" alt="Juniper, stylized, summer"> | <img src="images/juniper-realistic.jpg" width="200" alt="Juniper, realistic, summer"> | <img src="images/juniper-painterly.jpg" width="200" alt="Juniper, painterly, summer"> | <img src="images/juniper-whimsical.jpg" width="200" alt="Juniper, whimsical, summer"> | <img src="images/juniper-enchanted.jpg" width="200" alt="Juniper, enchanted, summer"> | <img src="images/juniper-stylized-painterly.jpg" width="200" alt="Juniper, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { juniper } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(juniper), { seed: 1 });
+const tree = createPlant(lowPoly.apply(juniper), { seed: 1 });
 ```
 
 ## Mahogany
@@ -281,11 +281,11 @@ const tree = createTree(lowPoly.apply(juniper), { seed: 1 });
 | with Fruit | <img src="images/mahogany-low-poly-fruit.jpg" width="200" alt="Mahogany, low-poly, with Fruit"> | <img src="images/mahogany-stylized-fruit.jpg" width="200" alt="Mahogany, stylized, with Fruit"> | <img src="images/mahogany-realistic-fruit.jpg" width="200" alt="Mahogany, realistic, with Fruit"> | <img src="images/mahogany-painterly-fruit.jpg" width="200" alt="Mahogany, painterly, with Fruit"> | <img src="images/mahogany-whimsical-fruit.jpg" width="200" alt="Mahogany, whimsical, with Fruit"> | <img src="images/mahogany-enchanted-fruit.jpg" width="200" alt="Mahogany, enchanted, with Fruit"> | <img src="images/mahogany-stylized-painterly-fruit.jpg" width="200" alt="Mahogany, stylized-painterly, with Fruit"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { mahogany } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(mahogany), { seed: 1 });
+const tree = createPlant(lowPoly.apply(mahogany), { seed: 1 });
 ```
 
 ## Maple
@@ -298,11 +298,11 @@ const tree = createTree(lowPoly.apply(mahogany), { seed: 1 });
 | autumn | <img src="images/maple-low-poly-autumn.jpg" width="200" alt="Maple, low-poly, autumn"> | <img src="images/maple-stylized-autumn.jpg" width="200" alt="Maple, stylized, autumn"> | <img src="images/maple-realistic-autumn.jpg" width="200" alt="Maple, realistic, autumn"> | <img src="images/maple-painterly-autumn.jpg" width="200" alt="Maple, painterly, autumn"> | <img src="images/maple-whimsical-autumn.jpg" width="200" alt="Maple, whimsical, autumn"> | <img src="images/maple-enchanted-autumn.jpg" width="200" alt="Maple, enchanted, autumn"> | <img src="images/maple-stylized-painterly-autumn.jpg" width="200" alt="Maple, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { maple } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(maple), { seed: 1 });
+const tree = createPlant(lowPoly.apply(maple), { seed: 1 });
 ```
 
 ## Oak
@@ -316,11 +316,11 @@ const tree = createTree(lowPoly.apply(maple), { seed: 1 });
 | autumn | <img src="images/oak-low-poly-autumn.jpg" width="200" alt="Oak, low-poly, autumn"> | <img src="images/oak-stylized-autumn.jpg" width="200" alt="Oak, stylized, autumn"> | <img src="images/oak-realistic-autumn.jpg" width="200" alt="Oak, realistic, autumn"> | <img src="images/oak-painterly-autumn.jpg" width="200" alt="Oak, painterly, autumn"> | <img src="images/oak-whimsical-autumn.jpg" width="200" alt="Oak, whimsical, autumn"> | <img src="images/oak-enchanted-autumn.jpg" width="200" alt="Oak, enchanted, autumn"> | <img src="images/oak-stylized-painterly-autumn.jpg" width="200" alt="Oak, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(oak), { seed: 1 });
+const tree = createPlant(lowPoly.apply(oak), { seed: 1 });
 ```
 
 ## Olive
@@ -333,11 +333,11 @@ const tree = createTree(lowPoly.apply(oak), { seed: 1 });
 | with Fruit | <img src="images/olive-low-poly-fruit.jpg" width="200" alt="Olive, low-poly, with Fruit"> | <img src="images/olive-stylized-fruit.jpg" width="200" alt="Olive, stylized, with Fruit"> | <img src="images/olive-realistic-fruit.jpg" width="200" alt="Olive, realistic, with Fruit"> | <img src="images/olive-painterly-fruit.jpg" width="200" alt="Olive, painterly, with Fruit"> | <img src="images/olive-whimsical-fruit.jpg" width="200" alt="Olive, whimsical, with Fruit"> | <img src="images/olive-enchanted-fruit.jpg" width="200" alt="Olive, enchanted, with Fruit"> | <img src="images/olive-stylized-painterly-fruit.jpg" width="200" alt="Olive, stylized-painterly, with Fruit"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { olive } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(olive), { seed: 1 });
+const tree = createPlant(lowPoly.apply(olive), { seed: 1 });
 ```
 
 ## Peach
@@ -351,11 +351,11 @@ const tree = createTree(lowPoly.apply(olive), { seed: 1 });
 | autumn | <img src="images/peach-low-poly-autumn.jpg" width="200" alt="Peach, low-poly, autumn"> | <img src="images/peach-stylized-autumn.jpg" width="200" alt="Peach, stylized, autumn"> | <img src="images/peach-realistic-autumn.jpg" width="200" alt="Peach, realistic, autumn"> | <img src="images/peach-painterly-autumn.jpg" width="200" alt="Peach, painterly, autumn"> | <img src="images/peach-whimsical-autumn.jpg" width="200" alt="Peach, whimsical, autumn"> | <img src="images/peach-enchanted-autumn.jpg" width="200" alt="Peach, enchanted, autumn"> | <img src="images/peach-stylized-painterly-autumn.jpg" width="200" alt="Peach, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { peach } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(peach), { seed: 1 });
+const tree = createPlant(lowPoly.apply(peach), { seed: 1 });
 ```
 
 ## Pear
@@ -369,11 +369,11 @@ const tree = createTree(lowPoly.apply(peach), { seed: 1 });
 | autumn | <img src="images/pear-low-poly-autumn.jpg" width="200" alt="Pear, low-poly, autumn"> | <img src="images/pear-stylized-autumn.jpg" width="200" alt="Pear, stylized, autumn"> | <img src="images/pear-realistic-autumn.jpg" width="200" alt="Pear, realistic, autumn"> | <img src="images/pear-painterly-autumn.jpg" width="200" alt="Pear, painterly, autumn"> | <img src="images/pear-whimsical-autumn.jpg" width="200" alt="Pear, whimsical, autumn"> | <img src="images/pear-enchanted-autumn.jpg" width="200" alt="Pear, enchanted, autumn"> | <img src="images/pear-stylized-painterly-autumn.jpg" width="200" alt="Pear, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { pear } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(pear), { seed: 1 });
+const tree = createPlant(lowPoly.apply(pear), { seed: 1 });
 ```
 
 ## Pine
@@ -385,11 +385,11 @@ const tree = createTree(lowPoly.apply(pear), { seed: 1 });
 | summer | <img src="images/pine-low-poly.jpg" width="200" alt="Pine, low-poly, summer"> | <img src="images/pine-stylized.jpg" width="200" alt="Pine, stylized, summer"> | <img src="images/pine-realistic.jpg" width="200" alt="Pine, realistic, summer"> | <img src="images/pine-painterly.jpg" width="200" alt="Pine, painterly, summer"> | <img src="images/pine-whimsical.jpg" width="200" alt="Pine, whimsical, summer"> | <img src="images/pine-enchanted.jpg" width="200" alt="Pine, enchanted, summer"> | <img src="images/pine-stylized-painterly.jpg" width="200" alt="Pine, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { pine } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(pine), { seed: 1 });
+const tree = createPlant(lowPoly.apply(pine), { seed: 1 });
 ```
 
 ## Plum
@@ -403,11 +403,11 @@ const tree = createTree(lowPoly.apply(pine), { seed: 1 });
 | autumn | <img src="images/plum-low-poly-autumn.jpg" width="200" alt="Plum, low-poly, autumn"> | <img src="images/plum-stylized-autumn.jpg" width="200" alt="Plum, stylized, autumn"> | <img src="images/plum-realistic-autumn.jpg" width="200" alt="Plum, realistic, autumn"> | <img src="images/plum-painterly-autumn.jpg" width="200" alt="Plum, painterly, autumn"> | <img src="images/plum-whimsical-autumn.jpg" width="200" alt="Plum, whimsical, autumn"> | <img src="images/plum-enchanted-autumn.jpg" width="200" alt="Plum, enchanted, autumn"> | <img src="images/plum-stylized-painterly-autumn.jpg" width="200" alt="Plum, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { plum } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(plum), { seed: 1 });
+const tree = createPlant(lowPoly.apply(plum), { seed: 1 });
 ```
 
 ## Red Oak
@@ -421,11 +421,11 @@ const tree = createTree(lowPoly.apply(plum), { seed: 1 });
 | autumn | <img src="images/red-oak-low-poly-autumn.jpg" width="200" alt="Red Oak, low-poly, autumn"> | <img src="images/red-oak-stylized-autumn.jpg" width="200" alt="Red Oak, stylized, autumn"> | <img src="images/red-oak-realistic-autumn.jpg" width="200" alt="Red Oak, realistic, autumn"> | <img src="images/red-oak-painterly-autumn.jpg" width="200" alt="Red Oak, painterly, autumn"> | <img src="images/red-oak-whimsical-autumn.jpg" width="200" alt="Red Oak, whimsical, autumn"> | <img src="images/red-oak-enchanted-autumn.jpg" width="200" alt="Red Oak, enchanted, autumn"> | <img src="images/red-oak-stylized-painterly-autumn.jpg" width="200" alt="Red Oak, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { redOak } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(redOak), { seed: 1 });
+const tree = createPlant(lowPoly.apply(redOak), { seed: 1 });
 ```
 
 ## Redwood
@@ -437,11 +437,11 @@ const tree = createTree(lowPoly.apply(redOak), { seed: 1 });
 | summer | <img src="images/redwood-low-poly.jpg" width="200" alt="Redwood, low-poly, summer"> | <img src="images/redwood-stylized.jpg" width="200" alt="Redwood, stylized, summer"> | <img src="images/redwood-realistic.jpg" width="200" alt="Redwood, realistic, summer"> | <img src="images/redwood-painterly.jpg" width="200" alt="Redwood, painterly, summer"> | <img src="images/redwood-whimsical.jpg" width="200" alt="Redwood, whimsical, summer"> | <img src="images/redwood-enchanted.jpg" width="200" alt="Redwood, enchanted, summer"> | <img src="images/redwood-stylized-painterly.jpg" width="200" alt="Redwood, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { redwood } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(redwood), { seed: 1 });
+const tree = createPlant(lowPoly.apply(redwood), { seed: 1 });
 ```
 
 ## Rugosa Rose
@@ -471,11 +471,11 @@ const shrub = createPlant(lowPoly.apply(rugosaRose), { seed: 1 });
 | summer | <img src="images/sequoia-low-poly.jpg" width="200" alt="Sequoia, low-poly, summer"> | <img src="images/sequoia-stylized.jpg" width="200" alt="Sequoia, stylized, summer"> | <img src="images/sequoia-realistic.jpg" width="200" alt="Sequoia, realistic, summer"> | <img src="images/sequoia-painterly.jpg" width="200" alt="Sequoia, painterly, summer"> | <img src="images/sequoia-whimsical.jpg" width="200" alt="Sequoia, whimsical, summer"> | <img src="images/sequoia-enchanted.jpg" width="200" alt="Sequoia, enchanted, summer"> | <img src="images/sequoia-stylized-painterly.jpg" width="200" alt="Sequoia, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { sequoia } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(sequoia), { seed: 1 });
+const tree = createPlant(lowPoly.apply(sequoia), { seed: 1 });
 ```
 
 ## Spruce
@@ -487,11 +487,11 @@ const tree = createTree(lowPoly.apply(sequoia), { seed: 1 });
 | summer | <img src="images/spruce-low-poly.jpg" width="200" alt="Spruce, low-poly, summer"> | <img src="images/spruce-stylized.jpg" width="200" alt="Spruce, stylized, summer"> | <img src="images/spruce-realistic.jpg" width="200" alt="Spruce, realistic, summer"> | <img src="images/spruce-painterly.jpg" width="200" alt="Spruce, painterly, summer"> | <img src="images/spruce-whimsical.jpg" width="200" alt="Spruce, whimsical, summer"> | <img src="images/spruce-enchanted.jpg" width="200" alt="Spruce, enchanted, summer"> | <img src="images/spruce-stylized-painterly.jpg" width="200" alt="Spruce, stylized-painterly, summer"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { spruce } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(spruce), { seed: 1 });
+const tree = createPlant(lowPoly.apply(spruce), { seed: 1 });
 ```
 
 ## Teak
@@ -504,11 +504,11 @@ const tree = createTree(lowPoly.apply(spruce), { seed: 1 });
 | autumn | <img src="images/teak-low-poly-autumn.jpg" width="200" alt="Teak, low-poly, autumn"> | <img src="images/teak-stylized-autumn.jpg" width="200" alt="Teak, stylized, autumn"> | <img src="images/teak-realistic-autumn.jpg" width="200" alt="Teak, realistic, autumn"> | <img src="images/teak-painterly-autumn.jpg" width="200" alt="Teak, painterly, autumn"> | <img src="images/teak-whimsical-autumn.jpg" width="200" alt="Teak, whimsical, autumn"> | <img src="images/teak-enchanted-autumn.jpg" width="200" alt="Teak, enchanted, autumn"> | <img src="images/teak-stylized-painterly-autumn.jpg" width="200" alt="Teak, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { teak } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(teak), { seed: 1 });
+const tree = createPlant(lowPoly.apply(teak), { seed: 1 });
 ```
 
 ## Walnut
@@ -522,11 +522,11 @@ const tree = createTree(lowPoly.apply(teak), { seed: 1 });
 | autumn | <img src="images/walnut-low-poly-autumn.jpg" width="200" alt="Walnut, low-poly, autumn"> | <img src="images/walnut-stylized-autumn.jpg" width="200" alt="Walnut, stylized, autumn"> | <img src="images/walnut-realistic-autumn.jpg" width="200" alt="Walnut, realistic, autumn"> | <img src="images/walnut-painterly-autumn.jpg" width="200" alt="Walnut, painterly, autumn"> | <img src="images/walnut-whimsical-autumn.jpg" width="200" alt="Walnut, whimsical, autumn"> | <img src="images/walnut-enchanted-autumn.jpg" width="200" alt="Walnut, enchanted, autumn"> | <img src="images/walnut-stylized-painterly-autumn.jpg" width="200" alt="Walnut, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { walnut } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(walnut), { seed: 1 });
+const tree = createPlant(lowPoly.apply(walnut), { seed: 1 });
 ```
 
 ## White Oak
@@ -540,9 +540,9 @@ const tree = createTree(lowPoly.apply(walnut), { seed: 1 });
 | autumn | <img src="images/white-oak-low-poly-autumn.jpg" width="200" alt="White Oak, low-poly, autumn"> | <img src="images/white-oak-stylized-autumn.jpg" width="200" alt="White Oak, stylized, autumn"> | <img src="images/white-oak-realistic-autumn.jpg" width="200" alt="White Oak, realistic, autumn"> | <img src="images/white-oak-painterly-autumn.jpg" width="200" alt="White Oak, painterly, autumn"> | <img src="images/white-oak-whimsical-autumn.jpg" width="200" alt="White Oak, whimsical, autumn"> | <img src="images/white-oak-enchanted-autumn.jpg" width="200" alt="White Oak, enchanted, autumn"> | <img src="images/white-oak-stylized-painterly-autumn.jpg" width="200" alt="White Oak, stylized-painterly, autumn"> |
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { whiteOak } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
-const tree = createTree(lowPoly.apply(whiteOak), { seed: 1 });
+const tree = createPlant(lowPoly.apply(whiteOak), { seed: 1 });
 ```
