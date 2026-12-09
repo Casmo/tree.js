@@ -84,7 +84,7 @@ export class SculptViewport {
   /** What is under the client point (x, y), or null. */
   pick(clientX: number, clientY: number): Hit | null {
     const { preview } = this.context;
-    const tree = preview.tree;
+    const tree = preview.branching;
     if (!tree) return null;
     const rect = this.element.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
@@ -122,7 +122,7 @@ export class SculptViewport {
     this.element.setPointerCapture(event.pointerId);
     this.shown = store.state;
     if (this.tool === 'move') {
-      const branch = this.context.preview.tree!.data.skeleton.branches.find((b) => b.path === hit.path)!;
+      const branch = this.context.preview.branching!.data.skeleton.branches.find((b) => b.path === hit.path)!;
       const normal = this.context.preview.camera.getWorldDirection(new THREE.Vector3());
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.world);
       this.stroke = { tool: 'move', path: hit.path, base: branch.points[0]!.position, from: hit.point, plane, edited: null };
@@ -156,7 +156,7 @@ export class SculptViewport {
     }
     const { store } = this.context;
     if (stroke.tool === 'move') {
-      const tree = this.context.preview.tree!;
+      const tree = this.context.preview.branching!;
       const rect = this.element.getBoundingClientRect();
       const ndc = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
       this.raycaster.setFromCamera(ndc, this.context.preview.camera);
@@ -229,20 +229,20 @@ export class SculptViewport {
   }
 
   private brushTargets(hit: Hit): string[] {
-    const tree = this.context.preview.tree;
+    const tree = this.context.preview.branching;
     if (!tree) return [];
     const { branches } = tree.definition.habit === 'tree' ? tree.definition.tree : tree.definition.shrub;
     return brushBranches(tree.data.skeleton.branches, branches.length, hit.point, this.brushSize);
   }
 
   private subtree(path: string): string[] {
-    const branches = this.context.preview.tree?.data.skeleton.branches ?? [];
+    const branches = this.context.preview.branching?.data.skeleton.branches ?? [];
     return branches.filter((b) => inSubtree(b.path, path)).map((b) => b.path);
   }
 
   /** Outlines the centre lines of the given branches (drawn on top of the tree). */
   private showHighlight(paths: readonly string[]): void {
-    const tree = this.context.preview.tree;
+    const tree = this.context.preview.branching;
     const wanted = new Set(paths);
     const positions: number[] = [];
     if (tree) {

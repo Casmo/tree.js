@@ -15,9 +15,9 @@ async function waitForEditor(page: Page) {
       status,
       error,
       definition: store!.state.definition as TreeDefinition,
-      plantId: preview?.tree?.id,
-      fruitVertices: preview?.tree?.fruit.geometry.getAttribute('position')?.count ?? 0,
-      woodVertices: preview?.tree?.wood.geometry.getAttribute('position')?.count ?? 0,
+      plantId: preview?.branching?.id,
+      fruitVertices: preview?.branching?.fruit.geometry.getAttribute('position')?.count ?? 0,
+      woodVertices: preview?.branching?.wood.geometry.getAttribute('position')?.count ?? 0,
     };
   });
 }

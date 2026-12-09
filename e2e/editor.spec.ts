@@ -13,7 +13,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, backend, error, store, preview } = window.treeEditor;
-    return { status, backend, error, state: store?.state as TreeEditorState | undefined, plantId: preview?.tree?.id };
+    return { status, backend, error, state: store?.state as TreeEditorState | undefined, plantId: preview?.branching?.id };
   });
 }
 
@@ -133,7 +133,7 @@ test('?start=<species>/painterly: switch away and back keeps the Painterly size,
   const style = page.getByLabel('Style', { exact: true });
   await expect(style).toHaveValue('painterly');
   const painterly = start.state!.definition;
-  expect(painterly.tree.trunk.length).toBeLessThan(2.5); // a ~14 m oak drawn about 3 m tall
+  expect(painterly.tree.trunk.length).toBeGreaterThan(3); // drawn at real size: no Style shrinks a Plant (ADR 0028)
 
   await style.selectOption('realistic');
   await expect.poll(async () => (await waitForEditor(page)).state?.source).toBe('oak/realistic');
@@ -172,7 +172,7 @@ test('Growth and Season sliders update the preview live; Seed regenerates', asyn
   const before = await waitForEditor(page);
   const readTree = () =>
     page.evaluate(() => {
-      const tree = window.treeEditor.preview!.tree!;
+      const tree = window.treeEditor.preview!.branching!;
       return { id: tree.id, growth: tree.growth, season: tree.season, seed: tree.seed };
     });
 

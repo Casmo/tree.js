@@ -18,7 +18,7 @@ async function waitForEditor(page: Page) {
       status,
       error,
       state: store?.state as EditorState | undefined,
-      flowerVertices: preview?.tree?.flowers.geometry.getAttribute('position')?.count ?? 0,
+      flowerVertices: preview?.branching?.flowers.geometry.getAttribute('position')?.count ?? 0,
     };
   });
 }
