@@ -589,7 +589,7 @@ export interface LeavesSculpt extends SculptBase {
 /** A hand edit made in the Tree Editor on a Tree, tied to one Seed and addressed by branch path. */
 export type TreeSculpt = CutSculpt | MoveSculpt | LeavesSculpt;
 /** A Sculpt of any Habit (each Habit Block holds its own kind). */
-export type Sculpt = TreeSculpt;
+export type Sculpt = TreeSculpt | ClimberSculpt;
 
 /** The Habit Block of a Tree (ADR 0035): its shape (a trunk and branch levels) and the Sculpts made on it. */
 export interface TreeBlock {
@@ -639,11 +639,40 @@ export interface TwiningDefinition {
   maxSupport: number;
 }
 
+interface ClimberSculptBase {
+  /** The Seed the Sculpt was made on; every other Seed ignores it (ADR 0003). */
+  seed: number;
+  /** The Strand it is made on: a Leader `"<Leader>"` (`"0"`, `"1"`, ...) or a Side Strand `"<Leader>.<Side Strand>"` (`"0.12"`). */
+  strand: string;
+  /** Its point: the distance along the Strand from the Strand's start, metres (>= 0). */
+  distance: number;
+}
+/** Cut on a Climber: prunes the Strand from its point onward, with the Side Strands growing past it (distance 0 removes the whole Strand). */
+export interface ClimberCutSculpt extends ClimberSculptBase {
+  action: 'cut';
+}
+/** Sets the leaf coverage (0..1) of a Strand from its point onward, with the Side Strands growing past it. */
+export interface ClimberLeavesSculpt extends ClimberSculptBase {
+  action: 'leaves';
+  coverage: number;
+}
 /**
- * A Climber Sculpt (ADR 0031). Climber Sculpts come with their own ticket; until then a Climber's
- * `sculpts` list stays empty.
+ * Rotates (Euler XYZ, radians, in the Climber's space) and scales the free part of a Strand at its point (a
+ * Curtain, or a Strand strung in the air) about its last cling, with the Side Strands growing from that part.
+ * Clinging parts never move (cling wins): a Move whose part clings anywhere is Dormant.
  */
-export type ClimberSculpt = never;
+export interface ClimberMoveSculpt extends ClimberSculptBase {
+  action: 'move';
+  rotation: Vec3Tuple;
+  /** Length scale (> 0). */
+  scale: number;
+}
+/**
+ * A Climber Sculpt (ADR 0031): a hand edit tied to one Seed and addressed by Strand and distance along it, so
+ * it follows the same Strand on any Host. Where its point does not exist on the current routing it is a
+ * Dormant Sculpt: kept, doing nothing until the Strand reaches the point again.
+ */
+export type ClimberSculpt = ClimberCutSculpt | ClimberLeavesSculpt | ClimberMoveSculpt;
 
 /**
  * The Habit Block of a Climber (ADR 0024, ADR 0029): how its Strands grow over a Host. The Host itself
@@ -685,7 +714,7 @@ export interface ClimberBlock {
   radius: number;
   /** Faces around a Strand (integer >= 3): its polygon detail. */
   sides: number;
-  /** Climber Sculpts (empty for now). */
+  /** Climber Sculpts (ADR 0031), applied in order after every routing and Re-route. */
   sculpts: ClimberSculpt[];
 }
 

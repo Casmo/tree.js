@@ -1,7 +1,7 @@
 // Sculpt tools (ADR 0003): pick a tool for the viewport, set the leaf brush, and review the Sculpts
 // of the current Seed (remove one, or clear them). Sculpts made on other Seeds are listed with a
 // button to go to their Seed.
-import type { TreeSculpt } from '@casmo/tree.js';
+import type { Sculpt } from '@casmo/tree.js';
 import { seedGuard } from '../sculpt/seed-dialog';
 import { allSculpts, clearSculpts, removeSculpt } from '../sculpt/sculpts';
 import { SculptViewport, type SculptTool } from '../sculpt/viewport';
@@ -79,7 +79,13 @@ function brushControls(viewport: SculptViewport): HTMLElement {
   return root;
 }
 
-function describe(sculpt: TreeSculpt): string {
+function describe(sculpt: Sculpt): string {
+  if ('strand' in sculpt) {
+    const where = `strand ${sculpt.strand} at ${sculpt.distance.toFixed(2)} m`;
+    if (sculpt.action === 'cut') return `Cut ${where}`;
+    if (sculpt.action === 'move') return `Move ${where}${sculpt.scale !== 1 ? ` (× ${sculpt.scale.toFixed(2)})` : ''}`;
+    return `Leaves ${Math.round(sculpt.coverage * 100)}% on ${where}`;
+  }
   const where = sculpt.path === '0' ? 'trunk' : sculpt.path.includes('.') ? `branch ${sculpt.path}` : `stem ${sculpt.path}`;
   if (sculpt.action === 'cut') return `Cut ${where}`;
   if (sculpt.action === 'move') return `Move ${where}${sculpt.scale !== 1 ? ` (× ${sculpt.scale.toFixed(2)})` : ''}`;
