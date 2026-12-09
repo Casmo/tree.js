@@ -319,14 +319,13 @@ function fromDefinition(input: PlantDefinition | PlantDefinitionInput): Neutral 
   const leafType = leaves.type ?? (leaves.shape === 'needle' || /needle/.test(materials.leaf.map ?? '') ? 'needle' : 'broad');
   const source: LeafLook = LOOKS[styleOfShading(materials.shading)].leaf(leafType);
   const climber = base.habit === 'climber';
-  const shrubLeaf = (base.habit === 'shrub' && source.shrub) || 1;
   return {
     // A Climber's leaf spacing back to the Species' (the Style it was drawn in scaled it).
     base: climber ? { ...base, climber: { ...base.climber, leafSpacing: base.climber.leafSpacing / source.climber.spacing } } : base,
     foliage: {
       type: leafType,
       density: leaves.count / source.perDensity,
-      size: leaves.size / (climber ? source.climber.size : source.sizeScale * shrubLeaf),
+      size: leaves.size / LEAF_SIZE[base.habit](source),
       sizeVariation: leaves.sizeVariation,
       start: leaves.start,
       angle: leaves.angle,
@@ -342,6 +341,17 @@ function fromDefinition(input: PlantDefinition | PlantDefinitionInput): Neutral 
   };
 }
 
+/**
+ * How a Style's leaf look scales a Species' foliage size per Habit (ADR 0028): a Tree's by `sizeScale`, a Shrub's
+ * by `sizeScale × shrub`, and a Climber's (one real leaf, counted per metre of Strand by `climber.leafSpacing`) by
+ * its own `climber.size`.
+ */
+const LEAF_SIZE: Record<Habit, (leaf: LeafLook) => number> = {
+  tree: (leaf) => leaf.sizeScale,
+  shrub: (leaf) => leaf.sizeScale * (leaf.shrub || 1),
+  climber: (leaf) => leaf.climber.size,
+};
+
 /** Flowers drawn coarse or at full detail (`coarse` is left out at full detail). */
 function drawFlowers(flowers: FlowersDefinition, coarse: boolean): FlowersDefinition {
   const rest = { ...flowers };
@@ -355,10 +365,6 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
   const fruit = base.fruit as PlantDefinition['fruit'];
   const flowers = base.flowers as PlantDefinition['flowers'];
   const levelDetail = (i: number) => look.branches[Math.min(i, look.branches.length - 1)];
-  // A Climber's leaves are counted per metre of Strand (`climber.leafSpacing`) and its foliage size is one real
-  // leaf: the Style's own leaf look scales both (ADR 0028).
-  const climber = base.habit === 'climber';
-  const shrubLeaf = (base.habit === 'shrub' && leaf.shrub) || 1;
   // A Shrub's thin Stems take the first branch level's detail, and each branch level the next one's (ADR 0028).
   const block =
     base.habit === 'tree'
@@ -388,7 +394,7 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
       type: foliage.type,
       count: Math.round(foliage.density * leaf.perDensity),
       shape: leaf.shape,
-      size: foliage.size * (climber ? leaf.climber.size : leaf.sizeScale * shrubLeaf),
+      size: foliage.size * LEAF_SIZE[base.habit](leaf),
       sizeVariation: foliage.sizeVariation,
       start: foliage.start,
       angle: foliage.angle,
