@@ -13,6 +13,8 @@ hard-coded string and Tree Site / Tree Editor change.
 - Climbers (clinging ivy and creepers, Twiners, Scramblers) grow over a Host given at runtime, with Attachment
   Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
+- Forests of Shrubs, and Forests dressed with a Climber (Dressed Variants, `dress` and `forest.climberGrowth`),
+  with the Climber in every Detail Level.
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.
 - Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.
