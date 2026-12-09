@@ -9,7 +9,8 @@
 //   PROMO_PORT=5281 npm run promo-garden                   # another dev server port (default 5199, or the next free one)
 // The temporary Polyfork props are downloaded first when missing (fetch-assets.mjs). Frames are rendered
 // offline (one at a time, Wind time pinned to the frame), so the video is smooth at 60 fps whatever the
-// machine; a GPU makes it minutes instead of hours. Needs ffmpeg with libx264.
+// machine; a GPU makes it minutes instead of hours. Needs ffmpeg with libx264. At most 16 Mbit/s (about 120 MB a
+// minute): within what X, Instagram and LinkedIn take, and they re-encode anyway.
 /* global window, navigator, process, console */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -73,7 +74,7 @@ try {
       const ffmpeg = spawn('ffmpeg', [
         '-y', '-loglevel', 'error',
         '-f', 'image2pipe', '-framerate', String(state.fps), '-c:v', 'png', '-i', '-',
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-tune', 'film',
+        '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '16M', '-bufsize', '32M', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-tune', 'film',
         '-r', String(state.fps), '-movflags', '+faststart', out,
       ], { stdio: ['pipe', 'inherit', 'inherit'] });
       const done = new Promise((ok, fail) => ffmpeg.on('close', (code) => (code === 0 ? ok() : fail(new Error(`ffmpeg exited with ${code}`)))));
