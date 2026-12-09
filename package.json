@@ -106,7 +106,8 @@
     "promo-garden": "node scripts/promo-garden/capture.mjs",
     "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
     "species": "node scripts/generate-species.mjs",
-    "gallery": "node scripts/render-gallery.mjs"
+    "gallery": "node scripts/render-gallery.mjs",
+    "perf": "node scripts/performance/run.mjs --out scripts/performance/results.json"
   },
   "peerDependencies": {
     "@react-three/fiber": ">=9.0.0",
