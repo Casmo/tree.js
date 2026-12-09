@@ -39,6 +39,25 @@ describe('editor autosave', () => {
     expect(restored.state).toEqual(store.state);
   });
 
+  it('restores the Preview Host, Climber Mode, Reach limit and Follow Host Season, never writing them into the Definition (ADR 0038)', async () => {
+    const storage = memoryStorage();
+    const store = createEditorStore({ definition: await loadStart('common-ivy/low-poly'), source: 'common-ivy/low-poly' });
+    startAutosave(store, storage);
+    store.set({ previewHost: 'tree', climberMode: 'climb', reach: 1.5, followHostSeason: false });
+
+    const restored = loadAutosave(storage)!;
+    expect(restored).toMatchObject({ previewHost: 'tree', climberMode: 'climb', reach: 1.5, followHostSeason: false });
+    expect(JSON.stringify(restored.definition)).not.toMatch(/previewHost|climberMode|followHostSeason/);
+    expect(createEditorStore(restored).state).toEqual(store.state);
+  });
+
+  it('reads an older autosave without a Preview Host as the Wall, and an unknown Preview Host as the Wall', () => {
+    const storage = memoryStorage();
+    storage.setItem(AUTOSAVE_KEY, JSON.stringify({ version: 2, state: { definition: DEFAULT_DEFINITION, previewHost: 'castle', climberMode: 'sideways' } }));
+    const store = createEditorStore(loadAutosave(storage)!);
+    expect(store.state).toMatchObject({ previewHost: 'wall', climberMode: 'auto', reach: null, followHostSeason: true });
+  });
+
   it('restores the Species and Style started from, after a Style switch too', async () => {
     const storage = memoryStorage();
     const store = createEditorStore({ definition: await loadStart('oak/low-poly'), source: 'oak/low-poly' });

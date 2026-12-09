@@ -5,7 +5,8 @@
 // wrapper, or a save that cannot be read) is kept under AUTOSAVE_KEPT_KEY, never overwritten, and the
 // editor starts fresh with a notice.
 // `source` keeps the Species and Style started from ("oak/realistic") or the imported file name.
-// The editing session a Climber adds (Preview Host, Climber Mode, Reach limit) joins `state` here.
+// The editing session a Climber adds (Preview Host, Climber Mode, Reach limit, Follow Host Season) is kept in
+// `state` too, beside (never in) the Definition (ADR 0038); an own glTF's file is in IndexedDB (gltf-store.ts).
 import { parseDefinition } from '@casmo/tree.js';
 import { parseStartId } from './starts';
 import type { EditorState, EditorStore, EditorStoreInit } from './store';
@@ -19,12 +20,12 @@ const AUTOSAVE_VERSION = 2;
 
 interface SavedEditor {
   version: typeof AUTOSAVE_VERSION;
-  state: Pick<EditorState, 'definition' | 'seed' | 'growth' | 'season' | 'source'>;
+  state: Pick<EditorState, 'definition' | 'seed' | 'growth' | 'season' | 'source' | 'previewHost' | 'climberMode' | 'reach' | 'followHostSeason'>;
 }
 
 function save(storage: Storage, state: EditorState): void {
-  const { definition, seed, growth, season, source } = state;
-  const saved: SavedEditor = { version: AUTOSAVE_VERSION, state: { definition, seed, growth, season, source } };
+  const { definition, seed, growth, season, source, previewHost, climberMode, reach, followHostSeason } = state;
+  const saved: SavedEditor = { version: AUTOSAVE_VERSION, state: { definition, seed, growth, season, source, previewHost, climberMode, reach, followHostSeason } };
   try {
     storage.setItem(AUTOSAVE_KEY, JSON.stringify(saved));
   } catch (error) {
@@ -62,6 +63,11 @@ function readWrapper(json: string): EditorStoreInit {
     season: number(state.season),
     // The Species + Style started from ("oak/realistic"; old "<style>/<form>" ids read as the new form).
     source: typeof state.source === 'string' ? (parseStartId(state.source)?.id ?? state.source) : undefined,
+    // The session (unknown values fall back to the defaults in the store).
+    previewHost: state.previewHost as EditorStoreInit['previewHost'],
+    climberMode: state.climberMode as EditorStoreInit['climberMode'],
+    reach: number(state.reach) ?? null,
+    followHostSeason: typeof state.followHostSeason === 'boolean' ? state.followHostSeason : undefined,
   };
 }
 

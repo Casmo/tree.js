@@ -27,6 +27,7 @@ export {
   type SkeletonFlower,
   type SkeletonFruit,
   type SkeletonRoot,
+  CLIMBER_MODES,
   type GeometryBuffers,
   type PlantAttributes,
   type VertexAttribute,

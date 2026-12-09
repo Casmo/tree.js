@@ -35,6 +35,17 @@ describe('editor store', () => {
     expect(store.state.seed).toBe(0);
   });
 
+  it('keeps the Preview Host and a Climber\'s runtime options beside the Definition: the Wall, auto, no Reach limit, following its Host Tree\'s Season (ADR 0038)', () => {
+    const store = createEditorStore({ definition: DEFAULT_DEFINITION });
+    expect(store.state).toMatchObject({ previewHost: 'wall', climberMode: 'auto', reach: null, followHostSeason: true });
+    store.set({ previewHost: 'trellis', climberMode: 'trail', reach: 2.5, followHostSeason: false });
+    expect(store.state).toMatchObject({ previewHost: 'trellis', climberMode: 'trail', reach: 2.5, followHostSeason: false });
+    expect(store.state.definition).toEqual(DEFAULT_DEFINITION);
+    // A Reach limit is a length > 0; anything else means no limit.
+    store.set({ reach: 0 });
+    expect(store.state.reach).toBeNull();
+  });
+
   it('loads JSON (migrating old versions) as the new starting point', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     store.loadDefinition('{"schemaVersion": 1, "trunk": {"length": 3}}', 'old.json');
