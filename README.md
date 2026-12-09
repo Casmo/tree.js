@@ -519,6 +519,11 @@ first route at `createPlant` is synchronous either way. The library ships the Wo
 the package elsewhere loses it (Re-routes then fall back); with Vite, `optimizeDeps: { exclude: ['@casmo/tree.js'] }`
 keeps it.
 
+`createPlantAsync(definition, options)` is `createPlant` with the first route off the main thread as well: it routes
+the fresh Climber in its Worker (time-sliced without one), resolves with the same Plant `createPlant` gives, and
+keeps that Worker for the Climber's Re-routes. Pass `signal` (an `AbortSignal`) to drop a build that is no longer
+wanted. Other Habits are grown at once. The Tree Editor uses it to rebuild a Climber after a field edit.
+
 `watchHost: false` turns the watch off for apps that report every change themselves. A SkinnedMesh's pose is not
 watched (call `hostChanged`). A Climber keeps the Host Tree it Rides: `setHost` with a Host that Rides another
 Tree throws.
@@ -2414,7 +2419,16 @@ generic Tree Form) in a Style, change every parameter with
 a live preview (Seed, Growth, Season, Wind, Tree Effects), sculpt single branches and leaf areas of one Seed
 (move, cut, paint leaves), undo/redo, and save the Definition as `<name>.plant.json` (Schema Version 4) for
 `createPlant(definition)` (or a Baked Tree as `.glb`). The Start picker is grouped by Habit: Trees (Generic,
-Broadleaf, Conifer), then Shrubs, which start from a Species only. Picking a start of another Habit replaces the
+Broadleaf, Conifer), then Climbers and Shrubs, which start from a Species only. A Climber grows over a **Preview
+Host** picked in the Preview panel: the Wall (default) or Trellis Demo Host, a Catalogue Oak it Rides, None
+(ground cover), or your own glTF (kept in the browser's IndexedDB, its `attach_*` empties as Attachment Points;
+the Wall stands in when it is gone). Climber Mode, a Reach limit and, on the Tree, Follow Host Season sit beside
+Seed, Growth and Season: like the Preview Host they are autosaved but never saved in the Definition, and "Copy
+code" writes them as `createPlant(definition, { seed, host, mode, reach })` with a host snippet. The **Climber**
+panel edits the `climber` Habit Block (how it climbs, Reach range, Leaders, Side Strand spacing, Density, Hang,
+Leader Lag, Climbing Tendency, Leaf Lift, Strand detail and Twist; the Twining fields for Twiners only). A field
+edit rebuilds the Climber in the Worker after a short pause, with the old one on show and a "routing…" badge
+until the new one is ready; switching the Preview Host plays a Re-route. Picking a start of another Habit replaces the
 design (after asking, if it was edited): a design is never converted between Habits. Only the panels a Habit has
 are shown: a Shrub has a **Stems** panel (Stem count range, length, Fan, Arch, and the Crown Shape curves of
 the clump outline) instead of Trunk and Roots. A **Flowers** panel next to Fruit (every Habit) holds the Flower

@@ -77,7 +77,7 @@ test('pick a Species and a Style, switch Style keeping shape edits, undo; reload
   const species = page.getByLabel('Species', { exact: true });
   const style = page.getByLabel('Style', { exact: true });
   const groups = await species.locator('optgroup').evaluateAll((elements) => elements.map((element) => (element as HTMLOptGroupElement).label));
-  expect(groups).toEqual(['Trees: Generic', 'Trees: Broadleaf', 'Trees: Conifer', 'Shrubs']);
+  expect(groups).toEqual(['Trees: Generic', 'Trees: Broadleaf', 'Trees: Conifer', 'Climbers', 'Shrubs']);
   await expect(species.locator('optgroup[label="Trees: Generic"] option')).toHaveText(['Generic broadleaf', 'Generic conifer']);
   await expect(species.locator('optgroup[label="Trees: Broadleaf"] option[value="oak"]')).toHaveText('Oak');
 
