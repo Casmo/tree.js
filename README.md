@@ -457,8 +457,8 @@ Climber's space) and geometry position version, the Attachment Points, the Clear
 difference is a Host change, and a **Re-route** follows: every Strand keeps its nodes up to the first one whose
 Host queries reach the changed region (the old and new bounds of what changed), then regrows from its stored
 random state, and the Side Strands spawned past that point regrow with it. A change away from the plant replays
-nothing. The work runs on events only, time-sliced on the main thread (about 1.5 ms per frame), and the old routing
-stays on show until the new one is ready. While a Host is dragged, Re-routes start at most every 120 ms, and changes
+nothing. The work runs on events only, in a Web Worker, and the old routing stays on show until the new one is
+ready. While a Host is dragged, Re-routes start at most every 120 ms, and changes
 that come in meanwhile are merged into one follow-up from the latest Host state.
 
 Then a transition plays through the Growth reveal (`transition` seconds, default 1.5; 0 swaps at once): kept parts
@@ -485,6 +485,18 @@ ivy.setHost({ objects: [shed] }); // a new Host: routed afresh
 console.log(ivy.rerouting); // true until the Re-route is in place
 await ivy.settled; // no Re-route waiting or running and no transition playing
 ```
+
+Re-routes run in a **Web Worker** (one per Climber, made on its first Re-route), so even a change at the Rooting
+Point never hitches a frame. The Worker gets the Host's matrices, Attachment Points and Clear Zones each time and its
+vertices only when they change (a new geometry, positions flagged with `needsUpdate`, `hostChanged(object)`), so an
+invisible low-poly proxy Host keeps that small. Where Workers are unavailable (Node, tests, a bundler that cannot
+load the Worker) Re-routes run time-sliced on the main thread (about 1.5 ms per frame) on their own, with one console
+warning when the Worker failed to load; `worker: false` always does. Both paths give the identical Climber, and the
+first route at `createPlant` is synchronous either way. The library ships the Worker as
+`dist/assets/reroute.worker-<hash>.js`, found next to the module that starts it
+(`new URL('assets/…', import.meta.url)`), which Vite and webpack builds copy along. A dev server that pre-bundles
+the package elsewhere loses it (Re-routes then fall back); with Vite, `optimizeDeps: { exclude: ['@casmo/tree.js'] }`
+keeps it.
 
 `watchHost: false` turns the watch off for apps that report every change themselves. A SkinnedMesh's pose is not
 watched (call `hostChanged`). A Climber keeps the Host Tree it Rides: `setHost` with a Host that Rides another

@@ -61,10 +61,16 @@ export function hostContext(host: Host | undefined, climber?: Object3D): HostCon
   if (surface) context.host = surface;
   const points = hostPoints(host, climber);
   if (points) context.points = points;
+  const clear = hostClearZones(host, climber);
+  if (clear) context.clear = clear;
+  return context;
+}
+
+/** A Host's Clear Zones in the space of `climber` (world space without one), or undefined without any. */
+export function hostClearZones(host: Host | undefined, climber?: Object3D): ClearZone[] | undefined {
   const toClimber = climber ? worldMatrix(climber).invert() : new Matrix4();
   const zones = (host?.clear ?? []).flatMap((object) => clearZone(object, toClimber) ?? []);
-  if (zones.length) context.clear = zones;
-  return context;
+  return zones.length ? zones : undefined;
 }
 
 /** A Host's Attachment Points in the space of `climber` (world space without one), or undefined without any. */

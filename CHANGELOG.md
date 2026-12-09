@@ -13,7 +13,8 @@ hard-coded string and Tree Site / Tree Editor change.
 - Climbers (clinging ivy and creepers, Twiners, Scramblers) grow over a Host given at runtime, with Attachment
   Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree. They follow Host
   changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
-  transition; `rerouting`, the `rerouted` event and `await plant.settled` report it.
+  transition, in a Web Worker (`worker: false` keeps it on the main thread); `rerouting`, the `rerouted` event
+  and `await plant.settled` report it.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.

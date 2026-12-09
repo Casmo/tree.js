@@ -46,6 +46,12 @@ export function speciesJson(): Plugin {
 
 export default defineConfig(({ command }) => ({
   resolve: { alias: packageAliases },
+  // Relative, so the Re-route Worker (ADR 0030) is found next to the module that starts it,
+  // `new Worker(new URL('./assets/reroute.worker-<hash>.js', import.meta.url))`, wherever the package is served from.
+  base: './',
+  // The Re-route Worker is bundled whole (its own copy of the Generator, three's core and three-mesh-bvh), so it loads
+  // without the app's bundler or import map; bundlers that see the `new Worker(new URL(...))` bundle it again.
+  worker: { format: 'es' },
   publicDir: 'assets',
   plugins: [speciesJson()],
   define: textureDefine(command),

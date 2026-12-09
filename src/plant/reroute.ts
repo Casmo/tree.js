@@ -1,16 +1,34 @@
 import type { Object3D } from 'three/webgpu';
 import type { ClimberDefinition } from '../definition';
-import { climberSteps, type ClimberBuild, type ClimberJob, type ClimberMode, type HostChange, type Routing } from '../generator';
+import { climberSteps, type ClimberBuild, type ClimberMode, type HostChange, type Replay, type Routing } from '../generator';
 import { hostContext, type Host } from '../host';
+import { HostSnapshots } from '../host/snapshot';
 import { HostWatch } from '../host/watch';
+import { fromBuildData, type RerouteMessage, type RerouteReply } from './reroute-work';
+
+/** One Re-route to run: the Climber, its Host as it is when the Re-route starts, and what to replay. */
+export interface RerouteRequest {
+  definition: ClimberDefinition;
+  seed: number;
+  reach?: number;
+  mode?: ClimberMode;
+  host: Host | undefined;
+  /** The Climber: the Host is read in its space. */
+  climber: Object3D;
+  /** Replay this routing per Strand where the Host changed; absent = route afresh. */
+  replay?: Replay;
+}
 
 /**
- * Where a Re-route's {@link ClimberJob} runs (ADR 0030): the time-sliced main thread ({@link timeSlicedRunner}),
- * or a Web Worker. Every runner gives the same build for the same job.
+ * Where a Re-route runs (ADR 0030): the time-sliced main thread ({@link timeSlicedRunner}) or a Web Worker
+ * ({@link workerRunner}). Every runner reads the Host when `run` is called and gives the same build for the
+ * same request: both run the same `climberSteps` on the same Host queries.
  */
 export interface RerouteRunner {
-  /** Runs a job; resolves with its build, or rejects once `signal` aborts (the result is then never used). */
-  run(job: ClimberJob, signal: AbortSignal): Promise<ClimberBuild>;
+  /** Runs a Re-route; resolves with its build, or rejects once `signal` aborts (the result is then never used). */
+  run(request: RerouteRequest, signal: AbortSignal): Promise<ClimberBuild>;
+  /** Frees what the runner holds (its Worker). */
+  dispose?(): void;
 }
 
 /** How long one slice of a time-sliced Re-route may run, milliseconds. */
@@ -24,12 +42,14 @@ function nextSlice(callback: () => void): void {
   else setTimeout(callback, 0);
 }
 
-/** Runs a job on the main thread, about {@link SLICE_MS} per frame, a Strand at a time. */
+/** Runs Re-routes on the main thread, about {@link SLICE_MS} per frame, a Strand at a time. */
 export function timeSlicedRunner(): RerouteRunner {
   return {
-    run(job, signal) {
+    run(request, signal) {
+      const { definition, seed, reach, mode, host, climber, replay } = request;
+      const context = { ...hostContext(host, climber), reach, mode };
       return new Promise((resolve, reject) => {
-        const steps = climberSteps(job);
+        const steps = climberSteps({ definition, seed, context, ...(replay && { replay }) });
         const slice = () => {
           if (signal.aborted) return reject(signal.reason);
           const end = now() + SLICE_MS;
@@ -46,6 +66,145 @@ export function timeSlicedRunner(): RerouteRunner {
         };
         nextSlice(slice);
       });
+    },
+  };
+}
+
+/** What {@link workerRunner} needs of a Worker (a DOM `Worker`, or a stand-in in tests). */
+export interface RerouteWorker {
+  postMessage(message: RerouteMessage, transfer: Transferable[]): void;
+  addEventListener(type: 'message', listener: (event: { data: RerouteReply }) => void): void;
+  addEventListener(type: 'error' | 'messageerror', listener: (event: unknown) => void): void;
+  terminate(): void;
+}
+
+/** The Re-route Worker of the library (null where there are no Workers, as in Node). */
+function rerouteWorker(): RerouteWorker | null {
+  if (typeof Worker === 'undefined') return null;
+  // Written out so bundlers (Vite, webpack, Rollup plugins) find and bundle the Worker module.
+  return new Worker(new URL('./reroute.worker.ts', import.meta.url), { type: 'module', name: 'tree.js Re-route' }) as RerouteWorker;
+}
+
+/** What {@link workerRunner} takes. */
+export interface WorkerRunnerOptions {
+  /** Whether builds need their Light level (the Climber has Detail Levels): the Worker then makes it too. */
+  light: boolean;
+  /** Makes the Worker (default: the library's own); null or a throw = no Worker. */
+  createWorker?: () => RerouteWorker | null;
+  /** Where Re-routes run without a Worker (default {@link timeSlicedRunner}). */
+  fallback?: RerouteRunner;
+}
+
+interface WorkerJob {
+  request: RerouteRequest;
+  signal: AbortSignal;
+  resolve: (build: ClimberBuild | Promise<ClimberBuild>) => void;
+  reject: (reason: unknown) => void;
+}
+
+/**
+ * Runs Re-routes in a Web Worker (ADR 0030), made on the first Re-route, one per Climber. The Host goes as a
+ * {@link HostSnapshots} snapshot: its vertices only when they changed since the Worker got them, and a routing
+ * the Worker made itself goes back by id. Where there are no Workers (Node, tests), the Worker cannot be made,
+ * or it fails to load (a bundler that cannot bundle it), Re-routes fall back on `fallback`, the time-sliced main
+ * thread, with one console warning for a Worker that failed. Results equal the main thread's.
+ */
+export function workerRunner(options: WorkerRunnerOptions): RerouteRunner {
+  const fallback = options.fallback ?? timeSlicedRunner();
+  const createWorker = options.createWorker ?? rerouteWorker;
+  const snapshots = new HostSnapshots();
+  /** Routings the Worker made, by the job that made them. */
+  const made = new WeakMap<Routing, number>();
+  const jobs = new Map<number, WorkerJob>();
+  let worker: RerouteWorker | null | undefined;
+  let broken = false;
+  let nextId = 1;
+
+  /** Gives up on the Worker: every job waiting for it, and every later one, runs on `fallback`. */
+  const fail = (reason: unknown) => {
+    if (broken) return;
+    broken = true;
+    if (reason !== undefined) console.warn('tree.js: the Re-route Worker could not run, so Re-routes run time-sliced on the main thread', reason);
+    worker?.terminate();
+    worker = null;
+    const waiting = [...jobs.values()];
+    jobs.clear();
+    for (const job of waiting) job.resolve(fallback.run(job.request, job.signal));
+  };
+
+  const start = (): RerouteWorker | null => {
+    let created: RerouteWorker | null;
+    try {
+      created = createWorker();
+    } catch (error) {
+      fail(error);
+      return null;
+    }
+    if (!created) {
+      fail(undefined);
+      return null;
+    }
+    created.addEventListener('message', (event) => receive(event.data));
+    created.addEventListener('error', (event) => fail(event));
+    created.addEventListener('messageerror', (event) => fail(event));
+    return created;
+  };
+
+  /** Sends a job to the Worker; `whole` sends its routing and every Host geometry whatever the Worker holds. */
+  const post = (job: WorkerJob, whole: boolean) => {
+    if (!worker) return;
+    const id = nextId++;
+    const { definition, seed, reach, mode, host, climber, replay } = job.request;
+    if (whole) snapshots.reset();
+    const snapshot = snapshots.snapshot(host, climber);
+    const known = replay && !whole ? made.get(replay.routing) : undefined;
+    const message: RerouteMessage = { id, definition, seed, reach, mode, host: snapshot.snapshot, light: options.light };
+    if (replay) message.replay = { routing: known ?? replay.routing, change: replay.change };
+    jobs.set(id, job);
+    try {
+      worker.postMessage(message, snapshot.transfer);
+    } catch (error) {
+      jobs.delete(id);
+      snapshots.reset();
+      job.resolve(fallback.run(job.request, job.signal));
+      fail(error);
+    }
+  };
+
+  const receive = (reply: RerouteReply) => {
+    const job = jobs.get(reply.id);
+    if (!job) return; // aborted meanwhile
+    jobs.delete(reply.id);
+    if ('missing' in reply) return post(job, true);
+    if ('error' in reply) return job.reject(new Error(reply.error));
+    const build = fromBuildData(reply.build);
+    made.set(build.routing, reply.id);
+    job.resolve(build);
+  };
+
+  return {
+    run(request, signal) {
+      if (!broken && worker === undefined) worker = start();
+      if (broken || !worker) return fallback.run(request, signal);
+      return new Promise<ClimberBuild>((resolve, reject) => {
+        const job: WorkerJob = { request, signal, resolve, reject };
+        post(job, false);
+        signal.addEventListener(
+          'abort',
+          () => {
+            for (const [id, waiting] of jobs) if (waiting === job) jobs.delete(id);
+            reject(signal.reason);
+          },
+          { once: true },
+        );
+      });
+    },
+    dispose() {
+      worker?.terminate();
+      worker = null;
+      broken = true;
+      jobs.clear();
+      fallback.dispose?.();
     },
   };
 }
@@ -140,6 +299,7 @@ export class ClimberRerouter {
 
   dispose(): void {
     this.disposed = true;
+    this.settings.runner.dispose?.();
     this.running?.abort();
     if (this.timer) clearTimeout(this.timer);
     this.running = null;
@@ -172,11 +332,11 @@ export class ClimberRerouter {
     if (!change) return this.checkSettled();
     this.lastStart = now();
     const { definition, seed, reach, mode, runner } = this.settings;
-    const context = { ...hostContext(this.host, this.plant), reach, mode };
-    const job: ClimberJob = { definition, seed, context, ...(change !== 'all' && { replay: { routing: this.routing, change } }) };
+    const request: RerouteRequest = { definition, seed, reach, mode, host: this.host, climber: this.plant };
+    if (change !== 'all') request.replay = { routing: this.routing, change };
     const controller = new AbortController();
     this.running = controller;
-    runner.run(job, controller.signal).then(
+    runner.run(request, controller.signal).then(
       (build) => {
         if (this.running !== controller) return; // stale: the Host was swapped meanwhile
         this.running = null;
