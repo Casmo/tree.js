@@ -4,7 +4,9 @@ import type { ClimberDefinition } from '../definition';
 import { seedRandom } from '../random';
 import { COARSE_SIDES } from './fruit';
 import type { HabitSkeleton } from './habit';
+import type { RideSample } from './host-surface';
 import type { ClimberSkeleton, PlantData } from './types';
+import type { PartSway } from './wind';
 
 /** A Plant's meshes, by name (as on `Plant`). */
 export type PlantPart = 'wood' | 'leaves' | 'fruit' | 'flowers';
@@ -74,6 +76,7 @@ export function lightClimberSkeleton(built: HabitSkeleton, definition: ClimberDe
       wood: built.wood.map((part) => ({ ...part, sides: Math.max(MIN_SIDES, Math.round(part.sides / 2)) })),
       leafGrowth: pick(built.leafGrowth, keepLeaf),
       leafSway: pick(built.leafSway, keepLeaf),
+      ...(built.leafCling && { leafCling: pick(built.leafCling, keepLeaf) }),
       fruitSway: pick(built.fruitSway, keepFruit),
       flowerSway: pick(built.flowerSway, keepFlower),
     },
@@ -118,4 +121,60 @@ export function strandChunks(built: HabitSkeleton, woodIndices: readonly number[
     fruit: pieces(skeleton.fruit, data.fruit.indices.length),
     flowers: pieces(skeleton.flowers, data.flowers.indices.length),
   };
+}
+
+/** Whether a part sitting at `sway` (0 = clinging) with `ride` clings to wood a Light level of its Host keeps only `keptLevels` branch levels of. */
+const onDroppedWood = (sway: number, ride: RideSample | null | undefined, keptLevels: number) => sway === 0 && ride?.level !== undefined && ride.level > keptLevels;
+
+/**
+ * The Light level of a Dressed Variant's Climber (ADR 0032), on the same routing: {@link lightClimberSkeleton}
+ * (fewer sides, half the leaves made larger, about half the Fruit and Flowers), without the leaves, Fruit and
+ * Flowers that cling to wood the Variant's Light level drops (branch levels deeper than `keptLevels`); free
+ * (hanging) parts stay. The wood segments on dropped wood are left out of the mesh by {@link dropStrandSegments}.
+ */
+export function dressedLightSkeleton(built: HabitSkeleton, definition: ClimberDefinition, seed: number, keptLevels: number): { built: HabitSkeleton; definition: ClimberDefinition } {
+  const light = lightClimberSkeleton(built, definition, seed);
+  const b = light.built;
+  const skeleton = b.skeleton as ClimberSkeleton;
+  const keep = (sways: readonly PartSway[]) => sways.map((s) => !onDroppedWood(s.base, s.ride, keptLevels));
+  const keepLeaf = keep(b.leafSway);
+  const keepFruit = keep(b.fruitSway);
+  const keepFlower = keep(b.flowerSway);
+  const pick = <T>(items: readonly T[], kept: boolean[]) => items.filter((_, i) => kept[i]);
+  return {
+    built: {
+      ...b,
+      skeleton: { ...skeleton, leaves: pick(skeleton.leaves, keepLeaf), fruit: pick(skeleton.fruit, keepFruit), flowers: pick(skeleton.flowers, keepFlower) },
+      growth: { ...b.growth, leaves: pick(b.growth.leaves, keepLeaf), fruit: pick(b.growth.fruit, keepFruit), flowers: pick(b.growth.flowers, keepFlower) },
+      leafGrowth: pick(b.leafGrowth, keepLeaf),
+      leafSway: pick(b.leafSway, keepLeaf),
+      fruitSway: pick(b.fruitSway, keepFruit),
+      flowerSway: pick(b.flowerSway, keepFlower),
+    },
+    definition: light.definition,
+  };
+}
+
+/**
+ * The index buffer of a Climber's wood mesh without the Strand segments whose both ends cling to wood deeper
+ * than `keptLevels` (see {@link dressedLightSkeleton}). `woodIndices`: the index count of each `built.wood` part.
+ */
+export function dropStrandSegments(built: HabitSkeleton, woodIndices: readonly number[], indices: Uint32Array, keptLevels: number): Uint32Array {
+  const kept: number[] = [];
+  let offset = 0;
+  built.wood.forEach((part, p) => {
+    const count = woodIndices[p]!;
+    if ('strand' in part) {
+      const per = part.sides * 6;
+      const dropped = (n: number) => onDroppedWood(part.sway[n]!, part.rides?.[n], keptLevels);
+      for (let k = 0; k * per < count; k++) {
+        if (dropped(k) && dropped(k + 1)) continue;
+        for (let i = 0; i < per; i++) kept.push(indices[offset + k * per + i]!);
+      }
+    } else {
+      for (let i = 0; i < count; i++) kept.push(indices[offset + i]!);
+    }
+    offset += count;
+  });
+  return new Uint32Array(kept);
 }

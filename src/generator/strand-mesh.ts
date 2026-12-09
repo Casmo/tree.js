@@ -14,11 +14,14 @@ const UV_PER_METRE = 4;
  * Growth rises the tip extends along the Host one segment after the next, tapering where it is still
  * growing, and is never scaled about the Rooting Point. Not-yet-grown segments collapse to a point.
  * A clinging node's rings are turned by the Host normal, so the tube does not roll along the surface.
+ * With `rings` (the Style's Sections per metre) a Section spans several segments and grows over all their windows.
  */
-export function sweepStrand({ strand, sides, radii, segments, sway, rides }: StrandWood, random: number, season: PartSeason): GeometryBuffers {
+export function sweepStrand({ strand, sides, radii, segments, sway, rides, rings }: StrandWood, random: number, season: PartSeason): GeometryBuffers {
   const { nodes, level } = strand;
-  const frames = strandFrames(nodes.map((n) => n.position), nodes.map((n) => n.normal));
-  const count = Math.max(nodes.length - 1, 0);
+  // A Section spans the segments between two rings (the Style's Sections per metre); without rings, every node has one.
+  const kept = rings ?? nodes.map((_, n) => n);
+  const frames = strandFrames(kept.map((n) => nodes[n]!.position), kept.map((n) => nodes[n]!.normal));
+  const count = Math.max(kept.length - 1, 0);
   const ringSize = sides + 1;
   const vertexCount = count * 2 * ringSize;
   const positions = new Float32Array(vertexCount * 3);
@@ -29,21 +32,23 @@ export function sweepStrand({ strand, sides, radii, segments, sway, rides }: Str
   let v = 0;
   let i = 0;
   for (let k = 0; k < count; k++) {
+    const [from, to] = [kept[k]!, kept[k + 1]!];
     const part: PartInfo = {
       level,
       attach: 0,
       random,
-      origin: nodes[k]!.position,
+      origin: nodes[from]!.position,
       season,
-      growth: segments[k]!,
-      sway: { base: sway[k]!, gain: sway[k + 1]! - sway[k]!, flutter: false },
+      growth: from + 1 === to ? segments[from]! : { start: segments[from]!.start, end: segments[to - 1]!.end },
+      sway: { base: sway[from]!, gain: sway[to]! - sway[from]!, flutter: false },
     };
     const first = v;
-    for (const [end, n] of [[0, k], [1, k + 1]] as const) {
+    for (const [end, r] of [[0, k], [1, k + 1]] as const) {
+      const n = kept[r]!;
       // Each end rides (ADR 0025) what its own node copies from the Host Tree.
       const ride = rides?.[n];
       const info = ride ? { ...part, sway: { ...part.sway!, ride } } : part;
-      const { normal, binormal } = frames[n]!;
+      const { normal, binormal } = frames[r]!;
       const centre = nodes[n]!.position;
       const radius = radii[n]!;
       for (let s = 0; s <= sides; s++) {

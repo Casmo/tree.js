@@ -6,7 +6,7 @@ import { parseDefinition, type PlantDefinition } from '../../src/index';
 import { generatePlant } from '../../src/generator';
 import { SPECIES_BY_NAME, speciesNames } from '../../src/species';
 
-/** The catalogue heights the range maps from are the Trees' (a Shrub is below them and lands at the range's bottom). */
+/** The catalogue heights the range maps from are the Trees' (a Shrub or a Climber takes the lowest Tree's factor, see habits.test.ts). */
 const SPECIES_NAMES = speciesNames('tree');
 import painterly from '../../src/styles/painterly';
 import realistic from '../../src/styles/realistic';

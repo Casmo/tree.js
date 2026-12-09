@@ -24,9 +24,11 @@ export interface PlantStyle {
    * (milder for conifers), its bark colour, Season leaf colours and Leaf Palettes, keeping the source's
    * Season timing (ADR 0017). The other Styles keep what a Fantasy Style wrote.
    * Stylized Painterly writes Enchanted's Twist recipe only, keeping the source's colours (ADR 0018).
-   * A Climber Species gets this Style's shading, bark, leaf shape and Strand sides (`climber.sides`); its leaves
-   * keep their real size and are counted per metre of Strand (`climber.leafSpacing`). Fantasy colours apply,
-   * Twist and Painterly's size do not (yet).
+   * Every Style draws every Habit (ADR 0028). A Shrub's Stems take the first branch level's detail. A Climber gets
+   * the Style's Strand detail (`climber.sides`, `climber.sections` per metre) and its leaf look, counted per metre of
+   * Strand (its own size and `climber.leafSpacing` per Style); a Fantasy Style's or Stylized Painterly's Twist goes
+   * on its Strands, where cling wins (only free parts twist fully). Fantasy colours and Inner Glow apply to every Habit.
+   * Each Style draws each Flower Type (`flowers.coarse`) and Fruit Type (`fruit.sides`) its own way.
    * `overrides` are merged on top like `extendDefinition`, after the Target Height. Pure.
    *
    * ```ts

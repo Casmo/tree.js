@@ -350,6 +350,12 @@ export interface FlowersDefinition {
    * Profile's `flowerColor`; the flower amount stays. Absent = every Plant blooms in `season.flowerColor`.
    */
   palettes?: FlowerPalette[];
+  /**
+   * Polygon detail, set by the Style per Flower Type: true = drawn coarse (one vertex per petal around, so no
+   * petal dips, a third to half of the triangles; low-poly, and the painted Styles' racemes, spikes and heads).
+   * Absent = full detail.
+   */
+  coarse?: boolean;
 }
 
 /**
@@ -589,7 +595,7 @@ export interface LeavesSculpt extends SculptBase {
 /** A hand edit made in the Tree Editor on a Tree, tied to one Seed and addressed by branch path. */
 export type TreeSculpt = CutSculpt | MoveSculpt | LeavesSculpt;
 /** A Sculpt of any Habit (each Habit Block holds its own kind). */
-export type Sculpt = TreeSculpt;
+export type Sculpt = TreeSculpt | ClimberSculpt;
 
 /** The Habit Block of a Tree (ADR 0035): its shape (a trunk and branch levels) and the Sculpts made on it. */
 export interface TreeBlock {
@@ -639,17 +645,51 @@ export interface TwiningDefinition {
   maxSupport: number;
 }
 
+interface ClimberSculptBase {
+  /** The Seed the Sculpt was made on; every other Seed ignores it (ADR 0003). */
+  seed: number;
+  /** The Strand it is made on: a Leader `"<Leader>"` (`"0"`, `"1"`, ...) or a Side Strand `"<Leader>.<Side Strand>"` (`"0.12"`). */
+  strand: string;
+  /** Its point: the distance along the Strand from the Strand's start, metres (>= 0). */
+  distance: number;
+}
+/** Cut on a Climber: prunes the Strand from its point onward, with the Side Strands growing past it (distance 0 removes the whole Strand). */
+export interface ClimberCutSculpt extends ClimberSculptBase {
+  action: 'cut';
+}
+/** Sets the leaf coverage (0..1) of a Strand from its point onward, with the Side Strands growing past it. */
+export interface ClimberLeavesSculpt extends ClimberSculptBase {
+  action: 'leaves';
+  coverage: number;
+}
 /**
- * A Climber Sculpt (ADR 0031). Climber Sculpts come with their own ticket; until then a Climber's
- * `sculpts` list stays empty.
+ * Rotates (Euler XYZ, radians, in the Climber's space) and scales the free part of a Strand at its point (a
+ * Curtain, or a Strand strung in the air) about its last cling, with the Side Strands growing from that part.
+ * Clinging parts never move (cling wins): a Move whose part clings anywhere is Dormant.
  */
-export type ClimberSculpt = never;
+export interface ClimberMoveSculpt extends ClimberSculptBase {
+  action: 'move';
+  rotation: Vec3Tuple;
+  /** Length scale (> 0). */
+  scale: number;
+}
+/**
+ * A Climber Sculpt (ADR 0031): a hand edit tied to one Seed and addressed by Strand and distance along it, so
+ * it follows the same Strand on any Host. Where its point does not exist on the current routing it is a
+ * Dormant Sculpt: kept, doing nothing until the Strand reaches the point again.
+ */
+export type ClimberSculpt = ClimberCutSculpt | ClimberLeavesSculpt | ClimberMoveSculpt;
 
 /**
  * The Habit Block of a Climber (ADR 0024, ADR 0029): how its Strands grow over a Host. The Host itself
  * is never part of the Definition: the app gives it at `createPlant`.
+ *
+ * Its Twist (ADR 0028), set by a Fantasy Style or Stylized Painterly, is as on a branch, but cling wins: free
+ * parts (Curtains, Strands strung between Attachment Points, a Twiner's or Scrambler's loose shoots) take it
+ * fully, while a clinging part never leaves its surface (a Snake wanders sideways along it, a Corkscrew lies
+ * straight). On a Strand `twists` counts per metre (0.25..16, not only whole numbers) and `twistCurve` has no effect.
  */
-export interface ClimberBlock {
+export interface ClimberBlock extends TwistSettings {
   /** How it climbs: `'cling'` (any surface, like ivy), `'twine'` (round thin Supports, a Twiner) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
   climbs: ClimbingWay;
   /** How a Twiner twines: present exactly when `climbs` is `'twine'` (filled from DEFAULT_TWINING when left out). */
@@ -683,9 +723,15 @@ export interface ClimberBlock {
   adultFrom: number;
   /** Strand radius at the Rooting Point, metres (> 0); Strands taper towards their tips, Side Strands are thinner. */
   radius: number;
-  /** Faces around a Strand (integer >= 3): its polygon detail. */
+  /** Faces around a Strand (integer >= 3): its polygon detail, set by the Style. Side Strands get one face fewer (at least 3). */
   sides: number;
-  /** Climber Sculpts (empty for now). */
+  /**
+   * Sections per metre of Strand (> 0): its polygon detail along it, set by the Style; Side Strands get half as many.
+   * Never finer than the routing step (20 per metre); twisted parts get the extra Sections their Twist needs
+   * (3 per Snake turn, 6 per Corkscrew turn). Absent = one Section per routing step.
+   */
+  sections?: number;
+  /** Climber Sculpts (ADR 0031), applied in order after every routing and Re-route. */
   sculpts: ClimberSculpt[];
 }
 

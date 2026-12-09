@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSeasonTexel, encodeSeasonTexel } from '../src/forest/impostor-season';
+import { decodeSeasonTexel, encodePlantTexel, encodeSeasonTexel, picturesClimber, texelProfile } from '../src/forest/impostor-season';
 import { leafFlower, leafSeason, leafSeasonAttribute, SEASON_PROFILES, type SeasonProfileDefinition } from '../src/index';
 
 /** What an 8-bit atlas keeps of a texel. */
@@ -73,5 +73,32 @@ describe('Impostor Season atlas texels', () => {
 
   it('are empty for wood', () => {
     expect(encodeSeasonTexel(null)).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('Impostor texels of a Dressed Variant', () => {
+  const stored8 = (texel: readonly number[]) => texel.map((c) => Math.round(c * 255) / 255) as [number, number, number, number];
+
+  it('each keep their own plant\'s Season: evergreen ivy stays on a bare winter tree', () => {
+    const profiles = { host: SEASON_PROFILES.deciduous, climber: SEASON_PROFILES.evergreen };
+    const winter = 0.9;
+    const part = { shift: 0, coverageRank: 0.5, flowerRank: 0.5 };
+    const season = stored8(encodeSeasonTexel(part));
+    const show = (climber: boolean, coverage = 1) => {
+      const plant = stored8(encodePlantTexel(climber).map((c) => c * coverage));
+      const texel = season.map((c) => c * coverage) as [number, number, number, number];
+      return leafSeason(texelProfile(profiles, plant, coverage), winter, decodeSeasonTexel(texel)).visible;
+    };
+    expect(show(false)).toBe(false); // the tree's leaves are down
+    expect(show(true)).toBe(true); // the ivy's are not
+    expect(show(true, 0.4)).toBe(true); // also where the texel is partly covered (mipmaps, frame blends)
+    // Without a Climber every texel is the tree's.
+    expect(texelProfile({ host: profiles.host, climber: null }, null, 1)).toBe(profiles.host);
+  });
+
+  it('picture the Climber where most of the texel is Climber', () => {
+    expect(picturesClimber([0.3, 0, 0, 0.5], 0.5)).toBe(true);
+    expect(picturesClimber([0.2, 0, 0, 0.5], 0.5)).toBe(false);
+    expect(picturesClimber(encodePlantTexel(false), 1)).toBe(false);
   });
 });

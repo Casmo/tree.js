@@ -2,7 +2,7 @@ import type { ClimberDefinition, Habit, PlantDefinition } from '../definition';
 import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { buildClimberSkeleton } from './climber';
-import { lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
+import { dressedLightSkeleton, dropStrandSegments, lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
 import { crownVolume } from './crown';
 import { flowerGeometry } from './flowers';
 import { fruitGeometry } from './fruit';
@@ -70,6 +70,29 @@ export function meshClimberLevels(definition: ClimberDefinition, seed: number, b
 }
 
 /**
+ * A Dressed Variant's Climber (ADR 0032), routed once over its Variant (`context.host`): `full` is exactly what
+ * {@link generatePlant} gives for the same input, and `light(keptLevels)` its Light level on the same routing
+ * (see `dressedLightSkeleton`), for a Variant whose Light level keeps `keptLevels` branch levels: the
+ * Strand segments, leaves, Fruit and Flowers clinging to deeper wood are left out, free parts stay.
+ */
+export function generateDressedClimber(
+  definition: ClimberDefinition,
+  seed: number,
+  context: GrowContext = {},
+): { full: PlantData<ClimberSkeleton>; light: (keptLevels: number) => PlantData<ClimberSkeleton> } {
+  const built = buildClimberSkeleton(definition, seed, context);
+  return {
+    full: meshPlant(definition, seed, built) as PlantData<ClimberSkeleton>,
+    light: (keptLevels) => {
+      const { built: light, definition: look } = dressedLightSkeleton(built, definition, seed, keptLevels);
+      const { data, woodIndices } = meshPlantParts(look, seed, light, true);
+      const wood = { ...data.wood, indices: dropStrandSegments(light, woodIndices, data.wood.indices, keptLevels) };
+      return { ...data, wood } as PlantData<ClimberSkeleton>;
+    },
+  };
+}
+
+/**
  * The shared back end: sweeps the wood, draws leaves, Fruit and Flowers with their Growth, Season and Wind
  * attributes, and adds Trunk sway, the Crown Volume and Structural Occlusion. Only the look of
  * `definition` (outside its Habit Block) is read here.
@@ -88,9 +111,9 @@ function meshPlantParts(definition: PlantDefinition, seed: number, built: HabitS
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
   const woodParts = built.wood.map((part) => sweepWood(part, seed, woodSeason));
   const wood = mergeBuffers(woodParts);
-  const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, levels + 1, seed, definition.variation, built.leafGrowth, built.leafSway);
+  const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, levels + 1, seed, definition.variation, built.leafGrowth, built.leafSway, built.leafCling);
   const fruitBuffers = fruitGeometry(fruit, definition.fruit ?? { type: 'round' }, levels + 2, seed, definition.variation, growth.fruit, built.fruitSway);
-  const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, built.flowerSway, coarseFlowers);
+  const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, built.flowerSway, coarseFlowers || definition.flowers?.coarse === true);
   if (built.wind.trunk) for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, built.wind.height);
   // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
   const crown = crownVolume(leafBuffers.positions, skeleton.habit === 'climber' ? [] : skeleton.branches);

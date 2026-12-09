@@ -1,6 +1,6 @@
 import { Euler, Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition, type Sculpt } from '../definition';
+import { extendDefinition, parseDefinition, type TreeSculpt as Sculpt } from '../definition';
 import { generatePlant, hashPlantData, trunkHeight, type Vec3 } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
