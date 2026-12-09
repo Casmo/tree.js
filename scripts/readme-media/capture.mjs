@@ -23,6 +23,10 @@ const shot = (name, width, height, extra = '') => ({ url: `/scripts/readme-media
 const JOBS = {
   hero: { ...shot('hero', 720, 300), gif: { fps: 10, colors: 96, dither: 'none' } },
   'quick-start': shot('quick-start', 720, 405),
+  // 1.0 Plants: every Habit together, Shrubs in flower, Climbers growing over a wall and up a trellis.
+  plants: shot('plants', 1280, 480),
+  shrubs: shot('shrubs', 1280, 360),
+  climbers: { ...shot('climbers', 720, 400), gif: { fps: 12, colors: 128 } },
   renderer: { side: [shot('renderer', 480, 320), shot('renderer', 480, 320, '&backend=webgl')] },
   styles: shot('styles', 1600, 320),
   // Fantasy Styles (#144): a Whimsical grove by day next to an Enchanted Forest at night with bloom.
