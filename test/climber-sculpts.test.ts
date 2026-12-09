@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three/webgpu';
+import { BoxGeometry, Mesh, MeshBasicMaterial, Scene, type Object3D } from 'three/webgpu';
 import { DefinitionError, parseDefinition, type ClimberDefinition, type ClimberSculpt } from '../src/definition';
-import { createPlant, hashPlantData, type ClimberSkeleton, type ClimberStrand, type CreatePlantOptions, type Plant } from '../src/index';
+import { createPlant, hashPlantData, type ClimberSkeleton, type ClimberStrand, type CreatePlantOptions, type Host, type Plant } from '../src/index';
 
 /** A 4 m wide wall, 3 m high, whose front face is 12.5 cm behind the Rooting Point. */
 function wall(height = 3.5): Mesh {
@@ -171,5 +171,74 @@ describe('Climber Sculpts on a Climber (ADR 0031)', () => {
     const other = grown([{ seed: SEED + 1, strand: '0', distance: 0, action: 'cut' }]);
     expect(hashPlantData(other.data)).toBe(hashPlantData(plain.data));
     expect(skeletonOf(other).dormant).toEqual([]);
+  });
+});
+
+/** A renderer as onBeforeRender sees it (the Host Watch only needs the call). */
+const renderer = { isWebGPURenderer: true, info: { render: { frame: 0 } } };
+/** One frame: the scene's matrices are updated and the Climber drawn, so its Host Watch looks. */
+function frame(plant: Plant): void {
+  let root: Object3D = plant;
+  while (root.parent) root = root.parent;
+  root.updateMatrixWorld();
+  for (const mesh of [plant.wood, plant.leaves]) (mesh.onBeforeRender as (...args: unknown[]) => void)(renderer, null, null, mesh.geometry, mesh.material, null);
+}
+
+describe('Climber Sculpts across Re-routes (ADR 0031)', () => {
+  /** A fresh Climber with the same Definition (Sculpts included), Seed and Host, as createPlant grows it now. */
+  const fresh = (sculpts: ClimberSculpt[], host: Host) => createPlant(ivy(sculpts), { seed: SEED, host, transition: 0 });
+  const sculpts: ClimberSculpt[] = [
+    { seed: SEED, strand: '0', distance: 1.6, action: 'leaves', coverage: 0.2 },
+    { seed: SEED, strand: '0', distance: 2.2, action: 'cut' },
+    { seed: SEED, strand: '1', distance: 0.8, action: 'cut' },
+  ];
+
+  it('are reapplied after a Re-route: settled equals a fresh createPlant with the Sculpts', async () => {
+    const world = new Scene();
+    const w = wall();
+    world.add(w);
+    const host: Host = { objects: [w] };
+    const plant = createPlant(ivy(sculpts), { seed: SEED, host, transition: 0 });
+    world.add(plant);
+    frame(plant);
+    const before = hashPlantData(plant.data);
+    w.position.x += 0.6;
+    frame(plant);
+    expect(plant.rerouting).toBe(true);
+    await plant.settled;
+    expect(hashPlantData(plant.data)).not.toBe(before);
+    expect(hashPlantData(plant.data)).toBe(hashPlantData(fresh(sculpts, host).data));
+    expect(lengthOf(strandOf(plant, '1')!)).toBeLessThanOrEqual(0.8 + 1e-9);
+    expect(skeletonOf(plant).dormant).toEqual([]);
+  });
+
+  it('a Sculpt past a Strand’s end is Dormant, and acts once the Strand grows there', async () => {
+    // A Clear Zone stops Leader 0 early: its Sculpts further on are Dormant.
+    const plain = fresh([], { objects: [wall()] });
+    const leader = strandOf(plain, '0')!;
+    const stop = leader.nodes.find((n) => n.distance >= 1)!.position;
+    const world = new Scene();
+    const w = wall();
+    const zone = new Mesh(new BoxGeometry(0.3, 0.3, 0.6), new MeshBasicMaterial());
+    zone.position.set(stop[0], stop[1], stop[2]);
+    zone.visible = false;
+    world.add(w, zone);
+    const host: Host = { objects: [w], clear: [zone] };
+    const plant = createPlant(ivy(sculpts), { seed: SEED, host, transition: 0 });
+    world.add(plant);
+    expect(lengthOf(strandOf(plant, '0')!)).toBeLessThan(1.6);
+    expect(skeletonOf(plant).dormant).toEqual([0, 1]);
+    // The Dormant Sculpts stay in the Definition (they are never dropped or saved as Dormant).
+    expect((plant.definition as ClimberDefinition).climber.sculpts).toEqual(sculpts);
+
+    // The zone goes: Leader 0 grows past the points again, and the Sculpts act there.
+    zone.position.set(10, 0, 0);
+    frame(plant);
+    await plant.settled;
+    expect(skeletonOf(plant).dormant).toEqual([]);
+    const regrown = strandOf(plant, '0')!;
+    expect(lengthOf(regrown)).toBeLessThanOrEqual(2.2 + 1e-9);
+    expect(lengthOf(regrown)).toBeGreaterThan(2.1);
+    expect(hashPlantData(plant.data)).toBe(hashPlantData(fresh(sculpts, host).data));
   });
 });
