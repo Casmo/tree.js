@@ -37,14 +37,38 @@ function leafProgress(g: Node<'float'>, start: Node<'float'>, end: Node<'float'>
  * feed this node into them, e.g. `material.positionNode = windPosition(growthPosition(uGrowth))`:
  * Growth first, so the rest acts on the grown tree.
  */
-export function growthPosition(growth: Node<'float'>, position: Node<'vec3'> = positionLocal, options: GrowthOptions = {}): Node<'vec3'> {
+export function growthPosition(growth: Node<'float'>, position: Node<'vec3'> = positionLocal, options: TslGrowthOptions = {}): Node<'vec3'> {
   return Fn((builder: NodeBuilder) => {
     const leaves = builder.geometry?.hasAttribute('aTwigGrowth') === true;
-    return grown(growth, position, leaves, options.plantScale !== false);
+    const reroute = options.reroute && builder.geometry?.hasAttribute('aReroute') === true ? rerouteProgress(options.reroute) : null;
+    return grown(growth, position, leaves, options.plantScale !== false, reroute);
   })() as unknown as Node<'vec3'>;
 }
 
-function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean, plantScale: boolean): Node<'vec3'> {
+/** The uniforms a Climber's Re-route transition is played with (ADR 0030), each 0..1. */
+export interface RerouteUniforms {
+  /** 1 → 0 as the cut parts shrink back to their cut point. */
+  shrink: Node<'float'>;
+  /** 0 → 1 as the new parts grow out from it. */
+  grow: Node<'float'>;
+}
+
+export interface TslGrowthOptions extends GrowthOptions {
+  /**
+   * A Climber's Re-route transition: on a geometry with `aReroute` (vec3: a window, and 0 = driven by `shrink`,
+   * 1 = by `grow`), each part's sprout is multiplied by how far that uniform is through its window.
+   */
+  reroute?: RerouteUniforms;
+}
+
+/** How far a part is shown in a Re-route transition (see {@link TslGrowthOptions.reroute}). */
+function rerouteProgress({ shrink, grow }: RerouteUniforms): Node<'float'> {
+  const data = attribute<'vec3'>('aReroute', 'vec3');
+  const driver = float(shrink).add(float(grow).sub(shrink).mul(data.z));
+  return partProgress(driver, data.x, data.y);
+}
+
+function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean, plantScale: boolean, reroute: Node<'float'> | null): Node<'vec3'> {
   const g = float(growth).clamp(0, 1);
   const data = attribute<'vec3'>('aGrowth', 'vec3');
   const origin = attribute<'vec3'>('aOrigin', 'vec3');
@@ -58,11 +82,13 @@ function grown(growth: Node<'float'>, position: Node<'vec3'>, leaves: boolean, p
     // A leaf unfolds by its leaf curve times its twig's progress, and is carried by its twig's sprout.
     const twigWindow = attribute<'vec2'>('aTwigGrowth', 'vec2');
     const twigOrigin = attribute<'vec3'>('aTwigOrigin', 'vec3');
-    const twig = partProgress(g, twigWindow.x, twigWindow.y);
+    const twigOnly = partProgress(g, twigWindow.x, twigWindow.y);
+    const twig = reroute ? twigOnly.mul(reroute) : twigOnly;
     const unfolded = thick.sub(thick.sub(origin).mul(float(1).sub(leafProgress(g, start, end).mul(twig))));
     sprouted = unfolded.sub(unfolded.sub(twigOrigin).mul(float(1).sub(twig)));
   } else {
-    sprouted = thick.sub(thick.sub(origin).mul(float(1).sub(partProgress(g, start, end))));
+    const part = partProgress(g, start, end);
+    sprouted = thick.sub(thick.sub(origin).mul(float(1).sub(reroute ? part.mul(reroute) : part)));
   }
   return plantScale ? sprouted.sub(sprouted.mul(float(1).sub(scale))) : sprouted;
 }

@@ -374,6 +374,16 @@ function freeStep(node: StrandNode, random: RandomStream, rules: TwinerRules, ho
 }
 
 /**
+ * How far from a node a Twiner's step may ask the Host anything, metres (for a Re-route, ADR 0029): its search
+ * for Supports (the outer ring of probes, each asking its nearest surface within 0.6 ring), then measuring what
+ * it found (thickness and width up to Max Support, rays along the axis) and holding on beside it.
+ */
+export function twinerReach(rules: TwinerRules): number {
+  const outer = SEARCH_RINGS[SEARCH_RINGS.length - 1]! * 1.6;
+  return outer + 2 * rules.twining.maxSupport + AXIS_PROBE + rules.clearance + rules.radius;
+}
+
+/**
  * The nearest point on a Support within Reach above the tip (a stand-in for circumnutation): rings of
  * probe points round the tip, each asking the Host for its nearest surface, measured for thickness.
  */

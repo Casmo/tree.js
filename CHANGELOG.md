@@ -11,7 +11,9 @@ hard-coded string and Tree Site / Tree Editor change.
 - Plant Definitions go to Schema Version 4 with one Habit Block. v1 to v3 Definitions and pre-1.0 Species
   migrate automatically; Species get a `speciesVersion` and move to `species/<habit>/<id>.json`.
 - Climbers (clinging ivy and creepers, Twiners, Scramblers) grow over a Host given at runtime, with Attachment
-  Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree.
+  Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree. They follow Host
+  changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
+  transition; `rerouting`, the `rerouted` event and `await plant.settled` report it.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.

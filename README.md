@@ -449,6 +449,47 @@ stays full. The levels switch without a cross-fade. `plant.lod = { light, camera
 `lod` nothing changes, and on WebGPURenderer's WebGL2 fallback it is ignored with one console warning. For
 example `createPlant(ivy, { host, lod: { light: 15 } })`.
 
+### Re-routing on Host changes
+
+A Climber follows its Host. Every frame it is drawn, its **Host Watch** compares each Host mesh's matrix (in the
+Climber's space) and geometry position version, the Attachment Points, the Clear Zones and a host Tree's
+`plant.version` (it changes when the Tree is regrown) with what it last routed on: a few number compares. A
+difference is a Host change, and a **Re-route** follows: every Strand keeps its nodes up to the first one whose
+Host queries reach the changed region (the old and new bounds of what changed), then regrows from its stored
+random state, and the Side Strands spawned past that point regrow with it. A change away from the plant replays
+nothing. The work runs on events only, time-sliced on the main thread (about 1.5 ms per frame), and the old routing
+stays on show until the new one is ready. While a Host is dragged, Re-routes start at most every 120 ms, and changes
+that come in meanwhile are merged into one follow-up from the latest Host state.
+
+Then a transition plays through the Growth reveal (`transition` seconds, default 1.5; 0 swaps at once): kept parts
+stay, cut parts shrink back to their cut point in the first third, then the new parts grow out. Moving the Climber
+together with its Host changes nothing; moving it alone is a Host change. A host Tree's Growth never re-routes.
+**Guarantee**: once the Host settles, the Climber is identical to a fresh `createPlant` with the same Definition,
+Seed and Host.
+
+```ts
+import { createPlant, type Host, type PlantDefinition } from '@casmo/tree.js';
+import type { Object3D } from 'three/webgpu';
+
+declare const ivyDefinition: PlantDefinition;
+declare const wall: Object3D, shed: Object3D, crate: Object3D;
+
+const host: Host = { objects: [wall] };
+const ivy = createPlant(ivyDefinition, { seed: 1, host, transition: 1 });
+ivy.addEventListener('rerouted', ({ replayed }) => console.log(`${replayed.length} Strands regrown`));
+wall.position.x += 0.5; // seen by the Host Watch on the next frame
+(host.objects as Object3D[]).push(crate);
+ivy.hostChanged(); // objects added or removed: the watch cannot see those
+ivy.hostChanged(wall); // vertices edited in place without `needsUpdate`
+ivy.setHost({ objects: [shed] }); // a new Host: routed afresh
+console.log(ivy.rerouting); // true until the Re-route is in place
+await ivy.settled; // no Re-route waiting or running and no transition playing
+```
+
+`watchHost: false` turns the watch off for apps that report every change themselves. A SkinnedMesh's pose is not
+watched (call `hostChanged`). A Climber keeps the Host Tree it Rides: `setHost` with a Host that Rides another
+Tree throws.
+
 ### Twiners
 
 Chinese Wisteria (`chineseWisteria`) and *Clematis montana* (`clematisMontana`) are **Twiners** (`climbs: 'twine'`):

@@ -11,4 +11,4 @@ export {
   treeScale,
   type GrowthOptions,
 } from './evaluate';
-export { growthPosition, growthScale, rideGrowthPosition } from './tsl';
+export { growthPosition, growthScale, rideGrowthPosition, type RerouteUniforms, type TslGrowthOptions } from './tsl';
