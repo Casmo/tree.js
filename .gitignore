@@ -7,3 +7,7 @@ species-renders/
 
 # Promo video output (npm run promo-video)
 /promo-*.png
+
+# Garden promo video: temporary props (scripts/promo-garden/fetch-assets.mjs) and stills
+scripts/promo-garden/assets/
+/garden-*.png
