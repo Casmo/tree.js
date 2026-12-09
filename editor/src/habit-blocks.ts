@@ -27,6 +27,7 @@ export const branchLevelsPatch = (block: BranchingBlock, branches: BranchLevelDe
  */
 export function withClimbingWay(definition: ClimberDefinition, climbs: ClimbingWay): ClimberDefinition {
   if (definition.climber.climbs === climbs) return definition;
-  const { twining: _twining, ...block } = definition.climber;
-  return parseDefinition({ ...definition, climber: { ...block, climbs } }) as ClimberDefinition;
+  const block: Partial<ClimberDefinition['climber']> = { ...definition.climber, climbs };
+  delete block.twining;
+  return parseDefinition({ ...definition, climber: block }) as ClimberDefinition;
 }

@@ -79,6 +79,7 @@ async function main(): Promise<void> {
         console.error(error);
       }
     },
+    onNotice: (message) => report(message, false),
   });
   const backend = await preview.init();
   window.treeEditor = { ...window.treeEditor, backend, store, history, preview, wind: sceneWind };

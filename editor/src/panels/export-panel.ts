@@ -40,7 +40,7 @@ function bakedGltfButton(context: PanelContext): HTMLButtonElement {
   button.textContent = 'Export glTF';
   button.title = 'Baked Tree: static geometry at the current Seed, Growth and Season (.glb)';
   button.addEventListener('click', async () => {
-    const tree = context.preview.tree;
+    const tree = context.preview.plant;
     if (!tree) return;
     const { definition, growth, season } = context.store.state;
     try {
