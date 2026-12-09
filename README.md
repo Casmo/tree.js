@@ -1,6 +1,6 @@
 # tree.js
 
-[![tree.js: every Species in the collection (29 trees, 2 shrubs and 6 climbers) in the realistic Style going through a year as the camera turns round them, behind the install command npm install @casmo/tree.js three](docs/images/hero.webp)](docs/images/hero.mp4)
+[![tree.js: every Species in the collection (29 trees, 2 shrubs and 6 climbers) in the realistic Style growing up and going through a year, behind the install command npm install @casmo/tree.js three](docs/images/hero.webp)](docs/images/hero.mp4)
 
 **Procedural trees, shrubs and climbers for [three.js](https://threejs.org).** Pick a Species and a Style, give it a
 Seed, and get a unique plant that grows, changes through the seasons and sways in the wind, all on the GPU.
