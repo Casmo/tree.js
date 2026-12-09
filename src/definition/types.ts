@@ -350,6 +350,12 @@ export interface FlowersDefinition {
    * Profile's `flowerColor`; the flower amount stays. Absent = every Plant blooms in `season.flowerColor`.
    */
   palettes?: FlowerPalette[];
+  /**
+   * Polygon detail, set by the Style per Flower Type: true = drawn coarse (one vertex per petal around, so no
+   * petal dips, a third to half of the triangles; low-poly, and the painted Styles' racemes, spikes and heads).
+   * Absent = full detail.
+   */
+  coarse?: boolean;
 }
 
 /**
@@ -677,8 +683,13 @@ export type ClimberSculpt = ClimberCutSculpt | ClimberLeavesSculpt | ClimberMove
 /**
  * The Habit Block of a Climber (ADR 0024, ADR 0029): how its Strands grow over a Host. The Host itself
  * is never part of the Definition: the app gives it at `createPlant`.
+ *
+ * Its Twist (ADR 0028), set by a Fantasy Style or Stylized Painterly, is as on a branch, but cling wins: free
+ * parts (Curtains, Strands strung between Attachment Points, a Twiner's or Scrambler's loose shoots) take it
+ * fully, while a clinging part never leaves its surface (a Snake wanders sideways along it, a Corkscrew lies
+ * straight). On a Strand `twists` counts per metre (0.25..16, not only whole numbers) and `twistCurve` has no effect.
  */
-export interface ClimberBlock {
+export interface ClimberBlock extends TwistSettings {
   /** How it climbs: `'cling'` (any surface, like ivy), `'twine'` (round thin Supports, a Twiner) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
   climbs: ClimbingWay;
   /** How a Twiner twines: present exactly when `climbs` is `'twine'` (filled from DEFAULT_TWINING when left out). */
@@ -712,8 +723,14 @@ export interface ClimberBlock {
   adultFrom: number;
   /** Strand radius at the Rooting Point, metres (> 0); Strands taper towards their tips, Side Strands are thinner. */
   radius: number;
-  /** Faces around a Strand (integer >= 3): its polygon detail. */
+  /** Faces around a Strand (integer >= 3): its polygon detail, set by the Style. Side Strands get one face fewer (at least 3). */
   sides: number;
+  /**
+   * Sections per metre of Strand (> 0): its polygon detail along it, set by the Style; Side Strands get half as many.
+   * Never finer than the routing step (20 per metre); twisted parts get the extra Sections their Twist needs
+   * (3 per Snake turn, 6 per Corkscrew turn). Absent = one Section per routing step.
+   */
+  sections?: number;
   /** Climber Sculpts (ADR 0031), applied in order after every routing and Re-route. */
   sculpts: ClimberSculpt[];
 }

@@ -6,6 +6,7 @@ import type { RideSample } from './host-surface';
 import { strandRides } from './ride';
 import { strandFlowers, strandFruit } from './strand-parts';
 import { sculptStrands } from './strand-sculpt';
+import { strandRings, twistStrand } from './strand-twist';
 import { routeClimber, STRAND_STEP, type Routing, type StrandRules } from './strands';
 import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
@@ -28,6 +29,11 @@ const LEAF_UNFOLD = 0.08;
 const HOOK_TURNS = 1.25;
 const HOOK_POINTS = 12;
 const HOOK_RADIUS = 0.35;
+/**
+ * How far a clinging puff or clump sinks into its Strand, as a share of the leaf size: about half of it is then
+ * below the Strand's centre line, so it sits half sunk against the Host instead of floating (ADR 0028).
+ */
+const SUNK_DEPTH = 0.1;
 /** How far a Curtain leaf droops (its tip below the horizontal), and how much it turns at random to the light. */
 const CURTAIN_DROOP = 0.4;
 
@@ -79,19 +85,30 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const rides = strandRides(strands, context.host, rules.clearance + STRAND_STEP);
 
   const time = (strand: ClimberStrand, distance: number) => strandTime(rules, strand.level, distance);
-  const wood: StrandWood[] = strands.map((strand, s) => ({
-    strand,
-    sides: block.sides,
-    radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
-    segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
-    // Parts on the Host ride it (a Scrambler leaning on a face too); free parts sway by their distance from the last hold.
-    sway: strand.nodes.map((node) => (node.normal ? 0 : Math.min(node.free / CURTAIN_SWAY, 1))),
-    rides: rides[s]!,
-  }));
+  // Drawn as the Style asks (ADR 0028): Twist on the free parts (cling wins) and its Sections per metre; Side
+  // Strands one step coarser (a face fewer, at least 3, and half the Sections). The routing itself stays as it is.
+  const wood: StrandWood[] = strands.map((routed, s) => {
+    const drawn = twistStrand(routed, block, seed);
+    const strand = drawn.strand;
+    const side = strand.level !== 0;
+    const sections = block.sections === undefined ? undefined : side ? block.sections / 2 : block.sections;
+    const rings = strandRings(drawn, sections, block);
+    return {
+      strand,
+      sides: side ? Math.max(3, block.sides - 1) : block.sides,
+      ...(rings && { rings }),
+      radii: strand.nodes.map((node) => block.radius * (strand.level === 0 ? 1 : SIDE_RADIUS) * (1 - (1 - TIP_RADIUS) * Math.min(node.distance / reach, 1))),
+      segments: strand.nodes.slice(1).map((node, k) => ({ start: time(strand, strand.nodes[k]!.distance), end: time(strand, node.distance) })),
+      // Parts on the Host ride it (a Scrambler leaning on a face too); free parts sway by their distance from the last hold.
+      sway: strand.nodes.map((node) => (node.normal ? 0 : Math.min(node.free / CURTAIN_SWAY, 1))),
+      rides: rides[s]!,
+    };
+  });
 
   const leaves: SkeletonLeaf[] = [];
   const leafGrowth: LeafGrowth[] = [];
   const leafSway: PartSway[] = [];
+  const leafCling: (Vec3 | null)[] = [];
   const hooks: SkeletonHook[] = [];
   const hookWood: StrandWood[] = [];
   const hooking = block.twining?.type === 'leafStalk';
@@ -107,6 +124,7 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
       const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);
       const unfold = { start, end: Math.min(start + LEAF_UNFOLD, 1) };
       leaves.push(leaf.leaf);
+      leafCling.push(leaf.cling);
       leafGrowth.push({ leaf: unfold, twig: window, twigOrigin: strand.nodes[segment]!.position });
       const ride = rides?.[f < 0.5 ? segment : segment + 1];
       leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true, ...(ride && { ride }) });
@@ -131,6 +149,7 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
     wood: [...wood, ...hookWood],
     leafGrowth,
     leafSway,
+    leafCling,
     fruitSway: fruit.sway,
     flowerSway: flowers.sway,
     levels: 1,
@@ -192,6 +211,8 @@ interface StrandLeaf {
   distance: number;
   segment: number;
   f: number;
+  /** The Host normal where it clings (it lies on the Host), null where it hangs free. */
+  cling: Vec3 | null;
 }
 
 /**
@@ -202,7 +223,9 @@ interface StrandLeaf {
  */
 function strandLeaves(definition: ClimberDefinition, seed: number, strand: ClimberStrand, radii: number[], tint: number[]): StrandLeaf[] {
   const { leafSpacing, leafLift } = definition.climber;
-  const { size, sizeVariation } = definition.leaves;
+  const { size, sizeVariation, shape } = definition.leaves;
+  // Puffs and clumps lie on the Host differently from flat leaves (ADR 0028).
+  const solid = shape === 'puff' || shape === 'clump';
   const half = definition.variation.color / 2;
   const nodes = strand.nodes;
   if (nodes.length < 2) return [];
@@ -234,14 +257,15 @@ function strandLeaves(definition: ClimberDefinition, seed: number, strand: Climb
       direction = normalize(rotate(normalize(sub(wish, scale(hostNormal, dot(wish, hostNormal)))), hostNormal, r.range(-0.35, 0.35)));
       normal = hostNormal;
       // Leaf Lift: tilt it up and away from the Host (about the level line on the surface), with a little spread.
+      // A puff or clump is not lifted but sits half sunk against the Host, its middle on the Strand (ADR 0028).
       const level = cross(hostNormal, UP);
       if (length(level) > 1e-3) {
         const axis = normalize(level);
-        const lift = leafLift * DEG * r.range(0.7, 1.3);
+        const lift = (solid ? 0 : leafLift * DEG) * r.range(0.7, 1.3);
         direction = rotate(direction, axis, -lift);
         normal = rotate(normal, axis, -lift);
       }
-      position = add(position, scale(hostNormal, radius));
+      position = solid ? sub(position, scale(hostNormal, size * SUNK_DEPTH)) : add(position, scale(hostNormal, radius));
     } else {
       // A Curtain leaf: free, its face turned to the light, pointing out to the side and drooping.
       normal = normalize([r.range(-0.4, 0.4), 1, r.range(-0.4, 0.4)]);
@@ -267,6 +291,7 @@ function strandLeaves(definition: ClimberDefinition, seed: number, strand: Climb
       distance,
       segment,
       f,
+      cling: hostNormal,
     });
   }
   return out;

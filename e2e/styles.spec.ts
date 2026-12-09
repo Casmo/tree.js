@@ -137,6 +137,24 @@ for (const { style, form, name, query } of shots) {
   });
 }
 
+// Every Style draws every Habit (ADR 0028): a Shrub, and a Climber on its Demo Host wall (spilling over the top,
+// where its free parts take a Fantasy Style's Twist and Painterly's masses hug the wall). WebGPU backend.
+const habitShots = [
+  { habit: 'shrub', species: 'hydrangea' },
+  { habit: 'climber', species: 'common-ivy' },
+];
+for (const style of [...styles, 'painterly']) {
+  for (const { habit, species } of habitShots) {
+    test(`${style} draws a ${habit} (${species})`, async ({ page }) => {
+      await page.goto(`/examples/vanilla/?style=${style}&species=${species}&seed=1&windTime=0`);
+      expect(await waitForExample(page)).toMatchObject({ status: 'rendered', backend: 'webgpu' });
+      await expect(page.locator('canvas')).toHaveScreenshot(`${style}-${habit}.png`, {
+        mask: [page.locator('#status')],
+      });
+    });
+  }
+}
+
 test('a Style is fetched only when the app imports it', async ({ page }) => {
   const requested: string[] = [];
   page.on('request', (request) => requested.push(request.url()));

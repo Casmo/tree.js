@@ -7,6 +7,9 @@ const corkscrew = { twistStyle: 'corkscrew', spin: 'random' } as const;
 const trunk = (twist: number, twistCurve: number): FantasyTwist => ({ ...corkscrew, twist, twists: 2, twistCurve });
 const level = (twist: number, twists: number, twistCurve: number): FantasyLevelTwist => ({ ...corkscrew, twist, twists, twistCurve, followTwist: true });
 
+/** A Climber's free Strands hang in corkscrew curls: 2.5 turns per metre, about 5 cm round (ADR 0028). */
+const strand: FantasyTwist = { ...corkscrew, twist: 0.8, twists: 2.5, twistCurve: 0 };
+
 /** Bubblegum pink, mint, lemon, lilac and tangerine: pastel in spring, saturated in summer, warmer in autumn. */
 const CANDY: FantasyPalette[] = [
   { spring: '#ffc8e1', summer: '#ff5fa8', autumn: '#ff6a5c', accent: '#ff4f9a' },
@@ -24,8 +27,8 @@ const CANDY: FantasyPalette[] = [
  */
 export const WHIMSICAL: FantasyRecipe = {
   twist: {
-    broadleaf: { trunk: trunk(0.45, 0.35), level1: level(0.6, 2, 0.5), deeper: level(0.5, 1, 0.3) },
-    conifer: { trunk: trunk(0.25, 0.1), level1: level(0.6, 2, 0.2), deeper: level(0.5, 1, 0.3) },
+    broadleaf: { trunk: trunk(0.45, 0.35), level1: level(0.6, 2, 0.5), deeper: level(0.5, 1, 0.3), strand },
+    conifer: { trunk: trunk(0.25, 0.1), level1: level(0.6, 2, 0.2), deeper: level(0.5, 1, 0.3), strand },
   },
   barkColor: '#f7ecd6',
   palettes: () => CANDY,

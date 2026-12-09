@@ -301,6 +301,10 @@ const climberBlockFields: { [K in keyof ClimberBlock]-?: Schema<ClimberBlock[K]>
   adultFrom: unit,
   radius: positive,
   sides: intAtLeast(3),
+  sections: optional(positive),
+  ...twistFields,
+  // On a Strand Twists count per metre, not only whole numbers.
+  twists: optional(range(0.25, 16)),
   sculpts: arr(climberSculpt),
 };
 
@@ -373,6 +377,7 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
       sizeVariation: unit,
       floweringGrowth: optional(unit),
       palettes: optional(arr(obj<FlowerPalette>({ flowerColor: track(hexColor) }), { min: 1 })),
+      coarse: optional(bool),
     }),
     DEFAULT_FLOWERS,
   ),

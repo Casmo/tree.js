@@ -143,6 +143,21 @@ export function rideWindOffset(wind: WindSource, response: WindResponse, ride: R
   );
 }
 
+/**
+ * TSL node: the Wind displacement a Dressed Variant's Climber vertex takes from its Variant's tree (ADR 0032),
+ * as {@link rideWindOffset} but with the Climber in the tree's own space (a Forest instance): `frame` gives
+ * the instance's Wind direction, phase and Wind Burst frame, as for the tree itself. 0 where a vertex rides
+ * nothing (only for a geometry with ride attributes).
+ */
+export function hostSwayOffset(wind: WindSource, response: WindResponse, frame: WindFrame): Node<'vec3'> {
+  const weights = attribute('aHostWind', 'vec3');
+  const rides = attribute('aHostGrowth', 'vec3').z;
+  const motion = windMotion(wind, response, frame);
+  const sway = swayOffset(motion, response, { trunk: weights.x, branches: weights.y, spatialPhase: dot(attribute('aHostPhase', 'vec3'), vec3(0.9, 0.4, 0.7)) });
+  if (frame.burst === false) return sway.mul(rides);
+  return withWindBursts(wind, sway.mul(rides), () => sway.add(burstSway(burstMotion(wind, frame), response, weights.x, weights.y)).mul(rides));
+}
+
 /** The Wind clock, direction and gusts one tree sways with. */
 interface WindMotion {
   /** The tree's Wind time (seconds × frequency + phase). */

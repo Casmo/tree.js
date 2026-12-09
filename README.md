@@ -145,6 +145,26 @@ const smallOak = painterly.apply(oak, undefined, { targetHeight: [2, 4] });
 const halfOak = realistic.apply(oak, undefined, { targetHeight: { scale: 0.5 } });
 ```
 
+A height range maps the Trees' heights. A [Shrub](#shrubs) or a [Climber](#climbers) takes the factor of
+the lowest Tree, so it keeps its size next to the Trees (a 1.5 m rose is never drawn as tall as a tree); a
+Climber's Reach, Strand thickness and spacings scale with it, its Flowers, Fruit and Twist per metre inversely.
+
+Every Style draws Trees, [Shrubs](#shrubs) and [Climbers](#climbers) (ADR 0028): its shading, bark, leaf, Flower and
+Fruit looks and (Fantasy Styles) colours and Inner Glow apply to every Habit, and each Habit gets its own detail.
+A Shrub's Stems take the first branch level's detail (low-poly, stylized and whimsical draw its clumps and puffs
+a little smaller, so its Flowers show). A Climber gets the Style's Strand detail (`climber.sides` and
+`climber.sections` per metre; Side Strands one face fewer and half the Sections) and the Style's own leaf look,
+counted per metre of Strand: low-poly clumps and stylized and whimsical puffs sit half sunk against the Host,
+realistic and enchanted cards lie nearly flat, and in Painterly and Stylized Painterly the Leaf Masses become
+flattened cushions that hug the Host (their light bent out from it), narrow and drooping where Strands hang
+free. The Fantasy Styles and Stylized Painterly also Twist a Climber, but cling wins: free parts (Curtains,
+Strands strung between Attachment Points, loose shoots) twist fully, while a clinging Strand stays on its surface
+(an Enchanted Snake wanders sideways along it, a Whimsical Corkscrew lies straight), so Whimsical ivy hangs in
+corkscrew curls. Each Style also decides how it draws each Flower Type and the `pod` and `seedhead` Fruit
+Types (`flowers.coarse`, `fruit.sides`): low-poly draws every Flower coarse; stylized, painterly, whimsical and
+stylized painterly draw racemes, spikes and heads as one soft shape, and the painted Styles and whimsical a
+clematis seedhead as a lumpy ball.
+
 Painterly's own `broadleaf` and `conifer` are hand-sized at 3 m and 3.5 m. Painterly's crowns are drawn to read from above as well as from the side
 ([ADR 0014](docs/adr/0014-painterly-leaf-masses-are-clumped-spray-cards.md)):
 
@@ -436,7 +456,8 @@ const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter]
 The `climber` Habit Block holds `climbs` (`'cling'`, `'twine'` or `'scramble'`), `twining` (Twiners only, see
 [Twiners](#twiners)), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`, `density`, `hang`, `leaderLag`,
 `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the juvenile/adult split, a fraction of the
-Reach), `radius`, `sides` (the Style's polygon detail) and `sculpts` (see [Sculpts on Climbers](#sculpts-on-climbers)). `plant.data.skeleton` (narrow it on
+Reach), `radius`, `sides` and `sections` (Sections per metre; the Style's polygon detail), the Twist fields (set
+by a Fantasy Style; `twists` counts per metre, see [Styles](#styles)) and `sculpts` (see [Sculpts on Climbers](#sculpts-on-climbers)). `plant.data.skeleton` (narrow it on
 `habit === 'climber'`) has the routed `strands` with their nodes.
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
@@ -1111,6 +1132,60 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 ```
 
 `forest.dispose()` frees everything. `forest.ready` resolves once its textures have loaded.
+
+### Shrub Forests and Dressed Variants
+
+A Forest takes one Definition of Habit Tree or Shrub, never mixed: hedges and beds are **Shrub Forests**
+(a hedge under trees is a second Forest), with the same Variants and Detail Levels (the Light level thins
+a Shrub's Stems as it thins a trunk). A Climber never forms a Forest of its own (`createForest` refuses
+one with a `DefinitionError`): it joins one by **dressing** its Variants (ADR 0032).
+
+```ts
+import { createForest, type ForestPlacement } from '@casmo/tree.js';
+import { commonIvy, oak, rugosaRose } from '@casmo/tree.js/species';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+declare const treeSpots: ForestPlacement[];
+declare const hedgeSpots: ForestPlacement[];
+
+// Half the Variants carry ivy: routed once per Variant, instanced with every tree drawn from it.
+const woods = createForest(realistic.apply(oak), treeSpots, {
+  variants: 4,
+  dress: { climber: realistic.apply(commonIvy), share: 0.5 },
+  climberGrowth: 0.2,
+  lod: true,
+});
+const hedge = createForest(realistic.apply(rugosaRose), hedgeSpots, { variants: 3, lod: true });
+scene.add(woods, hedge);
+
+woods.climberGrowth = 1; // the ivy creeps over the grown woods: one uniform
+const dressed = woods.variants.filter((variant) => variant.climber); // variant.climber: its data, meshes, Seed
+```
+
+- `dress: { climber, share?, reach?, mode? }` dresses `round(share × variants)` Variants (default share 0.5),
+  picked by the forest seed, so the same seed dresses the same Variants. Each Dressed Variant's Climber is
+  routed once over that Variant's own tree (or Shrub), from its base, in Variant space, and Rides it
+  (ADR 0025): it sways with each tree's Wind phase and follows each tree's Season (its look from its own
+  Season Profile). There is no Host Watch or Worker: placing, moving, adding or removing Plants never
+  re-routes it, and only a new Forest (another Definition, seed or Climber) routes again. `reach` and `mode`
+  are as on `createPlant`.
+- **Climber Growth**: a Climber grows at each Plant's Growth times the Forest-wide `forest.climberGrowth`
+  (0..1, option `climberGrowth`, default 1), so a sapling carries a little ivy and ivy can creep over a grown
+  Forest. Setting it only writes a uniform.
+- Dressed Variants use the Forest's Style and hooks: give the Climber the Forest's Style (`style.apply`).
+  The Forest's Shader Hooks shade the Climber too, with `habit` 'climber' to tell it apart, its effective
+  Growth and its Rooting Point as `plantPosition`. Material Features and the Inner Glow are the tree's only.
+- The Climber's instanced meshes (`forest strands <i>`, `forest climber leaves <i>`, and Fruit and Flowers
+  when it has them) are among `variant.meshes`: raycasting the ivy finds its tree, and riders share their
+  Host's Plant ID.
+- With Detail Levels, the **Light** Climber keeps the routing with half the sides, half the leaves (larger)
+  and about half the Flowers and Fruit, and leaves out what clings to the branch level the Light tree drops
+  (free-hanging parts stay). The **Impostor** bakes the Climber in, its Strands with the wood and its leaves
+  with the leaves, and every texel keeps its own plant's Season: evergreen ivy stays green on a bare winter
+  tree, a Virginia creeper turns red on its own schedule. A Dressed Variant's Impostor is baked at the
+  current Climber Growth (one more atlas, `climber`, says which plant drew each texel); while
+  `climberGrowth` animates its far Plants draw Light, and once a frame passes without a change its
+  Impostor is rebaked (once per Dressed Variant) and drawn again.
 
 ### Detail Levels
 

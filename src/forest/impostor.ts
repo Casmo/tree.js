@@ -34,6 +34,7 @@ import { PaintedNodeMaterial, type LeafMassPaint } from '../materials/painted';
 import type { TextureOptions } from '../textures';
 import type { WindResponse, WindSource } from '../wind';
 import {
+  CLIMBER_CHANNEL,
   COLOR_CHANNEL,
   createImpostorMaterial,
   FEATURES_CHANNEL,
@@ -52,7 +53,9 @@ import {
   type ImpostorBounds,
   type ImpostorFeatures,
 } from './impostor-material';
-import { encodeSeasonTexel, SEASON_SHIFT_SCALE } from './impostor-season';
+import { clampGrowth, growPositions, growthOptionsOf } from '../growth';
+import { interleavedGeometry } from './geometry';
+import { encodePlantTexel, encodeSeasonTexel, SEASON_SHIFT_SCALE } from './impostor-season';
 import type { LevelPart } from './levels';
 import type { ImpostorAtlasOptions } from './lod';
 import { frameBasis, frameDirection } from './octahedral';
@@ -63,6 +66,8 @@ const FRAME_MARGIN = 1.04;
 /** One part of the tree as the bake draws it. */
 export interface ImpostorBakePart {
   kind: 'wood' | 'leaves';
+  /** True for a Dressed Variant's Climber (its Strands are `wood`, its leaves `leaves`, ADR 0032). */
+  climber: boolean;
   /** The part's vertex data (tree space, Growth 1). */
   geometry: BufferGeometry;
   /** The unlit bake material of the part: its colour, alpha cut and the Definition's maps. */
@@ -105,7 +110,13 @@ const MAX_ATTACHMENTS = 4;
  * (`maxColorAttachmentBytesPerSample` 32, 8 per RGBA8) allows 4 per pass, so the Impostor draws the tree
  * again for the channels past the fourth (`treeLayers`).
  */
-export function impostorChannels(bounds: ImpostorBounds, features: ImpostorFeatures | null = null, paint = false, glow: CrownVolume | null = null): ImpostorChannel[] {
+export function impostorChannels(
+  bounds: ImpostorBounds,
+  features: ImpostorFeatures | null = null,
+  paint = false,
+  glow: CrownVolume | null = null,
+  climber = false,
+): ImpostorChannel[] {
   const channels: ImpostorChannel[] = [
     { name: COLOR_CHANNEL, bake: () => output },
     { name: NORMAL_CHANNEL, bake: (part) => vec4(bakedNormal(part), float(part.kind === 'leaves' ? 1 : 0)) },
@@ -118,10 +129,13 @@ export function impostorChannels(bounds: ImpostorBounds, features: ImpostorFeatu
       },
     },
   ];
+  // A Dressed Variant (ADR 0032): which plant drew each texel, so it keeps its own Season (`encodePlantTexel`).
+  if (climber) channels.push({ name: CLIMBER_CHANNEL, bake: (part) => vec4(...encodePlantTexel(part.climber)) });
   if (hasImpostorFeatures(features)) {
-    // aOcclusion is only generated when Structural Occlusion is on.
-    const occlusion = features.nodes.occlusion ? attribute<'float'>('aOcclusion', 'float') : float(0);
-    channels.push({ name: FEATURES_CHANNEL, bake: () => featureTexel(positionGeometry, occlusion, bounds) });
+    // aOcclusion is only generated when Structural Occlusion is on (a Climber without its own is open: 1).
+    const occlusion = (part: ImpostorBakePart) =>
+      features.nodes.occlusion ? (part.geometry.hasAttribute('aOcclusion') ? attribute<'float'>('aOcclusion', 'float') : float(1)) : float(0);
+    channels.push({ name: FEATURES_CHANNEL, bake: (part) => featureTexel(positionGeometry, occlusion(part), bounds) });
   }
   if (paint) channels.push({ name: PAINT_CHANNEL, bake: (part) => (part.paint ? paintTexel(part.paint) : vec4(0)) });
   if (glow) {
@@ -283,6 +297,18 @@ export interface VariantImpostorOptions {
   wind?: { source: WindSource; response: WindResponse };
   /** The Variant's Inner Glow strengths and Crown Volume (enchanted shading); null without an Inner Glow. */
   innerGlow?: { strength: InnerGlowUniforms; crown: CrownVolume } | null;
+  /** A Dressed Variant's Climber (ADR 0032), baked in; null on other Variants. */
+  climber?: ImpostorClimber | null;
+}
+
+/** A Dressed Variant's Climber as its Impostor bakes it in (ADR 0032). */
+export interface ImpostorClimber {
+  /** The Climber Definition (with its Seed's Leaf Palette): its bake colours and its Season Profile. */
+  definition: PlantDefinition;
+  /** Its wood (Strands) and leaves at Growth 1, Variant space. */
+  data: { wood: GeometryBuffers; leaves: GeometryBuffers };
+  /** The Forest's Climber Growth now: the Climber is baked grown to it. */
+  growth: () => number;
 }
 
 /**
@@ -303,23 +329,26 @@ export class VariantImpostor {
   private readonly sources: { wood: BufferGeometry; leaves: BufferGeometry };
   private readonly textures: TextureOptions | undefined;
   private readonly layers: readonly ImpostorLayer[];
+  private readonly climber: ImpostorClimber | null;
   private baked = false;
+  private bakedGrowth: number | null = null;
 
-  constructor({ definition, sources, bounds, atlas, name, textures, features = null, wind, innerGlow = null }: VariantImpostorOptions) {
+  constructor({ definition, sources, bounds, atlas, name, textures, features = null, wind, innerGlow = null, climber = null }: VariantImpostorOptions) {
     this.definition = definition;
+    this.climber = climber;
     this.sources = sources;
     this.textures = textures;
     this.frames = atlas.frames;
     this.bounds = bounds;
     const layer = (kinds: ImpostorLayer['kinds'], channels: ImpostorChannel[]): ImpostorLayer => ({ kinds, channels, target: layerTarget(atlas.size, channels) });
     // The tree's channels in passes of at most MAX_ATTACHMENTS, then the wood layer.
-    const tree = impostorChannels(this.bounds, features, paintsLeafMasses(definition), innerGlow?.crown ?? null);
+    const tree = impostorChannels(this.bounds, features, paintsLeafMasses(definition), innerGlow?.crown ?? null, climber !== null);
     const treeLayers = Array.from({ length: Math.ceil(tree.length / MAX_ATTACHMENTS) }, (_, i) =>
       layer(['wood', 'leaves'], tree.slice(i * MAX_ATTACHMENTS, (i + 1) * MAX_ATTACHMENTS)),
     );
     this.layers = [...treeLayers, layer(['wood'], impostorWoodChannels(innerGlow !== null))];
     this.channels = this.layers.flatMap((l) => l.channels);
-    this.part = { name, geometry: cardGeometry(), material: createImpostorMaterial(definition, this.atlases, features, wind, innerGlow?.strength ?? null) };
+    this.part = { name, geometry: cardGeometry(), material: createImpostorMaterial(definition, this.atlases, features, wind, innerGlow?.strength ?? null, climber?.definition ?? null) };
   }
 
   /** The atlases by channel name. */
@@ -334,6 +363,11 @@ export class VariantImpostor {
     return this.baked;
   }
 
+  /** The Climber Growth a Dressed Variant's Impostor was last baked at (null before the first bake, or without a Climber). */
+  get bakedClimberGrowth(): number | null {
+    return this.bakedGrowth;
+  }
+
   /**
    * Renders every frame into the atlases with the app's renderer, one pass per layer, then restores
    * the renderer as it was. Deterministic: the same Definition and Variant Seed give the same atlases.
@@ -342,21 +376,32 @@ export class VariantImpostor {
     const frames = this.frames;
     const materials: MeshBasicNodeMaterial[] = [];
     const meshes: InstancedMesh[] = [];
+    // A Dressed Variant's Climber, grown to the Climber Growth now (its own vertex data, freed after the bake).
+    const growth = this.climber ? clampGrowth(this.climber.growth()) : null;
+    const climber = this.climber && {
+      wood: interleavedGeometry({ ...this.climber.data.wood, positions: growPositions(this.climber.data.wood, growth!, growthOptionsOf('climber')) }, 0),
+      leaves: interleavedGeometry({ ...this.climber.data.leaves, positions: growPositions(this.climber.data.leaves, growth!, growthOptionsOf('climber')) }, 0),
+    };
     const scenes = this.layers.map(({ kinds, channels }) => {
       // Each layer has its own materials: their MRT outputs are the layer's channels.
-      const layerMaterials = bakeMaterials(this.definition, this.textures);
-      materials.push(layerMaterials.wood, layerMaterials.leaves);
+      const own = bakeMaterials(this.definition, this.textures);
+      const climbers = this.climber && bakeMaterials(this.climber.definition, this.textures);
+      materials.push(own.wood, own.leaves, ...(climbers ? [climbers.wood, climbers.leaves] : []));
       const scene = new Scene();
-      for (const kind of kinds) {
-        const source = this.sources[kind];
+      const drawn = [
+        ...kinds.map((kind) => ({ kind, source: this.sources[kind], of: own, climber: false })),
+        ...(climber && climbers ? kinds.map((kind) => ({ kind, source: climber[kind], of: climbers, climber: true })) : []),
+      ];
+      for (const { kind, source, of, climber: isClimber } of drawn) {
         if ((source.getIndex()?.count ?? 0) === 0) continue;
-        const material = layerMaterials[kind];
+        const material = of[kind];
         const part: ImpostorBakePart = {
           kind,
+          climber: isClimber,
           geometry: source,
           material,
-          paint: kind === 'leaves' ? layerMaterials.paint : null,
-          veins: kind === 'wood' ? layerMaterials.veins : null,
+          paint: kind === 'leaves' ? of.paint : null,
+          veins: kind === 'wood' ? of.veins : null,
         };
         material.mrtNode = mrt(Object.fromEntries(channels.map((c) => [c.name, c.bake(part)])));
         // Shares the Variant's vertex data (never disposed here: that would free the shared buffers).
@@ -388,8 +433,11 @@ export class VariantImpostor {
       RendererUtils.restoreRendererState(renderer, state);
       for (const mesh of meshes) mesh.dispose();
       for (const material of materials) material.dispose();
+      climber?.wood.dispose();
+      climber?.leaves.dispose();
     }
     this.baked = true;
+    this.bakedGrowth = growth;
   }
 
   /** Frees the atlases, the card geometry and its material (the level mesh's geometry belongs to the levels). */
