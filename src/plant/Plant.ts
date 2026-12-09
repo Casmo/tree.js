@@ -803,7 +803,8 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
 
   set wind(value: Wind) {
     this.windBinding.wind = value;
-    this.ownWind = true;
+    // Setting the default Wind (a riding Climber's: its Host Tree's) keeps following the default.
+    this.ownWind = value !== (this.riding?.tree.wind ?? sceneWind);
   }
 
   /**

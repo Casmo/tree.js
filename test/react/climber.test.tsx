@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three/webgpu';
-import { DEFAULT_CLIMBER_LIGHT, type Forest as ForestObject, type Plant as PlantObject, type Vec3 } from '../../src/index';
+import { createTree, DEFAULT_CLIMBER_LIGHT, Wind, type Forest as ForestObject, type Plant as PlantObject, type Vec3 } from '../../src/index';
 import { Forest, Plant } from '../../src/react';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -91,6 +91,29 @@ describe('<Plant> of a Climber', () => {
     const before = scenePlant(renderer);
     await renderer.update(<Plant definition={ivy} seed={2} host={host} worker={false} transition={0} watchHost={false} />);
     expect(scenePlant(renderer)).not.toBe(before);
+  });
+});
+
+describe('<Plant> riding a Tree', () => {
+  it("follows the Tree's Season and Wind unless the props give its own", async () => {
+    const host = createTree(tree, { seed: 1, season: 0.6, wind: new Wind() });
+    host.position.z = -0.4;
+    renderer = await ReactThreeTestRenderer.create(<Plant definition={ivy} seed={2} host={{ objects: [host] }} worker={false} />, { gl });
+    const plant = scenePlant(renderer);
+    expect(plant.hostTree).toBe(host);
+    expect(plant.followHostSeason).toBe(true);
+    expect(plant.season).toBe(0.6);
+    expect(plant.wind).toBe(host.wind);
+
+    const own = new Wind();
+    await renderer.update(<Plant definition={ivy} seed={2} host={{ objects: [host] }} season={0.2} wind={own} worker={false} />);
+    expect(plant.followHostSeason).toBe(false);
+    expect(plant.season).toBe(0.2);
+    expect(plant.wind).toBe(own);
+
+    await renderer.update(<Plant definition={ivy} seed={2} host={{ objects: [host] }} worker={false} />);
+    expect(plant.followHostSeason).toBe(true);
+    expect(plant.wind).toBe(host.wind);
   });
 });
 

@@ -27,9 +27,9 @@ export interface PlantProps extends GroupProps {
   seed?: number;
   /** Growth 0 (sapling) .. 1 (default). Only updates a uniform. */
   growth?: number;
-  /** Season 0 .. 1 (wraps). Only updates a uniform. */
+  /** Season 0 .. 1 (wraps; default 0, or a riding Climber's Host Tree's Season). Only updates a uniform. */
   season?: number;
-  /** The Wind this tree sways with. Default: the scene-wide `sceneWind` (what `<Wind>` sets). */
+  /** The Wind this tree sways with. Default: the scene-wide `sceneWind` (what `<Wind>` sets), or a riding Climber's Host Tree's Wind. */
   wind?: WindObject;
   /**
    * The tree's own Tree Shader Hooks (as `tree.shaderHooks`), which stack after the scene-wide ones
@@ -92,7 +92,7 @@ export function Plant({
   species,
   seed = 0,
   growth = 1,
-  season = 0,
+  season,
   wind,
   shaderHooks,
   host,
@@ -136,7 +136,8 @@ export function Plant({
   }, [tree]);
 
   useLayoutEffect(() => {
-    tree.wind = wind ?? sceneWind;
+    // Without a `wind` prop: the default, which for a Climber riding a Tree is the Tree's Wind (ADR 0025).
+    tree.wind = wind ?? tree.hostTree?.wind ?? sceneWind;
   }, [tree, wind]);
 
   useLayoutEffect(() => {
@@ -165,7 +166,10 @@ export function Plant({
   }, [tree, growth]);
 
   useLayoutEffect(() => {
-    tree.season = season;
+    // Without a `season` prop a Climber riding a Tree follows the Tree's Season (ADR 0025); others start at 0.
+    if (season !== undefined) tree.season = season;
+    else if (tree.hostTree) tree.followHostSeason = true;
+    else tree.season = 0;
   }, [tree, season]);
 
   useLayoutEffect(() => {
