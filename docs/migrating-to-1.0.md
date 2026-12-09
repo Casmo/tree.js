@@ -13,6 +13,7 @@ In short:
 3. [Look changes](#3-look-changes): Trees without Flowers look exactly the same. Blossom is now Flowers, and Painterly draws at real size (pass Target Height `[2, 4]` to keep the old size).
 4. [Hard-coded strings](#4-hard-coded-strings): MRT channel names, `userData` keys, mesh and node names, Species URLs.
 5. [Site & Editor](#5-site--editor): `/trees/` is now `/plants/`, the editor saves `.plant.json`, and the autosave is at version 2.
+6. [New in 1.0](#6-new-in-10-nothing-to-migrate): additions such as `createPlantAsync`, `plant.regrow` and `pickPart`.
 
 ## 1. Renames
 
@@ -310,4 +311,18 @@ These do **not** change: the glTF material extras key `treejs`, the material nam
 ### Examples
 
 The development examples renamed their URL parameters: `?treeEffects=` is `?plantEffects=`, and
-`?view=treeId` is `?view=plantId`.
+`?view=treeId` is `?view=plantId`. The vanilla example's new `?host=wall|trellis` and `?points=1` put a Climber
+on its Demo Host.
+
+## 6. New in 1.0 (nothing to migrate)
+
+These are additions; no 0.x code has to change for them. See the README for each.
+
+- `createPlantAsync(definition, options)`: `createPlant` with a Climber's first route off the main thread.
+- On `Plant`: `settleNow()`, `settled`, `rerouting`, `hostChanged()`, `setHost()` and the `rerouted` event for
+  Climbers; `regrow({ seed, definition })` for Trees and Shrubs (riding Climbers follow by themselves); `version`.
+- `CLIMBER_MODES`: the Climber Modes (`auto`, `climb`, `trail`).
+- `@casmo/tree.js/effects`: the opt-in part and Habit channel, `plantPart: true` with `pickPart`, and for your
+  own pipeline `PLANT_PART`, `plantPartMRT`, `plantPartTexture`, `readPlantPart` and `plantPixelOf`.
+- React: Climber props on `<Plant>` (`host`, `reach`, `mode`, `lod`, `watchHost`, `transition`, `worker`) and
+  `dress`/`climberGrowth` on `<Forest>`.

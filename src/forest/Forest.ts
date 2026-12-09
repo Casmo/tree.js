@@ -18,9 +18,9 @@ import {
   type UniformNode,
 } from 'three/webgpu';
 import { and, float, positionGeometry, uniform, varying } from 'three/tsl';
-import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition, ShrubDefinition, TreeDefinition } from '../definition';
+import type { BranchingDefinition, InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition } from '../definition';
 import { DefinitionError } from '../definition';
-import { generateLightTree, generatePlant, lightDefinition, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
+import { generateLightPlant, generatePlant, lightDefinition, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
@@ -51,7 +51,7 @@ import {
 } from './placement';
 
 /** The Definition of a Forest: one Plant Definition of Habit Tree or Shrub (ADR 0032), never mixed. */
-export type ForestDefinition = TreeDefinition | ShrubDefinition;
+export type ForestDefinition = BranchingDefinition;
 
 /** Options of {@link createForest}. */
 export interface ForestOptions {
@@ -425,7 +425,7 @@ export class ForestVariant {
     levels.setLevel(DetailLevel.Full, [...parts('full', this.woodSource, this.leafSource, this.fruitSource, this.flowerSource), ...climber('full', this.climber?.parts ?? [])]);
 
     const override = settings.lightDefinition ?? undefined;
-    const light = generateLightTree(this.definition, this.seed, override);
+    const light = generateLightPlant(this.definition, this.seed, override);
     const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
     this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
     const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];

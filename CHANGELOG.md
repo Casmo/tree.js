@@ -14,7 +14,9 @@ hard-coded string and Tree Site / Tree Editor change.
   Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree. They follow Host
   changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
   transition, in a Web Worker (`worker: false` keeps it on the main thread); `rerouting`, the `rerouted` event
-  and `await plant.settled` report it; `plant.settleNow()` skips the transition.
+  and `await plant.settled` report it; `plant.settleNow()` skips the transition. `setHost` can switch the Tree a
+  Climber Rides; `plant.regrow({ seed, definition })` regrows a Tree or Shrub in place, and its riding Climbers
+  replay over the new wood by themselves. `CLIMBER_MODES` lists the Climber Modes.
 - Climber Sculpts (`cut`, `leaves`, `move`) address a Strand and a distance along it, are reapplied after every
   Re-route, and lie Dormant (`skeleton.dormant`) where their point is not reached.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
@@ -23,9 +25,15 @@ hard-coded string and Tree Site / Tree Editor change.
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.
 - Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.
-- Shader Hooks get the `habit` input and a `flowers` part; the opt-in part and Habit channel (`pickPart`).
+- Shader Hooks get the `habit` input and a `flowers` part. Effects: the opt-in part and Habit channel
+  (`plantPart: true`, `pickPart`; `PLANT_PART`, `plantPartMRT`, `plantPartTexture`, `readPlantPart`, `plantPixelOf`
+  for your own pipeline), so a click can tell a riding Climber from its Host Tree.
 - One `bakePlant` for every Habit, with tree.js metadata and opt-in Wind and Growth attributes.
 - `createPlantAsync`: `createPlant` with a Climber's first route in its Worker, abortable with `signal`.
+- React: `<Plant>` takes the Climber options (`host`, `reach`, `mode`, `lod`, `watchHost`, `transition`, `worker`),
+  `<Forest>` takes `dress` and `climberGrowth`.
+- Examples: the vanilla example shows a Climber on its Demo Host (`?species=common-ivy`, `&host=wall|trellis`,
+  `&points=1`).
 - Tree Editor: every Habit, Climbers on a Preview Host (Wall, Trellis, Tree, None or an own glTF) with a Climber
   panel and runtime options, a Host panel (Attachment Points and Clear Zones, with a gizmo; Settle now) and
   Climber Sculpts on Strands with their Dormant Sculpts, `.plant.json` export, autosave version 2. Tree Site: the Catalogue is at `/plants/`.
