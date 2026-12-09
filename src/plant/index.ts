@@ -1,10 +1,11 @@
 import { parseDefinition, type DefinitionOf, type PlantDefinition, type PlantDefinitionInput, type TreeDefinition } from '../definition';
-import { CLIMBER_MODES, generateClimberLevels, generatePlant, type ClimberMode } from '../generator';
-import { hostContext, hostTreeMatrix, riddenTree, type Host } from '../host';
-import { Plant, type PlantOptions } from './Plant';
+import { buildClimber, CLIMBER_MODES, generatePlant, type ClimberMode } from '../generator';
+import { hostContext, hostTreeMatrix, riddenTree, type Host, type HostTree } from '../host';
+import { DEFAULT_TRANSITION, Plant, type PlantOptions, type PlantReroutes } from './Plant';
+import { ClimberRerouter, timeSlicedRunner } from './reroute';
 import { resolveClimberLod, type ClimberLodOptions } from './strand-levels';
 
-export { Plant, type PlantOptions } from './Plant';
+export { DEFAULT_TRANSITION, Plant, type PlantEventMap, type PlantOptions } from './Plant';
 export type { AttachmentPoint, Host } from '../host';
 export type { ClimberMode } from '../generator';
 export { DEFAULT_CLIMBER_LIGHT, type ClimberLodOptions, type ClimberLodSettings } from './strand-levels';
@@ -42,6 +43,19 @@ export interface CreatePlantOptions extends PlantOptions {
    * ignored (one console warning). There is no Impostor. Other Habits ignore it.
    */
   lod?: boolean | ClimberLodOptions;
+  /**
+   * Whether a Climber's Host Watch looks for Host changes every frame it is drawn (ADR 0030; default true):
+   * a Host object moved (or the Climber moved against its Host), a geometry swapped or its positions flagged
+   * for update, Attachment Points or Clear Zones moved, a host Tree regrown. Turn it off when the app reports
+   * every change itself (`plant.hostChanged`). Other Habits ignore it.
+   */
+  watchHost?: boolean;
+  /**
+   * How long a Climber's Re-route transition plays, seconds (ADR 0030; default {@link DEFAULT_TRANSITION}):
+   * the cut parts shrink back to their cut point in the first third, then the new parts grow out. 0 swaps at
+   * once. The old routing stays on show until the new one is ready either way. Other Habits ignore it.
+   */
+  transition?: number;
 }
 
 /**
@@ -74,14 +88,45 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
     textures: options.textures,
     shaderHooks: options.shaderHooks,
   };
-  const lod = climber ? resolveClimberLod(options.lod) : null;
-  if (parsed.habit === 'climber' && lod) {
-    const levels = generateClimberLevels(parsed, seed, context);
-    const plant = new Plant(parsed, levels.full.data, plantOptions, ride);
-    plant.useStrandDetailLevels(levels, lod);
+  if (parsed.habit === 'climber') {
+    const transition = options.transition ?? DEFAULT_TRANSITION;
+    if (!(transition >= 0)) throw new RangeError(`A Climber's transition must be a number of seconds >= 0, got ${options.transition}`);
+    const lod = resolveClimberLod(options.lod);
+    const build = buildClimber({ definition: parsed, seed, context });
+    const plant = new Plant(parsed, build.levels.full.data, plantOptions, ride);
+    if (lod) plant.useStrandDetailLevels(build.levels, lod);
+    const reroutes = new ClimberRerouter(plant, options.host, build.routing, {
+      definition: parsed,
+      seed,
+      reach: options.reach,
+      mode: options.mode,
+      watch: options.watchHost ?? true,
+      runner: timeSlicedRunner(),
+      commit: (next) => plant.applyReroute(next, tree && hostTreeMatrix(tree, plant)),
+    });
+    plant.useReroutes(ridingKept(reroutes, tree), build.levels.full, transition);
     return plant as unknown as Plant<DefinitionOf<I>>;
   }
   return new Plant(parsed, generatePlant(parsed, seed, context), plantOptions, ride) as unknown as Plant<DefinitionOf<I>>;
+}
+
+/** A Climber's Re-routes, whose setHost refuses a Host that Rides another Tree than the one it Rides (ADR 0025). */
+function ridingKept(reroutes: ClimberRerouter, tree: HostTree | undefined): PlantReroutes {
+  return {
+    get rerouting() {
+      return reroutes.rerouting;
+    },
+    get settled() {
+      return reroutes.settled;
+    },
+    beforeRender: () => reroutes.beforeRender(),
+    hostChanged: (object) => reroutes.hostChanged(object),
+    setHost(host) {
+      if (riddenTree(host) !== tree) throw new Error('A Climber keeps the Host Tree it Rides: a Host that Rides another Tree (or none where it rode one, or one where it rode none) needs a new Climber');
+      reroutes.setHost(host);
+    },
+    dispose: () => reroutes.dispose(),
+  };
 }
 
 /**

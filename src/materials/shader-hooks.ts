@@ -15,7 +15,7 @@ import {
   vec4,
   vertexColor,
 } from 'three/tsl';
-import { Group, type BufferGeometry, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { Group, type BufferGeometry, type MeshStandardNodeMaterial, type Node, type Object3DEventMap } from 'three/webgpu';
 import type { Shading } from '../definition';
 import { PLANT_PARTS, type PlantPart } from '../effects/mask';
 import { setWindMotion, windMotionOf } from '../wind/motion';
@@ -377,7 +377,7 @@ export class LiveShaderHooks {
 }
 
 /** @internal What a Tree and a Forest share: a group of tree meshes with Tree Shader Hooks. */
-export abstract class ShaderHookedGroup extends Group {
+export abstract class ShaderHookedGroup<E extends Object3DEventMap = Object3DEventMap> extends Group<E> {
   protected abstract readonly hooks: LiveShaderHooks;
 
   /**

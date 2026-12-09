@@ -61,11 +61,19 @@ export function hostContext(host: Host | undefined, climber?: Object3D): HostCon
   const context: HostContext = {};
   const surface = hostSurface(host, climber);
   if (surface) context.host = surface;
+  const points = hostPoints(host, climber);
+  if (points) context.points = points;
   const toClimber = climber ? worldMatrix(climber).invert() : new Matrix4();
-  if (host?.points?.length) context.points = host.points.map((point) => attachmentPoint(point, toClimber, climber));
   const zones = (host?.clear ?? []).flatMap((object) => clearZone(object, toClimber) ?? []);
   if (zones.length) context.clear = zones;
   return context;
+}
+
+/** A Host's Attachment Points in the space of `climber` (world space without one), or undefined without any. */
+export function hostPoints(host: Host | undefined, climber?: Object3D): HostPoint[] | undefined {
+  if (!host?.points?.length) return undefined;
+  const toClimber = climber ? worldMatrix(climber).invert() : new Matrix4();
+  return host.points.map((point) => attachmentPoint(point, toClimber, climber));
 }
 
 /** An Attachment Point in Climber space: local to its object, or else in the Climber's parent space. */
@@ -121,8 +129,31 @@ interface Surface {
   minScale: number;
 }
 
-/** One BVH per BufferGeometry (per geometry and range for a BatchedMesh), built on a private copy of its index. */
-const BVHS = new WeakMap<BufferGeometry, Map<string, MeshBVH>>();
+/**
+ * One BVH per BufferGeometry (per geometry and range for a BatchedMesh), built on a private copy of its index,
+ * for the positions and index as they are (their identity and version): a geometry edited (and flagged with
+ * `needsUpdate`) gets a new one.
+ */
+const BVHS = new WeakMap<BufferGeometry, { key: string; byRange: Map<string, MeshBVH> }>();
+
+/** Drops the BVHs of a geometry, for one edited in place without a version change (`hostChanged(object)`). */
+export function forgetBvhs(geometry: BufferGeometry): void {
+  BVHS.delete(geometry);
+}
+
+/** The ids the BVH cache gives attributes (to tell a swapped attribute from an edited one). */
+const ATTRIBUTE_IDS = new WeakMap<object, number>();
+let nextAttribute = 1;
+function versionOf(geometry: BufferGeometry): string {
+  const id = (a: object) => {
+    let n = ATTRIBUTE_IDS.get(a);
+    if (n === undefined) ATTRIBUTE_IDS.set(a, (n = nextAttribute++));
+    return n;
+  };
+  const position = geometry.getAttribute('position') as BufferAttribute;
+  const index = geometry.index;
+  return `${id(position)}:${position.version}:${index ? `${id(index)}:${index.version}` : ''}`;
+}
 
 /**
  * The surfaces of a Host, as a {@link HostSurface} in the space of `climber` (its world matrix as it is
@@ -216,12 +247,12 @@ export function hostTreeMatrix(tree: HostTree, climber?: Object3D): Matrix4 {
 }
 
 /** An object's local matrix from its transform as it is now (or its own `matrix` when the app manages it). */
-function localMatrix(object: Object3D): Matrix4 {
+export function localMatrix(object: Object3D): Matrix4 {
   return object.matrixAutoUpdate ? new Matrix4().compose(object.position, object.quaternion, object.scale) : object.matrix.clone();
 }
 
 /** An object's world matrix from its own and its parents' transforms, without writing to any of them. */
-function worldMatrix(object: Object3D): Matrix4 {
+export function worldMatrix(object: Object3D): Matrix4 {
   const chain: Object3D[] = [];
   for (let o: Object3D | null = object; o; o = o.parent) chain.unshift(o);
   return chain.reduce((m, o) => m.multiply(localMatrix(o)), new Matrix4());
@@ -230,8 +261,10 @@ function worldMatrix(object: Object3D): Matrix4 {
 /** The cached BVH of a geometry (or of one range of it): built on a private geometry sharing its positions, never on the geometry itself. */
 function bvhOf(geometry: BufferGeometry, range?: { start: number; count: number; vertexStart: number; vertexCount: number }): MeshBVH {
   const key = range ? `${range.start}:${range.count}:${range.vertexStart}` : 'all';
-  let byRange = BVHS.get(geometry);
-  if (!byRange) BVHS.set(geometry, (byRange = new Map()));
+  const version = versionOf(geometry);
+  let cached = BVHS.get(geometry);
+  if (cached?.key !== version) BVHS.set(geometry, (cached = { key: version, byRange: new Map() }));
+  const { byRange } = cached;
   let bvh = byRange.get(key);
   if (!bvh) {
     bvh = new MeshBVH(privateGeometry(geometry.getAttribute('position') as BufferAttribute, geometry.index, range));
