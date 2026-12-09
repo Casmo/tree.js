@@ -2,7 +2,7 @@ import { parseDefinition, type DefinitionOf, type PlantDefinition, type PlantDef
 import { buildClimber, CLIMBER_MODES, generatePlant, type ClimberMode } from '../generator';
 import { hostContext, hostTreeMatrix, riddenTree, type Host, type HostTree } from '../host';
 import { DEFAULT_TRANSITION, Plant, type PlantHostKind, type PlantOptions, type PlantReroutes } from './Plant';
-import { ClimberRerouter, timeSlicedRunner } from './reroute';
+import { ClimberRerouter, timeSlicedRunner, workerRunner } from './reroute';
 import { resolveClimberLod, type ClimberLodOptions } from './strand-levels';
 
 export { DEFAULT_TRANSITION, Plant, type PlantEventMap, type PlantHostKind, type PlantOptions } from './Plant';
@@ -56,6 +56,13 @@ export interface CreatePlantOptions extends PlantOptions {
    * once. The old routing stays on show until the new one is ready either way. Other Habits ignore it.
    */
   transition?: number;
+  /**
+   * Whether a Climber's Re-routes run in a Web Worker (ADR 0030; default true), so a Host change never hitches
+   * a frame. Where Workers are unavailable (Node, tests, a bundler that cannot load the Worker) they run
+   * time-sliced on the main thread on their own (about 1.5 ms per frame); `false` always does. Both give the
+   * same Climber. The first route at createPlant is synchronous either way. Other Habits ignore it.
+   */
+  worker?: boolean;
 }
 
 /**
@@ -101,7 +108,7 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
       reach: options.reach,
       mode: options.mode,
       watch: options.watchHost ?? true,
-      runner: timeSlicedRunner(),
+      runner: options.worker === false ? timeSlicedRunner() : workerRunner({ light: lod !== null }),
       commit: (next) => plant.applyReroute(next, tree && hostTreeMatrix(tree, plant)),
     });
     plant.useReroutes(climberReroutes(plant, reroutes, tree), build.levels.full, transition);
