@@ -5,6 +5,7 @@
 // with a Trellis in front: 2 x 1 cm slats on 30 cm centres, 5 cm off the wall, plus 3 mm wires (a Twiner's
 // Supports). The Tree Demo Host is a Catalogue Oak, grown by the app in its own Style.
 import * as THREE from 'three/webgpu';
+import type { AttachmentPoint } from '@casmo/tree.js';
 
 export type DemoHostKind = 'wall' | 'trellis';
 
@@ -47,4 +48,17 @@ export function demoHost(kind: DemoHostKind): THREE.Group {
     }
   }
   return host;
+}
+
+/**
+ * A Demo Host's preset Attachment Points (ADR 0038), in the space around the Rooting Point: three on top of the
+ * Wall's front edge, or three at the top of the Trellis. A fresh list each call.
+ */
+export function demoHostPoints(kind: DemoHostKind): (AttachmentPoint & { position: [number, number, number] })[] {
+  const [y, z] = kind === 'wall' ? [WALL_SIZE.height, -WALL_OFFSET] : [1.7, -WALL_OFFSET + 0.06];
+  return [
+    { name: 'left', position: [-0.9, y, z] },
+    { name: 'middle', position: [0, y, z] },
+    { name: 'right', position: [0.9, y, z] },
+  ];
 }
