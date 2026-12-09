@@ -47,7 +47,7 @@ describe('the Shrub Forest beside the trees', () => {
     expect(LIGHT_TIER.shrubs).toBeLessThan(FULL_TIER.shrubs);
   });
 
-  it('places the tier’s number of Shrubs in the gaps between the trees, every Shrub Species among them, with ids unlike the trees’', () => {
+  it('places the tier’s number of Shrubs in a belt at the grove’s edge (in the gaps of its grid), every Shrub Species among them, with ids unlike the trees’', () => {
     const trees = showcaseLayout({ trees: 48 });
     const shrubs = showcaseShrubLayout({ shrubs: 24, trees: 48 });
     expect(shrubs).toHaveLength(24);
@@ -56,11 +56,16 @@ describe('the Shrub Forest beside the trees', () => {
     expect(ids.size).toBe(48 + 24);
     const radius = Math.max(...trees.map((spot) => Math.hypot(spot.x, spot.z)));
     for (const shrub of shrubs) {
-      expect(Math.hypot(shrub.x, shrub.z)).toBeLessThan(radius);
-      // Clear of every trunk (0.15 tree heights), so a Shrub never grows through a tree.
-      for (const tree of trees) expect(Math.hypot(shrub.x - tree.x, shrub.z - tree.z)).toBeGreaterThan(0.15);
+      // At the edge, where the camera sees them past the crowns: not deep inside, not far out.
+      expect(Math.hypot(shrub.x, shrub.z)).toBeGreaterThan(radius - 0.6);
+      expect(Math.hypot(shrub.x, shrub.z)).toBeLessThan(radius + 0.6);
+      // Clear of every trunk (a fifth of a tree height), so a Shrub never grows through a tree.
+      for (const tree of trees) expect(Math.hypot(shrub.x - tree.x, shrub.z - tree.z)).toBeGreaterThan(0.2);
       for (const other of shrubs) if (other !== shrub) expect(Math.hypot(shrub.x - other.x, shrub.z - other.z)).toBeGreaterThan(0.2);
     }
+    // All the way round the grove, not bunched on one side.
+    const sides = new Set(shrubs.map((spot) => Math.floor(((Math.atan2(spot.z, spot.x) + Math.PI) / (Math.PI * 2)) * 4) % 4));
+    expect(sides.size).toBe(4);
   });
 
   it('is the same every time', () => {

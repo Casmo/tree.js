@@ -156,18 +156,24 @@ export function showcaseLayout({ trees, species = SHOWCASE_SPECIES, seed = SHOWC
   }));
 }
 
+/** How far the Shrub belt reaches in and out of the grove's edge, in tree heights. */
+const SHRUB_BELT = 0.3;
+/** A Shrub keeps this far from every trunk, in tree heights. */
+const SHRUB_CLEARANCE = 0.2;
+
 /**
- * The Shrub Forest: `shrubs` spots in the gaps between the trees of a `trees` grove (the middles of the grid's
- * triangles, clear of every trunk), spread over the whole grove, the Shrub Species dealt out evenly. Ids `s<i>`
- * (the trees are `t<i>`). Always the same for the same numbers.
+ * The Shrub Forest: `shrubs` spots in a belt along the edge of a `trees` grove, as at a wood's edge, where the
+ * camera sees them past the crowns. Each stands in a gap of the trees' grid (the middle of one of its
+ * triangles), clear of every trunk; they are spread evenly round the grove and the Shrub Species dealt out in
+ * turn. Ids `s<i>` (the trees are `t<i>`). Always the same for the same numbers.
  */
 export function showcaseShrubLayout({ shrubs, trees, species = SHOWCASE_SHRUBS, seed = SHOWCASE_SEED }: { shrubs: number; trees: number; species?: readonly SpeciesName[]; seed?: number }): ShowcaseSpot[] {
   const random = createRandom(seed + 1);
-  // The grove's radius (the tree spots' grid points, before their jitter).
-  const radius = Math.max(0, ...showcaseLayout({ trees, seed }).map((spot) => Math.hypot(spot.x, spot.z))) - JITTER * 2;
-  const rows = Math.ceil(Math.sqrt(trees)) + 2;
-  const gaps: { x: number; z: number }[] = [];
+  const grove = showcaseLayout({ trees, seed });
+  const radius = Math.max(0, ...grove.map((spot) => Math.hypot(spot.x, spot.z)));
+  const rows = Math.ceil(Math.sqrt(trees)) + 3;
   const rise = SPACING * (Math.sqrt(3) / 2);
+  const gaps: { x: number; z: number; angle: number }[] = [];
   for (let row = -rows; row <= rows; row++) {
     for (let col = -rows; col <= rows; col++) {
       const x = (col + (row & 1 ? 0.5 : 0)) * SPACING;
@@ -177,23 +183,25 @@ export function showcaseShrubLayout({ shrubs, trees, species = SHOWCASE_SHRUBS, 
         { x: x + SPACING / 2, z: z + rise / 3 },
         { x, z: z + (rise * 2) / 3 },
       ]) {
-        if (Math.hypot(gap.x, gap.z) < radius) gaps.push(gap);
+        const out = Math.hypot(gap.x, gap.z) - radius;
+        if (Math.abs(out) > SHRUB_BELT) continue;
+        if (grove.some((tree) => Math.hypot(tree.x - gap.x, tree.z - gap.z) < SHRUB_CLEARANCE + SHRUB_JITTER * 2)) continue;
+        gaps.push({ ...gap, angle: Math.atan2(gap.z, gap.x) });
       }
     }
   }
-  gaps.sort((a, b) => a.x - b.x || a.z - b.z);
-  // A shuffle, then the first `shrubs`: spread over the grove, not only its middle.
-  for (let i = gaps.length - 1; i > 0; i--) {
-    const j = random.int(0, i);
-    [gaps[i], gaps[j]] = [gaps[j]!, gaps[i]!];
-  }
-  return gaps.slice(0, shrubs).map((gap, i) => ({
+  // Evenly round the grove: every k-th gap by angle.
+  gaps.sort((a, b) => a.angle - b.angle);
+  const step = gaps.length / Math.max(1, shrubs);
+  const offset = random.range(0, step);
+  const picked = Array.from({ length: Math.min(shrubs, gaps.length) }, (_, i) => gaps[Math.floor(offset + i * step) % gaps.length]!);
+  return picked.map((gap, i) => ({
     id: `s${i}`,
     species: species[i % species.length]!,
     x: gap.x + random.range(-SHRUB_JITTER, SHRUB_JITTER),
     z: gap.z + random.range(-SHRUB_JITTER, SHRUB_JITTER),
     rotation: random.range(0, Math.PI * 2),
-    scale: random.range(0.8, 1.2),
+    scale: random.range(0.9, 1.3),
   }));
 }
 
