@@ -336,6 +336,11 @@ export interface ClimberSkeleton {
   flowers: SkeletonFlower[];
   /** A leaf-stalk Twiner's curled leaf stalks hooked round its Supports (ADR 0037); empty for every other Climber. */
   hooks: SkeletonHook[];
+  /**
+   * The Dormant Sculpts (ADR 0031): indices into the Habit Block's `sculpts` of the Sculpts made on this Seed
+   * whose point does not exist on this routing, so they do nothing (yet). Computed, never saved.
+   */
+  dormant: number[];
 }
 
 /** A curled leaf stalk of a leaf-stalk Twiner, hooked round the Support where its leaf grows (ADR 0037). */

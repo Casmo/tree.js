@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three/webgpu';
 import { DefinitionError, parseDefinition, type ClimberDefinition, type ClimberSculpt } from '../src/definition';
+import { createPlant, hashPlantData, type ClimberSkeleton, type ClimberStrand, type CreatePlantOptions, type Plant } from '../src/index';
 
-const ivy = (sculpts: unknown[] = []) => ({ schemaVersion: 4, habit: 'climber', climber: { sculpts } }) as const;
+/** A 4 m wide wall, 3 m high, whose front face is 12.5 cm behind the Rooting Point. */
+function wall(height = 3.5): Mesh {
+  const mesh = new Mesh(new BoxGeometry(4, height, 0.5), new MeshBasicMaterial());
+  mesh.position.set(0, height / 2 - 0.5, -0.375);
+  return mesh;
+}
+const SEED = 2;
+const grown = (sculpts: ClimberSculpt[], options: CreatePlantOptions = {}) => createPlant(ivy(sculpts), { seed: SEED, host: { objects: [wall()] }, transition: 0, ...options });
+const skeletonOf = (plant: Plant) => plant.data.skeleton as ClimberSkeleton;
+const strandOf = (plant: Plant, id: string) => skeletonOf(plant).strands.find((s) => s.id === id);
+/** A Strand's length from its own start, metres. */
+const lengthOf = (strand: ClimberStrand) => strand.nodes[strand.nodes.length - 1]!.distance - strand.nodes[0]!.distance;
+
+const ivy = (sculpts: unknown[] = []) => ({ schemaVersion: 4, habit: 'climber', climber: { sculpts: sculpts as ClimberSculpt[] } }) as const;
 
 describe('Climber Sculpts in the Definition (ADR 0031)', () => {
   it('save and load in the climber Habit Block', () => {
@@ -32,5 +47,48 @@ describe('Climber Sculpts in the Definition (ADR 0031)', () => {
     }
     expect(error).toBeInstanceOf(DefinitionError);
     expect((error as DefinitionError).field).toBe(path);
+  });
+});
+
+describe('Climber Sculpts on a Climber (ADR 0031)', () => {
+  const plain = grown([]);
+  const leader = strandOf(plain, '0')!;
+  const sides = skeletonOf(plain).strands.filter((s) => s.parent === '0');
+
+  it('Cut prunes a Strand from its point onward, with the Side Strands growing past it', () => {
+    expect(lengthOf(leader)).toBeGreaterThan(2);
+    const at = 1;
+    const cut = grown([{ seed: SEED, strand: '0', distance: at, action: 'cut' }]);
+    const pruned = strandOf(cut, '0')!;
+    expect(lengthOf(pruned)).toBeLessThanOrEqual(at + 1e-9);
+    expect(lengthOf(pruned)).toBeGreaterThan(at - 0.1);
+    // What is left is the same Strand up to the point.
+    expect(pruned.nodes).toEqual(leader.nodes.slice(0, pruned.nodes.length));
+    const kept = skeletonOf(cut).strands.filter((s) => s.parent === '0').map((s) => s.id);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.length).toBeLessThan(sides.length);
+    expect(kept).toEqual(sides.filter((s) => s.nodes[0]!.distance < at).map((s) => s.id));
+    // Every other Strand is untouched, and leaves on the cut-off part are gone.
+    for (const strand of skeletonOf(plain).strands.filter((s) => s.id !== '0' && s.parent !== '0')) expect(strandOf(cut, strand.id)).toEqual(strand);
+    const leavesOn = (plant: Plant) => skeletonOf(plant).leaves.filter((l) => l.branch === '0').length;
+    expect(leavesOn(cut)).toBeGreaterThan(0);
+    expect(leavesOn(cut)).toBeLessThan(leavesOn(plain));
+    expect(cut.data.wood.positions.length).toBeLessThan(plain.data.wood.positions.length);
+  });
+
+  it('Cut at distance 0 removes the whole Strand; a Side Strand cut leaves its Leader', () => {
+    const gone = grown([{ seed: SEED, strand: '0', distance: 0, action: 'cut' }]);
+    expect(skeletonOf(gone).strands.some((s) => s.id === '0' || s.parent === '0')).toBe(false);
+    expect(skeletonOf(gone).leaves.some((l) => l.branch === '0' || l.branch.startsWith('0.'))).toBe(false);
+    const side = sides[0]!;
+    const noSide = grown([{ seed: SEED, strand: side.id, distance: 0, action: 'cut' }]);
+    expect(strandOf(noSide, side.id)).toBeUndefined();
+    expect(strandOf(noSide, '0')).toEqual(leader);
+  });
+
+  it('only acts on the Seed it was made on', () => {
+    const other = grown([{ seed: SEED + 1, strand: '0', distance: 0, action: 'cut' }]);
+    expect(hashPlantData(other.data)).toBe(hashPlantData(plain.data));
+    expect(skeletonOf(other).dormant).toEqual([]);
   });
 });

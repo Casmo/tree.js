@@ -1,0 +1,59 @@
+import type { ClimberSculpt } from '../definition';
+import type { ClimberStrand } from './types';
+
+/** How far a Sculpt's point may lie past a Strand's last node and still be on it, metres (rounding only). */
+const EPSILON = 1e-9;
+
+/** The Strands after the Climber Sculpt pass, and what it leaves for dressing them. */
+export interface SculptedStrands {
+  strands: ClimberStrand[];
+  /** Indices into the Habit Block's `sculpts` of this Seed's Sculpts that do not act on this routing (Dormant Sculpts). */
+  dormant: number[];
+}
+
+/**
+ * The Climber Sculpt pass (ADR 0031): a pure function of a routing's Strands and the Sculpts, run after every
+ * routing and per-Strand replay and before the Strands are dressed, so a Re-route reapplies the Sculpts to the
+ * new Strand shapes and a settled Climber equals a fresh one.
+ *
+ * Only the Sculpts made on `seed` apply, in Definition order, each on the Strands the earlier ones left. A
+ * Sculpt addresses a Strand id and a distance along the Strand from its start; where that point does not exist
+ * (the Strand is shorter, or gone) it is Dormant: it does nothing and acts again once the Strand reaches it.
+ */
+export function sculptStrands(strands: ClimberStrand[], sculpts: readonly ClimberSculpt[], seed: number): SculptedStrands {
+  let out = strands;
+  const dormant: number[] = [];
+  sculpts.forEach((sculpt, index) => {
+    if (sculpt.seed !== seed) return;
+    const strand = out.find((s) => s.id === sculpt.strand);
+    const at = strand && pointOf(strand, sculpt.distance);
+    if (strand === undefined || at === null || at === undefined) {
+      dormant.push(index);
+      return;
+    }
+    if (sculpt.action === 'cut') out = cut(out, strand, at);
+  });
+  return { strands: out, dormant };
+}
+
+/** A Sculpt's point on a Strand as a distance from the Rooting Point (as the nodes count it); null when the Strand does not reach it. */
+function pointOf(strand: ClimberStrand, distance: number): number | null {
+  const first = strand.nodes[0]!.distance;
+  const last = strand.nodes[strand.nodes.length - 1]!.distance;
+  return first + distance <= last + EPSILON ? first + distance : null;
+}
+
+/** True for a Side Strand of `strand` that branches off at or past `at` (a distance from the Rooting Point). */
+const growsPast = (side: ClimberStrand, strand: ClimberStrand, at: number) => side.parent === strand.id && side.nodes[0]!.distance >= at - EPSILON;
+
+/** Cut: the Strand keeps its nodes before the point (none left, or one: it is gone), its Side Strands past it go. */
+function cut(strands: ClimberStrand[], strand: ClimberStrand, at: number): ClimberStrand[] {
+  const nodes = strand.nodes.filter((node) => node.distance <= at + EPSILON);
+  const out: ClimberStrand[] = [];
+  for (const s of strands) {
+    if (growsPast(s, strand, at)) continue;
+    if (s !== strand) out.push(s);
+    else if (nodes.length >= 2) out.push({ ...strand, nodes });
+  }
+  return out;
+}
