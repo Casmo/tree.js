@@ -24,8 +24,8 @@ thousands at once as an instanced Forest, add opt-in Tree Effects, or design you
 - [Tree Effects](#tree-effects)
 - [React Three Fiber](#react-three-fiber)
 - [Without a bundler: import map (CDN)](#without-a-bundler-import-map-cdn)
-- [Baked Trees (glTF export)](#baked-trees-gltf-export)
-- [Using a Baked Tree in other engines](#using-a-baked-tree-in-other-engines)
+- [Baked Plants (glTF export)](#baked-plants-gltf-export)
+- [Using a Baked Plant in other engines](#using-a-baked-plant-in-other-engines)
 - [Textures](#textures)
 - [Tree Editor](#tree-editor)
 - [Examples](#examples)
@@ -41,7 +41,7 @@ npm install @casmo/tree.js three
 
 | Import | What |
 | --- | --- |
-| `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
+| `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Plant export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
 | `@casmo/tree.js/species` | the 37 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
@@ -2030,15 +2030,21 @@ entry points and the library (with a trailing-slash entry for its subpaths):
 Styles and the realistic textures load relative to the library's URL, so they come from the CDN too. See
 [`examples/cdn/index.html`](examples/cdn/index.html) for a complete page (with Growth, Season and Wind sliders).
 
-## Baked Trees (glTF export)
+## Baked Plants (glTF export)
 
 ![An autumn low-poly tree exported with exportBakedPlant and loaded back with GLTFLoader, on a turntable](docs/images/baked.gif)
 
 *A `.glb` from `exportBakedPlant(tree, { season: 0.6 })`, loaded back with three.js' `GLTFLoader`.*
 
-A Baked Tree is a static copy of one tree at a fixed Growth and Season (no Growth, Season or Wind left), with
-classic `MeshStandardMaterial`s, for other engines or tools. It has meshes `wood`, `leaves` and, when Fruit
-or Flowers show at the baked Growth and Season, `fruit` and `flowers`:
+A Baked Plant is a static copy of one Plant of any Habit at a fixed Growth and Season (no Growth, Season or
+Wind left), with classic `MeshStandardMaterial`s, for other engines or tools. `bakePlant` is synchronous and
+freezes what is drawn now. A mesh with nothing to show at the baked Growth and Season is left out, and every mesh
+says its part in `userData.plantPart` (`wood`, `leaves`, `fruit` or `flowers`; glTF node `extras`):
+
+| Habit | Meshes |
+| --- | --- |
+| Tree, Shrub | `wood` (a Shrub's Stems included), `leaves`, `fruit`, `flowers` |
+| Climber | `strands`, `climberLeaves`, `climberFruit`, `climberFlowers` (so a name lookup on a baked Tree never hits its ivy) |
 
 ```ts
 import { bakePlant, createTree, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';
@@ -2052,9 +2058,78 @@ const baked = bakePlant(tree, { season: 0.6 }); // a THREE.Group, e.g. for your 
 disposeBakedPlant(baked);
 ```
 
-## Using a Baked Tree in other engines
+**Climbers.** A Baked Climber holds the Climber only, never its Host (your Host meshes stay yours). It is baked
+in the live Climber's own space, so placed where the live Climber stands it lines up with your Host. A Climber
+riding a Tree clings where the Tree's wood is at the Tree's Growth: Host Growth is baked away. A baked **Tree
+carries the Climbers riding it** as child groups named after each Climber, placed where they stand on it, at the
+Tree's baked Growth and (unless a Climber overrides it) Season; `climbers: false` leaves them out. A Baked Climber
+is frozen: it is never re-routed (re-route the live one and bake again).
 
-A Baked Tree carries its Material Features (Crown Normals, Leaf Translucency, Structural Occlusion; see
+**The root** is named after the Definition (`'Plant'` without a name). Its `userData` (glTF `extras`), and that
+of each riding Climber's group:
+
+| Key | Value |
+| --- | --- |
+| `treejs` | The tree.js version that baked it. |
+| `schemaVersion` | The Plant Definition Schema Version (4). |
+| `habit`, `species`, `seed` | The Plant's Habit, Species (null without one) and Seed. |
+| `growth`, `season` | The baked Growth and Season. With `growthAttributes`, the Growth to start replaying from. |
+| `host` | What a Climber grows over: `'tree'` (it Rides a Host Tree), `'objects'`, `'points'` (Attachment Points only) or `'none'`; always `'none'` for other Habits. |
+| `hostGrowth` | The Host Tree's Growth a riding Climber was baked at, else null. |
+| `windAttributes`, `growthAttributes` | Whether the attributes below are in the file. |
+
+### Wind and Growth for other engines
+
+Both are opt-in on every Habit (`bakePlant` and `exportBakedPlant`) and written as glTF custom attributes on every
+mesh. All points and offsets are in the mesh's own space.
+
+`windAttributes: true` adds the per-vertex Wind weights, so another engine can sway the Plant:
+
+| Attribute | What it holds |
+| --- | --- |
+| `_WIND` (vec3) | x = trunk sway (0 at the ground, rising with height), y = branch sway (0..1), z = leaf flutter (0..1, more at the tip) or, negative, a raceme's pendulum swing (0 at the stalk .. −1 at the tip). Wood never flutters. |
+| `_WIND_ORIGIN` (vec3) | Where the leaf, Flower or Fruit is attached: flutter and swing scale with the distance from it. |
+| `_WIND_RANDOM` (float, 0..1) | A per-part random, for the flutter phase. |
+| `_WIND_PHASE` (vec3) | The point the branch sway phase is taken at (the full-grown position), so touching parts sway together. |
+| `_HOST_WIND` (vec3, riding Climbers) | The Host Tree's trunk (x) and branch (y) sway weights where the vertex clings; z = 1 when it rides, else 0. |
+| `_HOST_PHASE` (vec3, riding Climbers) | That point in the Host Tree's space (where its `_WIND_PHASE` is). |
+
+A riding vertex sways as the Tree's wood does there (`_HOST_WIND`, `_HOST_PHASE`, the Tree's sway turned into the
+Climber's space), plus its own `_WIND` (a Climber's free parts sway loosely), so an engine sways tree and ivy together.
+
+`growthAttributes: true` bakes the **full-grown** geometry (Growth 1, and Host Growth 1 for a riding Climber),
+with what an engine needs to replay Growth `g` (0..1) per vertex:
+
+| Attribute | What it holds |
+| --- | --- |
+| `_GROWTH` (vec2) | The part's Growth window (start, end). |
+| `_GROWTH_ORIGIN` (vec3) | The point the part sprouts from (a leaf: where it is attached). |
+| `_GROWTH_THICKEN` (vec3) | The vertex's offset from its part's centre line (normal × radius). |
+| `_TWIG_GROWTH` (vec2), `_TWIG_ORIGIN` (vec3) | Leaves only: the window and base point of the twig the leaf rides on. |
+| `_HOST_GROWTH` (vec3), `_HOST_ORIGIN` (vec3), `_HOST_THICKEN` (vec3) | Riding Climbers only: the Host Tree's wood where the vertex clings (window; z = 1 when it rides), and the Tree's base point in the mesh's `extras.hostBase`. |
+
+The replay, from the full-grown `position` `p` (the same model tree.js runs on the GPU):
+
+```
+progress(g, s, e) = clamp((g - e) / max(e - s, 1e-5) + 1, 0, 1)
+part(g, s, e)     = smoothstep of progress: p² (3 - 2p)
+leaf(g, s, e)     = 1 - (1 - progress)²
+
+1. thicken:  p -= _GROWTH_THICKEN * (1 - (0.4 + 0.6 g))
+2. sprout:   wood, Fruit, Flowers: p = mix(_GROWTH_ORIGIN, p, part(g, _GROWTH))
+             leaves: t = part(g, _TWIG_GROWTH); p = mix(_GROWTH_ORIGIN, p, leaf(g, _GROWTH) * t); p = mix(_TWIG_ORIGIN, p, t)
+3. size:     p *= 0.2 + 0.8 g      (not for Climbers: they grow out along their Strands)
+4. ride:     riding Climbers, where _HOST_GROWTH.z = 1, at the Host Tree's Growth h (a riding Climber's own g is at
+             most h): p -= _HOST_THICKEN * (1 - (0.4 + 0.6 h)); p = mix(_HOST_ORIGIN, p, part(h, _HOST_GROWTH.xy));
+             p = mix(hostBase, p, 0.2 + 0.8 h)
+```
+
+Triangles that collapse to no area have not sprouted yet: hide them. Season (leaf colour, Fruit and Flowers) stays
+baked at `season`.
+
+## Using a Baked Plant in other engines
+
+A Baked Plant carries its Material Features (Crown Normals, Leaf Translucency, Structural Occlusion; see
 `materials` in the Tree Definition) in standard glTF channels, so other engines can show them. With no
 Material Feature set, the `.glb` is exactly what it was without them.
 
