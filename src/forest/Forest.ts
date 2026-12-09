@@ -333,7 +333,7 @@ export class ForestVariant {
    */
   hookTargets(): ShaderHookTarget[] {
     const { season, growth } = instanceState();
-    const inputs = () => ({ season: varying(season) as Node<'float'>, growth: varying(growth) as Node<'float'>, plantBase: instancePlantBase() });
+    const inputs = () => ({ habit: this.definition.habit, season: varying(season) as Node<'float'>, growth: varying(growth) as Node<'float'>, plantBase: instancePlantBase() });
     const targets = [partHookTarget('bark', this.barkMaterial, this.woodSource, inputs()), partHookTarget('leaves', this.leafMaterial, this.leafSource, inputs())];
     if (this.fruitMaterial && this.fruitSource) targets.push(partHookTarget('fruit', this.fruitMaterial, this.fruitSource, inputs()));
     if (this.flowerMaterial && this.flowerSource) targets.push(partHookTarget('flowers', this.flowerMaterial, this.flowerSource, inputs()));

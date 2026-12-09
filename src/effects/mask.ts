@@ -30,11 +30,16 @@ export function setPlantLeafMask(material: Material, leaf: Node<'float'>): void 
   leafMasks.set(material, leaf);
 }
 
-/** The leaf amount of the fragment drawn (see {@link setPlantLeafMask}), 1 for every other material. */
-const leafMask = Fn((builder: NodeBuilder) => leafMasks.get(builder.material as Material) ?? float(1)) as unknown as () => Node<'float'>;
+/** @internal The leaf amount of the fragment drawn (see {@link setPlantLeafMask}), 1 for every other material. */
+export const leafMaskOf = Fn((builder: NodeBuilder) => leafMasks.get(builder.material as Material) ?? float(1)) as unknown as () => Node<'float'>;
 
+/** Whether the object or an ancestor is selected; a Climber riding a Host Tree is selected with its Tree (ADR 0036). */
 function isSelected(object: Object3D | null, selection: readonly Object3D[]): boolean {
-  for (let o = object; o; o = o.parent) if (selection.includes(o)) return true;
+  for (let o = object; o; o = o.parent) {
+    if (selection.includes(o)) return true;
+    const host = (o as { hostTree?: Object3D | null }).hostTree;
+    if (host && isSelected(host, selection)) return true;
+  }
   return false;
 }
 
@@ -45,8 +50,8 @@ function isSelected(object: Object3D | null, selection: readonly Object3D[]): bo
  * ({@link plantPartOf}), so no tree material is changed and every other object writes 0. An Impostor
  * card (wood and leaves in one picture) writes g per fragment, from its baked leaf flag.
  *
- * `selection`: the selected tree objects (Trees, Forests, any ancestor of tree meshes), read on
- * every draw, so it may be changed in place. `null` (default) selects every tree.
+ * `selection`: the selected tree objects (Plants, Forests, any ancestor of plant meshes), read on
+ * every draw, so it may be changed in place. Selecting a Host Tree selects the Climbers riding it too. `null` (default) selects every tree.
  */
 export function createPlantMask(selection: readonly Object3D[] | null = null): Node<'vec4'> {
   const value = uniform(new Vector4(0, 0, 0, 1)).onObjectUpdate((frame, self) => {
@@ -56,7 +61,7 @@ export function createPlantMask(selection: readonly Object3D[] | null = null): N
     self.value.set(part ? 1 : 0, part === 'leaves' || part === 'flowers' ? 1 : 0, selected ? 1 : 0, 1);
     return undefined;
   });
-  return vec4(value.x, value.y.mul(leafMask()), value.z, value.w);
+  return vec4(value.x, value.y.mul(leafMaskOf()), value.z, value.w);
 }
 
 /**
@@ -81,6 +86,11 @@ export interface PlantEffectInput {
    * needed by effects that tell trees apart. Read it with exact texel loads, never filtered.
    */
   plantId?: TextureNode;
+  /**
+   * Part-and-Habit texture (`r32uint`, see `plantPartMRT` and `plantPixelOf`), e.g.
+   * `scenePass.getTextureNode(PLANT_PART)`. Read it with exact texel loads, never filtered.
+   */
+  plantPart?: TextureNode;
   /**
    * Scene depth texture, e.g. `scenePass.getTextureNode('depth')`; only needed by effects that
    * compare distances (the outline's `betweenPlants`, and Inner Lines with `camera`).

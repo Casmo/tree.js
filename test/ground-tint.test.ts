@@ -1,10 +1,12 @@
 // Ground Tint (#49): an optional `materials.bark.groundTint` that blends the bark towards a colour
 // near the ground, fading out at `height` metres up the Stem.
 import { describe, expect, it } from 'vitest';
-import type { Mesh, MeshStandardMaterial } from 'three/webgpu';
+import { BoxGeometry, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   bakePlant,
+  createPlant,
   createTree,
+  type Plant,
   DEFAULT_GROUND_TINT,
   extendDefinition,
   hexToLinear,
@@ -132,5 +134,41 @@ describe('Ground Tint on a Baked Tree', () => {
     expect(wood.geometry.hasAttribute('color')).toBe(false); // flat shading: plain bark colour
     expect((wood.material as MeshStandardMaterial).color.getHexString()).toBe(lowPoly.apply(oak).materials.bark.color.slice(1));
     tree.dispose();
+  });
+});
+
+describe('Ground Tint on Climbers', () => {
+  const RED = { color: '#ff0000', height: 1, strength: 1 };
+  // A trailing Climber roots at the top of a wall: a height above its Rooting Point means nothing (ADR 0036).
+  const wall = () => {
+    const mesh = new Mesh(new BoxGeometry(4, 3.5, 0.5), new MeshBasicMaterial());
+    mesh.position.set(0, 1.25, -0.375);
+    return mesh;
+  };
+  const ivy = (groundTint?: typeof RED) =>
+    createPlant({ schemaVersion: 4, habit: 'climber', climber: {}, ...(groundTint && { materials: { bark: { groundTint } } }) }, { seed: 3, host: { objects: [wall()] } });
+  /** The node types a bark material's colour is built from. */
+  const colorShape = (plant: Plant) => {
+    const types: string[] = [];
+    (plant.wood.material as MeshStandardNodeMaterial).colorNode!.traverse((n) => types.push(n.type));
+    return types.sort();
+  };
+
+  it('is off: a Climber’s bark draws and bakes as without one', () => {
+    const plain = ivy();
+    const tinted = ivy(RED);
+    expect(tinted.definition.materials.bark.groundTint).toEqual(RED);
+    expect(colorShape(tinted)).toEqual(colorShape(plain));
+    const woodColors = (plant: Plant) => {
+      const wood = bakePlant(plant).getObjectByName('wood') as Mesh;
+      return { color: (wood.material as MeshStandardMaterial).color.getHex(), vertices: wood.geometry.getAttribute('color')?.array };
+    };
+    expect(woodColors(tinted)).toEqual(woodColors(plain));
+  });
+
+  it('stays on for Shrubs', () => {
+    const shrub = (groundTint?: typeof RED) =>
+      createPlant({ schemaVersion: 4, habit: 'shrub', shrub: {}, ...(groundTint && { materials: { bark: { groundTint } } }) }, { seed: 3 });
+    expect(colorShape(shrub(RED))).not.toEqual(colorShape(shrub()));
   });
 });

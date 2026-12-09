@@ -65,12 +65,12 @@ describe('the 1.0 plant names', () => {
     expect(effects.PLANT_MASK).toBe('plantMask');
   });
 
-  it('tags each part material with userData.plantPart', () => {
+  it('tags each part material with userData.plantPart and its Habit', () => {
     const plant = createPlant(definition);
     expect([plant.wood, plant.leaves, plant.fruit].map((m) => (m.material as { userData: Record<string, unknown> }).userData)).toEqual([
-      { plantPart: 'bark' },
-      { plantPart: 'leaves' },
-      { plantPart: 'fruit' },
+      { plantPart: 'bark', plantHabit: 'tree' },
+      { plantPart: 'leaves', plantHabit: 'tree' },
+      { plantPart: 'fruit', plantHabit: 'tree' },
     ]);
   });
 });

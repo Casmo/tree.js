@@ -11,6 +11,7 @@ import { liveInnerLines } from './inner-lines';
 import { plantEffectsPass, type PlantEffectsChannels, type PlantEffectsPass } from './pass';
 import { SUGGESTED_PLANT_EFFECTS, type PlantEffectsSettings } from './suggested';
 import { readPlantId, plantFromId } from './plant-id';
+import { readPlantPart, type PlantPixel } from './plant-part';
 import type { ForestPlant } from '../forest';
 import type { Plant } from '../plant';
 
@@ -121,6 +122,11 @@ export interface PlantEffectsOptions {
    */
   plantId?: boolean;
   /**
+   * Keeps the part-and-Habit channel on (and the Tree ID channel with it), for {@link PlantEffects.pickPart}:
+   * it tells a Climber riding a Host Tree from the Tree, whose Plant ID it shares. Default: false.
+   */
+  plantPart?: boolean;
+  /**
    * The trees the Highlight marks (`effects: { highlight: {...} }`): Trees and Forest trees, at most
    * 64; mutable, read every frame, so hover and selection changes never recompile. Default: none
    * (a new empty list, see {@link PlantEffects.highlighted}).
@@ -135,13 +141,15 @@ export interface PlantEffectsOptions {
  */
 export function channelsFor(
   settings: PlantEffectsSettings,
-  options: Pick<PlantEffectsOptions, 'plantId'>,
+  options: Pick<PlantEffectsOptions, 'plantId' | 'plantPart'>,
   custom?: CustomPlantEffectList,
 ): PlantEffectsChannels {
   const declared = custom?.channels();
+  const plantPart = options.plantPart === true;
   return {
-    plantId: options.plantId === true || drawsBetweenPlants(settings) || !!settings.highlight || declared?.plantId === true,
+    plantId: options.plantId === true || plantPart || drawsBetweenPlants(settings) || !!settings.highlight || declared?.plantId === true,
     normal: !!settings.innerLines || declared?.normal === true,
+    ...(plantPart && { plantPart }),
   };
 }
 
@@ -271,6 +279,16 @@ export class PlantEffects {
     return readPlantId(this.renderer, pass, x, y).then(plantFromId);
   }
 
+  /**
+   * GPU picking with the part and Habit at the point: the Plant or Forest tree under it (as {@link pick}),
+   * which part of a Plant of which Habit the pixel shows, or `undefined` where no plant is drawn. A Climber
+   * riding a Host Tree picks as its Tree (they share the Plant ID, ADR 0036), with `habit: 'climber'` on
+   * the ivy's pixels. Needs the `plantPart: true` option: throws without it.
+   */
+  pickPart(x: number, y: number): Promise<PlantPick | undefined> {
+    return pickPartOf(this.renderer, this.scenePass, 'PlantEffects', x, y);
+  }
+
   /** Renders the scene with the effects (call instead of `renderer.render(scene, camera)`). */
   render(): void {
     this.pipeline.render();
@@ -300,6 +318,20 @@ export function collectEffectNodes(output: Node, stop: Node): Node[] {
   };
   visit(output, new Set());
   return [...found];
+}
+
+/** What {@link PlantEffects.pickPart} finds under a point: the Plant (or Forest tree), and the part and Habit drawn there. */
+export interface PlantPick extends PlantPixel {
+  plant: Plant | ForestPlant;
+}
+
+/** @internal `pickPart` of the effects or the Scene Pipeline (`owner` names it in the error). */
+export async function pickPartOf(renderer: Renderer, scenePass: PlantEffectsPass, owner: string, x: number, y: number): Promise<PlantPick | undefined> {
+  const { pass, plantPart } = scenePass;
+  if (!plantPart) throw new Error(`${owner}.pickPart() needs the part channel: create it with the \`plantPart: true\` option`);
+  const [id, pixel] = await Promise.all([readPlantId(renderer, pass, x, y), readPlantPart(renderer, pass, x, y)]);
+  const plant = plantFromId(id);
+  return plant && pixel ? { plant, ...pixel } : undefined;
 }
 
 /** Shorthand for `new PlantEffects(renderer, scene, camera, options)`. */
