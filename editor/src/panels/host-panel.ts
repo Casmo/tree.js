@@ -81,6 +81,7 @@ function numberInput(label: string, value: number, step: number, commit: (value:
   const input = document.createElement('input');
   Object.assign(input, { type: 'number', step: String(step), value: String(round(value)) });
   input.setAttribute('aria-label', label);
+  input.title = label;
   input.addEventListener('change', () => {
     if (Number.isFinite(input.valueAsNumber)) commit(input.valueAsNumber);
   });

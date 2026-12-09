@@ -504,6 +504,7 @@ ivy.hostChanged(); // objects added or removed: the watch cannot see those
 ivy.hostChanged(wall); // vertices edited in place without `needsUpdate`
 ivy.setHost({ objects: [shed] }); // a new Host: routed afresh
 console.log(ivy.rerouting); // true until the Re-route is in place
+ivy.settleNow(); // optional: skip the transition (the routing still finishes first)
 await ivy.settled; // no Re-route waiting or running and no transition playing
 ```
 
@@ -2428,7 +2429,15 @@ code" writes them as `createPlant(definition, { seed, host, mode, reach })` with
 panel edits the `climber` Habit Block (how it climbs, Reach range, Leaders, Side Strand spacing, Density, Hang,
 Leader Lag, Climbing Tendency, Leaf Lift, Strand detail and Twist; the Twining fields for Twiners only). A field
 edit rebuilds the Climber in the Worker after a short pause, with the old one on show and a "routing…" badge
-until the new one is ready; switching the Preview Host plays a Re-route. Picking a start of another Habit replaces the
+until the new one is ready; switching the Preview Host plays a Re-route. The **Host** panel lists the Preview
+Host's **Attachment Points** (the Wall's and Trellis's presets, an own glTF's `attach_*` empties): add one with
+"Add point" and a click on the Host (or in the air), name it, move it with the gizmo or type where it is, or remove
+it; "Add Clear Zone" drops a **Clear Zone** box to move with the gizmo and size. Points and Clear Zones are autosaved,
+written into the "Copy code" host snippet (`points: [...]`, or `attachmentPointsFrom` for an own glTF's untouched
+empties, and `clear: [...]`) and never saved in the Definition. Each such Host edit plays a real Re-route with its
+transition, and **Settle now** over the preview skips it. The Sculpt tools work on a Climber's Strands too (Cut,
+Leaves and Move a free part, ADR 0031), and the Sculpt list shows its Dormant Sculpts greyed out ("not reached on
+this Host") to remove. Picking a start of another Habit replaces the
 design (after asking, if it was edited): a design is never converted between Habits. Only the panels a Habit has
 are shown: a Shrub has a **Stems** panel (Stem count range, length, Fan, Arch, and the Crown Shape curves of
 the clump outline) instead of Trunk and Roots. A **Flowers** panel next to Fruit (every Habit) holds the Flower
