@@ -482,7 +482,9 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
       this.riding.base.value.setFromMatrixPosition(toClimber);
     }
     const replayed = Object.keys(build.replayed);
-    const duration = this.transitionDuration;
+    const duration = this.skipping ? 0 : this.transitionDuration;
+    // Settle now holds until the Host change it was asked for is all in place.
+    if (!this.reroutes?.rerouting) this.skipping = false;
     if (!(duration > 0) || !before) {
       this.setGeometries(this.plantData);
       if (lod) this.useStrandDetailLevels(build.levels, lod);
@@ -517,6 +519,8 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
   }
 
   private playingLod: ClimberLodSettings | null = null;
+  /** Settle now was asked while a Re-route waits or runs: it swaps in without a transition. */
+  private skipping = false;
 
   /** Ends a playing transition at once: the plain new geometry takes over. */
   private endTransition(): void {
@@ -535,6 +539,18 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.playingLod = null;
     if (lod) this.useStrandDetailLevels(playing.levels, lod);
     playing.resolve();
+  }
+
+  /**
+   * Settle now (ADR 0038): skips a Climber's Re-route transition. One that plays ends at once (the new routing
+   * takes over), and a Re-route that still waits or runs swaps in without one; the routing itself still has to
+   * finish, so await {@link settled} for that. Later Host changes play their transition again. Does nothing
+   * for other Habits.
+   */
+  settleNow(): void {
+    if (!this.reroutes) return;
+    if (this.reroutes.rerouting) this.skipping = true;
+    this.endTransition();
   }
 
   /** True while a Climber's Host change waits for, or is in, a Re-route (ADR 0030). Always false for other Habits. */

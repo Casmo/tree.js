@@ -14,7 +14,7 @@ hard-coded string and Tree Site / Tree Editor change.
   Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree. They follow Host
   changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
   transition, in a Web Worker (`worker: false` keeps it on the main thread); `rerouting`, the `rerouted` event
-  and `await plant.settled` report it.
+  and `await plant.settled` report it; `plant.settleNow()` skips the transition.
 - Climber Sculpts (`cut`, `leaves`, `move`) address a Strand and a distance along it, are reapplied after every
   Re-route, and lie Dormant (`skeleton.dormant`) where their point is not reached.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
@@ -27,7 +27,8 @@ hard-coded string and Tree Site / Tree Editor change.
 - One `bakePlant` for every Habit, with tree.js metadata and opt-in Wind and Growth attributes.
 - `createPlantAsync`: `createPlant` with a Climber's first route in its Worker, abortable with `signal`.
 - Tree Editor: every Habit, Climbers on a Preview Host (Wall, Trellis, Tree, None or an own glTF) with a Climber
-  panel and runtime options, `.plant.json` export, autosave version 2. Tree Site: the Catalogue is at `/plants/`.
+  panel and runtime options, a Host panel (Attachment Points and Clear Zones, with a gizmo; Settle now) and
+  Climber Sculpts on Strands with their Dormant Sculpts, `.plant.json` export, autosave version 2. Tree Site: the Catalogue is at `/plants/`.
 
 Earlier releases (0.1.0 to 0.10.0) are listed on the
 [GitHub releases page](https://github.com/Casmo/tree.js/releases).

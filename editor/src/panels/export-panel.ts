@@ -97,7 +97,7 @@ function copyCode(context: PanelContext): HTMLElement {
   };
   const unsubscribe = store.subscribe((state, previous) => {
     if (!root.isConnected) return unsubscribe();
-    const shown = ['definition', 'seed', 'growth', 'season', 'previewHost', 'climberMode', 'reach', 'followHostSeason'] as const;
+    const shown = ['definition', 'seed', 'growth', 'season', 'previewHost', 'climberMode', 'reach', 'followHostSeason', 'points', 'clearZones'] as const;
     if (shown.some((key) => state[key] !== previous[key])) sync();
   });
   sync();
@@ -106,7 +106,7 @@ function copyCode(context: PanelContext): HTMLElement {
   copy.type = 'button';
   copy.id = 'copy-code';
   copy.textContent = 'Copy code';
-  copy.title = 'Imports, the full Definition inline and the current Seed, Growth and Season (and a Climber\'s Host, Climber Mode and Reach limit)';
+  copy.title = 'Imports, the full Definition inline and the current Seed, Growth and Season (and a Climber\'s Host with its Attachment Points and Clear Zones, Climber Mode and Reach limit)';
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(preview.value);

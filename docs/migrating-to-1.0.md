@@ -302,7 +302,7 @@ These do **not** change: the glTF material extras key `treejs`, the material nam
   0.x autosave (version 1 or unversioned) still loads, and its Definition migrates. An autosave the editor
   cannot read (a newer or unknown version, broken JSON, an invalid Definition) is moved to
   `tree-editor:autosave:kept`, never overwritten, and the editor starts fresh with a notice.
-- The autosave also keeps a Climber's Preview Host, Climber Mode, Reach limit and Follow Host Season beside the
+- The autosave also keeps a Climber's Preview Host, its Attachment Points, the Clear Zones, Climber Mode, Reach limit and Follow Host Season beside the
   Definition (an own glTF Preview Host is in IndexedDB, database `tree-editor`). None of them is ever saved in
   `.plant.json`.
 - Editor links (`?start=<species>/<style>`, `seed`, `growth`, `season`) are unchanged.

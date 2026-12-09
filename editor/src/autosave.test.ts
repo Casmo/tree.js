@@ -51,6 +51,21 @@ describe('editor autosave', () => {
     expect(createEditorStore(restored).state).toEqual(store.state);
   });
 
+  it('restores the Attachment Points and Clear Zones of the session, never in the Definition (ADR 0038)', async () => {
+    const storage = memoryStorage();
+    const store = createEditorStore({ definition: await loadStart('common-ivy/low-poly'), source: 'common-ivy/low-poly' });
+    startAutosave(store, storage);
+    store.set({ points: [{ name: 'nail', position: [0.2, 1.2, -0.1] }], clearZones: [{ position: [0, 1, -0.1], size: [0.6, 0.8, 0.4] }] });
+
+    const restored = loadAutosave(storage)!;
+    expect(restored).toMatchObject({ points: [{ name: 'nail', position: [0.2, 1.2, -0.1] }], clearZones: [{ position: [0, 1, -0.1], size: [0.6, 0.8, 0.4] }] });
+    expect(JSON.stringify(restored.definition)).not.toMatch(/nail|clearZones/);
+    expect(createEditorStore(restored).state).toEqual(store.state);
+    // An older save has none: the Preview Host's presets and no Clear Zones.
+    storage.setItem(AUTOSAVE_KEY, JSON.stringify({ version: 2, state: { definition: store.state.definition } }));
+    expect(createEditorStore(loadAutosave(storage)!).state).toMatchObject({ points: null, clearZones: [] });
+  });
+
   it('reads an older autosave without a Preview Host as the Wall, and an unknown Preview Host as the Wall', () => {
     const storage = memoryStorage();
     storage.setItem(AUTOSAVE_KEY, JSON.stringify({ version: 2, state: { definition: DEFAULT_DEFINITION, previewHost: 'castle', climberMode: 'sideways' } }));

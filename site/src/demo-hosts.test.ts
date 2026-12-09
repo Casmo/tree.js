@@ -3,7 +3,7 @@ import { attachmentPointsFrom, createPlant, type ClimberSkeleton, type Plant } f
 import { Vector3 } from 'three/webgpu';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import { loadSpecies } from '@casmo/tree.js/species';
-import { demoHost } from './demo-hosts';
+import { demoHost, demoHostPoints } from './demo-hosts';
 
 const skeletonOf = (plant: Plant) => plant.data.skeleton as ClimberSkeleton;
 const nodes = (plant: Plant) => skeletonOf(plant).strands.flatMap((strand) => strand.nodes);
@@ -52,5 +52,17 @@ describe('the Demo Hosts (ADR 0034, shared by the Tree Editor and the Tree Site)
     const twined = nodes(plant).filter((node) => node.twining?.support);
     expect(twined.length).toBeGreaterThan(20);
     for (const node of twined) expect(node.twining!.support!.radius * 2).toBeLessThan(0.05);
+  });
+
+  it('lists its Attachment Points as presets: the attach_* empties where they stand, a fresh list each time', () => {
+    for (const kind of ['wall', 'trellis'] as const) {
+      const host = demoHost(kind);
+      host.updateMatrixWorld(true);
+      const empties = attachmentPointsFrom(host).map(({ name, object }) => ({ name, position: object!.getWorldPosition(new Vector3()).toArray() }));
+      const presets = demoHostPoints();
+      expect(presets.map((point) => point.name)).toEqual(empties.map((point) => point.name));
+      presets.forEach((point, i) => point.position.forEach((n, a) => expect(n).toBeCloseTo(empties[i]!.position[a]!)));
+      expect(demoHostPoints()).not.toBe(presets);
+    }
   });
 });

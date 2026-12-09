@@ -7,6 +7,7 @@
 // read with `attachmentPointsFrom`), where Strands tie in before they spill over. The Tree Demo Host is a
 // Catalogue Oak, grown by the app in its own Style.
 import * as THREE from 'three/webgpu';
+import type { AttachmentPoint } from '@casmo/tree.js';
 
 export type DemoHostKind = 'wall' | 'trellis';
 
@@ -59,4 +60,13 @@ export function demoHost(kind: DemoHostKind): THREE.Group {
     }
   }
   return host;
+}
+
+/**
+ * The Demo Hosts' Attachment Points as presets (ADR 0038): the `attach_top-*` empties on the Wall's top (both Demo
+ * Hosts have them) as `{ name, position }` around the Rooting Point, named as `attachmentPointsFrom` names them. A
+ * fresh list each call.
+ */
+export function demoHostPoints(): (AttachmentPoint & { position: [number, number, number] })[] {
+  return TOP_POINTS.map((x, i) => ({ name: `top-${i + 1}`, position: [x, WALL_SIZE.height, -WALL_OFFSET] }));
 }

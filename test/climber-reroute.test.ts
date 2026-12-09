@@ -246,11 +246,39 @@ describe('Re-route on a Host change (ADR 0030)', () => {
     expect(vertexShader(plant.wood)).not.toContain('aReroute');
   });
 
+  it('settles now: a playing transition ends at once, and a Re-route still to come swaps in without one', async () => {
+    const { wall: w, host, plant } = scene({ transition: 60 });
+    frame(plant);
+    w.position.x += 0.3;
+    frame(plant);
+    await new Promise<void>((resolve) => plant.addEventListener('rerouted', () => resolve()));
+    expect(plant.children.some((child) => child.name === 'wood (incoming)')).toBe(true);
+    plant.settleNow();
+    expect(plant.children.some((child) => child.name === 'wood (incoming)')).toBe(false);
+    await plant.settled;
+    expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
+    // Asked before the Re-route is in: it swaps in at once, no transition.
+    w.position.x += 0.3;
+    frame(plant);
+    expect(plant.rerouting).toBe(true);
+    plant.settleNow();
+    await plant.settled;
+    expect(plant.children.some((child) => child.name === 'wood (incoming)')).toBe(false);
+    expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
+    // The next Host change plays its transition again.
+    w.position.x -= 0.3;
+    frame(plant);
+    await new Promise<void>((resolve) => plant.addEventListener('rerouted', () => resolve()));
+    expect(plant.children.some((child) => child.name === 'wood (incoming)')).toBe(true);
+    plant.settleNow();
+  });
+
   it('has nothing to re-route on other Habits', async () => {
     const tree = createTree(oak(), { seed: 1 });
     expect(tree.rerouting).toBe(false);
     await tree.settled;
     tree.hostChanged();
+    tree.settleNow();
     expect(() => tree.setHost({ objects: [] })).toThrow(TypeError);
   });
 });

@@ -46,6 +46,29 @@ describe('editor store', () => {
     expect(store.state.reach).toBeNull();
   });
 
+  it("keeps the Preview Host's Attachment Points and the Clear Zones as session state: the Host's presets until edited (ADR 0038)", () => {
+    const store = createEditorStore({ definition: DEFAULT_DEFINITION });
+    expect(store.state).toMatchObject({ points: null, clearZones: [] });
+    const points = [{ name: 'nail', position: [0.2, 1.2, -0.1] as [number, number, number] }];
+    const clearZones = [{ position: [0, 1, -0.1] as [number, number, number], size: [0.6, 0.8, 0.4] as [number, number, number] }];
+    store.set({ points, clearZones });
+    expect(store.state).toMatchObject({ points, clearZones });
+    expect(store.state.definition).toEqual(DEFAULT_DEFINITION);
+    // Points belong to their Preview Host: another one starts from its own presets; Clear Zones stay.
+    store.set({ previewHost: 'trellis' });
+    expect(store.state).toMatchObject({ previewHost: 'trellis', points: null, clearZones });
+    // Unless given together (undo restores a whole snapshot).
+    store.set({ previewHost: 'wall', points });
+    expect(store.state).toMatchObject({ previewHost: 'wall', points });
+    // Unreadable ones are dropped (an old or hand-edited autosave).
+    store.set({ points: [{ name: '', position: [0, 0, 0] }, { name: 'ok', position: [1, 2, 3] }, { name: 'bad', position: [1, Number.NaN, 3] }] as never });
+    expect(store.state.points).toEqual([{ name: 'ok', position: [1, 2, 3] }]);
+    store.set({ clearZones: [{ position: [0, 0, 0], size: [0, 1, 1] }, { position: [0, 0], size: [1, 1, 1] }] as never });
+    expect(store.state.clearZones).toEqual([]);
+    store.set({ points: 'many' as never });
+    expect(store.state.points).toBeNull();
+  });
+
   it('loads JSON (migrating old versions) as the new starting point', () => {
     const store = createEditorStore({ definition: DEFAULT_DEFINITION });
     store.loadDefinition('{"schemaVersion": 1, "trunk": {"length": 3}}', 'old.json');

@@ -87,11 +87,11 @@ describe('Copy code snippet', () => {
     it('three.js: a host snippet for the Wall or Trellis, and the Climber Mode and Reach limit', async () => {
       const snippet = plantCodeSnippet(await climber({ climberMode: 'trail', reach: 2.5 }), 'three');
       expect(snippet).toContain("import { createPlant, type Host, type PlantDefinitionInput } from '@casmo/tree.js';");
-      expect(snippet).toMatch(/^const host: Host = \{ objects: \[wall\] \};/m);
+      expect(snippet).toMatch(/^const host: Host = \{\n {2}objects: \[wall\],\n/m);
       expect(snippet).toContain("const plant = createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'trail', reach: 2.5 });");
       expect(parseDefinition(inlinedDefinition(snippet))).toEqual((await climber()).definition);
       const trellis = plantCodeSnippet(await climber({ previewHost: 'trellis' }), 'three');
-      expect(trellis).toMatch(/^const host: Host = \{ objects: \[trellis\] \};/m);
+      expect(trellis).toMatch(/^const host: Host = \{\n {2}objects: \[trellis\],\n/m);
       expect(trellis).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'auto' });");
     });
 
@@ -111,6 +111,37 @@ describe('Copy code snippet', () => {
       expect(gltf).toContain("import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';");
       expect(gltf).toContain("import { attachmentPointsFrom, createPlant, type Host, type PlantDefinitionInput } from '@casmo/tree.js';");
       expect(gltf).toContain('const host: Host = { objects: [model.scene], points: attachmentPointsFrom(model.scene) };');
+    });
+
+    it("three.js: the Host's Attachment Points (the Demo Host's presets until edited) and Clear Zones", async () => {
+      const presets = plantCodeSnippet(await climber(), 'three');
+      expect(presets).toContain('  objects: [wall],');
+      expect(presets).toContain("    { name: 'top-1', position: [-1.2, 1.8, -0.1] },");
+      expect(presets).toContain("    { name: 'top-3', position: [0, 1.8, -0.1] },");
+      expect(presets).not.toContain('clear');
+      const edited = plantCodeSnippet(
+        await climber({
+          points: [{ name: "Tom's nail", position: [0.12345, 1.2, -0.1] }],
+          clearZones: [{ position: [0, 1, -0.05], size: [0.6, 0.8, 0.4] }],
+        }),
+        'three',
+      );
+      expect(edited).toContain("import * as THREE from 'three/webgpu';");
+      expect(edited).toContain(`    { name: "Tom's nail", position: [0.123, 1.2, -0.1] },`);
+      expect(edited).not.toContain("'top-1'");
+      expect(edited).toContain('  clear: [clearZone([0, 1, -0.05], [0.6, 0.8, 0.4])],');
+      expect(edited).toMatch(/^function clearZone\(position: \[number, number, number\], size: \[number, number, number\]\)/m);
+      // No points at all: none written.
+      expect(plantCodeSnippet(await climber({ points: [] }), 'three')).toMatch(/^const host: Host = \{ objects: \[wall\] \};/m);
+      // On None, points alone make a Host: Strands strung through the air between them.
+      const strung = plantCodeSnippet(await climber({ previewHost: 'none', points: [{ name: 'post', position: [1, 2, 0] }] }), 'three');
+      expect(strung).toContain("    { name: 'post', position: [1, 2, 0] },");
+      expect(strung).not.toContain('objects');
+      expect(strung).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'auto' });");
+      // An own glTF's edited points are written out instead of the helper call.
+      const gltf = plantCodeSnippet(await climber({ previewHost: 'gltf', points: [{ name: 'top', position: [0.5, 2, -0.1] }] }), 'three');
+      expect(gltf).not.toContain('attachmentPointsFrom');
+      expect(gltf).toContain("    { name: 'top', position: [0.5, 2, -0.1] },");
     });
 
     it('React: the Climber made with createPlant on the Host given as a prop', async () => {
