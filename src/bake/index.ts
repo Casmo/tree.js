@@ -13,11 +13,12 @@ import {
   Source,
   SRGBColorSpace,
   type Texture,
+  Vector3,
 } from 'three/webgpu';
 import { GLTFExporter, type GLTFExporterPlugin, type GLTFWriter } from 'three/addons/exporters/GLTFExporter.js';
-import { DEFAULT_LEAF_MASSES, isPaintedShading, type InnerGlowDefinition, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
+import { CURRENT_SCHEMA_VERSION, DEFAULT_LEAF_MASSES, isPaintedShading, type InnerGlowDefinition, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import { crownDistance, crownNormal, type CrownVolume, type GeometryBuffers } from '../generator';
-import { clampGrowth, growPositions, growthOptionsOf, treeScale } from '../growth';
+import { clampGrowth, growPositions, growthOptionsOf, rideGrowPositions, treeScale } from '../growth';
 import { groundTintAmount } from '../materials/ground-tint';
 import { BARK_REPEAT } from '../materials/maps';
 import { pow, smoothstep } from '../math';
@@ -28,7 +29,8 @@ import { crownEdgeGlowAt, INNER_GLOW_PERIOD, LEAF_GAIN, PULSE_LOW, STEADY_PULSE,
 import { accentOf, STRIPE_EDGE, STRIPE_TURNS, STRIPE_WIDTH, STRIPES } from '../materials/whimsical';
 import { definitionForSeed, evaluateSeason, flowerSeason, fruitSeason, hexToLinear, leafSeason, partSeasonAt, wrapSeason } from '../season';
 import { srgbToLinear } from '../season/profile';
-import type { Plant } from '../plant';
+import type { Plant, PlantHostKind } from '../plant';
+import { VERSION } from '../version';
 
 /**
  * Baked Tree: one tree frozen at a Seed, Growth and Season as plain static geometry with
@@ -54,9 +56,14 @@ import type { Plant } from '../plant';
  * candy stripes are baked into a bark map (its toon lighting and rim light are not carried).
  */
 
-/** Growth and Season to bake at; each defaults to the tree's current value. */
+/** What to bake: Growth and Season (each defaults to what the Plant shows now) and what to carry. */
 export interface BakeOptions {
+  /**
+   * The Plant's own Growth (default: its `growth`). A riding Climber is drawn at its own Growth capped by its
+   * Host Tree's, which is baked at the Tree's current Growth (or, inside a baked Tree, the Tree's baked Growth).
+   */
   growth?: number;
+  /** The Season (default: the Season the Plant shows, a riding Climber's Host Tree's unless overridden). */
   season?: number;
   /**
    * With Structural Occlusion (`materials.occlusion`): also multiply the occlusion into the vertex
@@ -64,6 +71,75 @@ export interface BakeOptions {
    * Default false: `COLOR_0` is as without the feature, and the occlusion is only in `_OCCLUSION`.
    */
   occlusionInVertexColors?: boolean;
+  /**
+   * A Tree: also bake the Climbers riding it (ADR 0025), each as a child group named after it, placed where it
+   * stands on the Tree, at the Tree's baked Growth and (unless it overrides it) Season. Default true.
+   */
+  climbers?: boolean;
+  /**
+   * Also write per-vertex Wind weights as glTF custom attributes on every mesh, so another engine can sway the
+   * Plant (a riding Climber also carries its Host Tree's): see {@link WIND_ATTRIBUTES}. Default false.
+   */
+  windAttributes?: boolean;
+  /**
+   * Bake the full-grown geometry (Growth 1, and Host Growth 1 for a riding Climber) with per-vertex Growth data as
+   * glTF custom attributes, so another engine can replay Growth: see {@link GROWTH_ATTRIBUTES}. Default false.
+   */
+  growthAttributes?: boolean;
+}
+
+/** What a Climber grows over, in a Baked Plant's root (`tree` when it Rides a Host Tree; `none` for other Habits). */
+export type BakedHost = PlantHostKind;
+
+/** The root `userData` (glTF node extras) of a Baked Plant, and of each riding Climber's group in a baked Tree. */
+export interface BakedPlantData {
+  /** The tree.js version that baked it. */
+  treejs: string;
+  /** The Plant Definition Schema Version ({@link CURRENT_SCHEMA_VERSION}). */
+  schemaVersion: number;
+  habit: PlantDefinition['habit'];
+  /** The Definition's Species, null without one. */
+  species: string | null;
+  seed: number;
+  /** The Plant's own Growth (with `growthAttributes` the geometry is full-grown; this is where to start replaying). */
+  growth: number;
+  season: number;
+  host: BakedHost;
+  /** The Host Tree's Growth the Climber was baked at (Riding a Tree), else null. */
+  hostGrowth: number | null;
+  windAttributes: boolean;
+  growthAttributes: boolean;
+}
+
+/** How one Plant's parts are placed in its bake: Growth (and a riding Climber's Host Growth) and the opt-in attributes. */
+interface BakedGrowth {
+  /** The baked positions of a part's buffers. */
+  grow(buffers: GeometryBuffers): Float32Array;
+  /** The Plant's size at the baked Growth, relative to full-grown (`treeScale`; 1 for a Climber, which never scales). */
+  scale: number;
+  /** The opt-in per-vertex Wind and Growth attributes of a part (none by default). */
+  attributes(buffers: GeometryBuffers): Record<string, { array: Float32Array; itemSize: number }>;
+}
+
+/**
+ * A Plant's {@link BakedGrowth}: its own Growth, capped by its Host Tree's for a riding Climber, whose riding
+ * vertices then sit where the Tree's wood is at `hostGrowth` (ADR 0025, 0033). With `growthAttributes` all of it
+ * is full-grown.
+ */
+function bakedGrowth(plant: Plant, growth: number, hostGrowth: number | null, options: BakeOptions): BakedGrowth {
+  const full = options.growthAttributes ?? false;
+  const own = full ? 1 : Math.min(growth, hostGrowth ?? 1);
+  const host = full ? 1 : (hostGrowth ?? 1);
+  const grows = growthOptionsOf(plant.definition.habit);
+  const base = plant.hostTreeMatrix && new Vector3().setFromMatrixPosition(plant.hostTreeMatrix).toArray();
+  return {
+    grow: (buffers) => {
+      const positions = growPositions(buffers, own, grows);
+      return base && host < 1 ? rideGrowPositions(buffers, positions, host, base) : positions;
+    },
+    scale: grows.plantScale === false ? 1 : treeScale(own),
+    attributes: () => ({}),
+  };
 }
 
 /** A triangle with (almost) no area is a part that has not sprouted yet: it is dropped. */
@@ -185,10 +261,10 @@ function area2(p: Float32Array, a: number, b: number, c: number): number {
  * With a Ground Tint the vertex colours carry the whole bark colour (the material is white), tinted
  * near the ground on the grown positions, like the bark colorNode.
  */
-function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, growth: number, occlusion: BakedOcclusion): BufferGeometry | null {
+function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, at: BakedGrowth, occlusion: BakedOcclusion): BufferGeometry | null {
   const flat = isFlatShading(definition.materials.shading);
   const { color, groundTint } = definition.materials.bark;
-  const positions = growPositions(wood, growth, growthOptionsOf(definition.habit));
+  const positions = at.grow(wood);
   let colors: Float32Array | null = null;
   if (!flat || groundTint) {
     // Same as the bark colorNode: mix(base * 0.75, base, sqrt(clamp(uv.y))), then the Ground Tint. Whimsical:
@@ -202,7 +278,7 @@ function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, growth: nu
       for (let c = 0; c < 3; c++) colors[v * 3 + c] = bark[c]! * shade * (1 - amount) + tint[c]! * amount;
     }
   }
-  return compact({ positions, normals: wood.normals, uvs: wood.uvs, ...occlusion.of(wood, colors), visible: () => true }, wood.indices, flat);
+  return compact({ positions, normals: wood.normals, uvs: wood.uvs, ...occlusion.of(wood, colors), visible: () => true, custom: at.attributes(wood) }, wood.indices, flat);
 }
 
 /**
@@ -213,7 +289,7 @@ function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, growth: nu
 function bakeLeaves(
   definition: PlantDefinition,
   leaves: GeometryBuffers,
-  growth: number,
+  at: BakedGrowth,
   season: number,
   occlusion: BakedOcclusion,
   crown: CrownVolume,
@@ -232,9 +308,9 @@ function bakeLeaves(
   const masses = paintedMasses(definition, leaves);
   if (masses) masses.paint(colors, sprayValue);
   const meanColor = meanShownColor(colors, shown);
-  const positions = growPositions(leaves, growth, growthOptionsOf(definition.habit));
-  const meanGlow = meanEdgeGlow(colors, shown, positions, growth, crown);
-  const crownNormals = amount ? bakedCrownNormals(leaves, positions, growth, crown, amount, definition.leaves.shape === 'card') : undefined;
+  const positions = at.grow(leaves);
+  const meanGlow = meanEdgeGlow(colors, shown, positions, at.scale, crown);
+  const crownNormals = amount ? bakedCrownNormals(leaves, positions, at.scale, crown, amount, definition.leaves.shape === 'card') : undefined;
   const geometry = compact(
     {
       positions,
@@ -243,7 +319,7 @@ function bakeLeaves(
       ...occlusion.of(leaves, colors),
       visible: (v) => shown[v] === 1,
       crownNormals,
-      custom: masses?.custom,
+      custom: { ...masses?.custom, ...at.attributes(leaves) },
       twoSided: masses !== null,
     },
     leaves.indices,
@@ -256,8 +332,7 @@ function bakeLeaves(
  * The mean of the shown leaves' colours (linear) × how much of the Inner Glow each shows at its place in the
  * Crown Volume (`crownEdgeGlowAt`, as the live leaf glow measures it on the grown tree).
  */
-function meanEdgeGlow(colors: Float32Array, shown: Uint8Array, grown: Float32Array, growth: number, crown: CrownVolume): [number, number, number] {
-  const scale = treeScale(growth);
+function meanEdgeGlow(colors: Float32Array, shown: Uint8Array, grown: Float32Array, scale: number, crown: CrownVolume): [number, number, number] {
   const sum: [number, number, number] = [0, 0, 0];
   let count = 0;
   shown.forEach((on, v) => {
@@ -337,13 +412,12 @@ function meanShownColor(colors: Float32Array, shown: Uint8Array): [number, numbe
 function bakedCrownNormals(
   leaves: GeometryBuffers,
   grown: Float32Array,
-  growth: number,
+  scale: number,
   crown: CrownVolume,
   amount: number,
   cards: boolean,
 ): BakedCrownNormals {
   const count = grown.length / 3;
-  const scale = treeScale(growth);
   const origin = leaves.attributes.aOrigin!.array;
   const n = leaves.normals;
   const normals = new Float32Array(count * 3);
@@ -402,7 +476,7 @@ function darken(colors: Float32Array, occlusion: Float32Array): Float32Array {
 function bakeFruit(
   definition: PlantDefinition,
   fruit: GeometryBuffers,
-  growth: number,
+  at: BakedGrowth,
   season: number,
   occlusion: BakedOcclusion,
   seasonOf: typeof fruitSeason = fruitSeason,
@@ -425,11 +499,12 @@ function bakeFruit(
   }
   return compact(
     {
-      positions: growPositions({ ...fruit, positions: scaled }, growth, growthOptionsOf(definition.habit)),
+      positions: at.grow({ ...fruit, positions: scaled }),
       normals: fruit.normals,
       uvs: fruit.uvs,
       ...occlusion.of(fruit, colors),
       visible: (v) => shown[v] === 1,
+      custom: at.attributes(fruit),
     },
     fruit.indices,
     isFlatShading(definition.materials.shading),
@@ -445,25 +520,36 @@ function bakedMap(texture: Texture | null | undefined, repeat?: readonly [number
 }
 
 /**
- * Freezes a tree at a Growth and Season (default: the tree's own) into a static `Group` of
- * meshes `wood`, `leaves`, `fruit` and `flowers` (a mesh with nothing to show is left out) with standard PBR
- * materials: no node materials, no Growth/Season/Wind attributes, no animation. Material Features
- * are baked in (see the top of this module). The result is
- * independent of `tree`; call `disposeBakedPlant` when done with it.
+ * Freezes a Plant of any Habit as it is drawn now (ADR 0033), at a Growth and Season (default: what it shows),
+ * into a static `Group` of meshes with standard PBR materials: no node materials, no animation. Synchronous: a
+ * Climber is baked as currently routed (`await plant.settled` first for the settled routing). Meshes: `wood`,
+ * `leaves`, `fruit` and `flowers` for Trees and Shrubs; `strands`, `climberLeaves`, `climberFruit` and
+ * `climberFlowers` for Climbers; a mesh with nothing to show is left out, and each says its part in
+ * `userData.plantPart`. A Climber is baked in its own space without its Host; riding a Host Tree, it clings where
+ * the Tree's wood is at the Tree's Growth. A baked Tree carries the Climbers riding it as child groups (opt-out
+ * `climbers: false`). The root is named after the Definition (`'Plant'` without a name), with
+ * {@link BakedPlantData} as `userData`. Material Features are baked in (see the top of this module). The result
+ * is independent of `plant`; call `disposeBakedPlant` when done with it.
  */
-export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
+export function bakePlant(plant: Plant, options: BakeOptions = {}): Group {
+  return bakeOne(plant, options, plant.hostTree && clampGrowth(plant.hostTree.growth), options.season ?? plant.season);
+}
+
+/** Bakes one Plant (and, for a Tree, its riders) with its Host Tree at `hostGrowth` (null: it rides none). */
+function bakeOne(tree: Plant, options: BakeOptions, hostGrowth: number | null, bakeSeason: number): Group {
   const { data } = tree;
   // The tree's Definition with its Seed's Leaf Palette colours (as the tree draws it).
   const definition = definitionForSeed(tree.definition, tree.seed);
   const source = tree.wood.material as MeshStandardMaterial; // MeshStandardNodeMaterial: same props
   const growth = clampGrowth(options.growth ?? tree.growth);
-  const season = wrapSeason(options.season ?? tree.season);
+  const season = wrapSeason(bakeSeason);
+  const at = bakedGrowth(tree, growth, hostGrowth, options);
   const bark = definition.materials.bark;
   const flat = isFlatShading(definition.materials.shading);
   // The features as the tree shows them now (values tuned live included).
   const features = tree.materialFeatures;
   const occlusion = bakedOcclusion(features.occlusion?.strength ?? null, options.occlusionInVertexColors ?? false);
-  const featureExtras = materialFeatureExtras(features, tree.data.crown, growth, options.occlusionInVertexColors ?? false);
+  const featureExtras = materialFeatureExtras(features, tree.data.crown, at.scale, options.occlusionInVertexColors ?? false);
   const painted = isPaintedShading(definition.materials.shading);
   const masses = paintsLeafMasses(definition);
   // Painted Leaf Masses: the spray's grey is a paint value, baked into a brightness map around its mean.
@@ -478,9 +564,22 @@ export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
 
   const group = new Group();
   group.name = definition.name || 'Plant';
-  group.userData = { seed: tree.seed, growth, season };
+  const root: BakedPlantData = {
+    treejs: VERSION,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    habit: definition.habit,
+    species: definition.species ?? null,
+    seed: tree.seed,
+    growth,
+    season,
+    host: tree.hostKind,
+    hostGrowth,
+    windAttributes: options.windAttributes ?? false,
+    growthAttributes: options.growthAttributes ?? false,
+  };
+  group.userData = root;
 
-  const woodGeometry = bakeWood(definition, data.wood, growth, occlusion);
+  const woodGeometry = bakeWood(definition, data.wood, at, occlusion);
   if (woodGeometry) {
     const stripes = stripesBark(definition) ? candyStripesMap(definition) : null;
     const material = new MeshStandardMaterial({
@@ -501,13 +600,13 @@ export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
     }
     const extras = extrasFor('bark');
     if (extras) material.userData = { treejs: extras };
-    group.add(bakedMesh('wood', woodGeometry, material));
+    group.add(bakedMesh(definition.habit, 'wood', woodGeometry, material));
   }
 
   const { geometry: leafGeometry, meanColor, meanGlow } = bakeLeaves(
     definition,
     data.leaves,
-    growth,
+    at,
     season,
     occlusion,
     data.crown,
@@ -534,10 +633,10 @@ export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
     const { translucency } = features;
     // The transmission colour is the leaves' own colour (without the occlusion of `occlusionInVertexColors`).
     if (translucency) diffuseTransmission.set(material, { factor: translucency.strength, color: meanColor });
-    group.add(bakedMesh('leaves', leafGeometry, material));
+    group.add(bakedMesh(definition.habit, 'leaves', leafGeometry, material));
   }
 
-  const fruitGeometry = bakeFruit(definition, data.fruit, growth, season, occlusion);
+  const fruitGeometry = bakeFruit(definition, data.fruit, at, season, occlusion);
   if (fruitGeometry) {
     const material = new MeshStandardMaterial({
       name: 'fruit',
@@ -547,10 +646,10 @@ export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
       vertexColors: true,
       flatShading: flat,
     });
-    group.add(bakedMesh('fruit', fruitGeometry, material));
+    group.add(bakedMesh(definition.habit, 'fruit', fruitGeometry, material));
   }
 
-  const flowerGeometry = bakeFruit(definition, data.flowers, growth, season, occlusion, flowerSeason);
+  const flowerGeometry = bakeFruit(definition, data.flowers, at, season, occlusion, flowerSeason);
   if (flowerGeometry) {
     const material = new MeshStandardMaterial({
       name: 'flowers',
@@ -560,7 +659,17 @@ export function bakePlant(tree: Plant, options: BakeOptions = {}): Group {
       vertexColors: true,
       flatShading: flat,
     });
-    group.add(bakedMesh('flowers', flowerGeometry, material));
+    group.add(bakedMesh(definition.habit, 'flowers', flowerGeometry, material));
+  }
+
+  // The Climbers riding this Tree, at the Tree's baked Growth and (following it) Season, where they stand on it.
+  if (options.climbers ?? true) {
+    for (const rider of tree.riders) {
+      const toTree = rider.hostTreeMatrix!.invert();
+      const baked = bakeOne(rider, { ...options, growth: rider.growth }, growth, rider.followHostSeason ? season : rider.season);
+      toTree.decompose(baked.position, baked.quaternion, baked.scale);
+      group.add(baked);
+    }
   }
   return group;
 }
@@ -787,12 +896,11 @@ export interface MaterialFeatureExtras {
 function materialFeatureExtras(
   features: MaterialFeatures,
   crown: CrownVolume,
-  growth: number,
+  scale: number,
   occlusionInVertexColors: boolean,
 ): MaterialFeatureExtras | null {
   const { crownNormals, translucency, occlusion } = features;
   if (!crownNormals && !translucency && !occlusion) return null;
-  const scale = treeScale(growth);
   const { center, radii } = crown;
   return {
     ...(crownNormals ? { crownNormals } : {}),
@@ -819,9 +927,22 @@ class DiffuseTransmissionExtension implements GLTFExporterPlugin {
   }
 }
 
-function bakedMesh(name: string, geometry: BufferGeometry, material: MeshStandardMaterial): Mesh {
+/** The Plant parts a baked mesh can be (`userData.plantPart`). */
+export type BakedPlantPart = 'wood' | 'leaves' | 'fruit' | 'flowers';
+
+/**
+ * The baked mesh names per part: a Climber's differ (ADR 0033), so a name lookup on a baked Tree never hits
+ * the ivy riding it.
+ */
+const MESH_NAMES: Record<'plant' | 'climber', Record<BakedPlantPart, string>> = {
+  plant: { wood: 'wood', leaves: 'leaves', fruit: 'fruit', flowers: 'flowers' },
+  climber: { wood: 'strands', leaves: 'climberLeaves', fruit: 'climberFruit', flowers: 'climberFlowers' },
+};
+
+function bakedMesh(habit: string, part: BakedPlantPart, geometry: BufferGeometry, material: MeshStandardMaterial): Mesh {
   const mesh = new Mesh(geometry, material);
-  mesh.name = name;
+  mesh.name = MESH_NAMES[habit === 'climber' ? 'climber' : 'plant'][part];
+  mesh.userData = { plantPart: part };
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
