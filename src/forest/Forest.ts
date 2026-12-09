@@ -20,7 +20,7 @@ import {
 import { and, float, positionGeometry, uniform, varying } from 'three/tsl';
 import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition, ShrubDefinition, TreeDefinition } from '../definition';
 import { DefinitionError } from '../definition';
-import { generateLightTree, generatePlant, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
+import { generateLightTree, generatePlant, lightDefinition, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
@@ -31,7 +31,7 @@ import { checkedSeason } from '../season/check';
 import { clampGrowth } from '../growth';
 import { textureReady, type TextureOptions } from '../textures';
 import { sceneWind, Wind, WindBinding, WindResponse, type WindSource } from '../wind';
-import { checkedDressing, dressedVariants, VariantClimber, type Dressing, type ForestDressing } from './dressing';
+import { checkedDressing, dressedVariants, VariantClimber, type ClimberPartSource, type Dressing, type ForestDressing } from './dressing';
 import { interleavedGeometry, shareGeometry } from './geometry';
 import { impostorBounds, VariantImpostor } from './impostor';
 import { impostorHookTarget } from './impostor-material';
@@ -419,14 +419,21 @@ export class ForestVariant {
       }
       return list;
     };
-    levels.setLevel(DetailLevel.Full, parts('full', this.woodSource, this.leafSource, this.fruitSource, this.flowerSource));
+    // A Dressed Variant's Climber draws with each level (ADR 0032); Impostors bake it in.
+    const climber = (level: string, sources: readonly ClimberPartSource[]): LevelPart[] =>
+      sources.map((part) => ({ name: `${part.name} ${this.index} ${level}`, geometry: part.source, material: part.material }));
+    levels.setLevel(DetailLevel.Full, [...parts('full', this.woodSource, this.leafSource, this.fruitSource, this.flowerSource), ...climber('full', this.climber?.parts ?? [])]);
 
-    const light = generateLightTree(this.definition, this.seed, settings.lightDefinition ?? undefined);
+    const override = settings.lightDefinition ?? undefined;
+    const light = generateLightTree(this.definition, this.seed, override);
     const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
     this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
     const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];
     // About half the Flowers, coarser (ADR 0026); Impostors draw none, they tint by flower rank.
-    levels.setLevel(DetailLevel.Light, parts('light', wood, leaves, this.fruitSource ? fruit : null, this.flowerSource ? flowers : null));
+    // The Light Climber: the same routing, thinned, without what clings to the branch level the Light tree drops.
+    const kept = lightDefinition(this.definition, override);
+    const climberLight = this.climber?.lightParts(kept.habit === 'tree' ? kept.tree.branches.length : kept.shrub.branches.length) ?? [];
+    levels.setLevel(DetailLevel.Light, [...parts('light', wood, leaves, this.fruitSource ? fruit : null, this.flowerSource ? flowers : null), ...climber('light', climberLight)]);
 
     // The Impostor card is set up now (its draw arguments too), but only drawn once baked (`farthest`).
     this.impostor = new VariantImpostor({
@@ -444,7 +451,7 @@ export class ForestVariant {
     this.forest.addShaderHookTargets([impostorHookTarget(this.impostor.part.material as MeshStandardNodeMaterial)]);
 
     // Every level draws only its share of a tree in a cross-fade.
-    for (const material of [this.barkMaterial, this.leafMaterial, this.fruitMaterial, this.flowerMaterial]) {
+    for (const material of [this.barkMaterial, this.leafMaterial, this.fruitMaterial, this.flowerMaterial, ...(this.climber?.materials ?? [])]) {
       if (!material) continue;
       material.maskNode = material.maskNode ? and(material.maskNode as Node<'bool'>, levelVisible()) : levelVisible();
       material.needsUpdate = true;

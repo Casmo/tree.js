@@ -195,3 +195,43 @@ describe('Climber Growth', () => {
     expect(dressed().climberGrowth).toBe(1);
   });
 });
+
+describe('Dressed Variants at the Light level', () => {
+  const lod = { light: 10, impostor: 40, impostorAtlas: { frames: 4, size: 256 } };
+  const climberMeshes = (forest: Forest, index: number, level: string) =>
+    levelMeshes(forest).filter((m) => (m.name.startsWith('forest strands') || m.name.startsWith('forest climber')) && m.name.endsWith(` ${index} ${level}`));
+
+  it('draw the Climber at Full and Light with the Climber materials, thinned at Light', async () => {
+    const forest = dressed({ lod });
+    await drawn(forest);
+    for (const variant of forest.variants) {
+      const full = climberMeshes(forest, variant.index, 'full');
+      const light = climberMeshes(forest, variant.index, 'light');
+      if (!variant.climber) {
+        expect([...full, ...light]).toEqual([]);
+        continue;
+      }
+      expect(full.map((m) => m.name)).toEqual([`forest strands ${variant.index} full`, `forest climber leaves ${variant.index} full`]);
+      expect(light.map((m) => m.name)).toEqual([`forest strands ${variant.index} light`, `forest climber leaves ${variant.index} light`]);
+      expect(full.map((m) => m.material)).toEqual(variant.climber.meshes.map((m) => m.material));
+      expect(light.map((m) => m.material)).toEqual(variant.climber.meshes.map((m) => m.material));
+      // Same routing (one vertex layout per Strand segment), fewer sides, at most about half the leaves.
+      expect(triangles(light.slice(0, 1))).toBeLessThan(triangles(full.slice(0, 1)) * 0.7);
+      expect(triangles(light.slice(1))).toBeLessThan(triangles(full.slice(1)) * 0.55);
+      for (const mesh of [...full, ...light]) expect(mesh.geometry.indirect).not.toBeNull();
+    }
+  });
+
+  it('leave out the Climber parts clinging to the branch level the Light tree drops', async () => {
+    // A long-reaching ivy (out onto the first branch level), on a Light tree that drops every branch level and on one that keeps them all.
+    const dress = { climber: { ...ivy, climber: { reach: [8, 9], leaders: 3 } }, share: 1 };
+    const thinned = dressed({ lod: { ...lod, lightDefinition: { tree: { branches: [] } } }, dress });
+    const kept = dressed({ lod: { ...lod, lightDefinition: { tree: { branches: [{ count: 3 }, { count: 2 }] } } }, dress });
+    await drawn(thinned);
+    await drawn(kept);
+    const index = thinned.variants.find((v) => v.climber)!.index;
+    expect(triangles(climberMeshes(thinned, index, 'light'))).toBeLessThan(triangles(climberMeshes(kept, index, 'light')));
+    // Full is not touched.
+    expect(triangles(climberMeshes(thinned, index, 'full'))).toBe(triangles(climberMeshes(kept, index, 'full')));
+  });
+});

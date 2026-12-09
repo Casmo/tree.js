@@ -3,7 +3,7 @@
 import type { BufferGeometry, InstancedMesh, MeshStandardNodeMaterial, Node } from 'three/webgpu';
 import { positionGeometry, varying, vec3 } from 'three/tsl';
 import { DefinitionError, parseDefinition, type ClimberDefinition, type PlantDefinition, type PlantDefinitionInput } from '../definition';
-import { CLIMBER_MODES, generatePlant, type ClimberMode, type ClimberSkeleton, type GeometryBuffers, type PlantData } from '../generator';
+import { CLIMBER_MODES, generateDressedClimber, type ClimberMode, type ClimberSkeleton, type GeometryBuffers, type PlantData } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { partHookTarget, type ShaderHookTarget } from '../materials/shader-hooks';
 import { hashCombine, seedRandom, seedToUint32 } from '../random';
@@ -64,6 +64,8 @@ export function climberSeed(variantSeed: number): number {
   return hashCombine(seedToUint32(variantSeed), 0xc11b3e);
 }
 
+const PART_ORDER = ['bark', 'leaves', 'fruit', 'flowers'] as const;
+
 /** One mesh of a Dressed Variant's Climber, before it is instanced. */
 export interface ClimberPartSource {
   name: string;
@@ -115,6 +117,10 @@ export class VariantClimber {
   readonly flowerMaterial: MeshStandardNodeMaterial | null;
   /** The Climber's parts as the Variant instances them (wood and leaves, then Fruit and Flowers when it has them). */
   readonly parts: readonly ClimberPartSource[];
+  /** Makes the Light level's data (ADR 0032) for a Variant Light level keeping `keptLevels` branch levels. */
+  private readonly lightLevel: (keptLevels: number) => PlantData<ClimberSkeleton>;
+  /** Vertex data of the Light level (empty until Detail Levels are drawn). */
+  private lightSources: BufferGeometry[] = [];
   /** @internal The instanced meshes of `parts` (set by the Variant on each allocation). */
   instanced: InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>[] = [];
 
@@ -125,7 +131,9 @@ export class VariantClimber {
   ) {
     this.seed = climberSeed(host.seed);
     const look = (this.definition = definitionForSeed(definition, this.seed) as ClimberDefinition);
-    this.data = generatePlant(definition, this.seed, { host: variantHost(host.wood), reach: dressing.reach, mode: dressing.mode });
+    const levels = generateDressedClimber(definition, this.seed, { host: variantHost(host.wood), reach: dressing.reach, mode: dressing.mode });
+    this.data = levels.full;
+    this.lightLevel = levels.light;
     this.windResponse = new WindResponse(definition.wind, { height: this.data.windHeight, phase: 0 });
     const { growth, season } = instanceState();
     const effective = growth.mul(host.climberGrowth);
@@ -189,8 +197,20 @@ export class VariantClimber {
     return this.parts.map((p) => partHookTarget(p.part, p.material, p.source, inputs()));
   }
 
+  /**
+   * @internal The Climber's parts at the Light Detail Level (same materials): the same routing, thinned, and
+   * without what clings to wood deeper than `keptLevels` (the Variant's Light level drops it).
+   */
+  lightParts(keptLevels: number): ClimberPartSource[] {
+    const light = this.lightLevel(keptLevels);
+    const buffers = [light.wood, light.leaves, light.fruit, light.flowers];
+    this.lightSources = this.parts.map((part) => interleavedGeometry(buffers[PART_ORDER.indexOf(part.part)]!, this.host.boundsMargin));
+    return this.parts.map((part, i) => ({ ...part, source: this.lightSources[i]! }));
+  }
+
   /** Frees the vertex data and materials (the instanced meshes belong to the Variant). */
   dispose(): void {
+    for (const source of this.lightSources) source.dispose();
     for (const { source, material } of this.parts) {
       source.dispose();
       material.dispose();
