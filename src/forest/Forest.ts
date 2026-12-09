@@ -8,6 +8,7 @@ import {
   InterleavedBufferAttribute,
   Matrix4,
   Quaternion,
+  StorageInstancedBufferAttribute,
   Vector3,
   type Camera,
   type Mesh,
@@ -498,8 +499,7 @@ export class ForestVariant {
   private allocate(capacity: number): void {
     const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * INSTANCE_STRIDE), INSTANCE_STRIDE, 1);
     instanceData.setUsage(DynamicDrawUsage);
-    const matrices = new InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
-    matrices.setUsage(DynamicDrawUsage);
+    const matrices = instanceMatrices(new Float32Array(capacity * 16), this.forest.storageMatrices);
     if (this.woodMesh) {
       instanceData.array.set(this.instanceData.array);
       matrices.array.set(this.woodMesh.instanceMatrix.array);
@@ -520,7 +520,7 @@ export class ForestVariant {
       instanced.receiveShadow = true;
       // Drawn by the Detail Level meshes instead once those are on (kept for raycasting and Tree IDs).
       instanced.visible = this.levels === null;
-      instanced.onBeforeRender = (renderer, scene, camera) => this.forest.detectLodBackend(webgpuRenderer(renderer), scene, camera);
+      instanced.onBeforeRender = (renderer, scene, camera) => this.forest.beforeInstancedRender(webgpuRenderer(renderer), scene, camera);
       return instanced;
     };
     this.woodMesh = mesh('forest wood', this.woodSource, this.barkMaterial);
@@ -530,6 +530,17 @@ export class ForestVariant {
     if (this.climber) this.climber.instanced = this.climber.parts.map((part) => mesh(part.name, part.source, part.material));
     this.setCount();
     this.forest.add(...this.meshes);
+  }
+
+  /**
+   * @internal Moves the instance matrices every mesh of this Variant shares into a storage buffer
+   * (issue 168). Called once the Forest knows it draws on WebGPU; does nothing if they already are.
+   */
+  useStorageMatrices(): void {
+    const current = this.woodMesh.instanceMatrix;
+    if (current instanceof StorageInstancedBufferAttribute) return;
+    const matrices = instanceMatrices(current.array as Float32Array, true);
+    for (const mesh of this.meshes) mesh.instanceMatrix = matrices;
   }
 
   private disposeMeshes(): void {
@@ -567,6 +578,8 @@ export class Forest extends ShaderHookedGroup {
   private readonly tallestTrunk: number;
   /** The Detail Levels; null without lod. */
   private readonly detailLevels: ForestLod | null;
+  /** See `storageMatrices`. */
+  private matricesInStorage = false;
   /**
    * Resolves once every Impostor is baked (far trees draw Light until then); at once without lod; and
    * on dispose. The backend is only known on the first render (three hands the renderer to the
@@ -663,10 +676,23 @@ export class Forest extends ShaderHookedGroup {
   }
 
   /**
-   * @internal Called before each instanced mesh is drawn: on the first render of a lod Forest, finds the
-   * backend (see `ForestLod`). Does nothing without lod.
+   * @internal Whether the Variants keep their instance matrices in a storage buffer: true once a render
+   * on WebGPU was seen (issue 168), false before and on WebGPURenderer's WebGL2 fallback.
    */
-  detectLodBackend(renderer: Renderer, scene: Scene | null = null, camera: Camera | null = null): void {
+  get storageMatrices(): boolean {
+    return this.matricesInStorage;
+  }
+
+  /**
+   * @internal Called before each instanced mesh is drawn. On the first render on WebGPU, moves the
+   * Variants' instance matrices into storage buffers; on the first render of a lod Forest, finds the
+   * backend for the Detail Levels (see `ForestLod`).
+   */
+  beforeInstancedRender(renderer: Renderer, scene: Scene | null = null, camera: Camera | null = null): void {
+    if (!this.matricesInStorage && isWebGPUBackend(renderer)) {
+      this.matricesInStorage = true;
+      for (const variant of this.variants) variant.useStorageMatrices();
+    }
     this.detailLevels?.detect(renderer, scene, camera);
   }
 
@@ -850,4 +876,23 @@ export class Forest extends ShaderHookedGroup {
     this.removeFromParent();
     super.dispose();
   }
+}
+
+/** Whether `renderer` draws with its WebGPU backend (not the WebGL2 fallback). */
+function isWebGPUBackend(renderer: Renderer): boolean {
+  return (renderer.backend as { isWebGPUBackend?: boolean } | undefined)?.isWebGPUBackend === true;
+}
+
+/**
+ * The instance matrices every mesh of a Variant shares (issue 168). three.js reads a plain
+ * InstancedBufferAttribute from a uniform buffer up to 1,024 matrices (64 KiB) and as four extra vertex
+ * attributes above that, which pushes leaves with Material Features past WebGPU's 16 vertex inputs.
+ * A StorageInstancedBufferAttribute is read from a storage buffer instead: no vertex inputs, no count
+ * limit. Only on WebGPU: on the WebGL2 fallback three turns a storage matrix into vertex attributes at
+ * any count, so it keeps the plain attribute.
+ */
+function instanceMatrices(array: Float32Array, storage: boolean): InstancedBufferAttribute {
+  const matrices = storage ? new StorageInstancedBufferAttribute(array, 16) : new InstancedBufferAttribute(array, 16);
+  matrices.setUsage(DynamicDrawUsage);
+  return matrices;
 }

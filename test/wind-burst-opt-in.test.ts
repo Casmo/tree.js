@@ -103,12 +103,14 @@ describe('Wind Bursts are opt-in at the material level', () => {
     // Recorded on origin/main (before Wind Bursts): the same shaders, character for character. The leaf and
     // Impostor shaders were re-recorded once when the blossom leaf recolour was retired for Flowers (ADR 0026, #210),
     // which also added the (here empty) Tree flowers mesh.
+    // The instanced Forest meshes were re-recorded when their instance matrices moved into a storage buffer on
+    // WebGPU (issue 168): the same shader, only the matrix read changed.
     expect(shaders).toMatchInlineSnapshot(`
       {
         "forest": [
-          "forest wood 0: d28d7cd733b263a3",
-          "forest leaves 0: 2a5edca79884ebd9",
-          "forest fruit 0: 6144f270831e1725",
+          "forest wood 0: 51734e2d607d9ea5",
+          "forest leaves 0: c46ee68b197640b1",
+          "forest fruit 0: 8836ca8ff8bccf15",
           "forest wood 0 full: 48c7fc2695581f85",
           "forest leaves 0 full: 84a09dabc352e7b4",
           "forest fruit 0 full: 01f90dc58ec2d2e0",
@@ -118,9 +120,9 @@ describe('Wind Bursts are opt-in at the material level', () => {
           "forest impostor 0: a81fae4121c60295",
         ],
         "forestVelocity": [
-          "forest wood 0: 83046b19979446cd",
-          "forest leaves 0: d849541f5bf8ea60",
-          "forest fruit 0: fd61875d3438d21f",
+          "forest wood 0: 3952f45b6a72e550",
+          "forest leaves 0: 93a9eab567e50199",
+          "forest fruit 0: 3c651dc8c596f894",
           "forest wood 0 full: 2ab87b78f0e26657",
           "forest leaves 0 full: 811c0c29ff484fe2",
           "forest fruit 0 full: ff3803db98ddb755",
