@@ -1,23 +1,39 @@
 // The Showcase: a live grove that mixes the Showcase Species in one Style, drawn with Forests
 // (createForest, one per Species, with Detail Levels / Impostors) through the Scene Pipeline (fog,
-// AO, bloom, god rays, the Style's Tree Effects plus the Highlight). The visitor orbits it; hovering
-// a tree Highlights it and clicking it calls `onOpen` with its Species (Tree ID picking).
+// AO, bloom, god rays, the Style's Tree Effects plus the Highlight). All three Habits show (ADR 0034):
+// some tree Species have Variants dressed with a Climber, and a Shrub Forest fills the gaps between
+// the trees. The visitor orbits it; hovering a plant Highlights it and clicking it calls `onOpen` with
+// its Species, picked with the part and Habit at the pixel (pickPart), so a riding Climber, which shares
+// its Host Tree's Plant ID (ADR 0036), opens its own Species.
 // What it draws comes from site/src/showcase-plan.ts; how much from the ShowcaseTier it is given.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createForest, loadStyle, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
-import { SUGGESTED_PLANT_EFFECTS } from '@casmo/tree.js/effects';
+import { createForest, loadStyle, type Habit, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
+import { SUGGESTED_PLANT_EFFECTS, type PlantPart } from '@casmo/tree.js/effects';
 import { createScenePipeline, type ScenePipeline } from '@casmo/tree.js/scene';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
 import { gpuBackend, type GpuBackend } from './browser';
-import { SHOWCASE_SEED, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, type ShowcaseSpot, type ShowcaseTier } from './showcase-plan';
+import {
+  SHOWCASE_DRESSED_SHARE,
+  SHOWCASE_DRESSING,
+  SHOWCASE_SEED,
+  SHOWCASE_SHRUBS,
+  SHOWCASE_SPECIES,
+  showcaseBackdrop,
+  showcaseLayout,
+  showcaseOpens,
+  showcaseSceneEffects,
+  showcaseShrubLayout,
+  type ShowcaseSpot,
+  type ShowcaseTier,
+} from './showcase-plan';
 
 export interface ShowcaseOptions {
   style: StyleName;
   tier: ShowcaseTier;
   /** Force WebGPURenderer's WebGL2 fallback. */
   forceWebGL?: boolean;
-  /** A tree was clicked (not dragged): open its Species. */
+  /** A plant was clicked (not dragged): open its Species (a riding Climber's own, not its Host Tree's). */
   onOpen?: (species: SpeciesName) => void;
 }
 
@@ -26,29 +42,54 @@ export interface Showcase {
   readonly backend: GpuBackend;
   /** The Style on show. */
   readonly style: StyleName;
-  /** The Species of the Highlighted tree (under the mouse), null when none. */
+  /** The Species under the mouse (a riding Climber's own over its leaves and Strands), null when none. */
   readonly highlighted: SpeciesName | null;
   /** Number of trees on show. */
   readonly trees: number;
+  /** Number of Shrubs on show. */
+  readonly shrubs: number;
+  /** Number of trees on show that wear a Climber (their Variant is dressed). */
+  readonly dressed: number;
   /** Whether the camera still drifts (auto-rotates). */
   readonly drifting: boolean;
   /** Stops the slow camera drift for good (the visitor has taken over). */
   stopDrift(): void;
   /** Shows the forest in `style`; resolves once it is drawn. The last call wins. */
   setStyle(style: StyleName): Promise<void>;
-  /** The Species of the tree at a point (CSS pixels from the canvas's top left), null for none. */
+  /** The Species a click at a point opens (CSS pixels from the canvas's top left), null for none. */
   speciesAt(x: number, y: number): Promise<SpeciesName | null>;
   /** A point (CSS pixels from the canvas's top left, not covered by the page) where a tree is picked, with its Species; null when no tree is found. */
-  findTree(): Promise<{ x: number; y: number; species: SpeciesName } | null>;
+  findTree(): Promise<ShowcaseFound | null>;
+  /**
+   * A point (as findTree) on a plant of a kind: a tree's crown, the trunk of a tree that wears a Climber, a
+   * riding Climber, or a Shrub; with the Species a click there opens. null when none is found.
+   */
+  findPlant(kind: ShowcaseTarget): Promise<ShowcaseFound | null>;
   dispose(): void;
 }
 
-/** One Style's grove: a Forest per Species, their trees, and the typical tree height (metres) it is laid out by. */
+/** What findPlant looks for: a tree's crown, the trunk of a dressed tree, a riding Climber, or a Shrub. */
+export type ShowcaseTarget = 'tree' | 'trunk' | 'climber' | 'shrub';
+
+/** A point on a plant, and what a click there opens. */
+export interface ShowcaseFound {
+  x: number;
+  y: number;
+  species: SpeciesName;
+  /** The part and Habit drawn there. */
+  part: PlantPart;
+  habit: Habit;
+}
+
+/** One Style's grove: a Forest per Species (trees, then Shrubs), its plants, and the typical tree height (metres) it is laid out by. */
 interface Grove {
   style: StyleName;
   group: THREE.Group;
   forests: Forest[];
+  trees: Forest[];
+  shrubs: Forest[];
   height: number;
+  /** Every plant's spot by its key (trees `t<i>`, Shrubs `s<i>`). */
   spots: Map<string, ShowcaseSpot>;
 }
 
@@ -70,28 +111,50 @@ function crownTop(forest: Forest): number {
 }
 
 async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () => boolean): Promise<Grove | null> {
-  const [loaded, species] = await Promise.all([loadStyle(style), Promise.all(SHOWCASE_SPECIES.map((id) => loadSpecies(id)))]);
-  const layout = showcaseLayout({ trees: tier.trees });
-  const forests: Forest[] = [];
-  const dispose = () => forests.forEach((forest) => forest.dispose());
+  const climberIds = [...new Set(Object.values(SHOWCASE_DRESSING))];
+  const [loaded, species, shrubSpecies, climbers] = await Promise.all([
+    loadStyle(style),
+    Promise.all(SHOWCASE_SPECIES.map((id) => loadSpecies(id))),
+    Promise.all(SHOWCASE_SHRUBS.map((id) => loadSpecies(id))),
+    Promise.all(climberIds.map((id) => loadSpecies(id))),
+  ]);
+  const trees: Forest[] = [];
+  const shrubs: Forest[] = [];
+  const dispose = () => [...trees, ...shrubs].forEach((forest) => forest.dispose());
   // Detail Levels: the distances are set once the trees' height is known (below); a uniform update.
   const lod = tier.detailLevels ? { light: 1e4, impostor: 2e4, impostorAtlas: { frames: 8, size: 1024 } } : undefined;
-  for (const definition of species) {
-    if (!isCurrent()) return (dispose(), null);
+  const features = SUGGESTED_MATERIAL_FEATURES[style];
+  const forestOf = async (definition: (typeof species)[number] | (typeof shrubSpecies)[number], climber?: SpeciesName): Promise<Forest | null> => {
+    if (!isCurrent()) return null;
     // Generating a Species' Variants takes a moment: let the page breathe in between.
     await yieldToPage();
-    const tree = withMaterialFeatures(loaded.apply(definition), SUGGESTED_MATERIAL_FEATURES[style]);
-    forests.push(createForest(tree, [], { variants: VARIANTS, seed: SHOWCASE_SEED, season: SEASON, lod }));
+    const plant = withMaterialFeatures(loaded.apply(definition), features);
+    // A Dressed Variant's Climber draws with the Forest's Style (ADR 0036).
+    const dress = climber ? { climber: loaded.apply(climbers[climberIds.indexOf(climber)]!), share: SHOWCASE_DRESSED_SHARE } : undefined;
+    return createForest(plant, [], { variants: VARIANTS, seed: SHOWCASE_SEED, season: SEASON, lod, dress });
+  };
+  for (const [i, definition] of species.entries()) {
+    const forest = await forestOf(definition, SHOWCASE_DRESSING[SHOWCASE_SPECIES[i]!]);
+    if (!forest) return (dispose(), null);
+    trees.push(forest);
   }
-  const heights = forests.map(crownTop).sort((a, b) => a - b);
+  for (const definition of shrubSpecies) {
+    const forest = await forestOf(definition);
+    if (!forest) return (dispose(), null);
+    shrubs.push(forest);
+  }
+  const heights = trees.map(crownTop).sort((a, b) => a - b);
   const height = heights[Math.floor(heights.length / 2)]!;
+  const forests = [...trees, ...shrubs];
   if (lod) for (const forest of forests) forest.lod = { light: height * 3.5, impostor: height * 6 };
   const spots = new Map<string, ShowcaseSpot>();
-  for (const spot of layout) {
-    const forest = forests[SHOWCASE_SPECIES.indexOf(spot.species)]!;
+  const place = (forest: Forest, spot: ShowcaseSpot) => {
+    // Shrubs keep their real size (in metres); only their spots are laid out in tree heights.
     forest.addPlant({ id: spot.id, position: [spot.x * height, 0, spot.z * height], rotation: spot.rotation, scale: spot.scale });
     spots.set(spot.id, spot);
-  }
+  };
+  for (const spot of showcaseLayout({ trees: tier.trees })) place(trees[SHOWCASE_SPECIES.indexOf(spot.species)]!, spot);
+  for (const spot of showcaseShrubLayout({ shrubs: tier.shrubs, trees: tier.trees })) place(shrubs[SHOWCASE_SHRUBS.indexOf(spot.species)]!, spot);
   await Promise.all(forests.map((forest) => forest.ready));
   if (!isCurrent()) return (dispose(), null);
   const group = new THREE.Group();
@@ -100,7 +163,27 @@ async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () =>
     forest.traverse((object) => (object.castShadow = object.receiveShadow = true));
     group.add(forest);
   }
-  return { style, group, forests, height, spots };
+  return { style, group, forests, trees, shrubs, height, spots };
+}
+
+/** Whether a Forest plant's Variant wears a Climber. */
+const wearsClimber = (forest: Forest, plant: ForestPlant) => forest.variants[plant.variant]?.climber != null;
+
+/** A Forest plant's transform (its Forest stands at the origin). */
+function placementMatrix(plant: ForestPlant): THREE.Matrix4 {
+  const { position, rotation = 0, scale = 1 } = plant.placement;
+  const euler = typeof rotation === 'number' ? new THREE.Euler(0, rotation, 0) : new THREE.Euler(...rotation);
+  return new THREE.Matrix4().compose(new THREE.Vector3(...(position as [number, number, number])), new THREE.Quaternion().setFromEuler(euler), new THREE.Vector3(scale, scale, scale));
+}
+
+/** Up to `count` points spread over a geometry's vertices (Variant space). */
+function samplePoints(geometry: THREE.BufferGeometry, count: number): THREE.Vector3[] {
+  const position = geometry.getAttribute('position');
+  if (!position || position.count === 0) return [];
+  const step = Math.max(1, Math.floor(position.count / count));
+  const points: THREE.Vector3[] = [];
+  for (let i = Math.floor(step / 2); i < position.count; i += step) points.push(new THREE.Vector3().fromBufferAttribute(position, i));
+  return points;
 }
 
 /** Builds the Showcase in `host` (the canvas fills it) and draws its first frame in `options.style`. */
@@ -151,7 +234,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     if (tree) highlighted.push(tree);
     dirty = true;
   };
-  const pipeline: ScenePipeline = createScenePipeline(renderer, scene, camera, { plantId: true, sun, highlighted });
+  const pipeline: ScenePipeline = createScenePipeline(renderer, scene, camera, { plantId: true, plantPart: true, sun, highlighted });
 
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = host;
@@ -231,12 +314,13 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     }
   };
 
-  const pickTree = async (x: number, y: number): Promise<{ tree: ForestPlant; species: SpeciesName } | null> => {
+  /** The plant at a point, with what a click there opens: a riding Climber's pixels pick its Host Tree (one Plant ID) but open the Climber. */
+  const pickTree = async (x: number, y: number): Promise<{ tree: ForestPlant; species: SpeciesName; part: PlantPart; habit: Habit } | null> => {
     if (!grove) return null;
-    const found = await pipeline.pick(x, y);
-    if (!found || !('key' in found)) return null;
-    const spot = grove.spots.get(found.key);
-    return spot ? { tree: found, species: spot.species } : null;
+    const found = await pipeline.pickPart(x, y);
+    if (!found || !('key' in found.plant)) return null;
+    const spot = grove.spots.get(found.plant.key);
+    return spot ? { tree: found.plant, species: showcaseOpens(spot, found.habit), part: found.part, habit: found.habit } : null;
   };
 
   // Hover: one pick in flight at a time, for the latest pointer position.
@@ -281,6 +365,73 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     if (hit) options.onOpen?.(hit.species);
   });
 
+  /** The canvas point of a world point, when it is on the canvas and not under the page's overlay. */
+  const onCanvas = (world: THREE.Vector3): { x: number; y: number } | null => {
+    const point = world.clone().project(camera);
+    if (point.z > 1) return null;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const x = ((point.x + 1) / 2) * width;
+    const y = ((1 - point.y) / 2) * height;
+    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+    const rect = canvas.getBoundingClientRect();
+    return document.elementFromPoint(rect.left + x, rect.top + y) === canvas ? { x, y } : null;
+  };
+
+  /** Points (world space) to try on a plant for a kind, most likely first; null when the plant is not of that kind. */
+  const candidates = (forest: Forest, plant: ForestPlant, kind: ShowcaseTarget, height: number): THREE.Vector3[] | null => {
+    const matrix = placementMatrix(plant);
+    const base = new THREE.Vector3().setFromMatrixPosition(matrix);
+    switch (kind) {
+      case 'tree':
+        return [0.6, 0.45, 0.75, 0.3].map((up) => base.clone().setY(height * up));
+      case 'trunk':
+        // Low on the trunk, where the Climber's Strands are fewest: just above the ground, then higher.
+        return wearsClimber(forest, plant) ? [0.12, 0.08, 0.16, 0.2, 0.05, 0.25].map((up) => base.clone().setY(height * up)) : null;
+      case 'climber': {
+        const climber = forest.variants[plant.variant]?.climber;
+        if (!climber) return null;
+        // Its leaves first (the bigger targets), then its Strands.
+        const parts = [...climber.parts].sort((a, b) => Number(b.part === 'leaves') - Number(a.part === 'leaves'));
+        return parts.flatMap((part) => samplePoints(part.source, 48)).map((point) => point.applyMatrix4(matrix));
+      }
+      case 'shrub': {
+        const { crown } = forest.variants[plant.variant]!.data;
+        return [0.8, 0.5, 1.1].map((k) => new THREE.Vector3(0, crown.center[1] * k, 0).applyMatrix4(matrix));
+      }
+    }
+  };
+
+  /** Whether a pick at a candidate point found what `kind` looks for on `plant`. */
+  const matches = (hit: Awaited<ReturnType<typeof pickTree>>, plant: ForestPlant, kind: ShowcaseTarget) => {
+    if (hit?.tree !== plant) return false;
+    if (kind === 'trunk') return hit.habit === 'tree' && hit.part === 'bark';
+    if (kind === 'climber') return hit.habit === 'climber';
+    if (kind === 'shrub') return hit.habit === 'shrub';
+    return true;
+  };
+
+  /** A point on a plant of a kind: the plants nearest the camera first, a few points on each. */
+  async function findPlant(kind: ShowcaseTarget): Promise<ShowcaseFound | null> {
+    if (!grove) return null;
+    const forests = kind === 'shrub' ? grove.shrubs : grove.trees;
+    const at = (plant: ForestPlant) => new THREE.Vector3(...(plant.placement.position as [number, number, number]));
+    const plants = forests.flatMap((forest) => forest.plants.map((plant) => ({ forest, plant })));
+    plants.sort((a, b) => at(a.plant).distanceTo(camera.position) - at(b.plant).distanceTo(camera.position));
+    let tried = 0;
+    for (const { forest, plant } of plants) {
+      const points = candidates(forest, plant, kind, grove.height);
+      if (!points) continue;
+      if (++tried > 12) break;
+      for (const world of points) {
+        const point = onCanvas(world);
+        if (!point) continue;
+        const hit = await pickTree(point.x, point.y);
+        if (hit && matches(hit, plant, kind)) return { ...point, species: hit.species, part: hit.part, habit: hit.habit };
+      }
+    }
+    return null;
+  }
+
   // Only draw while the Showcase is on screen.
   const visibility = new IntersectionObserver(([entry]) => renderer.setAnimationLoop(entry?.isIntersecting ? render : null));
 
@@ -297,7 +448,13 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
       return highlightedSpecies;
     },
     get trees() {
-      return grove?.spots.size ?? 0;
+      return grove?.trees.reduce((sum, forest) => sum + forest.plants.length, 0) ?? 0;
+    },
+    get shrubs() {
+      return grove?.shrubs.reduce((sum, forest) => sum + forest.plants.length, 0) ?? 0;
+    },
+    get dressed() {
+      return grove?.trees.reduce((sum, forest) => sum + forest.plants.filter((plant) => wearsClimber(forest, plant)).length, 0) ?? 0;
     },
     get drifting() {
       return controls.autoRotate;
@@ -305,28 +462,8 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     setStyle,
     stopDrift: () => void (controls.autoRotate = false),
     speciesAt: async (x, y) => (await pickTree(x, y))?.species ?? null,
-    async findTree() {
-      if (!grove) return null;
-      // The trees nearest the camera first, tried at a few heights up the crown.
-      const trees = grove.forests.flatMap((forest) => forest.plants);
-      const at = (tree: ForestPlant) => new THREE.Vector3(...(tree.placement.position as [number, number, number]));
-      trees.sort((a, b) => at(a).distanceTo(camera.position) - at(b).distanceTo(camera.position));
-      const { clientWidth: width, clientHeight: height } = canvas;
-      for (const tree of trees.slice(0, 12)) {
-        for (const up of [0.6, 0.45, 0.75, 0.3]) {
-          const point = at(tree).setY(grove.height * up).project(camera);
-          const x = ((point.x + 1) / 2) * width;
-          const y = ((1 - point.y) / 2) * height;
-          if (x < 0 || y < 0 || x >= width || y >= height) continue;
-          // Not under the overlay's text or Style strip.
-          const rect = canvas.getBoundingClientRect();
-          if (document.elementFromPoint(rect.left + x, rect.top + y) !== canvas) continue;
-          const hit = await pickTree(x, y);
-          if (hit?.tree === tree) return { x, y, species: hit.species };
-        }
-      }
-      return null;
-    },
+    findTree: () => findPlant('tree'),
+    findPlant,
     dispose() {
       renderer.setAnimationLoop(null);
       visibility.disconnect();

@@ -33,9 +33,12 @@ const showcaseState = (page: Page) =>
   });
 const strip = (page: Page) => page.getByRole('group', { name: 'Showcase Style' });
 
-test('the Showcase is ready with a mixed-Species forest in the remembered Style, auto-cycling', async ({ page }) => {
+test('the Showcase is ready with a mixed-Species forest of all three Habits in the remembered Style, auto-cycling', async ({ page }) => {
   const showcase = await openShowcase(page);
-  expect(showcase).toMatchObject({ status: 'ready', style: 'realistic', autoCycling: true, tier: 'full', trees: 48 });
+  expect(showcase).toMatchObject({ status: 'ready', style: 'realistic', autoCycling: true, tier: 'full', trees: 48, shrubs: 24 });
+  // Some trees wear a Climber, others stand bare.
+  expect(showcase.dressed).toBeGreaterThan(0);
+  expect(showcase.dressed).toBeLessThan(48);
   await expect(page.locator('.showcase canvas')).toBeVisible();
   await expect(strip(page).getByRole('button')).toHaveText(['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Whimsical', 'Enchanted', 'Stylized Painterly']);
   await expect(strip(page).getByRole('button', { name: 'Realistic' })).toHaveAttribute('aria-pressed', 'true');
@@ -97,6 +100,48 @@ test('hovering a tree Highlights it, and clicking it opens its Species Page in t
   await page.mouse.click(tree!.x, tree!.y);
   await page.waitForURL(`${SITE}plants/${tree!.species}/?style=low-poly`, { timeout: 30_000 });
   await expect(page.locator('main.species')).toHaveAttribute('data-species', tree!.species);
+});
+
+const findPlant = (page: Page, kind: 'tree' | 'climber' | 'trunk' | 'shrub') => page.evaluate((k) => (window.treeSite as HomeHandle).showcase.findPlant(k), kind);
+
+test('clicking a riding Climber opens the Climber’s Species Page, not its Host Tree’s', async ({ page }) => {
+  await openShowcase(page, '?style=low-poly');
+  await page.keyboard.press('Shift');
+  const climber = await findPlant(page, 'climber');
+  expect(climber, 'a riding Climber to click').not.toBeNull();
+  // It shares its Host Tree's Plant ID (ADR 0036): the part channel tells the Climber's pixels apart.
+  expect(climber!.habit).toBe('climber');
+  expect(['common-ivy', 'boston-ivy', 'virginia-creeper', 'climbing-rose']).toContain(climber!.species);
+  await page.mouse.move(climber!.x, climber!.y);
+  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, climber!.species, { timeout: 30_000 });
+  await page.mouse.click(climber!.x, climber!.y);
+  await page.waitForURL(`${SITE}plants/${climber!.species}/?style=low-poly`, { timeout: 30_000 });
+  await expect(page.locator('main.species')).toHaveAttribute('data-species', climber!.species);
+  await expect(page.locator('.species-viewer')).toHaveAttribute('data-habit', 'climber');
+});
+
+test('clicking the trunk of a tree that wears a Climber opens the Tree’s Species Page', async ({ page }) => {
+  await openShowcase(page, '?style=low-poly');
+  await page.keyboard.press('Shift');
+  const trunk = await findPlant(page, 'trunk');
+  expect(trunk, 'a dressed tree’s trunk to click').not.toBeNull();
+  expect(trunk).toMatchObject({ habit: 'tree', part: 'bark' });
+  expect(['oak', 'birch', 'spruce', 'apple']).toContain(trunk!.species);
+  await page.mouse.click(trunk!.x, trunk!.y);
+  await page.waitForURL(`${SITE}plants/${trunk!.species}/?style=low-poly`, { timeout: 30_000 });
+  await expect(page.locator('main.species')).toHaveAttribute('data-species', trunk!.species);
+  await expect(page.locator('.species-viewer')).toHaveAttribute('data-habit', 'tree');
+});
+
+test('clicking a Shrub opens its Species Page', async ({ page }) => {
+  await openShowcase(page, '?style=low-poly');
+  await page.keyboard.press('Shift');
+  const shrub = await findPlant(page, 'shrub');
+  expect(shrub, 'a Shrub to click').not.toBeNull();
+  expect(['hydrangea', 'rugosa-rose']).toContain(shrub!.species);
+  await page.mouse.click(shrub!.x, shrub!.y);
+  await page.waitForURL(`${SITE}plants/${shrub!.species}/?style=low-poly`, { timeout: 30_000 });
+  await expect(page.locator('.species-viewer')).toHaveAttribute('data-habit', 'shrub');
 });
 
 test('the CTAs, the Style links and the featured Species below the Showcase lead to the right pages', async ({ page }) => {

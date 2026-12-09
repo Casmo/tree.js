@@ -12,7 +12,7 @@ import { browserStorage, linkStyle, startPage, type TreeSiteHandle } from './pag
 import { rememberedStyle } from './remembered-style';
 import { startAutoCycle, watchFirstInteraction, type AutoCycle } from './showcase-cycle';
 import { showcaseTier, showcaseTreeHref, type ShowcaseTier } from './showcase-plan';
-import type { Showcase } from './showcase';
+import type { Showcase, ShowcaseFound, ShowcaseTarget } from './showcase';
 import './home.css';
 import promoPoster from '../promo/showcase-poster.jpg';
 import promoWebm from '../promo/showcase-loop.webm';
@@ -33,11 +33,17 @@ export interface ShowcaseHandle {
   readonly drifting: boolean;
   /** Trees on show. */
   readonly trees: number;
-  /** The Species of the Highlighted tree (under the mouse), or null. */
+  /** Shrubs on show (the Shrub Forest between the trees). */
+  readonly shrubs: number;
+  /** Trees on show that wear a Climber. */
+  readonly dressed: number;
+  /** The Species under the mouse (a riding Climber's own over its leaves and Strands), or null. */
   readonly highlighted: SpeciesName | null;
   error?: string;
   /** A point in the viewport (client CSS pixels) where a click hits a tree, with that tree's Species; null when none is found. */
-  findTree(): Promise<{ x: number; y: number; species: SpeciesName } | null>;
+  findTree(): Promise<ShowcaseFound | null>;
+  /** As findTree, for a kind of plant: a tree's crown, the trunk of a tree that wears a Climber, a riding Climber, or a Shrub. */
+  findPlant(kind: ShowcaseTarget): Promise<ShowcaseFound | null>;
 }
 
 export interface HomeHandle extends TreeSiteHandle {
@@ -115,8 +121,17 @@ function startHome(tier: ShowcaseTier): void {
     get highlighted() {
       return showcase?.highlighted ?? null;
     },
-    async findTree() {
-      const found = (await showcase?.findTree()) ?? null;
+    get shrubs() {
+      return showcase?.shrubs ?? 0;
+    },
+    get dressed() {
+      return showcase?.dressed ?? 0;
+    },
+    findTree() {
+      return handle.findPlant('tree');
+    },
+    async findPlant(kind) {
+      const found = (await showcase?.findPlant(kind)) ?? null;
       if (!found || !showcase) return null;
       const rect = showcase.canvas.getBoundingClientRect();
       return { ...found, x: rect.left + found.x, y: rect.top + found.y };
