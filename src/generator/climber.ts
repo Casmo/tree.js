@@ -1,11 +1,12 @@
 import type { ClimberDefinition } from '../definition';
-import { pow } from '../math';
+import { cos, pow, sin } from '../math';
 import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
+import type { RideSample } from './host-surface';
 import { strandRides } from './ride';
 import { strandFlowers, strandFruit } from './strand-parts';
 import { routeClimber, STRAND_STEP, type Routing, type StrandRules } from './strands';
-import type { ClimberSkeleton, ClimberStrand, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
+import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
 import type { PartSway } from './wind';
 
@@ -22,6 +23,10 @@ export const CURTAIN_SWAY = 1;
 /** A leaf unfolds just behind its Strand's tip: this much Growth after the tip passed it, over this window. */
 const LEAF_DELAY = 0.01;
 const LEAF_UNFOLD = 0.08;
+/** A leaf-stalk Twiner's hook: this many turns round its Support, drawn with this many points, as thick as this share of the Strand radius. */
+const HOOK_TURNS = 1.25;
+const HOOK_POINTS = 12;
+const HOOK_RADIUS = 0.35;
 /** How far a Curtain leaf droops (its tip below the horizontal), and how much it turns at random to the light. */
 const CURTAIN_DROOP = 0.4;
 
@@ -85,6 +90,9 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const leaves: SkeletonLeaf[] = [];
   const leafGrowth: LeafGrowth[] = [];
   const leafSway: PartSway[] = [];
+  const hooks: SkeletonHook[] = [];
+  const hookWood: StrandWood[] = [];
+  const hooking = block.twining?.type === 'leafStalk';
   const tintRandom = createRandom(seed).fork('leaves').fork('tint');
   const half = definition.variation.color / 2;
   const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
@@ -93,10 +101,17 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
       const { segment, f } = leaf;
       const window = segments[segment]!;
       const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);
+      const unfold = { start, end: Math.min(start + LEAF_UNFOLD, 1) };
       leaves.push(leaf.leaf);
-      leafGrowth.push({ leaf: { start, end: Math.min(start + LEAF_UNFOLD, 1) }, twig: window, twigOrigin: strand.nodes[segment]!.position });
+      leafGrowth.push({ leaf: unfold, twig: window, twigOrigin: strand.nodes[segment]!.position });
       const ride = rides?.[f < 0.5 ? segment : segment + 1];
       leafSway.push({ base: sway[segment]! + (sway[segment + 1]! - sway[segment]!) * f, gain: 0, flutter: true, ...(ride && { ride }) });
+      const support = strand.nodes[segment]!.twining?.support;
+      if (hooking && support) {
+        const hook = hookRound(strand, leaf.leaf, support, block.radius * HOOK_RADIUS, seed);
+        hooks.push(hook);
+        hookWood.push(hookPart(hook, block.radius * HOOK_RADIUS, unfold, ride ?? null));
+      }
     }
   });
 
@@ -105,11 +120,11 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const fruit = strandFruit(definition, seed, wood, reach, random.fork('fruit'));
   const flowers = strandFlowers(definition, seed, wood, reach, random.fork('flowers'));
 
-  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts };
+  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts, hooks };
   return {
     skeleton,
     growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: fruit.growth, flowers: flowers.growth, roots: [] },
-    wood,
+    wood: [...wood, ...hookWood],
     leafGrowth,
     leafSway,
     fruitSway: fruit.sway,
@@ -117,6 +132,53 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
     levels: 1,
     // Clinging parts ride the Host: no trunk sway; Curtains sway by their distance from the last cling.
     wind: { height: CURTAIN_SWAY, trunk: false },
+  };
+}
+
+/**
+ * A leaf-stalk Twiner's curled leaf stalk (ADR 0037): from its leaf's place on the Strand, about one and a
+ * quarter turns round the Support's axis just off its surface, the Seed picking which way it curls.
+ */
+function hookRound(strand: ClimberStrand, leaf: SkeletonLeaf, support: { centre: Vec3; axis: Vec3; radius: number }, thickness: number, seed: number): SkeletonHook {
+  const { axis } = support;
+  const offset = sub(leaf.position, support.centre);
+  const centre = add(support.centre, scale(axis, dot(offset, axis)));
+  let e1 = sub(leaf.position, centre);
+  e1 = length(e1) > 1e-6 ? normalize(e1) : perpendicular(axis);
+  const e2 = cross(axis, e1);
+  const way = seedRandom(seed, `hook/${leaf.id}`) < 0.5 ? -1 : 1;
+  const radius = support.radius + thickness * 1.2;
+  const points: Vec3[] = [];
+  for (let j = 0; j <= HOOK_POINTS; j++) {
+    const f = j / HOOK_POINTS;
+    const angle = f * HOOK_TURNS * Math.PI * 2 * way;
+    points.push(add(add(centre, scale(axis, f * thickness * 4)), scale(add(scale(e1, cos(angle)), scale(e2, sin(angle))), radius)));
+  }
+  return { strand: strand.id, leaf: leaf.id, points };
+}
+
+/**
+ * A hook's wood: a thin Strand of its own that curls out over its leaf's unfold window and holds the Support
+ * (no sway of its own; on a Host Tree it Rides with its leaf's ride).
+ */
+function hookPart(hook: SkeletonHook, thickness: number, unfold: GrowthWindow, ride: RideSample | null): StrandWood {
+  const span = unfold.end - unfold.start;
+  const nodes = hook.points.map((position, j) => ({
+    position,
+    heading: normalize(sub(hook.points[Math.min(j + 1, hook.points.length - 1)]!, hook.points[Math.max(j - 1, 0)]!)),
+    normal: null,
+    distance: j,
+    free: 0,
+    released: false,
+    state: 0,
+  }));
+  return {
+    strand: { id: `${hook.leaf}/hook`, parent: hook.strand, level: 1, nodes },
+    sides: 3,
+    radii: nodes.map(() => thickness),
+    segments: nodes.slice(1).map((_, k) => ({ start: unfold.start + (span * k) / nodes.length, end: unfold.start + (span * (k + 1)) / nodes.length })),
+    sway: nodes.map(() => 0),
+    ...(ride && { rides: nodes.map(() => ride) }),
   };
 }
 
@@ -154,7 +216,8 @@ function strandLeaves(definition: ClimberDefinition, seed: number, strand: Climb
     const f = Math.min(Math.max((distance - a.distance) / STRAND_STEP, 0), 1);
     const tangent = normalize(sub(b.position, a.position));
     const side = i % 2 === 0 ? 1 : -1;
-    const hostNormal = f < 0.5 ? (a.normal ?? b.normal) : (b.normal ?? a.normal);
+    // A Twiner's leaves stand out from its stem (it never lies on a surface); a Clinger's lie on the Host.
+    const hostNormal = definition.climber.climbs === 'twine' ? null : f < 0.5 ? (a.normal ?? b.normal) : (b.normal ?? a.normal);
     const radius = radii[segment]! + (radii[segment + 1]! - radii[segment]!) * f;
     let direction: Vec3;
     let normal: Vec3;

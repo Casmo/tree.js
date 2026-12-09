@@ -1,11 +1,11 @@
 import { parseDefinition, type DefinitionOf, type PlantDefinition, type PlantDefinitionInput, type TreeDefinition } from '../definition';
 import { buildClimber, CLIMBER_MODES, generatePlant, type ClimberMode } from '../generator';
 import { hostContext, hostTreeMatrix, riddenTree, type Host, type HostTree } from '../host';
-import { DEFAULT_TRANSITION, Plant, type PlantOptions, type PlantReroutes } from './Plant';
+import { DEFAULT_TRANSITION, Plant, type PlantHostKind, type PlantOptions, type PlantReroutes } from './Plant';
 import { ClimberRerouter, timeSlicedRunner } from './reroute';
 import { resolveClimberLod, type ClimberLodOptions } from './strand-levels';
 
-export { DEFAULT_TRANSITION, Plant, type PlantEventMap, type PlantOptions } from './Plant';
+export { DEFAULT_TRANSITION, Plant, type PlantEventMap, type PlantHostKind, type PlantOptions } from './Plant';
 export type { AttachmentPoint, Host } from '../host';
 export type { ClimberMode } from '../generator';
 export { DEFAULT_CLIMBER_LIGHT, type ClimberLodOptions, type ClimberLodSettings } from './strand-levels';
@@ -104,14 +104,23 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
       runner: timeSlicedRunner(),
       commit: (next) => plant.applyReroute(next, tree && hostTreeMatrix(tree, plant)),
     });
-    plant.useReroutes(ridingKept(reroutes, tree), build.levels.full, transition);
+    plant.useReroutes(climberReroutes(plant, reroutes, tree), build.levels.full, transition);
+    plant.hostKind = hostKindOf(options.host, tree);
     return plant as unknown as Plant<DefinitionOf<I>>;
   }
   return new Plant(parsed, generatePlant(parsed, seed, context), plantOptions, ride) as unknown as Plant<DefinitionOf<I>>;
 }
 
-/** A Climber's Re-routes, whose setHost refuses a Host that Rides another Tree than the one it Rides (ADR 0025). */
-function ridingKept(reroutes: ClimberRerouter, tree: HostTree | undefined): PlantReroutes {
+/** What a Climber grows over (see `Plant.hostKind`). */
+function hostKindOf(host: Host | undefined, tree: HostTree | undefined): PlantHostKind {
+  return tree ? 'tree' : host?.objects?.length ? 'objects' : host?.points?.length ? 'points' : 'none';
+}
+
+/**
+ * A Climber's Re-routes as its Plant drives them: setHost refuses a Host that Rides another Tree than the one it
+ * Rides (ADR 0025), and keeps `plant.hostKind` up to date.
+ */
+function climberReroutes(plant: Plant, reroutes: ClimberRerouter, tree: HostTree | undefined): PlantReroutes {
   return {
     get rerouting() {
       return reroutes.rerouting;
@@ -124,6 +133,7 @@ function ridingKept(reroutes: ClimberRerouter, tree: HostTree | undefined): Plan
     setHost(host) {
       if (riddenTree(host) !== tree) throw new Error('A Climber keeps the Host Tree it Rides: a Host that Rides another Tree (or none where it rode one, or one where it rode none) needs a new Climber');
       reroutes.setHost(host);
+      plant.hostKind = hostKindOf(host, tree);
     },
     dispose: () => reroutes.dispose(),
   };

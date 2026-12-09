@@ -335,10 +335,12 @@ describe('Baked Tree: Material Features off', () => {
   // Without Tip Branches (ADR 0019), which came later and add branches.
   // The stylized broadleaf, which blooms at Season 0.02, was re-recorded in the one Tree re-baseline (#210): its blossom
   // no longer recolours leaves but is baked as Flowers (ADR 0026).
+  // All three were re-recorded once for the Baked Plant extras (ADR 0033: root metadata, `plantPart`); their
+  // binary chunk (the geometry) was checked to be byte-identical.
   const golden: [string, () => PlantDefinition, { seed: number; growth?: number; season?: number }, string][] = [
-    ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, 'd3c1b9d3a3dd5dfbce5f74a56bccfb37aaa382fdaebe2fef60b045e02c8d6d3e'],
-    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, 'eeacb640cdc2c3c049f0147249ca27c8ac5a0bb76231406814e7e19aa6c31111'],
-    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '883a9d503b07178d2d7efe82df57d42002a45b72c12530be1fdb1e37c0dc2150'],
+    ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, 'af254525f070f1fdb96b464143c20d85e8dd58cb9e73dd4603d2b9a304aaf408'],
+    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '0f83f916d268d0804879b5e332ecfbbce0959b76eb1af0fadf420afef0aa605d'],
+    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '49e63d2eb10b8f48fdbdeafdfd8a303b16863508e4c549daad52c3c216ea1907'],
   ];
   for (const [name, definition, options, hash] of golden) {
     it(`exports the same glTF as before (${name})`, async () => {

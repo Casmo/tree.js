@@ -602,13 +602,42 @@ export interface TreeBlock {
 }
 
 /**
- * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy); `scramble` leans on its Host,
- * arches over edges and tops and holds fast only where an Attachment Point ties it in (a Scrambler: the
- * climbing rose). Twiners (`twine`) join later.
+ * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy); `twine` winds round thin
+ * Supports (a Twiner: wisteria, clematis, ADR 0037); `scramble` leans on its Host, arches over edges and
+ * tops and holds fast only where an Attachment Point ties it in (a Scrambler: the climbing rose).
  */
-export type ClimbingWay = 'cling' | 'scramble';
+export type ClimbingWay = 'cling' | 'twine' | 'scramble';
 /** Every way of climbing this version of the library grows. */
-export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling', 'scramble'];
+export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling', 'twine', 'scramble'];
+
+/**
+ * Twining Type (GLOSSARY.md): how a Twiner holds its Support. `stem`: the shoot itself winds round as a
+ * helix (wisteria); `leafStalk`: the stem runs along the Support and curled leaf stalks hook round it (clematis).
+ */
+export type TwiningType = 'stem' | 'leafStalk';
+/** All Twining Types. */
+export const TWINING_TYPES: readonly TwiningType[] = ['stem', 'leafStalk'];
+
+/** Twining Hand (GLOSSARY.md): which way a stem Twiner winds, seen from above. */
+export type TwiningHand = 'anticlockwise' | 'clockwise';
+/** All Twining Hands. */
+export const TWINING_HANDS: readonly TwiningHand[] = ['anticlockwise', 'clockwise'];
+
+/**
+ * How a Twiner twines (ADR 0037): only in the Habit Block of a Climber that `climbs: 'twine'`. Supports are
+ * never declared: where a Strand touches its Host, it measures the Host's thickness there, and anything
+ * thinner than Max Support is a Support.
+ */
+export interface TwiningDefinition {
+  /** Twining Type: `'stem'` winds a helix, `'leafStalk'` runs along and hooks with its leaf stalks. */
+  type: TwiningType;
+  /** Twining Hand: which way a stem Twiner winds seen from above (*Wisteria sinensis*: anticlockwise). */
+  hand: TwiningHand;
+  /** Pitch, metres (> 0): how far a stem Twiner climbs along its Support per full turn. */
+  pitch: number;
+  /** Max Support, metres (> 0): the thickest Support it can wind round, as a diameter (wisteria about 0.2, clematis about 0.03). */
+  maxSupport: number;
+}
 
 /**
  * A Climber Sculpt (ADR 0031). Climber Sculpts come with their own ticket; until then a Climber's
@@ -621,8 +650,10 @@ export type ClimberSculpt = never;
  * is never part of the Definition: the app gives it at `createPlant`.
  */
 export interface ClimberBlock {
-  /** How it climbs: `'cling'` (any surface, like ivy) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
+  /** How it climbs: `'cling'` (any surface, like ivy), `'twine'` (round thin Supports, a Twiner) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
   climbs: ClimbingWay;
+  /** How a Twiner twines: present exactly when `climbs` is `'twine'` (filled from DEFAULT_TWINING when left out). */
+  twining?: TwiningDefinition;
   /**
    * Reach range `[min, max]`, metres (> 0, min <= max): how far its Strands grow from the Rooting Point
    * along themselves when fully grown. The Seed picks the Reach in this range; the app may lower it per

@@ -26,7 +26,7 @@ export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSamp
 export { CLIMBER_MODES, type Box, type ClimberMode, type HostChange, type Replay, type Routing } from './strands';
 export { buildClimber, climberSteps, type ClimberBuild, type ClimberJob } from './reroute';
 export type { BranchWood, GrowContext, HabitSkeleton, SkeletonBuilder, StrandWood, WoodPart } from './habit';
-export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonOf, StrandNode, TreeSkeleton, Vec3 } from './types';
+export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonHook, SkeletonOf, StrandNode, TreeSkeleton, TwinedSupport, TwineState, Vec3 } from './types';
 /** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
 const SKELETON_BUILDERS: { [H in Habit]: SkeletonBuilder<Extract<PlantDefinition, { habit: H }>> } = {
   tree: buildTreeSkeleton,

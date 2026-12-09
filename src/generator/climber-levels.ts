@@ -83,7 +83,7 @@ export function lightClimberSkeleton(built: HabitSkeleton, definition: ClimberDe
 
 /**
  * The Strand chunks of a Climber's meshes. The wood is one part per Strand (`woodIndices` in `built.wood`
- * order); leaves, Fruit and Flowers are one fixed-size piece each, in skeleton order, on the Strand their
+ * order; a leaf-stalk Twiner's hooks go with the Strand they grow on); leaves, Fruit and Flowers are one fixed-size piece each, in skeleton order, on the Strand their
  * `branch` names (one that names no Strand counts as the first Strand's).
  */
 export function strandChunks(built: HabitSkeleton, woodIndices: readonly number[], data: PlantData): StrandChunks {
@@ -111,7 +111,7 @@ export function strandChunks(built: HabitSkeleton, woodIndices: readonly number[
   };
   return {
     wood: chunks(
-      built.wood.map((part) => ('strand' in part ? (strandOf.get(part.strand.id) ?? 0) : 0)),
+      built.wood.map((part) => ('strand' in part ? (strandOf.get(part.strand.id) ?? strandOf.get(part.strand.parent ?? '') ?? 0) : 0)),
       (i) => woodIndices[i]!,
     ),
     leaves: pieces(skeleton.leaves, data.leaves.indices.length),

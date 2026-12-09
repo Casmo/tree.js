@@ -268,6 +268,39 @@ export interface StrandNode {
   attachment?: string;
   /** The Strand's random state after this node: replaying from here continues with it. */
   state: number;
+  /** A Twiner's own state here (ADR 0037); absent for every other Climber. */
+  twining?: TwineState;
+}
+
+/** A Support a Twiner is wound on (ADR 0037), as it measured it where it holds it. */
+export interface TwinedSupport {
+  /** A point on the Support's axis, level with the node. */
+  centre: Vec3;
+  /** Unit axis of the Support, the way the Strand runs along it (up, on anything not level). */
+  axis: Vec3;
+  /** The Support's radius there (half its measured thickness), metres. */
+  radius: number;
+}
+
+/**
+ * Where a Twiner's Strand is in its search and hold (ADR 0037), stored in every node so a Strand replays
+ * from any of them. A node held by a Support has `support`; a free one leans, flops or sprawls and searches.
+ */
+export interface TwineState {
+  /** The Support it is wound on here, or null where it is not on one. */
+  support: TwinedSupport | null;
+  /** True on a Leader: only a Leader lets go of a level Support to look higher. */
+  leader: boolean;
+  /** Metres it has run along a level Support. */
+  along: number;
+  /** It takes hold only of Supports above this height (set when a Leader lets go of a level Support), or null. */
+  above: number | null;
+  /** The point on a Support within Reach it is heading for (its last search's find), or null. */
+  target: Vec3 | null;
+  /** The distance of its last search for a Support, or null before the first. */
+  searched: number | null;
+  /** It takes hold of no Support before this distance (a Side Strand leaving its Leader's Support). */
+  holdFrom: number;
 }
 
 /**
@@ -301,6 +334,18 @@ export interface ClimberSkeleton {
   fruit: SkeletonFruit[];
   /** Flowers on the adult part of the Strands, counted per metre; `branch` is the Strand id. */
   flowers: SkeletonFlower[];
+  /** A leaf-stalk Twiner's curled leaf stalks hooked round its Supports (ADR 0037); empty for every other Climber. */
+  hooks: SkeletonHook[];
+}
+
+/** A curled leaf stalk of a leaf-stalk Twiner, hooked round the Support where its leaf grows (ADR 0037). */
+export interface SkeletonHook {
+  /** The Strand it grows on. */
+  strand: string;
+  /** The id of the leaf whose stalk it is. */
+  leaf: string;
+  /** Its centre line, from the Strand round the Support. */
+  points: Vec3[];
 }
 
 /** The skeleton of a Plant of any Habit, as its Habit's skeleton builder grew it; narrow it on `habit`. */

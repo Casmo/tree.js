@@ -4,7 +4,7 @@ import type { Node } from 'three/webgpu';
 import { isPaintedShading, type PlantDefinition } from '../definition';
 import { flowerTracks, fruitTracks } from '../season/profile';
 import type { TextureOptions } from '../textures';
-import { applyGroundTint } from './ground-tint';
+import { applyGroundTint, groundTintOf } from './ground-tint';
 import { applyBarkMaps, applyLeafMap } from './maps';
 import { PaintedNodeMaterial, paintLeafMasses } from './painted';
 import { createShadedMaterial, isFlatShading } from './shading';
@@ -23,7 +23,7 @@ export { EnchantedNodeMaterial } from './enchanted';
  * load through `textures` (base path / URL overrides, see `TextureOptions`).
  *
  * `growth`: the Growth node the material's `positionNode` grows the tree with (default: fully grown).
- * A Ground Tint (`materials.bark.groundTint`) is measured on that grown position; without one it is unused.
+ * A Ground Tint (`materials.bark.groundTint`, never on a Climber) is measured on that grown position; without one it is unused.
  */
 export function createBarkMaterial(
   definition: PlantDefinition,
@@ -32,7 +32,8 @@ export function createBarkMaterial(
 ): MeshStandardNodeMaterial {
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js bark';
-  material.userData.plantPart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it
+  material.userData.plantPart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it, and the part and Habit at a pixel
+  material.userData.plantHabit = definition.habit;
   // Whimsical bark: candy stripes in the tree's accent colour, winding with a Corkscrew (pass the per-tree Definition).
   const plain = color(definition.materials.bark.color);
   const base = definition.materials.shading === 'whimsical' ? candyStripes(plain, definition) : plain;
@@ -40,7 +41,7 @@ export function createBarkMaterial(
   const shaded = isFlatShading(definition.materials.shading)
     ? base
     : mix(base.mul(0.75), base, uv().y.clamp(0, 1).pow(float(0.5)));
-  const { groundTint } = definition.materials.bark;
+  const groundTint = groundTintOf(definition);
   const tinted = groundTint ? applyGroundTint(shaded, groundTint, growth) : shaded;
   material.colorNode = applyBarkMaps(material, definition.materials.bark, tinted, textures);
   material.roughness = definition.materials.bark.roughness;
@@ -65,6 +66,7 @@ export function createLeafMaterial(
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js leaves';
   material.userData.plantPart = 'leaves';
+  material.userData.plantHabit = definition.habit;
   material.color.set(definition.season.leafColor[0]!.value);
   material.vertexColors = true;
   material.side = DoubleSide;
@@ -89,6 +91,7 @@ export function createFruitMaterial(definition: PlantDefinition): MeshStandardNo
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js fruit';
   material.userData.plantPart = 'fruit';
+  material.userData.plantHabit = definition.habit;
   material.color.set(fruitTracks(definition.season).fruitColor[0]!.value);
   material.vertexColors = true;
   material.roughness = FRUIT_ROUGHNESS;
@@ -108,6 +111,7 @@ export function createFlowerMaterial(definition: PlantDefinition): MeshStandardN
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js flowers';
   material.userData.plantPart = 'flowers';
+  material.userData.plantHabit = definition.habit;
   material.color.set(flowerTracks(definition.season).flowerColor[0]!.value);
   material.vertexColors = true;
   material.roughness = FLOWER_ROUGHNESS;

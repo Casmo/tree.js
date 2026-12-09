@@ -80,6 +80,22 @@ describe('buildClimber: a per-Strand replay (ADR 0029)', () => {
     }
   });
 
+  it('replays a Twiner to the fresh result when a Support moves', () => {
+    const twiner = parseDefinition({ schemaVersion: 4, habit: 'climber', climber: { climbs: 'twine' } }) as ClimberDefinition;
+    const post = (x: number) => box(0.08, 2.5, 0.08, x, 1.25, -0.3);
+    for (const seed of [1, 2]) {
+      const far = post(1.2);
+      const before = { objects: [post(0.1), far] };
+      const routed = buildClimber({ definition: twiner, seed, context: hostContext(before) });
+      const moved = post(0.4);
+      const after = { objects: [moved, far] };
+      const fresh = buildClimber({ definition: twiner, seed, context: hostContext(after) });
+      expect(hashPlantData(fresh.levels.full.data)).not.toBe(hashPlantData(routed.levels.full.data));
+      const replayed = buildClimber({ definition: twiner, seed, context: hostContext(after), replay: { routing: routed.routing, change: union(around(post(0.1)), around(moved)) } });
+      expect(hashPlantData(replayed.levels.full.data), `seed ${seed}`).toBe(hashPlantData(fresh.levels.full.data));
+    }
+  });
+
   it('runs in steps, one Strand at a time, to the same result', async () => {
     const { climberSteps } = await import('./reroute');
     const context = hostContext({ objects: [wall()] });

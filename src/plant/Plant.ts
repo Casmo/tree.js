@@ -14,7 +14,7 @@ import {
   type Object3D,
   type Object3DEventMap,
 } from 'three/webgpu';
-import { select, uniform } from 'three/tsl';
+import { modelWorldMatrix, select, uniform, vec3, vec4 } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import type { ClimberBuild, ClimberLevel, ClimberLevels, GeometryBuffers, PlantData, SkeletonOf } from '../generator';
 import { clampGrowth, growthOptionsOf, growthPosition, rideGrowthPosition, type RerouteUniforms } from '../growth';
@@ -161,6 +161,8 @@ interface Playing {
 export const DEFAULT_TRANSITION = 1.5;
 
 const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+/** What a Climber grows over (see {@link Plant.hostKind}). */
+export type PlantHostKind = 'tree' | 'objects' | 'points' | 'none';
 
 /** A riding Climber's link to its Host Tree, on the GPU. */
 interface Riding extends RideFrame {
@@ -217,6 +219,14 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
    */
   readonly hostTree: Plant | null;
   private readonly riding: Riding | null;
+  /** The Climbers riding this Tree (ADR 0025), in the order they were created; removed when disposed. */
+  private readonly riderSet = new Set<Plant>();
+  /**
+   * @internal What this Climber grows over (ADR 0033 `host` in a Baked Plant's root): `tree` when it Rides a
+   * Host Tree, else `objects` (Host objects given), `points` (Attachment Points only) or `none`. Set by
+   * `createPlant`; always `none` for other Habits.
+   */
+  hostKind: PlantHostKind = 'none';
   /** The Growth this Plant is drawn at (a riding Climber's, capped by its Host Tree's). */
   private readonly effectiveGrowthNode: Node<'float'>;
   private readonly features: LiveMaterialFeatures;
@@ -250,6 +260,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.growthUniform = uniform(clampGrowth(options.growth ?? 1));
     this.riding = ride ? ridingOf(ride) : null;
     this.hostTree = ride?.tree ?? null;
+    ride?.tree.riderSet.add(this);
     // A riding Climber's own Growth is capped by its Host Tree's (ADR 0025).
     const growth = this.riding ? this.growthUniform.min(this.riding.tree.growthUniform) : this.growthUniform;
     this.effectiveGrowthNode = growth;
@@ -347,8 +358,11 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.features = new LiveMaterialFeatures(definition, [
       { leaf, materials: [bark, leaf, fruit, flowers], crown: data.crown, growth },
     ]);
-    // Hooks get the Season and Growth the Plant is drawn with (ADR 0036).
-    const inputs = { season: seasonNode, growth };
+    // Hooks get the Season and Growth the Plant is drawn with, and where it roots (ADR 0036): a Climber's
+    // Rooting Point is settled on its Host, so it is not the Plant's origin.
+    const rooting = data.skeleton.habit === 'climber' ? new Vector3(...data.skeleton.rootingPoint) : null;
+    const plantPosition = rooting ? (modelWorldMatrix.mul(vec4(vec3(rooting), 1)).xyz as Node<'vec3'>) : undefined;
+    const inputs = { habit: definition.habit, season: seasonNode, growth, plantPosition };
     this.hooks = new LiveShaderHooks(
       [
         partHookTarget('bark', bark, this.wood.geometry, inputs),
@@ -693,10 +707,24 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     return this.riding ? Math.min(this.growth, this.riding.tree.growth) : this.growth;
   }
 
+  /** @internal The Climbers riding this Tree (ADR 0025), in the order they were created. Empty for other Plants. */
+  get riders(): readonly Plant[] {
+    return [...this.riderSet];
+  }
+
+  /**
+   * @internal Where this riding Climber's Host Tree sits: Tree space → Climber space, as routed (ADR 0025). null
+   * without a Host Tree.
+   */
+  get hostTreeMatrix(): Matrix4 | null {
+    return this.riding?.toClimber.value.clone() ?? null;
+  }
+
   /** Frees the GPU resources (geometries and materials) of this tree and removes it from its parent. */
   override dispose(): void {
     this.reroutes?.dispose();
     this.endTransition();
+    this.hostTree?.riderSet.delete(this);
     this.hooks.dispose();
     this.strandLevels?.dispose();
     this.traverse((object) => {
