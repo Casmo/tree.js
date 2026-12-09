@@ -5,6 +5,7 @@ import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
 import type { RideSample } from './host-surface';
 import { strandRides } from './ride';
 import { strandFlowers, strandFruit } from './strand-parts';
+import { sculptStrands } from './strand-sculpt';
 import { strandRings, twistStrand } from './strand-twist';
 import { routeClimber, STRAND_STEP, type Routing, type StrandRules } from './strands';
 import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
@@ -71,14 +72,15 @@ export function strandTime(rules: StrandRules, level: number, distance: number):
 }
 
 /**
- * The second half of {@link buildClimberSkeleton}: a routing dressed as a skeleton, with Growth windows,
+ * The second half of {@link buildClimberSkeleton}: a routing sculpted (ADR 0031) and dressed as a skeleton, with Growth windows,
  * leaves, Flowers and Fruit, Wind sway and what it Rides. A pure function of its inputs, so a replayed
  * routing that equals a fresh one dresses the same.
  */
 export function dressClimber(definition: ClimberDefinition, seed: number, routing: Routing, rules: StrandRules, context: GrowContext): HabitSkeleton {
   const block = definition.climber;
   const { reach } = rules;
-  const { strands } = routing;
+  // The Sculpt pass (ADR 0031): on the routed Strands, before anything is laid on them.
+  const { strands, coverage, dormant } = sculptStrands(routing.strands, block.sculpts, seed);
   // Riding a Host Tree (ADR 0025): what each node copies from the Tree's wood where it clings.
   const rides = strandRides(strands, context.host, rules.clearance + STRAND_STEP);
 
@@ -115,6 +117,8 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
   wood.forEach(({ strand, segments, sway, radii, rides }) => {
     for (const leaf of strandLeaves(definition, seed, strand, radii, tint)) {
+      // Leaves Sculpts: a leaf stays while its own stable random number is below the coverage there, so more coverage only adds leaves.
+      if (seedRandom(seed, `sculpt/${leaf.leaf.id}`) >= coverage(strand.id, leaf.distance)) continue;
       const { segment, f } = leaf;
       const window = segments[segment]!;
       const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);
@@ -138,7 +142,7 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const fruit = strandFruit(definition, seed, wood, reach, random.fork('fruit'));
   const flowers = strandFlowers(definition, seed, wood, reach, random.fork('flowers'));
 
-  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts, hooks };
+  const skeleton: ClimberSkeleton = { habit: 'climber', rootingPoint: routing.rootingPoint, reach, groundCover: routing.groundCover, strands, leaves, fruit: fruit.parts, flowers: flowers.parts, hooks, dormant };
   return {
     skeleton,
     growth: { branches: [], leaves: leafGrowth.map((g) => g.leaf), fruit: fruit.growth, flowers: flowers.growth, roots: [] },

@@ -14,6 +14,8 @@ hard-coded string and Tree Site / Tree Editor change.
   Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree. They follow Host
   changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
   transition; `rerouting`, the `rerouted` event and `await plant.settled` report it.
+- Climber Sculpts (`cut`, `leaves`, `move`) address a Strand and a distance along it, are reapplied after every
+  Re-route, and lie Dormant (`skeleton.dormant`) where their point is not reached.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
 - Forests of Shrubs, and Forests dressed with a Climber (Dressed Variants, `dress` and `forest.climberGrowth`),
   with the Climber in every Detail Level.

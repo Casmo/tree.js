@@ -30,6 +30,10 @@ import {
   type BarkMaterialDefinition,
   type BranchLevelDefinition,
   type ClimberBlock,
+  type ClimberCutSculpt,
+  type ClimberLeavesSculpt,
+  type ClimberMoveSculpt,
+  type ClimberSculpt,
   type TwiningDefinition,
   type CutSculpt,
   type FlowerPalette,
@@ -234,6 +238,13 @@ const treeSculpt = tagged<TreeSculpt>('action', {
   leaves: obj<LeavesSculpt>({ action: literal('leaves'), seed: finite, path: branchPath, coverage: unit }) as Schema<TreeSculpt>,
 });
 
+const strandId = leaf<string>('a Strand id like "0" (a Leader) or "0.12" (a Side Strand)', (v) => typeof v === 'string' && /^\d+(\.\d+)?$/.test(v));
+const climberSculpt = tagged<ClimberSculpt>('action', {
+  cut: obj<ClimberCutSculpt>({ action: literal('cut'), seed: finite, strand: strandId, distance: nonNegative }) as Schema<ClimberSculpt>,
+  leaves: obj<ClimberLeavesSculpt>({ action: literal('leaves'), seed: finite, strand: strandId, distance: nonNegative, coverage: unit }) as Schema<ClimberSculpt>,
+  move: obj<ClimberMoveSculpt>({ action: literal('move'), seed: finite, strand: strandId, distance: nonNegative, rotation: vec3, scale: positive }) as Schema<ClimberSculpt>,
+});
+
 /** The `tree` Habit Block (ADR 0035): a trunk, branch levels, optional Roots and the Sculpts on them. */
 const treeBlockFields: { [K in keyof TreeBlock]-?: Schema<TreeBlock[K]> } = {
   trunk: obj<TrunkDefinition>({
@@ -294,9 +305,7 @@ const climberBlockFields: { [K in keyof ClimberBlock]-?: Schema<ClimberBlock[K]>
   ...twistFields,
   // On a Strand Twists count per metre, not only whole numbers.
   twists: optional(range(0.25, 16)),
-  sculpts: refine(arr(leaf<never>('a Climber Sculpt', () => true)), (list) =>
-    list.length > 0 ? ['0', 'is a Climber Sculpt, which this version of @casmo/tree.js does not grow yet'] : null,
-  ),
+  sculpts: arr(climberSculpt),
 };
 
 /**

@@ -7,6 +7,9 @@ import { extendDefinition, type DefinitionPatch, type Sculpt, type PlantDefiniti
 /** True if `path` is `root` or grows from it. */
 export const inSubtree = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
 
+/** True for a Tree or Shrub Sculpt on branch `root` or anything growing from it (a Climber Sculpt names a Strand instead). */
+const onBranch = (sculpt: Sculpt, root: string): boolean => 'path' in sculpt && inSubtree(sculpt.path, root);
+
 /** Every Sculpt of the Definition, in its Habit Block (a Tree's and a Shrub's Sculpts are alike). */
 export const allSculpts = (definition: PlantDefinition): Sculpt[] =>
   definition.habit === 'tree' ? definition.tree.sculpts : definition.habit === 'shrub' ? definition.shrub.sculpts : definition.climber.sculpts;
@@ -25,7 +28,7 @@ function withSculpts<D extends PlantDefinition>(definition: D, sculpts: Sculpt[]
  * cut-off part are dropped (they no longer show).
  */
 export function cutBranch<D extends PlantDefinition>(definition: D, seed: number, path: string): D {
-  const kept = allSculpts(definition).filter((s) => s.seed !== seed || !inSubtree(s.path, path));
+  const kept = allSculpts(definition).filter((s) => s.seed !== seed || !onBranch(s, path));
   return withSculpts(definition, [...kept, { seed, path, action: 'cut' }]);
 }
 
@@ -42,14 +45,14 @@ export interface MoveDelta {
  */
 export function moveBranch<D extends PlantDefinition>(definition: D, seed: number, path: string, delta: MoveDelta): D {
   const sculpts = allSculpts(definition);
-  const related = (s: Sculpt) => s.seed === seed && s.action === 'move' && (inSubtree(s.path, path) || inSubtree(path, s.path));
+  const related = (s: Sculpt) => s.seed === seed && s.action === 'move' && 'path' in s && (inSubtree(s.path, path) || inSubtree(path, s.path));
   let last = -1;
   sculpts.forEach((s, i) => {
     if (related(s)) last = i;
   });
   const existing = last >= 0 ? sculpts[last]! : null;
   const rotation = new Quaternion(...delta.rotation);
-  if (existing?.action === 'move' && existing.path === path) {
+  if (existing?.action === 'move' && 'path' in existing && existing.path === path) {
     const total = rotation.multiply(new Quaternion().setFromEuler(new Euler(...existing.rotation, 'XYZ')));
     const merged: Sculpt = { ...existing, rotation: eulerTuple(total), scale: existing.scale * delta.scale };
     return withSculpts(definition, sculpts.map((s, i) => (i === last ? merged : s)));
@@ -70,7 +73,7 @@ function eulerTuple(rotation: Quaternion): [number, number, number] {
 export function paintLeaves<D extends PlantDefinition>(definition: D, seed: number, paths: readonly string[], coverage: number): D {
   let sculpts = allSculpts(definition);
   for (const path of paths) {
-    sculpts = sculpts.filter((s) => !(s.seed === seed && s.action === 'leaves' && s.path === path));
+    sculpts = sculpts.filter((s) => !(s.seed === seed && s.action === 'leaves' && 'path' in s && s.path === path));
     if (leafCoverage(sculpts, seed, path) !== coverage) sculpts = [...sculpts, { seed, path, action: 'leaves', coverage }];
   }
   return sculpts === allSculpts(definition) ? definition : withSculpts(definition, sculpts);
@@ -79,7 +82,7 @@ export function paintLeaves<D extends PlantDefinition>(definition: D, seed: numb
 /** The painted leaf coverage of branch `path` on `seed` (the last paint covering it wins; 1 if unpainted). */
 export function leafCoverage(sculpts: readonly Sculpt[], seed: number, path: string): number {
   let coverage = 1;
-  for (const s of sculpts) if (s.seed === seed && s.action === 'leaves' && inSubtree(path, s.path)) coverage = s.coverage;
+  for (const s of sculpts) if (s.seed === seed && s.action === 'leaves' && 'path' in s && inSubtree(path, s.path)) coverage = s.coverage;
   return coverage;
 }
 

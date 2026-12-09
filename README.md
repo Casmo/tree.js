@@ -457,7 +457,7 @@ The `climber` Habit Block holds `climbs` (`'cling'`, `'twine'` or `'scramble'`),
 [Twiners](#twiners)), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`, `density`, `hang`, `leaderLag`,
 `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the juvenile/adult split, a fraction of the
 Reach), `radius`, `sides` and `sections` (Sections per metre; the Style's polygon detail), the Twist fields (set
-by a Fantasy Style; `twists` counts per metre, see [Styles](#styles)) and `sculpts`. `plant.data.skeleton` (narrow it on
+by a Fantasy Style; `twists` counts per metre, see [Styles](#styles)) and `sculpts` (see [Sculpts on Climbers](#sculpts-on-climbers)). `plant.data.skeleton` (narrow it on
 `habit === 'climber'`) has the routed `strands` with their nodes.
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
@@ -510,6 +510,50 @@ await ivy.settled; // no Re-route waiting or running and no transition playing
 `watchHost: false` turns the watch off for apps that report every change themselves. A SkinnedMesh's pose is not
 watched (call `hostChanged`). A Climber keeps the Host Tree it Rides: `setHost` with a Host that Rides another
 Tree throws.
+
+### Sculpts on Climbers
+
+A Climber Sculpt names a **Strand** and a distance along it, so it follows "the same Strand" on any Host: `strand`
+is a Leader (`'0'`, `'1'`, ...) or one of its Side Strands (`'0.12'`, the ids in `plant.data.skeleton.strands`) and
+`distance` is metres along the Strand from its start. Like every Sculpt it applies only on its `seed`, in order.
+
+- `cut` prunes the Strand from its point onward, together with the Side Strands growing past that point
+  (`distance: 0` removes the whole Strand).
+- `leaves` sets the leaf `coverage` (0..1) from its point onward, Side Strands past it included; a later
+  `leaves` Sculpt further on sets its own coverage there. More coverage only ever adds leaves.
+- `move` rotates (`rotation`, Euler XYZ radians in the Climber's space) and scales (`scale`) a **free** part (a
+  Curtain, or a Strand strung through the air) about its last cling, with the Side Strands growing off it. The
+  moved part keeps its length along the Strand, so it grows and sways from that cling as before. Clinging parts
+  never move: cling wins.
+
+Sculpts are a pure pass after every routing and every Re-route, so they are reapplied to the new Strand shapes,
+cut parts never grow out in a transition, and a settled sculpted Climber still equals a fresh `createPlant`. A
+Sculpt whose point does not exist on the current routing (the Strand is shorter or gone on this Host, or the part a
+`move` would turn clings anywhere) is a **Dormant Sculpt**: it stays in the Definition, does nothing, and acts again
+once the Strand reaches that point. `skeleton.dormant` lists the indices (into `climber.sculpts`) of the Dormant
+Sculpts of the current Seed; being Dormant is never saved. To keep a window free on every Seed, give the Host a
+Clear Zone instead.
+
+```ts
+import { createPlant, type ClimberDefinitionInput, type ClimberSkeleton, type Host } from '@casmo/tree.js';
+
+declare const host: Host;
+
+const ivy: ClimberDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'climber',
+  climber: {
+    sculpts: [
+      { seed: 3, strand: '0', distance: 1.5, action: 'cut' },
+      { seed: 3, strand: '2.8', distance: 0, action: 'leaves', coverage: 0.3 },
+      { seed: 3, strand: '1', distance: 2.4, action: 'move', rotation: [0, 0.4, 0], scale: 0.8 },
+    ],
+  },
+};
+const plant = createPlant(ivy, { seed: 3, host });
+const { dormant } = plant.data.skeleton as ClimberSkeleton;
+console.log(`${dormant.length} Sculpts not reached on this Host`);
+```
 
 ### Twiners
 
