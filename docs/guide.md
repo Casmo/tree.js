@@ -2539,6 +2539,16 @@ Styles, the Seasons, weather and Scene Pipelines on a turntable) is rendered fra
 for 1080x1080 (1:1), `-- --format all` for all three; `-- --stills 3,15,24` for a few PNG stills, `-- --from 20 --to 26` for a
 part, `-- --swiftshader` without a GPU). The MP4s in `docs/promo/` are stored with Git LFS (`git lfs install` before
 cloning to get the videos instead of pointer files). Open `/scripts/promo-video/?live=1` on `npm run dev` to watch it play live.
+The garden promo video (rendered by `npm run promo-garden` into the git-ignored `garden-x.mp4` 1920x1080 for X,
+`garden-instagram.mp4` 1080x1920 for Reels and `garden-linkedin.mp4` 1080x1080; 60 s loops at 60 fps; the videos are not
+committed) shows Trees, Shrubs and Climbers together: a hero tree, ivy riding
+it, Boston ivy and Virginia creeper on a ruin, wisteria and clematis twining a pergola, a climbing rose on a fence, hydrangeas
+and roses, through spring to winter, a storm, snow, five more Styles and an Enchanted night, on a camera that glides round
+the garden. `npm run promo-garden` takes the same options as `promo-video` (`-- --format x|instagram|linkedin|all`).
+Its props are temporary stand-ins from [Polyfork](https://polyfork.dev) (CC BY 4.0, see
+[`scripts/promo-garden/CREDITS.md`](../scripts/promo-garden/CREDITS.md)), downloaded into the git-ignored
+`scripts/promo-garden/assets/` on the first run. Watch it live at `/scripts/promo-garden/?live=1` on `npm run dev` (after
+`node scripts/promo-garden/fetch-assets.mjs`).
 Design decisions live in [`docs/adr`](adr), the vocabulary in [`GLOSSARY.md`](../GLOSSARY.md).
 
 ## License
