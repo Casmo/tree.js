@@ -1,0 +1,607 @@
+{
+ "machine": "NVIDIA GeForce RTX 2080 (8 GB, driver 595.99), AMD Ryzen 9 7900, 32 GB, Linux, Chromium 159 WebGPU on Vulkan, 1920x1080, three r187",
+ "date": "2026-12-09",
+ "results": [
+  {
+   "query": "scene=forest&count=1000&lod=0&anim=none",
+   "buildMs": 340,
+   "frameTime": {
+    "frames": 120,
+    "average": 10.01,
+    "p95": 10.3
+   },
+   "update": {
+    "frames": 120,
+    "average": 0,
+    "p95": 0
+   },
+   "drawCalls": 14,
+   "triangles": 13405203
+  },
+  {
+   "query": "scene=forest&count=1000&lod=1&anim=none",
+   "buildMs": 628,
+   "frameTime": {
+    "frames": 120,
+    "average": 6.57,
+    "p95": 7.1
+   },
+   "update": {
+    "frames": 120,
+    "average": 0,
+    "p95": 0
+   },
+   "drawCalls": 30,
+   "triangles": 2374959,
+   "levels": {
+    "full": 43,
+    "light": 596,
+    "impostor": 464
+   }
+  },
+  {
+   "query": "scene=forest&count=1000&lod=1&anim=season",
+   "buildMs": 632,
+   "frameTime": {
+    "frames": 120,
+    "average": 7.27,
+    "p95": 8.1
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.4,
+    "p95": 1
+   },
+   "drawCalls": 30,
+   "triangles": 2374959,
+   "levels": {
+    "full": 43,
+    "light": 596,
+    "impostor": 464
+   }
+  },
+  {
+   "query": "scene=forest&count=1000&lod=1&anim=grow",
+   "buildMs": 621,
+   "frameTime": {
+    "frames": 120,
+    "average": 6.32,
+    "p95": 7.6
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.69,
+    "p95": 1.2
+   },
+   "drawCalls": 30,
+   "triangles": 3525877,
+   "levels": {
+    "full": 43,
+    "light": 979,
+    "impostor": 0
+   }
+  },
+  {
+   "query": "scene=forest&count=5000&lod=0&anim=none",
+   "buildMs": 465,
+   "frameTime": {
+    "frames": 120,
+    "average": 32.5,
+    "p95": 33
+   },
+   "update": {
+    "frames": 120,
+    "average": 0,
+    "p95": 0
+   },
+   "drawCalls": 14,
+   "triangles": 67009363
+  },
+  {
+   "query": "scene=forest&count=5000&lod=1&anim=none",
+   "buildMs": 629,
+   "frameTime": {
+    "frames": 120,
+    "average": 7.96,
+    "p95": 8.2
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.0,
+    "p95": 0
+   },
+   "drawCalls": 30,
+   "triangles": 3763817,
+   "levels": {
+    "full": 35,
+    "light": 1081,
+    "impostor": 4093
+   }
+  },
+  {
+   "query": "scene=forest&count=5000&lod=1&anim=season",
+   "buildMs": 682,
+   "frameTime": {
+    "frames": 120,
+    "average": 10.25,
+    "p95": 12.3
+   },
+   "update": {
+    "frames": 120,
+    "average": 1.43,
+    "p95": 1.9
+   },
+   "drawCalls": 30,
+   "triangles": 3763817,
+   "levels": {
+    "full": 35,
+    "light": 1081,
+    "impostor": 4093
+   }
+  },
+  {
+   "query": "scene=forest&count=5000&lod=1&anim=grow",
+   "buildMs": 619,
+   "frameTime": {
+    "frames": 120,
+    "average": 12.04,
+    "p95": 13
+   },
+   "update": {
+    "frames": 120,
+    "average": 2.65,
+    "p95": 3.2
+   },
+   "drawCalls": 30,
+   "triangles": 15489603,
+   "levels": {
+    "full": 35,
+    "light": 4984,
+    "impostor": 0
+   }
+  },
+  {
+   "query": "scene=forest&count=10000&lod=0&anim=none",
+   "buildMs": 554,
+   "frameTime": {
+    "frames": 120,
+    "average": 61.18,
+    "p95": 62
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.0,
+    "p95": 0
+   },
+   "drawCalls": 14,
+   "triangles": 134041043
+  },
+  {
+   "query": "scene=forest&count=10000&lod=1&anim=none",
+   "buildMs": 672,
+   "frameTime": {
+    "frames": 120,
+    "average": 9.15,
+    "p95": 10
+   },
+   "update": {
+    "frames": 120,
+    "average": 0,
+    "p95": 0
+   },
+   "drawCalls": 30,
+   "triangles": 3858715,
+   "levels": {
+    "full": 33,
+    "light": 1110,
+    "impostor": 9096
+   }
+  },
+  {
+   "query": "scene=forest&count=10000&lod=1&anim=season",
+   "buildMs": 623,
+   "frameTime": {
+    "frames": 120,
+    "average": 13.52,
+    "p95": 17.1
+   },
+   "update": {
+    "frames": 120,
+    "average": 2.82,
+    "p95": 3.9
+   },
+   "drawCalls": 30,
+   "triangles": 3858715,
+   "levels": {
+    "full": 33,
+    "light": 1110,
+    "impostor": 9096
+   }
+  },
+  {
+   "query": "scene=forest&count=10000&lod=1&anim=grow",
+   "buildMs": 639,
+   "frameTime": {
+    "frames": 120,
+    "average": 20.5,
+    "p95": 21.4
+   },
+   "update": {
+    "frames": 120,
+    "average": 4.91,
+    "p95": 5.4
+   },
+   "drawCalls": 30,
+   "triangles": 30527607,
+   "levels": {
+    "full": 33,
+    "light": 9986,
+    "impostor": 0
+   }
+  },
+  {
+   "query": "scene=forest&count=25000&lod=0&anim=none",
+   "buildMs": 934,
+   "frameTime": {
+    "frames": 120,
+    "average": 150.09,
+    "p95": 151.3
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.0,
+    "p95": 0
+   },
+   "drawCalls": 14,
+   "triangles": 335192483
+  },
+  {
+   "query": "scene=forest&count=25000&lod=1&anim=none",
+   "buildMs": 710,
+   "frameTime": {
+    "frames": 120,
+    "average": 12.18,
+    "p95": 12.6
+   },
+   "update": {
+    "frames": 120,
+    "average": 0,
+    "p95": 0
+   },
+   "drawCalls": 30,
+   "triangles": 4004475,
+   "levels": {
+    "full": 34,
+    "light": 1114,
+    "impostor": 24080
+   }
+  },
+  {
+   "query": "scene=forest&count=25000&lod=1&anim=season",
+   "buildMs": 691,
+   "frameTime": {
+    "frames": 120,
+    "average": 21.59,
+    "p95": 25.1
+   },
+   "update": {
+    "frames": 120,
+    "average": 7.04,
+    "p95": 7.5
+   },
+   "drawCalls": 30,
+   "triangles": 4004475,
+   "levels": {
+    "full": 34,
+    "light": 1114,
+    "impostor": 24080
+   }
+  },
+  {
+   "query": "scene=forest&count=25000&lod=1&anim=grow",
+   "buildMs": 681,
+   "frameTime": {
+    "frames": 120,
+    "average": 50.75,
+    "p95": 52.4
+   },
+   "update": {
+    "frames": 120,
+    "average": 16.27,
+    "p95": 17
+   },
+   "drawCalls": 30,
+   "triangles": 75748055,
+   "levels": {
+    "full": 34,
+    "light": 24980,
+    "impostor": 0
+   }
+  },
+  {
+   "query": "scene=forest&count=50000&lod=1&anim=none",
+   "buildMs": 716,
+   "frameTime": {
+    "frames": 120,
+    "average": 14.13,
+    "p95": 14.5
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.0,
+    "p95": 0
+   },
+   "drawCalls": 30,
+   "triangles": 4299723,
+   "levels": {
+    "full": 39,
+    "light": 1122,
+    "impostor": 49086
+   }
+  },
+  {
+   "query": "scene=forest&count=50000&lod=1&anim=season",
+   "buildMs": 735,
+   "frameTime": {
+    "frames": 120,
+    "average": 32.52,
+    "p95": 37.7
+   },
+   "update": {
+    "frames": 120,
+    "average": 14.87,
+    "p95": 16.8
+   },
+   "drawCalls": 30,
+   "triangles": 4299723,
+   "levels": {
+    "full": 39,
+    "light": 1122,
+    "impostor": 49086
+   }
+  },
+  {
+   "query": "scene=forest&count=50000&lod=1&anim=grow",
+   "buildMs": 741,
+   "frameTime": {
+    "frames": 120,
+    "average": 93.95,
+    "p95": 98.9
+   },
+   "update": {
+    "frames": 120,
+    "average": 27.94,
+    "p95": 32.8
+   },
+   "drawCalls": 30,
+   "triangles": 151203685,
+   "levels": {
+    "full": 39,
+    "light": 49985,
+    "impostor": 0
+   }
+  },
+  {
+   "query": "scene=forest&count=100000&lod=1&anim=none",
+   "buildMs": 1166,
+   "frameTime": {
+    "frames": 120,
+    "average": 17.13,
+    "p95": 17.8
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.0,
+    "p95": 0
+   },
+   "drawCalls": 30,
+   "triangles": 4847851,
+   "levels": {
+    "full": 45,
+    "light": 1146,
+    "impostor": 99031
+   }
+  },
+  {
+   "query": "scene=forest&count=100000&lod=1&anim=season",
+   "buildMs": 1146,
+   "frameTime": {
+    "frames": 120,
+    "average": 54.7,
+    "p95": 60.5
+   },
+   "update": {
+    "frames": 120,
+    "average": 29.4,
+    "p95": 30.9
+   },
+   "drawCalls": 30,
+   "triangles": 4847851,
+   "levels": {
+    "full": 45,
+    "light": 1146,
+    "impostor": 99031
+   }
+  },
+  {
+   "query": "scene=forest&count=100000&lod=1&anim=grow",
+   "buildMs": 1163,
+   "frameTime": {
+    "frames": 120,
+    "average": 194.14,
+    "p95": 197.7
+   },
+   "update": {
+    "frames": 120,
+    "average": 66.05,
+    "p95": 71.1
+   },
+   "drawCalls": 30,
+   "triangles": 301979923,
+   "levels": {
+    "full": 45,
+    "light": 99970,
+    "impostor": 0
+   }
+  },
+  {
+   "query": "scene=forest&species=hydrangea&spacing=2&count=10000&lod=1&anim=season",
+   "buildMs": 671,
+   "frameTime": {
+    "frames": 120,
+    "average": 9.13,
+    "p95": 9.9
+   },
+   "update": {
+    "frames": 120,
+    "average": 2.64,
+    "p95": 3.2
+   },
+   "drawCalls": 30,
+   "triangles": 80003,
+   "levels": {
+    "full": 0,
+    "light": 0,
+    "impostor": 10000
+   }
+  },
+  {
+   "query": "scene=forest&species=hydrangea&spacing=2&count=50000&lod=1&anim=season",
+   "buildMs": 771,
+   "frameTime": {
+    "frames": 120,
+    "average": 24.19,
+    "p95": 26.3
+   },
+   "update": {
+    "frames": 120,
+    "average": 13.08,
+    "p95": 13.8
+   },
+   "drawCalls": 30,
+   "triangles": 494251,
+   "levels": {
+    "full": 0,
+    "light": 15,
+    "impostor": 50000
+   }
+  },
+  {
+   "query": "scene=forest&species=hydrangea&spacing=2&count=100000&lod=1&anim=season",
+   "buildMs": 1158,
+   "frameTime": {
+    "frames": 120,
+    "average": 46.41,
+    "p95": 50
+   },
+   "update": {
+    "frames": 120,
+    "average": 27.8,
+    "p95": 29.2
+   },
+   "drawCalls": 30,
+   "triangles": 1025363,
+   "levels": {
+    "full": 0,
+    "light": 36,
+    "impostor": 100000
+   }
+  },
+  {
+   "query": "scene=plants&count=25&spacing=10&anim=grow",
+   "buildMs": 795,
+   "frameTime": {
+    "frames": 120,
+    "average": 4.09,
+    "p95": 4.5
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.01,
+    "p95": 0.1
+   },
+   "drawCalls": 66,
+   "triangles": 228119
+  },
+  {
+   "query": "scene=plants&count=100&spacing=10&anim=grow",
+   "buildMs": 2562,
+   "frameTime": {
+    "frames": 120,
+    "average": 7.53,
+    "p95": 13.2
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.03,
+    "p95": 0.1
+   },
+   "drawCalls": 237,
+   "triangles": 820183
+  },
+  {
+   "query": "scene=plants&count=250&spacing=10&anim=grow",
+   "buildMs": 6424,
+   "frameTime": {
+    "frames": 120,
+    "average": 15.53,
+    "p95": 26.8
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.1,
+    "p95": 0.2
+   },
+   "drawCalls": 572,
+   "triangles": 1984059
+  },
+  {
+   "query": "scene=ivy&count=10&anim=grow",
+   "buildMs": 872,
+   "frameTime": {
+    "frames": 120,
+    "average": 5.52,
+    "p95": 5.5
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.0,
+    "p95": 0
+   },
+   "drawCalls": 52,
+   "triangles": 244327
+  },
+  {
+   "query": "scene=ivy&count=50&anim=grow",
+   "buildMs": 3497,
+   "frameTime": {
+    "frames": 120,
+    "average": 11.51,
+    "p95": 9.6
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.02,
+    "p95": 0.1
+   },
+   "drawCalls": 180,
+   "triangles": 957129
+  },
+  {
+   "query": "scene=ivy&count=100&anim=grow",
+   "buildMs": 6504,
+   "frameTime": {
+    "frames": 120,
+    "average": 11.68,
+    "p95": 24.4
+   },
+   "update": {
+    "frames": 120,
+    "average": 0.03,
+    "p95": 0.1
+   },
+   "drawCalls": 290,
+   "triangles": 1520415
+  }
+ ]
+}

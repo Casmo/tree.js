@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InstancedMesh, Matrix4, Mesh, Object3D, Quaternion, Vector3 } from 'three/webgpu';
+import { InstancedMesh, Matrix4, Mesh, Object3D, Quaternion, StorageInstancedBufferAttribute, Vector3 } from 'three/webgpu';
 import { createForest, UnsupportedRendererError, type Forest, type ForestPlacement, type PlantDefinitionInput } from '../src/index';
 
 // A small tree keeps Variant generation fast.
@@ -267,5 +267,38 @@ describe('Forest Fruit', () => {
     }
     forest.dispose();
     expect(disposed).toBe(4);
+  });
+});
+
+describe('instance matrices (issue 168)', () => {
+  const renderer = (backend: object) => ({ isWebGPURenderer: true, backend }) as unknown as import('three/webgpu').Renderer;
+
+  it('move into a storage buffer on the first WebGPU render, values kept, for every mesh and later growth', () => {
+    const forest = createForest(definition, grid(20), { variants: 1 });
+    const variant = forest.variants[0]!;
+    const before = Array.from(variant.wood.instanceMatrix.array.slice(0, 20 * 16));
+    expect(variant.wood.instanceMatrix).not.toBeInstanceOf(StorageInstancedBufferAttribute);
+    forest.beforeInstancedRender(renderer({ isWebGPUBackend: true }));
+    expect(forest.storageMatrices).toBe(true);
+    for (const mesh of variant.meshes) {
+      expect(mesh.instanceMatrix).toBeInstanceOf(StorageInstancedBufferAttribute);
+      expect(mesh.instanceMatrix).toBe(variant.wood.instanceMatrix);
+    }
+    expect(Array.from(variant.wood.instanceMatrix.array.slice(0, 20 * 16))).toEqual(before);
+    // Past capacity the Variant gets new meshes: still storage, the old trees still placed.
+    const capacity = variant.capacity;
+    for (let i = 0; i < capacity; i++) forest.addPlant({ id: `more ${i}`, position: [i, 0, -10] });
+    expect(variant.capacity).toBeGreaterThan(capacity);
+    expect(variant.wood.instanceMatrix).toBeInstanceOf(StorageInstancedBufferAttribute);
+    expect(Array.from(variant.wood.instanceMatrix.array.slice(0, 20 * 16))).toEqual(before);
+    forest.dispose();
+  });
+
+  it('stay a plain attribute on the WebGL2 fallback', () => {
+    const forest = createForest(definition, grid(20), { variants: 1 });
+    forest.beforeInstancedRender(renderer({ isWebGLBackend: true }));
+    expect(forest.storageMatrices).toBe(false);
+    expect(forest.variants[0]!.wood.instanceMatrix).not.toBeInstanceOf(StorageInstancedBufferAttribute);
+    forest.dispose();
   });
 });

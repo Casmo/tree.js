@@ -31,6 +31,7 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 - [Growth and Season](#growth-and-season)
 - [Wind](#wind)
 - [Forests](#forests)
+- [Performance](#performance)
 - [Effects and post-processing](#effects-and-post-processing)
 - [React Three Fiber](#react-three-fiber)
 - [No bundler? Use a CDN](#no-bundler-use-a-cdn)
@@ -263,6 +264,42 @@ Dress a Forest with climbers (ivy on half the trees, still instanced), turn on D
 
 → [Forests](docs/guide.md#forests) · [Shrub Forests and Dressed Variants](docs/guide.md#shrub-forests-and-dressed-variants) ·
 [Detail Levels](docs/guide.md#detail-levels)
+
+## Performance
+
+![100,000 realistic oaks to the horizon: Full trees up front, Light behind them, Impostors to the horizon, at 17 ms a frame](docs/images/performance-forest.jpg)
+
+What fits in one 60 fps frame (16.7 ms) on a **GeForce RTX 2080** (8 GB) with a Ryzen 9 7900, Chromium WebGPU on
+Vulkan, 1920 × 1080, Realistic Style. Frame time covers the CPU and the GPU until the frame is done.
+
+| | Plants at 60 fps | Measured |
+| --- | ---: | --- |
+| 🌳 **Trees**: oak Forest, `lod: true` | **~100,000** | 17.1 ms at 100k · 30 draw calls · 4.8 M triangles |
+| 🍂 …with `forest.season` set every frame | **~15,000** | 13.5 ms at 10k · 21.6 ms at 25k |
+| 🌱 …with Growth *and* Season every frame | **~7,500** | 12.0 ms at 5k · 20.5 ms at 10k |
+| 🪵 Trees without `lod` (all Full) | ~2,000 | 13,400 triangles per oak · 10 ms at 1k |
+| 🌸 **Shrubs**: hydrangea Forest, `lod`, Seasons | **~30,000** | 9.1 ms at 10k · 24.2 ms at 50k |
+| 🌲 **Single Plants** (`createPlant`), growing | ~200 | 7.5 ms at 100 · ~25 ms to build each |
+| 🌿 **Ivy** (`commonIvy`, each on its own wall), growing | ~100 | 11.7 ms at 100 · ~65 ms to route each |
+
+![Frame time of a realistic oak Forest from 1,000 to 100,000 trees: without lod, with lod and Impostors, and with Seasons or Growth and Seasons animated every frame](docs/images/performance.svg)
+
+**Impostors.** With `lod`, near trees draw Full, then Light (a reduced Definition), then Impostors: camera-facing
+cards baked from 12 × 12 directions that keep the tree's Season, Wind sway and lighting. A GPU compute pass picks
+every tree's level each frame and cross-fades between them, so there is no per-tree CPU work. Of 100,000 oaks,
+45 draw Full, 1,146 Light and 99,031 as Impostors: 4.8 M triangles instead of about 1.3 billion.
+
+- **Memory**: about 139 MiB of atlases per Variant at the default 2048², so 555 MiB for 4 Variants;
+  `impostorAtlas: { size: 1024 }` takes ~35 MiB per Variant. The bake is a one-off (well under a second here).
+- **First frame**: draws every tree Full. Render once behind a loading screen and `await forest.lodReady`.
+- **Growing trees are never Impostors**, so a Forest that grows draws Light trees instead (the blue bars).
+- **Animating a Forest costs CPU**: `forest.season` and `forest.growth` rewrite every tree, about 0.4 µs per tree per
+  frame. For 50,000+ trees, set them a few times a second, or set only the trees that change (`plant.season`).
+- **Single Plants and Climbers** each have their own geometry and draw calls: past ~100, use a Forest. Ivy routes on the
+  CPU when it is created; `createPlantAsync` moves that into a Worker.
+
+Measure your own machine with `npm run perf` ([`scripts/performance`](scripts/performance/run.mjs); these numbers are
+in [`results-rtx2080.json`](scripts/performance/results-rtx2080.json)).
 
 ## Effects and post-processing
 

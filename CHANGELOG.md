@@ -32,6 +32,8 @@ hard-coded string and Tree Site / Tree Editor change.
 - `createPlantAsync`: `createPlant` with a Climber's first route in its Worker, abortable with `signal`.
 - React: `<Plant>` takes the Climber options (`host`, `reach`, `mode`, `lod`, `watchHost`, `transition`, `worker`),
   `<Forest>` takes `dress` and `climberGrowth`.
+- Fix: on WebGPU a Forest Variant of more than 1,024 trees keeps its instance matrices in a storage buffer, so
+  leaves with Material Features no longer exceed the 16 vertex inputs and drop the frame (#168).
 - New dependency `three-mesh-bvh`: an import map (no bundler) needs an entry for it.
 - Examples: the vanilla example shows a Climber on its Demo Host (`?species=common-ivy`, `&host=wall|trellis`,
   `&points=1`).

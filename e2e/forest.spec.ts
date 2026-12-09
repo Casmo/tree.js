@@ -87,3 +87,26 @@ test('a Forest of a Species shows its Root Flare and Roots on every Variant', as
   expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu', trees: 36, roots: 7, drawCalls: 4 * 3 + 2 });
   await expect(page.locator('canvas')).toHaveScreenshot('forest-species-oak-webgpu.png', mask(page));
 });
+
+// Issue 168: above 1,024 trees in one Variant three.js turned the plain instance matrix into four vertex
+// attributes, which pushed the leaves of a Definition with Material Features past WebGPU's 16 vertex
+// inputs: the leaves pipeline failed and every frame was dropped. On WebGPU the matrices now live in a
+// storage buffer; the WebGL2 fallback keeps the plain attribute (no storage buffers there).
+for (const [name, extra] of [
+  ['WebGPU', '&species=oak&style=stylized&features=suggested'],
+  ['WebGPU, Detail Levels', '&species=oak&style=stylized&features=suggested&lod=12,40,0.1'],
+  ['WebGL2 fallback, plain matrices', '&backend=webgl'],
+] as const) {
+  test(`a Variant of 1,100 trees builds its leaves pipeline (${name})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (/pipeline|exceeds|invalid/i.test(m.text())) warnings.push(m.text());
+    });
+    const { result, errors } = await render(page, `trees=1100&variants=1&wind=1${extra}`);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([]);
+    expect(result).toMatchObject({ status: 'rendered', trees: 1100, backend: extra.includes('webgl') ? 'webgl2' : 'webgpu' });
+  });
+}
