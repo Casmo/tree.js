@@ -1,12 +1,10 @@
 import {
-  BufferAttribute,
   BufferGeometry,
   DynamicDrawUsage,
   Euler,
   InstancedBufferAttribute,
   InstancedInterleavedBuffer,
   InstancedMesh,
-  InterleavedBuffer,
   InterleavedBufferAttribute,
   Matrix4,
   Quaternion,
@@ -17,11 +15,12 @@ import {
   type Node,
   type Renderer,
   type Scene,
+  type UniformNode,
 } from 'three/webgpu';
-import { and, positionGeometry, varying } from 'three/tsl';
+import { and, float, positionGeometry, uniform, varying } from 'three/tsl';
 import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition, ShrubDefinition, TreeDefinition } from '../definition';
 import { DefinitionError } from '../definition';
-import { generateLightTree, generatePlant, trunkHeight, type GeometryBuffers, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
+import { generateLightTree, generatePlant, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
@@ -32,6 +31,8 @@ import { checkedSeason } from '../season/check';
 import { clampGrowth } from '../growth';
 import { textureReady, type TextureOptions } from '../textures';
 import { sceneWind, Wind, WindBinding, WindResponse, type WindSource } from '../wind';
+import { checkedDressing, dressedVariants, VariantClimber, type Dressing, type ForestDressing } from './dressing';
+import { interleavedGeometry, shareGeometry } from './geometry';
 import { impostorBounds, VariantImpostor } from './impostor';
 import { impostorHookTarget } from './impostor-material';
 import { ForestLod } from './forest-lod';
@@ -75,6 +76,14 @@ export interface ForestOptions {
   lod?: boolean | ForestLodOptions;
   /** The Tree Shader Hook per tree part (see {@link Forest.shaderHooks}). Default: none. */
   shaderHooks?: PlantShaderHooks;
+  /**
+   * Dresses a share of the Variants with a Climber Species (Dressed Variants, ADR 0032): each one's Climber
+   * is routed once on that Variant's tree (or Shrub) and drawn instanced with every Plant drawn from it.
+   * Placing, moving, adding or removing Plants never re-routes it. Default: no dressing.
+   */
+  dress?: ForestDressing;
+  /** The Forest-wide Climber Growth the Dressed Variants' Climbers start at, 0..1 (see {@link Forest.climberGrowth}). Default 1. */
+  climberGrowth?: number;
 }
 
 /** What the GPU draws one tree with (after its offsets). */
@@ -147,47 +156,6 @@ export class ForestPlant implements ForestPlantTraits {
   }
 }
 
-/** Packs generator buffers into one interleaved vertex buffer, so a Variant takes a single vertex buffer slot. */
-function interleavedGeometry(buffers: GeometryBuffers, boundsMargin: number): BufferGeometry {
-  const parts: [string, Float32Array, number][] = [
-    ['position', buffers.positions, 3],
-    ['normal', buffers.normals, 3],
-    ['uv', buffers.uvs, 2],
-  ];
-  if (buffers.colors) parts.push(['color', buffers.colors, 3]);
-  for (const [name, { array, itemSize }] of Object.entries(buffers.attributes)) parts.push([name, array, itemSize]);
-
-  const count = buffers.positions.length / 3;
-  const stride = parts.reduce((sum, [, , size]) => sum + size, 0);
-  const data = new Float32Array(count * stride);
-  const interleaved = new InterleavedBuffer(data, stride);
-  const geometry = new BufferGeometry();
-  let offset = 0;
-  for (const [name, array, size] of parts) {
-    for (let v = 0; v < count; v++) {
-      for (let c = 0; c < size; c++) data[v * stride + offset + c] = array[v * size + c]!;
-    }
-    geometry.setAttribute(name, new InterleavedBufferAttribute(interleaved, size, offset));
-    offset += size;
-  }
-  geometry.setIndex(new BufferAttribute(buffers.indices, 1));
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  geometry.boundingSphere!.radius += boundsMargin;
-  geometry.boundingBox!.expandByScalar(boundsMargin);
-  return geometry;
-}
-
-/** Copies a geometry's attributes into a new geometry (shares the vertex data). */
-function shareGeometry(source: BufferGeometry): BufferGeometry {
-  const geometry = new BufferGeometry();
-  for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
-  geometry.setIndex(source.getIndex());
-  geometry.boundingBox = source.boundingBox!.clone();
-  geometry.boundingSphere = source.boundingSphere!.clone();
-  return geometry;
-}
-
 /**
  * One Variant of a Forest: one Seed's tree, drawn once per tree that uses it with an instanced
  * wood mesh, an instanced leaf mesh and, when the Definition has Fruit or Flowers, an instanced fruit
@@ -209,6 +177,8 @@ export class ForestVariant {
   readonly fruitMaterial: MeshStandardNodeMaterial | null;
   /** Flower material, null when the Definition has no Flowers. */
   readonly flowerMaterial: MeshStandardNodeMaterial | null;
+  /** The Climber this Variant is dressed with (a Dressed Variant, ADR 0032); null when it is not dressed. */
+  readonly climber: VariantClimber | null;
   /** The trees drawn as this Variant, in instance order. */
   readonly plants: ForestPlant[] = [];
   private woodMesh!: InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>;
@@ -238,6 +208,8 @@ export class ForestVariant {
     private readonly wind: WindSource,
     capacity: number,
     private readonly textures?: TextureOptions,
+    dressing: Dressing | null = null,
+    climberGrowth: Node<'float'> = float(1),
   ) {
     this.index = index;
     this.seed = seed;
@@ -298,6 +270,18 @@ export class ForestVariant {
       this.flowerMaterial = null;
       this.flowerSource = null;
     }
+    this.climber = dressing
+      ? new VariantClimber(dressing.climber, dressing, {
+          index,
+          seed,
+          wood: this.data.wood,
+          windResponse: this.windResponse,
+          wind,
+          climberGrowth,
+          boundsMargin: height * WIND_BOUNDS,
+          textures,
+        })
+      : null;
     this.allocate(capacity);
   }
 
@@ -321,9 +305,12 @@ export class ForestVariant {
     return this.flowerMesh;
   }
 
-  /** The Variant's meshes: wood, leaves, (with Fruit) fruit and (with Flowers) flowers. */
+  /**
+   * The Variant's meshes: wood, leaves, (with Fruit) fruit and (with Flowers) flowers, then on a Dressed
+   * Variant its Climber's (see {@link VariantClimber.meshes}).
+   */
   get meshes(): InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>[] {
-    return [this.woodMesh, this.leafMesh, this.fruitMesh, this.flowerMesh].filter((mesh) => mesh !== null);
+    return [this.woodMesh, this.leafMesh, this.fruitMesh, this.flowerMesh, ...(this.climber?.meshes ?? [])].filter((mesh) => mesh !== null);
   }
 
   get capacity(): number {
@@ -340,6 +327,7 @@ export class ForestVariant {
     const targets = [partHookTarget('bark', this.barkMaterial, this.woodSource, inputs()), partHookTarget('leaves', this.leafMaterial, this.leafSource, inputs())];
     if (this.fruitMaterial && this.fruitSource) targets.push(partHookTarget('fruit', this.fruitMaterial, this.fruitSource, inputs()));
     if (this.flowerMaterial && this.flowerSource) targets.push(partHookTarget('flowers', this.flowerMaterial, this.flowerSource, inputs()));
+    if (this.climber) targets.push(...this.climber.hookTargets());
     return targets;
   }
 
@@ -486,6 +474,7 @@ export class ForestVariant {
     this.leafMaterial.dispose();
     this.fruitMaterial?.dispose();
     this.flowerMaterial?.dispose();
+    this.climber?.dispose();
   }
 
   private setCount(): void {
@@ -529,6 +518,7 @@ export class ForestVariant {
     this.leafMesh = mesh('forest leaves', this.leafSource, this.leafMaterial);
     if (this.fruitSource && this.fruitMaterial) this.fruitMesh = mesh('forest fruit', this.fruitSource, this.fruitMaterial);
     if (this.flowerSource && this.flowerMaterial) this.flowerMesh = mesh('forest flowers', this.flowerSource, this.flowerMaterial);
+    if (this.climber) this.climber.instanced = this.climber.parts.map((part) => mesh(part.name, part.source, part.material));
     this.setCount();
     this.forest.add(...this.meshes);
   }
@@ -559,6 +549,7 @@ export class Forest extends ShaderHookedGroup {
   readonly ready: Promise<void>;
   private readonly byKey = new Map<string, ForestPlant>();
   private readonly windBinding: WindBinding;
+  private readonly climberGrowthUniform: UniformNode<'float', number>;
   private growthValue: number;
   private seasonValue: number;
   private readonly features: LiveMaterialFeatures;
@@ -588,10 +579,14 @@ export class Forest extends ShaderHookedGroup {
     this.growthValue = clampGrowth(options.growth ?? 1);
     this.seasonValue = checkedSeason(options.season ?? 0);
 
+    const dressing = checkedDressing(options.dress);
+    const dressed = dressing ? dressedVariants(this.seed, count, dressing.share) : [];
+    this.climberGrowthUniform = uniform(clampGrowth(options.climberGrowth ?? 1));
     const capacity = Math.max(MIN_CAPACITY, 2 ** Math.ceil(Math.log2(Math.max(1, (placements.length / count) * 1.25))));
     this.variants = Array.from(
       { length: count },
-      (_, i) => new ForestVariant(this, definition, i, variantSeed(this.seed, i), this.windBinding, capacity, options.textures),
+      (_, i) =>
+        new ForestVariant(this, definition, i, variantSeed(this.seed, i), this.windBinding, capacity, options.textures, dressed[i] ? dressing : null, this.climberGrowthUniform),
     );
     // Material Features: one set of values for the whole forest; each Variant has its own Crown Volume and
     // baked `aOcclusion`. The Crown Volume is in tree space: its normal turns with the instance (uniform
@@ -759,6 +754,18 @@ export class Forest extends ShaderHookedGroup {
   set growth(value: number) {
     this.growthValue = clampGrowth(value);
     for (const tree of this.byKey.values()) tree.growth = this.growthValue;
+  }
+
+  /**
+   * The Forest-wide Climber Growth, 0..1 (clamped; ADR 0032): every Dressed Variant's Climber grows at each
+   * Plant's Growth times this, so ivy can creep over a grown Forest. Only writes a uniform.
+   */
+  get climberGrowth(): number {
+    return this.climberGrowthUniform.value;
+  }
+
+  set climberGrowth(value: number) {
+    this.climberGrowthUniform.value = clampGrowth(value);
   }
 
   /** Season of the whole forest: setting it sets every tree's Season (and that of trees planted later). */

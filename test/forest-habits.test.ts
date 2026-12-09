@@ -1,7 +1,7 @@
 // Forests of every Habit (ADR 0032): Shrub Forests, and Forests dressed with a Climber.
 import { describe, expect, it, vi } from 'vitest';
-import { InstancedMesh, Mesh } from 'three/webgpu';
-import { createForest, DefinitionError, DetailLevel, type Forest, type ForestOptions, type ForestPlacement, type PlantDefinitionInput } from '../src/index';
+import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { createForest, createPlant, DefinitionError, DetailLevel, hashPlantData, type Forest, type ForestOptions, type ForestPlacement, type PlantDefinitionInput, type PlantShaderHook } from '../src/index';
 
 /** A small rose-like Shrub: a clump of thin arching Stems carrying two branch levels. */
 const shrub: PlantDefinitionInput = {
@@ -94,4 +94,104 @@ describe('Forest Habits', () => {
   });
 });
 
-export { type ForestOptions };
+
+/** A small tree with a straight 5 m trunk. */
+const tree: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: { trunk: { length: 5, lengthVariation: 0, bend: 0 }, branches: [{ count: 3 }, { count: 2 }] },
+  leaves: { count: 2 },
+};
+/** An evergreen clinger with a short Reach. */
+const ivy: PlantDefinitionInput = { schemaVersion: 4, habit: 'climber', climber: { reach: [2, 3], leaders: 2 } };
+
+const dressed = (options: Partial<ForestOptions> = {}) => createForest(tree, placements, { variants: 4, seed: 5, dress: { climber: ivy, share: 0.5 }, ...options });
+
+describe('Dressed Variants', () => {
+  it('dress a share of the Variants with the Climber, the same ones for the same forest seed', () => {
+    const forest = dressed();
+    const picks = forest.variants.map((v) => v.climber !== null);
+    expect(picks.filter(Boolean)).toHaveLength(2);
+    expect(dressed().variants.map((v) => v.climber !== null)).toEqual(picks);
+    expect(createForest(tree, placements, { variants: 4, seed: 5, dress: { climber: ivy, share: 1 } }).variants.every((v) => v.climber)).toBe(true);
+    expect(createForest(tree, placements, { variants: 4, seed: 5, dress: { climber: ivy, share: 0 } }).variants.every((v) => !v.climber)).toBe(true);
+    expect(createForest(tree, placements, { variants: 4, seed: 5 }).variants.every((v) => !v.climber)).toBe(true);
+  });
+
+  it('route the Climber once on its Variant, riding it as a Climber riding that tree would', () => {
+    const forest = dressed();
+    for (const variant of forest.variants.filter((v) => v.climber)) {
+      const climber = variant.climber!;
+      expect(climber.definition.habit).toBe('climber');
+      expect(climber.data.skeleton.habit).toBe('climber');
+      // Every clinging part rides the tree (ADR 0025).
+      expect(climber.data.wood.attributes.aHostGrowth).toBeDefined();
+      expect(climber.data.leaves.attributes.aHostGrowth).toBeDefined();
+      // Rooted and routed as a Climber created over a Plant of the Variant's Seed (the Variant's base is its origin).
+      const alone = createPlant(ivy, { seed: climber.seed, host: { objects: [createPlant(tree, { seed: variant.seed })] } }).data.skeleton;
+      expect(climber.data.skeleton.rootingPoint).toEqual(alone.rootingPoint);
+      expect(climber.data.skeleton.strands.map((s) => s.id)).toEqual(alone.strands.map((s) => s.id));
+    }
+    // Routed once per Variant, the same for the same forest seed.
+    expect(dressed().variants.map((v) => v.climber && hashPlantData(v.climber.data))).toEqual(forest.variants.map((v) => v.climber && hashPlantData(v.climber.data)));
+  });
+
+  it('draw the Climber instanced with its Variant: one mesh per Climber part, sharing the instance data', () => {
+    const forest = dressed();
+    const variant = forest.variants.find((v) => v.climber)!;
+    const climber = variant.climber!;
+    expect(climber.meshes.map((m) => m.name)).toEqual([`forest strands ${variant.index}`, `forest climber leaves ${variant.index}`]);
+    for (const mesh of climber.meshes) {
+      expect(mesh.instanceMatrix).toBe(variant.wood.instanceMatrix);
+      expect(mesh.count).toBe(variant.plants.length);
+      expect(mesh.parent).toBe(forest);
+      expect(variant.meshes).toContain(mesh);
+    }
+    // Raycasting a Climber mesh finds its tree (riders share their Host's Plant ID).
+    expect(forest.plantAt({ object: climber.meshes[0], instanceId: 0 })).toBe(variant.plants[0]);
+  });
+
+  it('refuse a dressing that is not a Climber, and a share outside 0..1', () => {
+    expect(() => createForest(tree, placements, { dress: { climber: shrub } })).toThrow(DefinitionError);
+    expect(() => createForest(tree, placements, { dress: { climber: ivy, share: 1.5 } })).toThrow(RangeError);
+  });
+
+  it('dress a Shrub Forest too: the Climber rides the Stems', () => {
+    const forest = createForest(shrub, placements, { variants: 2, seed: 1, dress: { climber: ivy, share: 1 } });
+    for (const variant of forest.variants) expect(variant.climber!.data.wood.indices.length).toBeGreaterThan(0);
+  });
+});
+
+/** The values of every uniform in a node graph. */
+function uniformValues(root: Node): unknown[] {
+  const values: unknown[] = [];
+  root.traverse((node) => {
+    const n = node as unknown as { isUniformNode?: boolean; value?: unknown };
+    if (n.isUniformNode) values.push(n.value);
+  });
+  return values;
+}
+
+describe('Climber Growth', () => {
+  it('is one Forest-wide value the Climbers grow at, times each Plant\'s Growth: a uniform, no recompile', () => {
+    const hook = vi.fn<PlantShaderHook>(({ color }) => color);
+    const forest = dressed({ climberGrowth: 0.25, shaderHooks: { bark: hook } });
+    expect(forest.climberGrowth).toBe(0.25);
+    // The Forest's hooks shade the Climber too, told apart by `habit`, with the Growth it is drawn at.
+    const inputs = hook.mock.calls.map(([input]) => input);
+    const climbers = inputs.filter((input) => input.habit === 'climber');
+    expect(climbers).toHaveLength(2); // the two Dressed Variants
+    expect(inputs.filter((input) => input.habit === 'tree')).toHaveLength(4);
+    for (const input of climbers) expect(uniformValues(input.growth)).toContain(0.25);
+    for (const input of inputs.filter((i) => i.habit === 'tree')) expect(uniformValues(input.growth)).not.toContain(0.25);
+
+    const materials = forest.variants.flatMap((v) => v.climber?.meshes ?? []).map((m) => m.material as MeshStandardNodeMaterial);
+    const versions = materials.map((m) => m.version);
+    forest.climberGrowth = 0.6;
+    for (const input of climbers) expect(uniformValues(input.growth)).toContain(0.6);
+    expect(materials.map((m) => m.version)).toEqual(versions);
+    forest.climberGrowth = 3;
+    expect(forest.climberGrowth).toBe(1);
+    expect(dressed().climberGrowth).toBe(1);
+  });
+});
