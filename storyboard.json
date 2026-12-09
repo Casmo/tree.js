@@ -1,0 +1,7 @@
+{ "title": "Grow Common Ivy over a Wall, a Trellis and a Tree", "kicker": "New · Climbers", "app": "tree-js",
+  "url": "http://localhost:47311/?start=common-ivy/realistic&growth=0.05",
+  "chapters": [
+    { "title": "Start from Common Ivy, a Climber", "steps": [ { "waitFor": "#preview-host" }, { "wait": 2500 }, { "hover": "#preview-host", "zoom": true } ] },
+    { "title": "Watch it grow over the Wall", "steps": [ { "click": "#growth" }, { "wait": 1500 }, { "press": "PageUp" }, { "wait": 1200 }, { "press": "PageUp" }, { "wait": 1200 }, { "press": "PageUp" }, { "wait": 1200 }, { "press": "PageUp" }, { "wait": 1200 }, { "press": "PageUp" }, { "wait": 2500 } ] },
+    { "title": "Switch the Preview Host to the Trellis", "steps": [ { "click": "#preview-host", "zoom": true }, { "press": "ArrowDown" }, { "press": "Enter" }, { "wait": 4000 } ] },
+    { "title": "…and to a Tree: the ivy rides the oak", "steps": [ { "click": "#preview-host" }, { "press": "ArrowDown" }, { "press": "Enter" }, { "wait": 5000 } ] } ] }
