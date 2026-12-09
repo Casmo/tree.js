@@ -96,6 +96,7 @@ export class Preview {
   private unsubscribe: () => void = () => {};
   private readonly framedListeners = new Set<() => void>();
   private readonly hostListeners = new Set<() => void>();
+  private readonly plantListeners = new Set<() => void>();
   private readonly badge: HTMLElement;
   private readonly settleButton: HTMLButtonElement;
   /** The points and Clear Zones the Climber's Host holds now. */
@@ -236,6 +237,12 @@ export class Preview {
     this.plant?.dispose();
     this.plant = plant;
     this.scene.add(plant);
+    // A Climber's routing changes with every Re-route too (its Dormant Sculpts with it).
+    const changed = () => {
+      for (const listener of this.plantListeners) listener();
+    };
+    plant.addEventListener('rerouted', changed);
+    changed();
     // Textured Styles (realistic): draw again once the images are in. Until then the status stays
     // 'loading' (see pendingTextures), so "rendered" means the tree as it really looks.
     this.pendingTextures++;
@@ -529,6 +536,12 @@ export class Preview {
     this.framed = box;
     if (this.sun.castShadow) this.fitSunShadow();
     for (const listener of this.framedListeners) listener();
+  }
+
+  /** Calls `listener` whenever another Plant is on show, or a Climber's Re-route is in place; returns the unsubscribe. */
+  onPlant(listener: () => void): () => void {
+    this.plantListeners.add(listener);
+    return () => void this.plantListeners.delete(listener);
   }
 
   /** Calls `listener` whenever another Preview Host scene is on show (or none); returns the unsubscribe. */

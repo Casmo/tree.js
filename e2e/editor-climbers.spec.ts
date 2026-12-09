@@ -192,7 +192,7 @@ test('the saved .plant.json holds no Host or runtime option; the code has a host
   expect(parseDefinition(json)).toEqual((await waitForEditor(page)).state?.definition);
 
   const code = page.locator('#export-code');
-  await expect(code).toHaveValue(/const host: Host = \{\n  objects: \[trellis\],\n/);
+  await expect(code).toHaveValue(/const host: Host = \{\n {2}objects: \[trellis\],\n/);
   await expect(code).toHaveValue(/const plant = createPlant\(definition, \{ seed: 3, growth: 1, season: [\d.]+, host, mode: 'climb', reach: 2\.5 \}\);/);
 
   // The session is autosaved beside the Definition.

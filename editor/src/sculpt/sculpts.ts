@@ -1,8 +1,9 @@
 // Sculpt edits (ADR 0003): pure functions from a Definition to a new Definition with one more hand
 // edit for one Seed. The viewport tools and the Sculpt panel only call these; the store then
-// regenerates the preview and records an undo step like for any other Definition change.
+// regenerates the preview and records an undo step like for any other Definition change. A Climber's Sculpts
+// (ADR 0031) name a point on a Strand: its id and the distance along it.
 import { Euler, Quaternion } from 'three/webgpu';
-import { extendDefinition, type DefinitionPatch, type Sculpt, type PlantDefinition } from '@casmo/tree.js';
+import { extendDefinition, type ClimberDefinition, type ClimberSculpt, type DefinitionPatch, type Sculpt, type PlantDefinition } from '@casmo/tree.js';
 
 /** True if `path` is `root` or grows from it. */
 export const inSubtree = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
@@ -94,4 +95,48 @@ export function removeSculpt<D extends PlantDefinition>(definition: D, index: nu
 /** Removes every Sculpt made on `seed` (the other Seeds keep theirs). */
 export function clearSculpts<D extends PlantDefinition>(definition: D, seed: number): D {
   return withSculpts(definition, allSculpts(definition).filter((s) => s.seed !== seed));
+}
+
+/** Distances along a Strand are kept to the millimetre. */
+const mm = (distance: number): number => Math.max(0, Math.round(distance * 1000) / 1000);
+
+const withClimberSculpts = (definition: ClimberDefinition, sculpts: ClimberSculpt[]): ClimberDefinition =>
+  extendDefinition(definition, { climber: { sculpts } }) as ClimberDefinition;
+
+/**
+ * Cuts Strand `strand` at `distance` (from its start) on `seed`, with the Side Strands past it. Earlier Sculpts of
+ * that Seed further along the same Strand go with it.
+ */
+export function cutStrand(definition: ClimberDefinition, seed: number, strand: string, distance: number): ClimberDefinition {
+  const at = mm(distance);
+  const kept = definition.climber.sculpts.filter((s) => s.seed !== seed || s.strand !== strand || s.distance < at);
+  return withClimberSculpts(definition, [...kept, { seed, strand, action: 'cut', distance: at }]);
+}
+
+/** Sets the leaf coverage (0 = bare .. 1 = all leaves) of Strand `strand` from `distance` on, on `seed` (replacing paint at that point). */
+export function paintStrand(definition: ClimberDefinition, seed: number, strand: string, distance: number, coverage: number): ClimberDefinition {
+  const at = mm(distance);
+  const kept = definition.climber.sculpts.filter((s) => !(s.seed === seed && s.action === 'leaves' && s.strand === strand && s.distance === at));
+  return withClimberSculpts(definition, [...kept, { seed, strand, action: 'leaves', distance: at, coverage }]);
+}
+
+/**
+ * Turns and stretches the free part of Strand `strand` at `distance` about its last cling, as it looks now on
+ * `seed`. A repeated move of the same point folds into its `move` Sculpt when it is that Strand's last Sculpt.
+ */
+export function moveStrand(definition: ClimberDefinition, seed: number, strand: string, distance: number, delta: MoveDelta): ClimberDefinition {
+  const at = mm(distance);
+  const sculpts = definition.climber.sculpts;
+  let last = -1;
+  sculpts.forEach((s, i) => {
+    if (s.seed === seed && s.strand === strand) last = i;
+  });
+  const existing = sculpts[last];
+  const rotation = new Quaternion(...delta.rotation);
+  if (existing?.action === 'move' && existing.distance === at) {
+    const total = rotation.multiply(new Quaternion().setFromEuler(new Euler(...existing.rotation, 'XYZ')));
+    const merged: ClimberSculpt = { ...existing, rotation: eulerTuple(total), scale: existing.scale * delta.scale };
+    return withClimberSculpts(definition, sculpts.map((s, i) => (i === last ? merged : s)));
+  }
+  return withClimberSculpts(definition, [...sculpts, { seed, strand, action: 'move', distance: at, rotation: eulerTuple(rotation), scale: delta.scale }]);
 }

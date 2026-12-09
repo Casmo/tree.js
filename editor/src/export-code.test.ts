@@ -87,11 +87,11 @@ describe('Copy code snippet', () => {
     it('three.js: a host snippet for the Wall or Trellis, and the Climber Mode and Reach limit', async () => {
       const snippet = plantCodeSnippet(await climber({ climberMode: 'trail', reach: 2.5 }), 'three');
       expect(snippet).toContain("import { createPlant, type Host, type PlantDefinitionInput } from '@casmo/tree.js';");
-      expect(snippet).toMatch(/^const host: Host = \{\n  objects: \[wall\],\n/m);
+      expect(snippet).toMatch(/^const host: Host = \{\n {2}objects: \[wall\],\n/m);
       expect(snippet).toContain("const plant = createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'trail', reach: 2.5 });");
       expect(parseDefinition(inlinedDefinition(snippet))).toEqual((await climber()).definition);
       const trellis = plantCodeSnippet(await climber({ previewHost: 'trellis' }), 'three');
-      expect(trellis).toMatch(/^const host: Host = \{\n  objects: \[trellis\],\n/m);
+      expect(trellis).toMatch(/^const host: Host = \{\n {2}objects: \[trellis\],\n/m);
       expect(trellis).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'auto' });");
     });
 
