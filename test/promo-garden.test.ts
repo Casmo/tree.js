@@ -1,6 +1,7 @@
 // The garden promo video (scripts/promo-garden): its looping camera spline, the camera path, the framing per
 // aspect ratio, the end card and the output formats. The video must loop seamlessly and fit X, Instagram and
 // LinkedIn.
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { ASSETS, assetPath } from '../scripts/promo-garden/assets.mjs';
 import { FORMATS, parseFormats } from '../scripts/promo-garden/formats.mjs';
@@ -119,10 +120,16 @@ describe('garden promo end card', () => {
 });
 
 describe('garden promo formats and assets', () => {
-  it('renders for X (16:9), Instagram (9:16) and LinkedIn (1:1) into docs/promo/', () => {
-    expect(FORMATS.x).toEqual({ width: 1920, height: 1080, out: 'docs/promo/garden-x.mp4' });
-    expect(FORMATS.instagram).toEqual({ width: 1080, height: 1920, out: 'docs/promo/garden-instagram.mp4' });
-    expect(FORMATS.linkedin).toEqual({ width: 1080, height: 1080, out: 'docs/promo/garden-linkedin.mp4' });
+  it('renders for X (16:9), Instagram (9:16) and LinkedIn (1:1) into the repository root', () => {
+    expect(FORMATS.x).toEqual({ width: 1920, height: 1080, out: 'garden-x.mp4' });
+    expect(FORMATS.instagram).toEqual({ width: 1080, height: 1920, out: 'garden-instagram.mp4' });
+    expect(FORMATS.linkedin).toEqual({ width: 1080, height: 1080, out: 'garden-linkedin.mp4' });
+  });
+
+  it('keeps the rendered videos out of git (the scripts are committed, the MP4s are not)', () => {
+    const files = Object.values(FORMATS).map((format) => format.out);
+    const ignored = execFileSync('git', ['check-ignore', '--no-index', ...files], { encoding: 'utf8' }).trim().split('\n');
+    expect(ignored).toEqual(files);
   });
 
   it('picks formats from --format (x by default, a list or all)', () => {

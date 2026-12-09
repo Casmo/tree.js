@@ -1,7 +1,7 @@
 // Captures the garden promo video (scripts/promo-garden/main.ts) frame by frame into an H.264 MP4 that loops:
-//   npm run promo-garden                                   # docs/promo/garden-x.mp4: 1920x1080, 60 fps, 60 s (X)
-//   npm run promo-garden -- --format instagram             # docs/promo/garden-instagram.mp4: 1080x1920 (9:16, Reels)
-//   npm run promo-garden -- --format linkedin              # docs/promo/garden-linkedin.mp4: 1080x1080 (1:1)
+//   npm run promo-garden                                   # garden-x.mp4 (git-ignored): 1920x1080, 60 fps, 60 s (X)
+//   npm run promo-garden -- --format instagram             # garden-instagram.mp4: 1080x1920 (9:16, Reels)
+//   npm run promo-garden -- --format linkedin              # garden-linkedin.mp4: 1080x1080 (1:1)
 //   npm run promo-garden -- --format all                   # all three (or a list: --format instagram,linkedin)
 //   npm run promo-garden -- --out my.mp4 --from 20 --to 26 # a part (seconds)
 //   npm run promo-garden -- --stills 2,9,15,19,24,28       # PNG stills only (garden-<format>-<t>.png), for a quick look
