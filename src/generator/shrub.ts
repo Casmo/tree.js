@@ -40,10 +40,7 @@ export function buildShrubSkeleton(definition: ShrubDefinition, seed: number): H
   const { stems: stemShape, branches: levels } = definition.shrub;
   const random = createRandom(seed);
   const sculpts = sculptsFor(definition, seed);
-  const corkscrews = new Map<string, CorkscrewAlong>();
-  const stems = growStems(stemShape, random.fork('stems'), corkscrews);
-  const grown = [...stems, ...growBranchLevels(levels, stems, random.fork('branches'), corkscrews)];
-  const branches = sculptBranches(grown, sculpts);
+  const branches = sculptBranches(growShrubBranches(definition, random), sculpts);
   const leaves = sculptLeaves(placeLeaves(definition, branches, levels.length, random.fork('leaves')), sculpts, seed);
   const fruit = placeFruit(definition, branches, levels.length, random.fork('fruit'));
   const flowers = placeFlowers(definition, branches, levels.length, random.fork('flowers'));
@@ -73,6 +70,17 @@ export function buildShrubSkeleton(definition: ShrubDefinition, seed: number): H
     levels: levels.length,
     wind: { height: trunkHeight(skeleton), trunk: true },
   };
+}
+
+/**
+ * The Stems of a Shrub and every branch on them, before Sculpts: the Stems from `random.fork('stems')`, the
+ * branches from `random.fork('branches')`, with each Corkscrew Stem passed on for Follow Twist.
+ */
+export function growShrubBranches(definition: ShrubDefinition, random: Random): SkeletonBranch[] {
+  const { stems: shape, branches: levels } = definition.shrub;
+  const corkscrews = new Map<string, CorkscrewAlong>();
+  const stems = growStems(shape, random.fork('stems'), corkscrews);
+  return [...stems, ...growBranchLevels(levels, stems, random.fork('branches'), corkscrews)];
 }
 
 /** A Crown Shape curve's multiplier at a Stem's place in the clump; an absent curve is flat (1). */

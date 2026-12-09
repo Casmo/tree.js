@@ -1068,6 +1068,60 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 
 `forest.dispose()` frees everything. `forest.ready` resolves once its textures have loaded.
 
+### Shrub Forests and Dressed Variants
+
+A Forest takes one Definition of Habit Tree or Shrub, never mixed: hedges and beds are **Shrub Forests**
+(a hedge under trees is a second Forest), with the same Variants and Detail Levels (the Light level thins
+a Shrub's Stems as it thins a trunk). A Climber never forms a Forest of its own (`createForest` refuses
+one with a `DefinitionError`): it joins one by **dressing** its Variants (ADR 0032).
+
+```ts
+import { createForest, type ForestPlacement } from '@casmo/tree.js';
+import { commonIvy, oak, rugosaRose } from '@casmo/tree.js/species';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+declare const treeSpots: ForestPlacement[];
+declare const hedgeSpots: ForestPlacement[];
+
+// Half the Variants carry ivy: routed once per Variant, instanced with every tree drawn from it.
+const woods = createForest(realistic.apply(oak), treeSpots, {
+  variants: 4,
+  dress: { climber: realistic.apply(commonIvy), share: 0.5 },
+  climberGrowth: 0.2,
+  lod: true,
+});
+const hedge = createForest(realistic.apply(rugosaRose), hedgeSpots, { variants: 3, lod: true });
+scene.add(woods, hedge);
+
+woods.climberGrowth = 1; // the ivy creeps over the grown woods: one uniform
+const dressed = woods.variants.filter((variant) => variant.climber); // variant.climber: its data, meshes, Seed
+```
+
+- `dress: { climber, share?, reach?, mode? }` dresses `round(share × variants)` Variants (default share 0.5),
+  picked by the forest seed, so the same seed dresses the same Variants. Each Dressed Variant's Climber is
+  routed once over that Variant's own tree (or Shrub), from its base, in Variant space, and Rides it
+  (ADR 0025): it sways with each tree's Wind phase and follows each tree's Season (its look from its own
+  Season Profile). There is no Host Watch or Worker: placing, moving, adding or removing Plants never
+  re-routes it, and only a new Forest (another Definition, seed or Climber) routes again. `reach` and `mode`
+  are as on `createPlant`.
+- **Climber Growth**: a Climber grows at each Plant's Growth times the Forest-wide `forest.climberGrowth`
+  (0..1, option `climberGrowth`, default 1), so a sapling carries a little ivy and ivy can creep over a grown
+  Forest. Setting it only writes a uniform.
+- Dressed Variants use the Forest's Style and hooks: give the Climber the Forest's Style (`style.apply`).
+  The Forest's Shader Hooks shade the Climber too, with `habit` 'climber' to tell it apart, its effective
+  Growth and its Rooting Point as `plantPosition`. Material Features and the Inner Glow are the tree's only.
+- The Climber's instanced meshes (`forest strands <i>`, `forest climber leaves <i>`, and Fruit and Flowers
+  when it has them) are among `variant.meshes`: raycasting the ivy finds its tree, and riders share their
+  Host's Plant ID.
+- With Detail Levels, the **Light** Climber keeps the routing with half the sides, half the leaves (larger)
+  and about half the Flowers and Fruit, and leaves out what clings to the branch level the Light tree drops
+  (free-hanging parts stay). The **Impostor** bakes the Climber in, its Strands with the wood and its leaves
+  with the leaves, and every texel keeps its own plant's Season: evergreen ivy stays green on a bare winter
+  tree, a Virginia creeper turns red on its own schedule. A Dressed Variant's Impostor is baked at the
+  current Climber Growth (one more atlas, `climber`, says which plant drew each texel); while
+  `climberGrowth` animates its far Plants draw Light, and once a frame passes without a change its
+  Impostor is rebaked (once per Dressed Variant) and drawn again.
+
 ### Detail Levels
 
 Far trees cover a few pixels but still cost their full mesh. With `lod` a Forest draws each tree at a

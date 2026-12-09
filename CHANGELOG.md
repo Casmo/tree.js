@@ -15,6 +15,8 @@ hard-coded string and Tree Site / Tree Editor change.
   changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
   transition; `rerouting`, the `rerouted` event and `await plant.settled` report it.
 - Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
+- Forests of Shrubs, and Forests dressed with a Climber (Dressed Variants, `dress` and `forest.climberGrowth`),
+  with the Climber in every Detail Level.
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.
 - Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.

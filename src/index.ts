@@ -100,6 +100,7 @@ export {
   Forest,
   ForestPlant,
   ForestVariant,
+  type ForestDefinition,
   type ForestOptions,
   type ForestPlacement,
   type ForestInstanceState,
