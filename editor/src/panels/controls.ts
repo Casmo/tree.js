@@ -192,6 +192,33 @@ export function textControl(
   return row.row;
 }
 
+/** A drop-down over any state value: `labels` gives the text a choice shows instead of its value, where given. */
+export function choiceControl(
+  context: PanelContext,
+  options: {
+    id: string;
+    label: string;
+    choices: readonly string[];
+    labels?: Readonly<Record<string, string>>;
+    /** An extra first option (e.g. "not set") with this value. */
+    notSet?: string;
+    get(state: EditorState): string;
+    set(store: EditorStore, value: string): void;
+  },
+): HTMLElement {
+  const select = document.createElement('select');
+  if (options.notSet !== undefined) select.add(new Option('not set', options.notSet));
+  for (const choice of options.choices) select.add(new Option(options.labels?.[choice] ?? choice, choice));
+  const row = controlRow(context, options.id, options.label, select);
+  row.row.classList.add('wide');
+  select.addEventListener('change', () => attempt(context, row, () => options.set(context.store, select.value)));
+  follow(context, row.row, options.get, (value) => {
+    select.value = value;
+    row.showError(null);
+  });
+  return row.row;
+}
+
 /**
  * A drop-down for one Definition parameter. An optional field with `absent` '' also offers "not set",
  * which removes the field; with `absent` one of the choices, an absent field shows that choice.
@@ -205,17 +232,27 @@ export function definitionChoice(
   absent?: string,
   labels?: Readonly<Record<string, string>>,
 ): HTMLElement {
-  const select = document.createElement('select');
   const notSet = absent !== undefined && !choices.includes(absent);
-  if (notSet) select.add(new Option('not set', absent));
-  for (const choice of choices) select.add(new Option(labels?.[choice] ?? choice, choice));
-  const row = controlRow(context, path, label, select);
-  row.row.classList.add('wide');
-  select.addEventListener('change', () =>
-    attempt(context, row, () => setDefinitionValue(context.store, path, notSet && select.value === absent ? undefined : select.value)),
-  );
-  follow(context, row.row, (state) => (getAt(state.definition, path) as string | undefined) ?? absent ?? '', (value) => {
-    select.value = value;
+  return choiceControl(context, {
+    id: path,
+    label,
+    choices,
+    labels,
+    notSet: notSet ? absent : undefined,
+    get: (state) => (getAt(state.definition, path) as string | undefined) ?? absent ?? '',
+    set: (store, value) => setDefinitionValue(store, path, notSet && value === absent ? undefined : value),
+  });
+}
+
+/** A checkbox over any boolean state value. */
+export function toggleControl(context: PanelContext, options: { id: string; label: string; get(state: EditorState): boolean; set(store: EditorStore, value: boolean): void }): HTMLElement {
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  const row = controlRow(context, options.id, options.label, input);
+  row.row.classList.add('checkbox');
+  input.addEventListener('change', () => attempt(context, row, () => options.set(context.store, input.checked)));
+  follow(context, row.row, options.get, (value) => {
+    input.checked = value;
     row.showError(null);
   });
   return row.row;
@@ -226,18 +263,12 @@ export function definitionChoice(
  * `absent` removes the field, so an untouched Definition stays as it was.
  */
 export function definitionToggle(context: PanelContext, path: string, label: string, absent?: boolean): HTMLElement {
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  const row = controlRow(context, path, label, input);
-  row.row.classList.add('checkbox');
-  input.addEventListener('change', () =>
-    attempt(context, row, () => setDefinitionValue(context.store, path, input.checked === absent ? undefined : input.checked)),
-  );
-  follow(context, row.row, (state) => (getAt(state.definition, path) as boolean | undefined) ?? absent ?? false, (value) => {
-    input.checked = value;
-    row.showError(null);
+  return toggleControl(context, {
+    id: path,
+    label,
+    get: (state) => (getAt(state.definition, path) as boolean | undefined) ?? absent ?? false,
+    set: (store, checked) => setDefinitionValue(store, path, checked === absent ? undefined : checked),
   });
-  return row.row;
 }
 
 /** A colour picker (`#rrggbb`) for one Definition parameter; the preview follows while picking. */

@@ -3,6 +3,7 @@
 // slider). Pure data, so a test can check that every Definition field has a control.
 import {
   BARK_TYPES,
+  CLIMBING_WAYS,
   DEFAULT_FLOWER_AMOUNT,
   DEFAULT_FLOWER_COLOR,
   DEFAULT_FLOWERING_GROWTH,
@@ -17,6 +18,8 @@ import {
   SPINS,
   MAX_TIP_BRANCHES,
   TWIST_STYLES,
+  TWINING_HANDS,
+  TWINING_TYPES,
   tipBranchesOf,
   type BranchLevelDefinition,
   type HexColor,
@@ -169,6 +172,45 @@ export const STEMS_FIELDS: Field[] = [
   optionalNum('shrub.stems.twists', 'Twists', 1, 8, 1, 2),
   { kind: 'choice', path: 'shrub.stems.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
   { ...optionalNum('shrub.stems.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
+];
+
+/** What the "How it climbs" drop-down shows for each way of climbing. */
+export const CLIMBING_WAY_LABELS = { cling: 'Clings', twine: 'Twines', scramble: 'Scrambles' } as const;
+
+/**
+ * The fields of a Climber's `climber` Habit Block (the Climber panel, ADR 0038): how the Species climbs. The
+ * Twining fields are {@link TWINING_FIELDS} (shown for Twiners only); Climber Mode and the Reach limit are
+ * runtime options in the Preview panel, never here. "How it climbs" is first: switching it to or from Twining
+ * adds or drops the Twining block (see `withClimbingWay`).
+ */
+export const CLIMBER_FIELDS: Field[] = [
+  { kind: 'choice', path: 'climber.climbs', label: 'How it climbs', options: CLIMBING_WAYS, labels: CLIMBING_WAY_LABELS },
+  { ...num('climber.reach.0', 'Shortest Reach', 0.1, 30, 0.1), hint: 'The Seed picks the Reach (metres along the Strands) in this range' },
+  num('climber.reach.1', 'Longest Reach', 0.1, 30, 0.1),
+  { ...num('climber.leaders', 'Leaders', 1, 16, 1), hint: 'The long Strands that grow first from the Rooting Point' },
+  num('climber.sideSpacing', 'Side Strand spacing', 0.02, 2, 0.01),
+  { ...fraction('climber.density', 'Density'), hint: '0 = Leaders only, 1 = a dense mat' },
+  { ...fraction('climber.hang', 'Hang'), hint: 'How readily Strands leave the Host at an edge and hang as Curtains' },
+  num('climber.leaderLag', 'Leader Lag', 0, 0.9, 0.01),
+  { ...fraction('climber.climbingTendency', 'Climbing Tendency'), hint: 'How strongly Strands head up rather than across' },
+  num('climber.leafLift', 'Leaf Lift', 0, 90, 1),
+  num('climber.leafSpacing', 'Leaf spacing', 0.01, 0.5, 0.005),
+  { ...fraction('climber.adultFrom', 'Adult from'), hint: 'Share of the Reach after which Strands are adult (and may flower)' },
+  num('climber.radius', 'Strand radius', 0.001, 0.1, 0.001),
+  num('climber.sides', 'Sides', 3, 16, 1),
+  optionalNum('climber.sections', 'Sections per metre', 1, 40, 1, 20),
+  { kind: 'choice', path: 'climber.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
+  optionalNum('climber.twist', 'Twist', 0, 1, 0.01, 0),
+  { ...optionalNum('climber.twists', 'Twists per metre', 0.25, 16, 0.25, 2) },
+  { kind: 'choice', path: 'climber.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
+];
+
+/** The fields of a Twiner's `climber.twining` block (ADR 0037), shown in the Climber panel for Twiners only. */
+export const TWINING_FIELDS: Field[] = [
+  { kind: 'choice', path: 'climber.twining.type', label: 'Twining Type', options: TWINING_TYPES, labels: { stem: 'Stem winds', leafStalk: 'Leaf stalks hook' } },
+  { kind: 'choice', path: 'climber.twining.hand', label: 'Twining Hand', options: TWINING_HANDS, labels: { anticlockwise: 'Anticlockwise', clockwise: 'Clockwise' } },
+  { ...num('climber.twining.pitch', 'Pitch', 0.02, 2, 0.01), hint: 'Climb per full turn round a Support, metres' },
+  { ...num('climber.twining.maxSupport', 'Max Support', 0.002, 1, 0.001), hint: 'The thickest Support it winds round (diameter, metres)' },
 ];
 
 /**

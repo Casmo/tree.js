@@ -17,6 +17,8 @@ const TOOLS: { tool: SculptTool; label: string; hint: string }[] = [
 export const sculptPanel: Panel = {
   id: 'sculpt',
   title: 'Sculpt',
+  // Branch Sculpt tools: Climber Sculpts (on Strands) come with their own tools.
+  habits: ['tree', 'shrub'],
   render(context) {
     const viewport = new SculptViewport(context);
     const root = document.createElement('div');

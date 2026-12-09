@@ -2,6 +2,7 @@
 // are hidden, not greyed out.
 import type { Habit } from '@casmo/tree.js';
 import { branchesPanel } from './branches-panel';
+import { climberPanel } from './climber-panel';
 import { effectsPanel } from './effects-panel';
 import { exportPanel } from './export-panel';
 import { flowersPanel } from './flowers-panel';
@@ -26,6 +27,7 @@ export const PANELS: Panel[] = [
   treePanel,
   trunkPanel,
   stemsPanel,
+  climberPanel,
   rootsPanel,
   branchesPanel,
   leavesPanel,

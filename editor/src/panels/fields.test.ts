@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, DEFAULT_DEFINITION, DEFAULT_SHRUB_DEFINITION, FLOWER_TYPES, DEFAULT_LEAF_GROWTH_START, LEAF_TYPES, SPINS, TWIST_STYLES, parseDefinition } from '@casmo/tree.js';
+import { BARK_TYPES, DEFAULT_CLIMBER_DEFINITION, DEFAULT_DEFINITION, DEFAULT_SHRUB_DEFINITION, FLOWER_TYPES, DEFAULT_LEAF_GROWTH_START, LEAF_TYPES, SPINS, TWIST_STYLES, parseDefinition } from '@casmo/tree.js';
 import {
   BRANCH_LEVEL_CURVES,
+  CLIMBER_FIELDS,
+  TWINING_FIELDS,
   branchLevelFields,
   FLOWER_PALETTES,
   FLOWERS_FIELDS,
@@ -23,6 +25,7 @@ function parameterPaths(node: unknown, prefix = ''): string[] {
   if (Array.isArray(node)) {
     if (prefix === 'tree.branches' || prefix === 'shrub.branches') return parameterPaths(node[0], `${prefix}.*`);
     if (prefix === 'shrub.stems.count') return ['shrub.stems.count.0', 'shrub.stems.count.1'];
+    if (prefix === 'climber.reach') return ['climber.reach.0', 'climber.reach.1'];
     return [prefix]; // keyframe tracks
   }
   if (typeof node === 'object' && node !== null) {
@@ -339,3 +342,40 @@ describe('Shrub panels', () => {
     for (const curve of STEMS_CURVES) expect(curve.max).toBeGreaterThan(1);
   });
 });
+
+/** A Twiner with every optional field of the Habit Block present (Twining, Sections, Twist). */
+const FULL_CLIMBER = parseDefinition({
+  ...DEFAULT_CLIMBER_DEFINITION,
+  climber: { ...DEFAULT_CLIMBER_DEFINITION.climber, climbs: 'twine', sections: 8, twist: 0.3, twists: 2, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.5 },
+});
+
+describe('Climber panel (ADR 0038)', () => {
+  const editable = [...CLIMBER_FIELDS, ...TWINING_FIELDS].map((field) => field.path);
+
+  it('offers a control for every field of the climber Habit Block (Sculpts are made in the preview; Twist curve does nothing on a Strand)', () => {
+    const paths = parameterPaths(FULL_CLIMBER).filter((path) => path.startsWith('climber.') && !['climber.sculpts', 'climber.twistCurve'].includes(path));
+    expect(paths).toContain('climber.twining.maxSupport');
+    expect(paths.filter((path) => !editable.includes(path))).toEqual([]);
+    expect(editable.filter((path) => !paths.includes(path))).toEqual([]);
+  });
+
+  it('keeps the Twining fields apart (shown for Twiners only), and offers ranges the schema accepts', () => {
+    expect(TWINING_FIELDS.every((field) => field.path.startsWith('climber.twining.'))).toBe(true);
+    expect(CLIMBER_FIELDS.some((field) => field.path.startsWith('climber.twining.'))).toBe(false);
+    for (const field of [...CLIMBER_FIELDS, ...TWINING_FIELDS]) {
+      if (field.kind !== 'number' || field.path.startsWith('climber.reach')) continue;
+      const set = (value: number) => () => parseDefinition(setPath(FULL_CLIMBER, field.path, value));
+      expect(set(field.max), field.path).not.toThrow();
+      expect(set(field.min), field.path).not.toThrow();
+    }
+  });
+});
+
+/** A copy of `definition` with the value at the dotted `path` replaced. */
+function setPath(definition: object, path: string, value: unknown): unknown {
+  const copy = structuredClone(definition) as Record<string, unknown>;
+  const keys = path.split('.');
+  const parent = keys.slice(0, -1).reduce((node, key) => node[key] as Record<string, unknown>, copy);
+  parent[keys.at(-1)!] = value;
+  return copy;
+}
