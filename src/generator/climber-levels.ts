@@ -74,6 +74,7 @@ export function lightClimberSkeleton(built: HabitSkeleton, definition: ClimberDe
       wood: built.wood.map((part) => ({ ...part, sides: Math.max(MIN_SIDES, Math.round(part.sides / 2)) })),
       leafGrowth: pick(built.leafGrowth, keepLeaf),
       leafSway: pick(built.leafSway, keepLeaf),
+      ...(built.leafCling && { leafCling: pick(built.leafCling, keepLeaf) }),
       fruitSway: pick(built.fruitSway, keepFruit),
       flowerSway: pick(built.flowerSway, keepFlower),
     },
