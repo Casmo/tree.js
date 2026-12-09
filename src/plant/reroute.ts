@@ -273,8 +273,8 @@ export class ClimberRerouter {
     return !this.rerouting && this.transitions === 0;
   }
 
-  /** The Host Watch's look, once per frame the Climber is drawn. */
-  beforeRender(): void {
+  /** The Host Watch's look, whenever the Climber's matrices are updated (each frame its scene is drawn). */
+  look(): void {
     if (!this.settings.watch || this.disposed) return;
     const change = this.watch.changed();
     if (change) this.request(change);

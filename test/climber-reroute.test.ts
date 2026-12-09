@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, WebGPURenderer, WGSLNodeBuilder, type Object3D } from 'three/webgpu';
+import {
+  BatchedMesh,
+  Bone,
+  BoxGeometry,
+  Float32BufferAttribute,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  Skeleton,
+  SkinnedMesh,
+  Uint16BufferAttribute,
+  WebGPURenderer,
+  WGSLNodeBuilder,
+  type Object3D,
+} from 'three/webgpu';
 import { createPlant, createTree, hashPlantData, type ClimberDefinitionInput, type CreatePlantOptions, type Host, type Plant } from '../src/index';
-import { generatePlant } from '../src/generator';
-import { parseDefinition } from '../src/definition';
 
 /** A small tree.js Tree to climb, and the same Definition regrown. */
 const oak = () => ({ schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 4, radius: 0.3 } } }) as const;
@@ -179,11 +194,137 @@ describe('Re-route on a Host change (ADR 0030)', () => {
     await plant.settled;
     expect(hash(plant)).toBe(hashPlantData(createPlant(ivy, { seed: 3, host }).data));
 
-    tree.replaceData(generatePlant(parseDefinition(oak()), 7));
+    // Regrown with another Seed, then another Definition: the Tree signals it itself (no hostChanged).
+    tree.regrow({ seed: 7 });
+    expect(tree.seed).toBe(7);
+    expect(hashPlantData(tree.data)).toBe(hashPlantData(createTree(oak(), { seed: 7 }).data));
     frame(plant);
     expect(plant.rerouting).toBe(true);
     await plant.settled;
     expect(hash(plant)).toBe(hashPlantData(createPlant(ivy, { seed: 3, host }).data));
+
+    const taller = { schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 6, radius: 0.35 } } } as const;
+    tree.regrow({ definition: taller });
+    expect(tree.definition.tree.trunk.length).toBe(6);
+    expect(tree.growth).toBe(0.3);
+    frame(plant);
+    await plant.settled;
+    expect(hash(plant)).toBe(hashPlantData(createPlant(ivy, { seed: 3, host }).data));
+    expect(plant.hostTree).toBe(tree);
+  });
+
+  it('regrows a Tree in place, keeping its Growth, Season, Wind and riders; refuses another Habit', () => {
+    const tree = createTree(oak(), { seed: 1, growth: 0.5, season: 0.4 });
+    const growth = tree.growthUniform;
+    tree.regrow({ seed: 4 });
+    expect(tree.version).toBe(1);
+    expect(tree.growthUniform).toBe(growth);
+    expect(tree.growth).toBe(0.5);
+    expect(tree.season).toBe(0.4);
+    expect(() => tree.regrow({ definition: ivy as never })).toThrow(/Habit/);
+    expect(() => createPlant(ivy).regrow({ seed: 2 })).toThrow(TypeError);
+  });
+
+  it('rides another Tree, a Tree where it rode none and none where it rode one, through setHost', async () => {
+    const world = new Scene();
+    const first = createTree(oak(), { seed: 1 });
+    first.position.set(0, 0, -0.4);
+    const second = createTree(oak(), { seed: 5 });
+    second.position.set(0.2, 0, -0.5);
+    const w = wall();
+    world.add(first, second, w);
+    const plant = createPlant(ivy, { seed: 3, transition: 0, host: { objects: [first] } });
+    world.add(plant);
+    frame(plant);
+    expect(plant.hostTree).toBe(first);
+
+    const onSecond: Host = { objects: [second] };
+    plant.setHost(onSecond);
+    await plant.settled;
+    expect(plant.hostTree).toBe(second);
+    expect(first.riders).not.toContain(plant);
+    expect(second.riders).toContain(plant);
+    expect(hash(plant)).toBe(hashPlantData(createPlant(ivy, { seed: 3, host: onSecond }).data));
+    // The Climber now grows with the second Tree.
+    second.growth = 0.2;
+    expect(plant.effectiveGrowth).toBe(0.2);
+
+    const onWall: Host = { objects: [w] };
+    plant.setHost(onWall);
+    await plant.settled;
+    expect(plant.hostTree).toBe(null);
+    expect(second.riders).not.toContain(plant);
+    expect(plant.effectiveGrowth).toBe(1);
+    expect(hash(plant)).toBe(fresh(onWall, { seed: 3 }));
+
+    const wallPlant = createPlant(ivy, { seed: 3, transition: 0, host: onWall });
+    world.add(wallPlant);
+    wallPlant.setHost({ objects: [first] });
+    await wallPlant.settled;
+    expect(wallPlant.hostTree).toBe(first);
+    expect(hash(wallPlant)).toBe(hashPlantData(createPlant(ivy, { seed: 3, host: { objects: [first] } }).data));
+  });
+
+  it('follows a SkinnedMesh Host into a new pose', async () => {
+    const geometry = new BoxGeometry(4, 3.5, 0.5, 2, 4, 1);
+    const count = geometry.getAttribute('position').count;
+    geometry.setAttribute('skinIndex', new Uint16BufferAttribute(new Array(count * 4).fill(0), 4));
+    geometry.setAttribute('skinWeight', new Float32BufferAttribute(Array.from({ length: count }, () => [1, 0, 0, 0]).flat(), 4));
+    const skinned = new SkinnedMesh(geometry, new MeshBasicMaterial());
+    skinned.position.set(0, 1.25, -0.375);
+    const bone = new Bone();
+    skinned.add(bone);
+    const world = new Scene();
+    world.add(skinned);
+    world.updateMatrixWorld();
+    skinned.bind(new Skeleton([bone]));
+    const host: Host = { objects: [skinned] };
+    const plant = createPlant(ivy, { seed: 2, transition: 0, host });
+    world.add(plant);
+    frame(plant);
+    expect(plant.rerouting).toBe(false);
+    // The pose changes, the mesh does not move.
+    bone.position.x = 0.7;
+    frame(plant);
+    expect(plant.rerouting).toBe(true);
+    await plant.settled;
+    expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
+    // A Climber moved with its posed Host sees nothing.
+    const holder = new Group();
+    world.add(holder);
+    holder.add(skinned, plant);
+    holder.position.set(3, 0, 1);
+    frame(plant);
+    expect(plant.rerouting).toBe(false);
+  });
+
+  it('follows a BatchedMesh Host whose instances move', async () => {
+    const batched = new BatchedMesh(2, 400, 800, new MeshBasicMaterial());
+    const slab = batched.addGeometry(new BoxGeometry(4, 3.5, 0.5));
+    const instance = batched.addInstance(slab);
+    batched.setMatrixAt(instance, new Matrix4().makeTranslation(0, 1.25, -0.375));
+    const world = new Scene();
+    world.add(batched);
+    const host: Host = { objects: [batched] };
+    const plant = createPlant(ivy, { seed: 2, transition: 0, host });
+    world.add(plant);
+    frame(plant);
+    expect(plant.rerouting).toBe(false);
+    batched.setMatrixAt(instance, new Matrix4().makeTranslation(0.8, 1.25, -0.375));
+    frame(plant);
+    expect(plant.rerouting).toBe(true);
+    await plant.settled;
+    expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
+  });
+
+  it('watches its Host every frame even when none of its meshes is drawn', async () => {
+    const { world, wall: w, plant } = scene();
+    world.updateMatrixWorld();
+    w.position.x += 0.6;
+    plant.wood.visible = plant.leaves.visible = false;
+    world.updateMatrixWorld();
+    expect(plant.rerouting).toBe(true);
+    await plant.settled;
   });
 
   it('replays only the touched Strands for a change away from the plant, and reports it', async () => {
