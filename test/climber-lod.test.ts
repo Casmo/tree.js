@@ -132,10 +132,10 @@ describe('a Climber\'s two Detail Levels', () => {
         expect(at).toBe(level.data[part].indices.length);
       }
     }
-    // A Strand's Light wood has about half the sides (3 of the default 5).
-    levels.full.data.skeleton.strands.forEach((_, s) => {
+    // A Strand's Light wood has about half the sides, at least 3 (3 of a Leader's default 5, of a Side Strand's 4).
+    levels.full.data.skeleton.strands.forEach((strand, s) => {
       const count = (level: typeof light) => level.chunks.wood[s]!.reduce((n, r) => n + r.count, 0);
-      expect(count(light)).toBe((count(levels.full) / 5) * 3);
+      expect(count(light)).toBe((count(levels.full) / (strand.level === 0 ? 5 : 4)) * 3);
     });
     // About half the leaves are kept, grown to keep the leaf area.
     expect(light.data.skeleton.leaves.length / levels.full.data.skeleton.leaves.length).toBeCloseTo(0.5, 1);

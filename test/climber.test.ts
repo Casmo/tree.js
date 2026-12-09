@@ -251,8 +251,9 @@ describe('Common Ivy', () => {
       const skeleton = skeletonOf(plant);
       const length = skeleton.strands.reduce((sum, s) => sum + s.nodes[s.nodes.length - 1]!.distance - s.nodes[0]!.distance, 0);
       const perMetre = skeleton.leaves.length / length;
-      expect(perMetre, name).toBeGreaterThan(0.8 / commonIvy.climber.leafSpacing);
-      expect(perMetre, name).toBeLessThan(1.1 / commonIvy.climber.leafSpacing);
+      // Each Style calibrates its own leaf look per metre: bigger shapes come fewer per metre (ADR 0028).
+      expect(perMetre, name).toBeGreaterThan(0.8 / definition.climber.leafSpacing);
+      expect(perMetre, name).toBeLessThan(1.1 / definition.climber.leafSpacing);
       expect(nodesOf(plant).filter((n) => n.normal).length / nodesOf(plant).length).toBeGreaterThan(0.8);
     }
   });

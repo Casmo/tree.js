@@ -94,7 +94,8 @@ const TEMPLATES: Record<SolidShape, SolidTemplate> = {
 
 /**
  * The leaf mesh for a Definition's `leaves` (its shape: cards, solids or Leaf Masses), for the placed
- * `leaves` with their Growth windows and Wind sway.
+ * `leaves` with their Growth windows and Wind sway. `cling` (a Climber's: the Host normal where each leaf clings,
+ * null where it hangs free) makes Leaf Masses hug the Host (ADR 0028).
  */
 export function shapedLeafGeometry(
   leaves: SkeletonLeaf[],
@@ -104,10 +105,11 @@ export function shapedLeafGeometry(
   variation: Pick<VariationDefinition, 'season'>,
   growth: LeafGrowth[],
   sway: readonly PartSway[],
+  cling?: readonly (Vec3 | null)[],
 ): GeometryBuffers {
   const { shape } = definition;
   if (shape === 'card') return leafGeometry(leaves, level, seed, variation, growth, sway);
-  if (shape === 'mass') return massLeafGeometry(leaves, { count: definition.masses ?? DEFAULT_LEAF_MASSES, layering: definition.massLayering ?? 1 }, level, seed, variation, growth, sway);
+  if (shape === 'mass') return massLeafGeometry(leaves, { count: definition.masses ?? DEFAULT_LEAF_MASSES, layering: definition.massLayering ?? 1 }, level, seed, variation, growth, sway, cling);
   return solidLeafGeometry(leaves, shape, level, seed, variation, growth, sway);
 }
 

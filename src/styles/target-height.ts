@@ -6,12 +6,14 @@
 import { parseDefinition } from '../definition/parse';
 import type { PlantDefinition } from '../definition/types';
 import { generatePlant } from '../generator';
+import { DEFAULT_STRAND_TWISTS, MAX_STRAND_TWISTS, MIN_STRAND_TWISTS } from '../generator/strand-twist';
 
 /**
  * Target Height (GLOSSARY.md): the size `Style.apply` draws a Plant at, instead of its real size.
- * - `[min, max]` (metres): the catalogue's real heights (lowest to tallest Species) map linearly into the range,
+ * - `[min, max]` (metres): the catalogue's real Tree heights (lowest to tallest Species) map linearly into the range,
  *   inset by a tenth of its width at each end so that every Seed stays inside it (`[2, 4]` lands the catalogue
- *   in 2.2-3.8 m). Clamped, so it keeps the order between Plants for any height, also outside the catalogue.
+ *   in 2.2-3.8 m). Clamped, so it keeps the order between Trees for any height, also outside the catalogue.
+ *   A Shrub or a Climber is scaled by the lowest Tree's factor, so it keeps its size next to the Trees.
  * - `{ scale }`: every length is multiplied by `scale` (> 0).
  */
 export type TargetHeight = readonly [min: number, max: number] | { readonly scale: number };
@@ -47,8 +49,6 @@ function plantHeight(definition: PlantDefinition): number {
 }
 
 function measureHeight(definition: PlantDefinition): number {
-  // A Climber's size depends on its Host: its Reach (the middle of its range) stands in for a height.
-  if (definition.habit === 'climber') return (definition.climber.reach[0] + definition.climber.reach[1]) / 2;
   let sum = 0;
   for (const seed of SEEDS) {
     const data = generatePlant(definition, seed);
@@ -77,8 +77,10 @@ function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantD
     const [min, max] = climber.reach;
     // A Twiner's Pitch is its own length; its Max Support is measured against the Host, which keeps its size.
     const twining = climber.twining && { twining: { ...climber.twining, pitch: climber.twining.pitch * factor } };
+    // Its Twist keeps its curls in proportion: as many per Strand at any scale (Twists count per metre).
+    const twists = (climber.twist ?? 0) > 0 && { twists: Math.min(Math.max((climber.twists ?? DEFAULT_STRAND_TWISTS) / factor, MIN_STRAND_TWISTS), MAX_STRAND_TWISTS) };
     return {
-      climber: { ...climber, reach: [min * factor, max * factor], radius: climber.radius * factor, sideSpacing: climber.sideSpacing * factor, leafSpacing: climber.leafSpacing * factor, ...twining },
+      climber: { ...climber, reach: [min * factor, max * factor], radius: climber.radius * factor, sideSpacing: climber.sideSpacing * factor, leafSpacing: climber.leafSpacing * factor, ...twining, ...twists },
     };
   }
   if (definition.habit === 'shrub') {
@@ -119,6 +121,9 @@ export function applyTargetHeight(definition: PlantDefinition, targetHeight: Tar
     if (targetHeight.length !== 2 || !(Number.isFinite(min) && Number.isFinite(max) && min! > 0 && max! >= min!)) {
       throw new RangeError(`Invalid Target Height: a height range is [min, max] with 0 < min <= max, got ${JSON.stringify(targetHeight)}`);
     }
+    // The catalogue's heights are the Trees'. A Shrub or a Climber takes the factor of the lowest Tree, so it keeps
+    // its size next to the Trees in the range (a 1.5 m rose is never drawn as tall as a tree).
+    if (definition.habit !== 'tree') return scaleDefinition(definition, rangedHeight(CATALOGUE_HEIGHTS.min, [min!, max!]) / CATALOGUE_HEIGHTS.min);
     const height = plantHeight(definition);
     return scaleDefinition(definition, rangedHeight(height, [min!, max!]) / height);
   }

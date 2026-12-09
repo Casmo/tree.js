@@ -9,13 +9,22 @@ import { createRandom, seedRandom, type Random } from '../random';
 import { createLeafAttributes, leafPartGrowth, writePart } from './attributes';
 import type { GeometryBuffers, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
 import { LEAF_FLUTTER, type PartSway } from './wind';
-import { add, cross, dot, normalize, scale, sub } from './vec';
+import { add, cross, dot, normalize, perpendicular, scale, sub } from './vec';
 
-/** One Leaf Mass: an axis-aligned ellipsoid in tree space. */
+/** One Leaf Mass: an ellipsoid in plant space, axis-aligned unless it has its own `axes`. */
 export interface LeafMass {
   centre: Vec3;
-  /** Half axes (metres, > 0). */
+  /** Half axes (metres, > 0), along x, y, z or along `axes`. */
   radii: Vec3;
+  /**
+   * A Climber's Host-hugging cushion (ADR 0028): its own unit axes (across the surface, out of it, up along it),
+   * with the shallow `radii[1]` out of the Host. Absent = axis-aligned.
+   */
+  axes?: [Vec3, Vec3, Vec3];
+  /** The Host normal a cushion hugs (its cards' normals bend out along it). Absent = not on a Host. */
+  host?: Vec3;
+  /** A free-hanging Climber mass: its cards point down instead of up. */
+  droop?: boolean;
 }
 
 /** k-means rounds; the clustering settles well before this on a crown. */
@@ -43,6 +52,15 @@ const SHELL_SEASON = 0.035;
 const MASS_SEASON = 0.025;
 /** Below this (unit) height in its mass a card is often moved up: fewer cards underneath. */
 const UNDERSIDE = -0.4;
+/** A Climber's leaves per Leaf Mass (its masses are counted by its leaves, not by a crown). */
+const CLIMBER_LEAVES_PER_MASS = 24;
+/** A Host-hugging cushion's depth out of the Host, as a share of its smaller width along it. */
+const CUSHION_DEPTH = 0.3;
+/** How far a cushion's normals bend out from the Host it hugs (added to the ellipsoid's own normal). */
+const HOST_BEND = 1;
+/** A free Climber mass's width, at most this share of its (hanging) length. */
+const DROOP_WIDTH = 0.55;
+const UP: Vec3 = [0, 1, 0];
 
 /**
  * Groups points (leaf centres) into at most `k` Leaf Masses: farthest-point seeds from the highest point,
@@ -107,13 +125,88 @@ function nearest(centres: readonly Vec3[], p: Vec3, d2: (a: Vec3, b: Vec3) => nu
   return best;
 }
 
+/**
+ * A Climber's Leaf Masses (ADR 0028): the clinging leaves and the free ones grouped apart, one mass per about
+ * {@link CLIMBER_LEAVES_PER_MASS} leaves. A clinging group becomes a flattened cushion hugging the Host: wide along
+ * the surface, shallow off it, sitting out of it; a free group a narrow mass, hanging and drooping. Deterministic.
+ */
+export function climberLeafMasses(points: readonly Vec3[], cling: readonly (Vec3 | null)[], minRadius: number): { masses: LeafMass[]; assign: number[] } {
+  const masses: LeafMass[] = [];
+  const assign = new Array<number>(points.length).fill(0);
+  for (const clinging of [true, false]) {
+    const members = points.flatMap((_, i) => ((cling[i] !== null && cling[i] !== undefined) === clinging ? [i] : []));
+    if (members.length === 0) continue;
+    const k = Math.max(1, Math.round(members.length / CLIMBER_LEAVES_PER_MASS));
+    const grouped = clusterLeafMasses(members.map((i) => points[i]!), k, minRadius);
+    const offset = masses.length;
+    grouped.assign.forEach((m, j) => (assign[members[j]!] = offset + m));
+    grouped.masses.forEach((_, m) => {
+      const own = members.filter((_, j) => grouped.assign[j] === m);
+      const mean = scale(own.reduce<Vec3>((sum, i) => add(sum, points[i]!), [0, 0, 0]), 1 / own.length);
+      const sd = (axis: Vec3) =>
+        Math.sqrt(
+          own.reduce((sum, i) => {
+            const d = dot(sub(points[i]!, mean), axis);
+            return sum + d * d;
+          }, 0) / own.length,
+        );
+      if (clinging) {
+        const normalSum = own.reduce<Vec3>((sum, i) => add(sum, cling[i]!), [0, 0, 0]);
+        const host = dot(normalSum, normalSum) > 1e-12 ? normalize(normalSum) : ([0, 0, 1] as Vec3);
+        const upAlong = sub(UP, scale(host, dot(UP, host)));
+        const up = dot(upAlong, upAlong) > 1e-6 ? normalize(upAlong) : perpendicular(host);
+        const across = cross(up, host);
+        let rx = Math.max(sd(across) * SPREAD, minRadius);
+        let rz = Math.max(sd(up) * SPREAD, minRadius);
+        // A cushion, not a sliver: neither width under half the other.
+        [rx, rz] = [Math.max(rx, rz * 0.5), Math.max(rz, rx * 0.5)];
+        const ry = Math.max(Math.min(rx, rz) * CUSHION_DEPTH, minRadius * 0.5);
+        masses.push({ centre: add(mean, scale(host, ry * 0.4)), radii: [rx, ry, rz], axes: [across, host, up], host });
+      } else {
+        const ry = Math.max(sd(UP) * SPREAD, minRadius * 1.5);
+        const rx = Math.min(Math.max(sd([1, 0, 0]) * SPREAD, minRadius), ry * DROOP_WIDTH);
+        const rz = Math.min(Math.max(sd([0, 0, 1]) * SPREAD, minRadius), ry * DROOP_WIDTH);
+        masses.push({ centre: sub(mean, [0, ry * 0.15, 0]), radii: [rx, ry, rz], droop: true });
+      }
+    });
+  }
+  return { masses, assign };
+}
+
+/** `p` relative to a mass's centre, along its own axes (x, y, z for an axis-aligned mass), in metres. */
+function massLocal({ centre, axes }: LeafMass, p: Vec3): Vec3 {
+  const d = sub(p, centre);
+  return axes ? [dot(d, axes[0]), dot(d, axes[1]), dot(d, axes[2])] : d;
+}
+
+/** A direction given along a mass's own axes, in plant space. */
+function massWorld({ axes }: LeafMass, v: Vec3): Vec3 {
+  return axes ? add(add(scale(axes[0], v[0]), scale(axes[1], v[1])), scale(axes[2], v[2])) : v;
+}
+
 /** Distance of `p` from a mass's centre in units of its ellipsoid (1 = on the shell). */
-export function massDistance({ centre, radii }: LeafMass, p: Vec3): number {
+export function massDistance(mass: LeafMass, p: Vec3): number {
+  const { centre, radii } = mass;
+  if (mass.axes) {
+    const q = massLocal(mass, p);
+    return hypot3(q[0] / radii[0], q[1] / radii[1], q[2] / radii[2]);
+  }
   return hypot3((p[0] - centre[0]) / radii[0], (p[1] - centre[1]) / radii[1], (p[2] - centre[2]) / radii[2]);
 }
 
-/** Unit outward normal at `p` of the mass's ellipsoid through `p` (straight up at the centre). */
-export function massNormal({ centre, radii }: LeafMass, p: Vec3): Vec3 {
+/**
+ * Unit outward normal at `p` of the mass's ellipsoid through `p` (straight up at the centre; out of the Host
+ * at a cushion's centre). A cushion's normals bend further out from the Host it hugs (ADR 0028).
+ */
+export function massNormal(mass: LeafMass, p: Vec3): Vec3 {
+  const { centre, radii } = mass;
+  if (mass.axes) {
+    // Never into the Host: a point behind the cushion's middle is lit as on its rim.
+    const q = massLocal(mass, p);
+    const g = massWorld(mass, [q[0] / (radii[0] * radii[0]), Math.max(q[1], 0) / (radii[1] * radii[1]), q[2] / (radii[2] * radii[2])]);
+    const host = mass.host ?? mass.axes[1];
+    return dot(g, g) > 1e-12 ? normalize(add(normalize(g), scale(host, HOST_BEND))) : host;
+  }
   const g: Vec3 = [(p[0] - centre[0]) / (radii[0] * radii[0]), (p[1] - centre[1]) / (radii[1] * radii[1]), (p[2] - centre[2]) / (radii[2] * radii[2])];
   return dot(g, g) > 1e-12 ? normalize(g) : [0, 1, 0];
 }
@@ -135,8 +228,9 @@ function massCrown(masses: readonly LeafMass[]): MassCrown {
   let cx = 0;
   let cz = 0;
   for (const m of masses) {
-    bottom = Math.min(bottom, m.centre[1] - m.radii[1]);
-    top = Math.max(top, m.centre[1] + m.radii[1]);
+    const height = m.axes ? Math.max(...m.radii) : m.radii[1];
+    bottom = Math.min(bottom, m.centre[1] - height);
+    top = Math.max(top, m.centre[1] + height);
     cx += m.centre[0] / masses.length;
     cz += m.centre[2] / masses.length;
   }
@@ -149,13 +243,16 @@ function massCrown(masses: readonly LeafMass[]): MassCrown {
  * How buried a point is (0 open .. 1 hidden), painted rather than lit: inside or near other masses,
  * near the trunk in the lower crown, and low in the crown.
  */
-function occlusionAt(p: Vec3, masses: readonly LeafMass[], self: number, crown: MassCrown): number {
+function occlusionAt(p: Vec3, masses: readonly LeafMass[], self: number, crown: MassCrown, trunk: boolean): number {
   let occ = 0;
   masses.forEach((m, i) => {
     if (i !== self) occ += smooth(1.35, 0.7, massDistance(m, p)) * 0.55;
   });
-  const axis = hypot3(p[0] - crown.cx, 0, p[2] - crown.cz) / crown.reach;
-  occ += smooth(0.75, 0.1, axis) * 0.35 * smooth(crown.top, crown.bottom, p[1]);
+  // A Climber has no trunk in the middle of its masses.
+  if (trunk) {
+    const axis = hypot3(p[0] - crown.cx, 0, p[2] - crown.cz) / crown.reach;
+    occ += smooth(0.75, 0.1, axis) * 0.35 * smooth(crown.top, crown.bottom, p[1]);
+  }
   occ += smooth((crown.top + crown.bottom) / 2, crown.bottom, p[1]) * 0.3;
   return clamp01(occ);
 }
@@ -175,6 +272,9 @@ const jitter = (r: Random, x: number, y0: number, y1: number, z: number): Vec3 =
  * - `aPaint` (vec4): x = height in the crown (0 bottom .. 1 top), y = how buried (0 open .. 1 hidden),
  *   z = tip light (0 deep in the mass .. 1 at a card tip on the shell), w = a random number per mass.
  * The geometry's own normals are the card normals.
+ *
+ * `cling` (a Climber's, parallel to `leaves`) groups them as {@link climberLeafMasses} does instead: cushions
+ * hugging the Host, and narrow drooping masses where the Strands hang free (ADR 0028).
  */
 export function massLeafGeometry(
   leaves: SkeletonLeaf[],
@@ -184,6 +284,7 @@ export function massLeafGeometry(
   variation: Pick<VariationDefinition, 'season'> = { season: 0 },
   growth: LeafGrowth[] = [],
   sway: readonly PartSway[] = [],
+  cling?: readonly (Vec3 | null)[],
 ): GeometryBuffers {
   const n = leaves.length;
   const positions = new Float32Array(n * 4 * 3);
@@ -200,7 +301,7 @@ export function massLeafGeometry(
 
   const centres = leaves.map((leaf) => add(leaf.position, scale(leaf.direction, leaf.size * LEAF_CENTRE)));
   const meanSize = leaves.reduce((s, leaf) => s + leaf.size, 0) / n;
-  const { masses, assign } = clusterLeafMasses(centres, grouping.count, meanSize * 0.5, grouping.layering);
+  const { masses, assign } = cling ? climberLeafMasses(centres, cling, meanSize * 0.5) : clusterLeafMasses(centres, grouping.count, meanSize * 0.5, grouping.layering);
   const crown = massCrown(masses);
   const massRandom = masses.map((_, m) => seedRandom(seed, `mass/${m}`));
   // Each mass sways as one (the mean branch sway of its leaves): its cards no longer sit on their own
@@ -218,16 +319,22 @@ export function massLeafGeometry(
     const m = assign[l]!;
     const mass = masses[m]!;
     // Direction in the mass towards its leaf (in units of the ellipsoid), loosened, fewer underneath.
-    const unit: Vec3 = [0, 1, 2].map((a) => (centres[l]![a]! - mass.centre[a]!) / mass.radii[a]!) as Vec3;
+    // (Along the mass's own axes for a cushion: its y is out of the Host, so few cards lie against the Host.)
+    const local = mass.axes ? massLocal(mass, centres[l]!) : undefined;
+    const unit: Vec3 = [0, 1, 2].map((a) => (local ? local[a]! : centres[l]![a]! - mass.centre[a]!) / mass.radii[a]!) as Vec3;
     let d = normalize(add(dot(unit, unit) > 1e-8 ? normalize(unit) : [0, 1, 0], jitter(r, 0.6, -0.6, 0.6, 0.6)));
     if (d[1] < UNDERSIDE && r.next() < 0.6) d = normalize([d[0], -d[1] * 0.5, d[2]]);
+    // A cushion lies against its Host: no cards behind it, every card on its outer half.
+    if (mass.axes) d = [d[0], Math.abs(d[1]), d[2]];
     const radius = 1 - DEPTH * pow(r.next(), 0.6);
-    const p: Vec3 = [0, 1, 2].map((a) => mass.centre[a]! + d[a]! * mass.radii[a]! * radius) as Vec3;
+    const p: Vec3 = mass.axes
+      ? add(mass.centre, massWorld(mass, [0, 1, 2].map((a) => d[a]! * mass.radii[a]! * radius) as Vec3))
+      : ([0, 1, 2].map((a) => mass.centre[a]! + d[a]! * mass.radii[a]! * radius) as Vec3);
     const outward = massNormal(mass, p);
     // The card plane: partly facing out of the mass, partly random.
     const plane = normalize(add(scale(outward, OUTWARD), scale(jitter(r, 1, -0.6, 1, 1), 1 - OUTWARD * 0.6)));
-    // The tip: out and up, in the card plane.
-    let tip = add(add(outward, [0, 0.6, 0]), jitter(r, 0.8, -0.4, 0.4, 0.8));
+    // The tip: out and up (down in a drooping mass), in the card plane.
+    let tip = add(add(outward, [0, mass.droop ? -0.6 : 0.6, 0]), jitter(r, 0.8, -0.4, 0.4, 0.8));
     tip = sub(tip, scale(plane, dot(tip, plane)));
     tip = dot(tip, tip) > 1e-8 ? normalize(tip) : normalize(cross(plane, [1, 0, 0]));
     const side = cross(tip, plane); // (side, tip) span the card; side x tip = plane, so the front faces `plane`
@@ -263,7 +370,7 @@ export function massLeafGeometry(
       aPaint.set(
         [
           q[1], // height in the crown: filled in below, once the crown's span is known
-          clamp01(occlusionAt(q, masses, m, crown) + (1 - depthLight) * 0.6),
+          clamp01(occlusionAt(q, masses, m, crown, !cling) + (1 - depthLight) * 0.6),
           depthLight * (1 - CARD_TIP) + along * CARD_TIP,
           massRandom[m]!,
         ],

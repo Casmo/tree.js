@@ -2,7 +2,7 @@ import type { PlantDefinition } from '../definition';
 import type { ClearZone, HostPoint, HostSurface, RideSample } from './host-surface';
 import type { ClimberMode } from './strands';
 import type { StemSweep } from './mesh';
-import type { ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, PlantSkeleton, SkeletonBranch } from './types';
+import type { ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, PlantSkeleton, SkeletonBranch, Vec3 } from './types';
 import type { PartSway } from './wind';
 
 /**
@@ -23,6 +23,11 @@ export interface HabitSkeleton {
   leafGrowth: LeafGrowth[];
   /** How each leaf sways (the sway of the wood it sits on, plus flutter), parallel to the skeleton's leaves. */
   leafSway: PartSway[];
+  /**
+   * A Climber's leaves: the Host normal where each leaf clings (it lies on the Host), null where it hangs free;
+   * parallel to the skeleton's leaves. Leaf Masses hug the Host by it (ADR 0028). Absent for other Habits.
+   */
+  leafCling?: (Vec3 | null)[];
   /** How each Fruit sways (with its twig), parallel to the skeleton's Fruit. */
   fruitSway: PartSway[];
   /** How each Flower sways (with its twig), parallel to the skeleton's Flowers. */
@@ -71,6 +76,11 @@ export interface StrandWood {
   sway: number[];
   /** What each node copies from the Host Tree it Rides (ADR 0025); null where it rides nothing. Absent = none. */
   rides?: (RideSample | null)[];
+  /**
+   * The nodes that get a ring, in order from the first to the last node (the Style's Sections per metre, ADR 0028):
+   * a Section spans the segments between two rings. Absent = every node (one Section per segment).
+   */
+  rings?: number[];
 }
 
 /** What a skeleton builder may be given besides its Definition and Seed: the runtime facts of one Plant. */
