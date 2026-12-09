@@ -67,3 +67,4 @@ fieldset.leaf-palette legend, fieldset.flower-palette legend { font-weight: 600;
 #replace-work { max-width: 24em; border: 1px solid #c4ccbb; border-radius: 6px; }
 #replace-work h2 { font-size: 14px; margin: 0 0 10px; }
 #replace-work form { display: flex; justify-content: flex-end; gap: 6px; }
+.control[hidden] { display: none; }

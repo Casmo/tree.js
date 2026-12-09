@@ -355,7 +355,8 @@ export class Preview {
     this.swapPlant(fresh);
     this.made = { key, source: latest.source };
     this.applyClimberUniforms(latest);
-    if (reframe) this.frame(fresh, host.kind === 'wall' || host.kind === 'trellis' ? host.object : null);
+    // With the Demo Host or Tree in view (an own model may be a whole scene: the Climber only).
+    if (reframe) this.frame(fresh, host.kind === 'gltf' ? null : host.object);
   }
 
   private setRouting(on: boolean): void {
