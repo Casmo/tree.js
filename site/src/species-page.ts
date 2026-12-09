@@ -1,7 +1,7 @@
 // The Species Page (/plants/<species-id>/): its title, facts, pre-rendered image and code snippet.
 // Pure: used at build time to prerender every Species Page (species-page-build.ts) and in the
 // browser to show the page in the current Style and Seed (species-page-main.ts, later the Viewer).
-import type { BarkType, FruitType, SpeciesDefinition, StyleName, TreeForm } from '@casmo/tree.js';
+import type { BarkType, ClimbingWay, FruitType, Habit, SpeciesDefinition, StyleName, TreeForm } from '@casmo/tree.js';
 import { SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
 import { leafTypeLabel } from './catalogue-view';
 
@@ -11,6 +11,8 @@ export const SPECIES_PAGE_SEED = 1;
 /** What a Species Page shows in a given Style and Seed. */
 export interface SpeciesShown {
   species: SpeciesName;
+  /** The Species' Habit (a Climber's snippet gives it a Host). */
+  habit: Habit;
   style: StyleName;
   seed: number;
 }
@@ -30,6 +32,7 @@ export interface SpeciesFact {
 }
 
 const FORM_LABELS: Record<TreeForm, string> = { broadleaf: 'Broadleaf', conifer: 'Conifer' };
+const CLIMBING_WAY_LABELS: Record<ClimbingWay, string> = { cling: 'Clings', twine: 'Twines', scramble: 'Scrambles' };
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const barkTypeLabel = (type: BarkType) => capitalise(type);
 const fruitTypeLabel = (type: FruitType | undefined) => (type === undefined ? 'None' : capitalise(type));
@@ -39,10 +42,22 @@ export function speciesTitle(species: SpeciesDefinition): string {
   return species.scientificName ? `${species.name} (${species.scientificName}) - tree.js` : `${species.name} - tree.js`;
 }
 
-/** The facts: Form (a Tree's; a Shrub shows its Habit), Leaf Type, Bark Type and Fruit Type ('None' without Fruit). */
+/** The first fact: a Tree's Form, how a Climber climbs (clings, twines or scrambles), or a Shrub's Habit. */
+function habitFact(species: SpeciesDefinition): SpeciesFact {
+  switch (species.habit) {
+    case 'tree':
+      return { label: 'Form', value: FORM_LABELS[species.form] };
+    case 'climber':
+      return { label: 'How it climbs', value: CLIMBING_WAY_LABELS[species.climber.climbs] };
+    case 'shrub':
+      return { label: 'Habit', value: 'Shrub' };
+  }
+}
+
+/** The facts: Form (a Tree's; how a Climber climbs; a Shrub's Habit), Leaf Type, Bark Type and Fruit Type ('None' without Fruit). */
 export function speciesFacts(species: SpeciesDefinition): SpeciesFact[] {
   return [
-    species.habit === 'tree' ? { label: 'Form', value: FORM_LABELS[species.form] } : { label: 'Habit', value: 'Shrub' },
+    habitFact(species),
     { label: 'Leaf Type', value: leafTypeLabel(species.foliage.type) },
     { label: 'Bark Type', value: barkTypeLabel(species.bark.type) },
     { label: 'Fruit Type', value: fruitTypeLabel(species.fruit?.type) },
@@ -57,10 +72,24 @@ export function speciesImagePath(id: SpeciesName, style: StyleName): string {
 /** Kebab-case -> camelCase, the way the library names its exports ('douglas-fir' -> 'douglasFir'). */
 const camelCase = (id: string) => id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
-/** Code that creates this Species in this Style and Seed, through the library's public entry points. */
-export function speciesSnippet({ species, style, seed }: SpeciesShown): string {
+/**
+ * Code that creates this Species in this Style and Seed, through the library's public entry points. A Climber's
+ * grows over the app's own `wall` (the Viewer's Demo Hosts live in the site, not the library).
+ */
+export function speciesSnippet({ species, habit, style, seed }: SpeciesShown): string {
   const speciesName = camelCase(species);
   const styleName = camelCase(style);
+  if (habit === 'climber') {
+    return [
+      "import { createPlant } from '@casmo/tree.js';",
+      `import { ${speciesName} } from '@casmo/tree.js/species';`,
+      `import ${styleName} from '@casmo/tree.js/styles/${style}';`,
+      '',
+      '// A Climber grows over a Host: any meshes in your scene, here a wall (with the Climber at its foot).',
+      `const climber = createPlant(${styleName}.apply(${speciesName}), { seed: ${seed}, host: { objects: [wall] } });`,
+      'scene.add(climber);',
+    ].join('\n');
+  }
   return [
     "import { createTree } from '@casmo/tree.js';",
     `import { ${speciesName} } from '@casmo/tree.js/species';`,
