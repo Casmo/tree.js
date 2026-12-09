@@ -4,10 +4,11 @@ import {
   channelsKey,
   collectEffectNodes,
   livePlantEffects,
+  pickPartOf,
   resolvePlantEffects,
   plantEffectsShape,
 } from '../effects/effects';
-import type { PlantEffectsChoice } from '../effects/effects';
+import type { PlantEffectsChoice, PlantPick } from '../effects/effects';
 import { CustomPlantEffectList, type CustomPlantEffect, type CustomPlantEffectOptions } from '../effects/custom';
 import type { PlantEffectsSettings } from '../effects/suggested';
 import { readPlantId, plantFromId } from '../effects/plant-id';
@@ -40,6 +41,8 @@ export interface ScenePipelineOptions extends ScenePipelineChoice {
   selection?: Object3D[];
   /** Keeps the Tree ID channel on for {@link ScenePipeline.pick} (as `PlantEffectsOptions.plantId`). */
   plantId?: boolean;
+  /** Keeps the part-and-Habit channel on for {@link ScenePipeline.pickPart} (as `PlantEffectsOptions.plantPart`). */
+  plantPart?: boolean;
   /** The trees the Highlight marks (as `PlantEffectsOptions.highlighted`). */
   highlighted?: (Plant | ForestPlant)[];
   /**
@@ -210,6 +213,14 @@ export class ScenePipeline {
     const { pass, plantId } = this.scenePass;
     if (!plantId) throw new Error('ScenePipeline.pick() needs the Tree ID channel: create the pipeline with the `plantId: true` option');
     return readPlantId(this.renderer, pass, x, y).then(plantFromId);
+  }
+
+  /**
+   * GPU picking with the part and Habit, as `PlantEffects.pickPart()`: tells a Climber riding a Host Tree
+   * from the Tree. Needs the part channel (the `plantPart: true` option).
+   */
+  pickPart(x: number, y: number): Promise<PlantPick | undefined> {
+    return pickPartOf(this.renderer, this.scenePass, 'ScenePipeline', x, y);
   }
 
   /** Renders the scene (call instead of `renderer.render(scene, camera)`). */

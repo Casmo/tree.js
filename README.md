@@ -682,7 +682,8 @@ towards `color` by `strength` (0..1); the blend fades smoothly to nothing `heigh
 It works in every shading model (standard, flat, toon), is measured on the grown tree (a sapling's tint
 reaches as high, in metres, as a grown tree's) and is baked into the wood's vertex colours of a Baked Tree.
 A partial block is filled from `DEFAULT_GROUND_TINT` (height 0.5 m); absent means none, and no Species sets
-one. It is not part of a Style's look, so `Style.apply` on a Definition keeps it:
+one. Climbers draw without it (a Climber's height above its Rooting Point says nothing about the ground);
+Shrubs keep it. It is not part of a Style's look, so `Style.apply` on a Definition keeps it:
 
 ```ts
 import { createTree, DEFAULT_GROUND_TINT, extendDefinition } from '@casmo/tree.js';
@@ -1150,9 +1151,20 @@ roughness:
 | `color` | The base colour (linear rgb): after Season, Ground Tint, textures and the Seed's tint, before lighting |
 | `roughness` | The part's roughness before the hook |
 | `normal` | The world-space normal the fragment is lit with, after Wind and Growth (and Crown Normals, the bark normal map) |
-| `position`, `plantPosition` | The fragment's world position, and the tree's own (the foot of its trunk) |
-| `season`, `growth` | The tree's Season and Growth (0..1) |
-| `part`, `shading` | The tree part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `position`, `plantPosition` | The fragment's world position, and where the plant roots (the foot of a Tree's trunk, a Shrub's clump centre, a Climber's Rooting Point, also when it Rides a Tree) |
+| `season`, `growth` | The Season and Growth (0..1) the plant is drawn with: a riding Climber's Season is its Host Tree's unless overridden, its Growth capped by the Host's |
+| `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `habit` | The plant's Habit: `'tree'`, `'climber'` or `'shrub'`. A plain string, not a node: branch on it in the hook |
+
+A Climber's Strands are `bark` and its leaves `leaves`, as a Tree's, so one scene-wide hook shades both; branch
+on `habit` to shade the ivy apart from the trunk it climbs:
+
+```ts
+import type { PlantShaderHook } from '@casmo/tree.js';
+import { vec3 } from 'three/tsl';
+
+const mossyIvy: PlantShaderHook = ({ color, habit }) => (habit === 'climber' ? color.mul(vec3(0.8, 1.05, 0.8)) : color);
+```
 
 ```ts
 import { createTree, type PlantShaderHook } from '@casmo/tree.js';
@@ -1376,7 +1388,10 @@ mask with `scenePass.getTextureNode(PLANT_MASK)`.
 
 To tell trees apart on screen (GPU picking, your own per-tree effects), add the opt-in **Tree ID**
 channel: an extra MRT target in which every tree writes its own number. Each Tree has one ID for all
-its parts (wood, leaves, Fruit), and each tree of a Forest has its own. Nothing else changes: the tree
+its parts (wood, leaves, Fruit), and each tree of a Forest has its own. A Climber riding a Host Tree writes
+its Host's ID (it is drawn, picked and highlighted as part of that Tree), and outlining a selected Host
+outlines its riders too; a standalone Climber and a Shrub each have their own ID. To tell the ivy from its
+Host, read the part and Habit (below). Nothing else changes: the tree
 mask, its format and the `plantEffectsPass` default stay as they are.
 
 ```ts
@@ -1444,6 +1459,29 @@ switching between settings that need the same channels keeps it. When the channe
 for it), so read `effects.scenePass` again after such a `set()` instead of keeping the old one. In your own pipeline,
 `plantEffectsPass(scene, camera, selection, { plantId: true })` adds the channel and fills in the
 effects' `plantId` input.
+
+#### The part and Habit at a pixel
+
+A riding Climber shares its Host Tree's ID, so `pick` returns the Tree for the ivy too. To tell them apart,
+turn on the opt-in part channel with `plantPart: true` (it keeps the Tree ID on as well) and pick with
+`pickPart`, which also says which part of a Plant of which Habit the pixel shows:
+
+```ts
+import { createPlantEffects } from '@casmo/tree.js/effects';
+
+const effects = createPlantEffects(renderer, scene, camera, { effects: 'stylized', plantPart: true });
+renderer.domElement.addEventListener('click', async (event) => {
+  const hit = await effects.pickPart(event.offsetX, event.offsetY); // or undefined where no plant is drawn
+  if (hit?.habit === 'climber') console.log('the ivy on', hit.plant); // hit.part: 'bark', 'leaves', 'fruit' or 'flowers'
+});
+```
+
+`ScenePipeline` has the same `plantPart` option and `pickPart`. It is another `r32uint` target (`PLANT_PART`,
+0 = no plant), with the same no-MSAA and WebGL2 notes as the Tree ID. Without it `pickPart` rejects with an
+error that names the option. In your own pipeline: merge `plantPartMRT()`, call `plantPartTexture(scenePass)`,
+read with `readPlantPart(renderer, scenePass, x, y)`, or decode a texel you load yourself with `plantPixelOf`;
+`plantEffectsPass(..., { plantPart: true })` adds it and fills in the effects' `plantPart` input. An
+Impostor's pixels say `bark` or `leaves` per texel.
 
 #### Outline between overlapping trees
 

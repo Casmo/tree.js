@@ -30,8 +30,8 @@ export function setPlantLeafMask(material: Material, leaf: Node<'float'>): void 
   leafMasks.set(material, leaf);
 }
 
-/** The leaf amount of the fragment drawn (see {@link setPlantLeafMask}), 1 for every other material. */
-const leafMask = Fn((builder: NodeBuilder) => leafMasks.get(builder.material as Material) ?? float(1)) as unknown as () => Node<'float'>;
+/** @internal The leaf amount of the fragment drawn (see {@link setPlantLeafMask}), 1 for every other material. */
+export const leafMaskOf = Fn((builder: NodeBuilder) => leafMasks.get(builder.material as Material) ?? float(1)) as unknown as () => Node<'float'>;
 
 /** Whether the object or an ancestor is selected; a Climber riding a Host Tree is selected with its Tree (ADR 0036). */
 function isSelected(object: Object3D | null, selection: readonly Object3D[]): boolean {
@@ -61,7 +61,7 @@ export function createPlantMask(selection: readonly Object3D[] | null = null): N
     self.value.set(part ? 1 : 0, part === 'leaves' || part === 'flowers' ? 1 : 0, selected ? 1 : 0, 1);
     return undefined;
   });
-  return vec4(value.x, value.y.mul(leafMask()), value.z, value.w);
+  return vec4(value.x, value.y.mul(leafMaskOf()), value.z, value.w);
 }
 
 /**
@@ -86,6 +86,11 @@ export interface PlantEffectInput {
    * needed by effects that tell trees apart. Read it with exact texel loads, never filtered.
    */
   plantId?: TextureNode;
+  /**
+   * Part-and-Habit texture (`r32uint`, see `plantPartMRT` and `plantPixelOf`), e.g.
+   * `scenePass.getTextureNode(PLANT_PART)`. Read it with exact texel loads, never filtered.
+   */
+  plantPart?: TextureNode;
   /**
    * Scene depth texture, e.g. `scenePass.getTextureNode('depth')`; only needed by effects that
    * compare distances (the outline's `betweenPlants`, and Inner Lines with `camera`).

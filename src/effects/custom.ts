@@ -121,6 +121,7 @@ function placeOf(effect: CustomPlantEffect<never>): PlantEffectPlace {
 /** The input an effect may read: colour, mask, depth and camera, and only the channels it declares. */
 function inputFor(effect: CustomPlantEffect<never>, input: PlantEffectInput): PlantEffectInput {
   const { plantId, normal, normalEncoding, ...always } = input;
+  delete always.plantPart; // the part channel is for picking, not for effects
   return {
     ...always,
     ...(effect.channels?.plantId && plantId && { plantId }),

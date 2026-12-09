@@ -403,6 +403,7 @@ export function createImpostorMaterial(
   // Tree Effects: tree pixels, leaves where the (Season-aware) leaf flag says so (wood elsewhere).
   // Flowers count as leaves there too (ADR 0036).
   material.userData.plantPart = 'leaves';
+  material.userData.plantHabit = definition.habit;
   setPlantLeafMask(material, leaf);
   // The share of open flower texels (0 without Flowers): part of `leaf`.
   const flowers = leafFlower ? view.blend((frame) => frameState(frame).flowers).x.div(covered).clamp(0, 1).min(leaf) : null;

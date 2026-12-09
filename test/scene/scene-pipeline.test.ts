@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { vec4 } from 'three/tsl';
 import { PassNode, PerspectiveCamera, Scene, type Node, type Renderer } from 'three/webgpu';
 import GTAONode from 'three/addons/tsl/display/GTAONode.js';
-import { SUGGESTED_PLANT_EFFECTS, PLANT_ID, PLANT_MASK } from '../../src/effects';
+import { SUGGESTED_PLANT_EFFECTS, PLANT_ID, PLANT_MASK, PLANT_PART } from '../../src/effects';
 import {
   applySceneEffects,
   createScenePipeline,
@@ -246,6 +246,11 @@ describe('ScenePipeline: the PlantEffects surface', () => {
   it('keeps the Tree ID channel on with plantId: true, and pick() needs it', () => {
     expect(() => create({ style: 'stylized' }).pick(0, 0)).toThrow(/plantId/);
     expect(outputsOf(create({ style: 'realistic', plantId: true }))).toEqual(['output', PLANT_MASK, PLANT_ID]);
+  });
+
+  it('keeps the part channel (and the Tree ID with it) on with plantPart: true, and pickPart() needs it', async () => {
+    await expect(create({ plantId: true }).pickPart(0, 0)).rejects.toThrow(/plantPart/);
+    expect(outputsOf(create({ plantPart: true }))).toEqual(['output', PLANT_MASK, PLANT_ID, PLANT_PART]);
   });
 
   it('shares the highlighted list it was given, or starts an empty one', () => {

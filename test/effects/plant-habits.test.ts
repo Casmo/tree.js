@@ -2,10 +2,10 @@
 // Climber's `plantPosition` (its Rooting Point), no Ground Tint on Climbers, a riding Climber sharing its Host
 // Tree's Plant ID and outline selection, and the part and Habit at a picked pixel.
 import { describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, NodeUpdateType, Vector3, Vector4, type Node } from 'three/webgpu';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, NearestFilter, NodeUpdateType, PerspectiveCamera, RedIntegerFormat, Scene, UnsignedIntType, Vector2, Vector3, Vector4, type Node, type Renderer } from 'three/webgpu';
 import { modelWorldMatrix } from 'three/tsl';
 import { createPlant, createTree, type ClimberDefinitionInput, type ClimberSkeleton, type Plant, type PlantShaderHook, type PlantShaderInput, type ShrubDefinitionInput } from '../../src/index';
-import { PLANT_ID, PLANT_MASK, plantFromId, plantIdMRT, plantIdOf, plantMaskMRT } from '../../src/effects';
+import { createPlantEffects, PLANT_ID, PLANT_MASK, PLANT_PART, plantEffectsPass, plantFromId, plantIdMRT, plantIdOf, plantMaskMRT, plantPartMRT, plantPixelOf } from '../../src/effects';
 
 const ivy: ClimberDefinitionInput = { schemaVersion: 4, habit: 'climber', climber: {} };
 const shrub: ShrubDefinitionInput = { schemaVersion: 4, habit: 'shrub', shrub: {} };
@@ -134,5 +134,50 @@ describe('the Plant ID of Climbers and Shrubs', () => {
     // Selecting the Climber alone does not select its Host; a Climber on a wall is not selected with the Tree.
     expect((perObject(selectRider, host.wood as Mesh) as number[])[2]).toBe(0);
     for (const mesh of partsOf(other)) expect((perObject(selectHost, mesh) as number[])[2]).toBe(0);
+  });
+});
+
+describe('the part and Habit at a pixel', () => {
+  const host = createTree({ ...tree, fruit: { type: 'round', count: 3 }, flowers: { type: 'cup', count: 3 } }, { seed: 1 });
+  host.position.set(0, 0, -0.45);
+  const rider = createPlant(ivy, { seed: 2, host: { objects: [host] } });
+  const lone = createPlant(shrub, { seed: 1 });
+  const written = plantPartMRT().outputNodes[PLANT_PART]!;
+
+  it('is written per drawn part and Habit, and 0 (nothing) for other objects', () => {
+    const at = (mesh: Mesh) => plantPixelOf(perObject(written, mesh) as number);
+    expect(at(rider.wood as Mesh)).toEqual({ part: 'bark', habit: 'climber' });
+    expect(at(rider.leaves as Mesh)).toEqual({ part: 'leaves', habit: 'climber' });
+    expect(at(host.wood as Mesh)).toEqual({ part: 'bark', habit: 'tree' });
+    expect(at(host.leaves as Mesh)).toEqual({ part: 'leaves', habit: 'tree' });
+    expect(at(host.fruit as Mesh)).toEqual({ part: 'fruit', habit: 'tree' });
+    expect(at(host.flowers as Mesh)).toEqual({ part: 'flowers', habit: 'tree' });
+    expect(at(lone.wood as Mesh)).toEqual({ part: 'bark', habit: 'shrub' });
+    expect(perObject(written, wall())).toBe(0);
+    expect(plantPixelOf(0)).toBeUndefined();
+  });
+
+  it('is an opt-in integer channel of the scene pass', () => {
+    const input = plantEffectsPass(new Scene(), new PerspectiveCamera(), null, { plantPart: true });
+    const texture = input.pass.getTexture(PLANT_PART);
+    expect(input.plantPart?.value).toBe(texture);
+    expect(texture).toMatchObject({ format: RedIntegerFormat, type: UnsignedIntType, magFilter: NearestFilter });
+    expect(input.pass.options.samples).toBe(0);
+    expect(Object.keys(plantEffectsPass(new Scene(), new PerspectiveCamera()).pass.getMRT()!.outputNodes)).not.toContain(PLANT_PART);
+  });
+
+  it('lets an app tell a riding Climber from its Host Tree when picking', async () => {
+    // A renderer that reads back what the Climber's leaves wrote, in every channel.
+    const values: Record<string, number> = { [PLANT_ID]: perObject(plantIdMRT().outputNodes[PLANT_ID]!, rider.leaves as Mesh) as number, [PLANT_PART]: perObject(written, rider.leaves as Mesh) as number };
+    const renderer = {
+      isWebGPURenderer: true,
+      backend: {},
+      getSize: (size: Vector2) => size.set(100, 100),
+      readRenderTargetPixelsAsync: async (target: { textures: { name: string }[] }, _x: number, _y: number, _w: number, _h: number, index: number) => new Uint32Array([values[target.textures[index]!.name] ?? 0]),
+    } as unknown as Renderer;
+    const effects = createPlantEffects(renderer, new Scene(), new PerspectiveCamera(), { plantPart: true });
+    expect(await effects.pick(5, 5)).toBe(host);
+    expect(await effects.pickPart(5, 5)).toEqual({ plant: host, part: 'leaves', habit: 'climber' });
+    await expect(createPlantEffects(renderer, new Scene(), new PerspectiveCamera(), { plantId: true }).pickPart(0, 0)).rejects.toThrow(/plantPart/);
   });
 });

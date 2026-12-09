@@ -32,7 +32,8 @@ export function createBarkMaterial(
 ): MeshStandardNodeMaterial {
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js bark';
-  material.userData.plantPart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it
+  material.userData.plantPart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it, and the part and Habit at a pixel
+  material.userData.plantHabit = definition.habit;
   // Whimsical bark: candy stripes in the tree's accent colour, winding with a Corkscrew (pass the per-tree Definition).
   const plain = color(definition.materials.bark.color);
   const base = definition.materials.shading === 'whimsical' ? candyStripes(plain, definition) : plain;
@@ -65,6 +66,7 @@ export function createLeafMaterial(
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js leaves';
   material.userData.plantPart = 'leaves';
+  material.userData.plantHabit = definition.habit;
   material.color.set(definition.season.leafColor[0]!.value);
   material.vertexColors = true;
   material.side = DoubleSide;
@@ -89,6 +91,7 @@ export function createFruitMaterial(definition: PlantDefinition): MeshStandardNo
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js fruit';
   material.userData.plantPart = 'fruit';
+  material.userData.plantHabit = definition.habit;
   material.color.set(fruitTracks(definition.season).fruitColor[0]!.value);
   material.vertexColors = true;
   material.roughness = FRUIT_ROUGHNESS;
@@ -108,6 +111,7 @@ export function createFlowerMaterial(definition: PlantDefinition): MeshStandardN
   const material = createShadedMaterial(definition.materials.shading);
   material.name = 'tree.js flowers';
   material.userData.plantPart = 'flowers';
+  material.userData.plantHabit = definition.habit;
   material.color.set(flowerTracks(definition.season).flowerColor[0]!.value);
   material.vertexColors = true;
   material.roughness = FLOWER_ROUGHNESS;

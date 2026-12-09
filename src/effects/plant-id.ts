@@ -194,20 +194,62 @@ function clearPlantIdTextureOnWebGL(renderer: Renderer, texture: Texture): void 
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, previous);
 }
 
-const clearing = new WeakSet<PassNode>();
+// The integer targets of each scene pass that must be cleared before it renders (on WebGL2).
+const clearing = new WeakMap<PassNode, Set<Texture>>();
 
 /**
- * Makes the scene pass clear its Tree ID texture (on WebGL2, see {@link clearPlantIdTextureOnWebGL})
+ * Makes the scene pass clear an integer texture of its own (on WebGL2, see {@link clearPlantIdTextureOnWebGL})
  * right before it renders, every frame, also when nothing is drawn.
  */
-function clearPlantIdsBeforeEachRender(scenePass: PassNode, texture: Texture): void {
-  if (clearing.has(scenePass)) return;
-  clearing.add(scenePass);
-  const render = scenePass.updateBefore.bind(scenePass);
-  scenePass.updateBefore = (frame) => {
-    if (frame.renderer) clearPlantIdTextureOnWebGL(frame.renderer, texture);
-    return render(frame);
-  };
+function clearBeforeEachRender(scenePass: PassNode, texture: Texture): void {
+  let textures = clearing.get(scenePass);
+  if (!textures) {
+    const cleared = new Set<Texture>();
+    textures = cleared;
+    clearing.set(scenePass, cleared);
+    const render = scenePass.updateBefore.bind(scenePass);
+    scenePass.updateBefore = (frame) => {
+      if (frame.renderer) for (const each of cleared) clearPlantIdTextureOnWebGL(frame.renderer, each);
+      return render(frame);
+    };
+  }
+  textures.add(texture);
+}
+
+/**
+ * @internal Makes the target `name` of a scene pass one 32-bit unsigned integer per pixel (`r32uint`, read
+ * without filtering), turns MSAA off on the pass and clears it before every render on WebGL2. Returns its texture.
+ */
+export function integerTarget(scenePass: PassNode, name: string): Texture {
+  scenePass.options.samples = 0;
+  const texture = scenePass.getTexture(name);
+  texture.format = RedIntegerFormat;
+  texture.type = UnsignedIntType;
+  texture.minFilter = texture.magFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = NoColorSpace;
+  clearBeforeEachRender(scenePass, texture);
+  return texture;
+}
+
+/**
+ * @internal Reads the integer target `name` of `scenePass` (see {@link integerTarget}) under a point of the
+ * canvas (CSS pixels from its top left corner) from the last render: 0 off the canvas. `missing`: the error
+ * message when the pass has no such target.
+ */
+export async function readIntegerTarget(renderer: Renderer, scenePass: PassNode, name: string, x: number, y: number, missing: string): Promise<number> {
+  const texture = scenePass.getTexture(name);
+  const target = scenePass.renderTarget;
+  const index = target.textures.indexOf(texture);
+  if (index < 0) throw new Error(missing);
+  const css = renderer.getSize(new Vector2());
+  const px = Math.floor((x * target.width) / css.x);
+  const py = Math.floor((y * target.height) / css.y);
+  if (!(px >= 0 && py >= 0 && px < target.width && py < target.height)) return 0;
+  // WebGL reads with the origin at the bottom left, WebGPU at the top left.
+  const flipY = webglOf(renderer) !== undefined;
+  const data = await renderer.readRenderTargetPixelsAsync(target, px, flipY ? target.height - 1 - py : py, 1, 1, index);
+  return Number(data[0] ?? 0);
 }
 
 /**
@@ -254,15 +296,7 @@ export function plantIdMRT(): MRTNode {
  * render (three cannot clear integer targets there), so a pixel where nothing is drawn reads 0.
  */
 export function plantIdTexture(scenePass: PassNode): Texture {
-  scenePass.options.samples = 0;
-  const texture = scenePass.getTexture(PLANT_ID);
-  texture.format = RedIntegerFormat;
-  texture.type = UnsignedIntType;
-  texture.minFilter = texture.magFilter = NearestFilter;
-  texture.generateMipmaps = false;
-  texture.colorSpace = NoColorSpace;
-  clearPlantIdsBeforeEachRender(scenePass, texture);
-  return texture;
+  return integerTarget(scenePass, PLANT_ID);
 }
 
 /**
@@ -271,17 +305,6 @@ export function plantIdTexture(scenePass: PassNode): Texture {
  * `event.offsetX/offsetY`. Resolves to 0 off the canvas or where no tree is drawn. Resolve the ID
  * with {@link plantFromId} right away: IDs are frame-relative.
  */
-export async function readPlantId(renderer: Renderer, scenePass: PassNode, x: number, y: number): Promise<number> {
-  const texture = scenePass.getTexture(PLANT_ID);
-  const target = scenePass.renderTarget;
-  const index = target.textures.indexOf(texture);
-  if (index < 0) throw new Error('readPlantId: the scene pass has no Tree ID target; merge plantIdMRT() into its MRT');
-  const css = renderer.getSize(new Vector2());
-  const px = Math.floor((x * target.width) / css.x);
-  const py = Math.floor((y * target.height) / css.y);
-  if (!(px >= 0 && py >= 0 && px < target.width && py < target.height)) return 0;
-  // WebGL reads with the origin at the bottom left, WebGPU at the top left.
-  const flipY = webglOf(renderer) !== undefined;
-  const data = await renderer.readRenderTargetPixelsAsync(target, px, flipY ? target.height - 1 - py : py, 1, 1, index);
-  return Number(data[0] ?? 0);
+export function readPlantId(renderer: Renderer, scenePass: PassNode, x: number, y: number): Promise<number> {
+  return readIntegerTarget(renderer, scenePass, PLANT_ID, x, y, 'readPlantId: the scene pass has no Tree ID target; merge plantIdMRT() into its MRT');
 }
