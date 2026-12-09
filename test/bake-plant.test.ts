@@ -150,3 +150,58 @@ function expectBoxClose(actual: Box3, expected: Box3) {
     for (const axis of ['x', 'y', 'z'] as const) expect(actual[key][axis]).toBeCloseTo(expected[key][axis], 3);
   }
 }
+
+const attribute = (object: Object3D | undefined, name: string) => (object as Mesh).geometry.getAttribute(name);
+
+describe('bakePlant: windAttributes', () => {
+  it('are off by default', () => {
+    const tree = createTree(lowPoly.broadleaf, { seed: 4 });
+    for (const mesh of meshesOf(bakePlant(tree))) expect(Object.keys(mesh.geometry.attributes).filter((n) => n.startsWith('_wind'))).toEqual([]);
+  });
+
+  it('give every mesh its Wind weights, random and phase point: the trunk barely sways at the ground, leaves flutter, wood never', () => {
+    const tree = createTree(lowPoly.apply({ ...lowPoly.broadleaf, fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.6 });
+    const baked = bakePlant(tree, { windAttributes: true });
+    expect(baked.userData.windAttributes).toBe(true);
+    const climber = bakePlant(createPlant(ivy, { seed: 11, host: { objects: [wall()] } }), { season: 0.5, windAttributes: true });
+    for (const mesh of [...meshesOf(baked), ...meshesOf(climber)]) {
+      expect(mesh.geometry.getAttribute('_wind').itemSize).toBe(3);
+      expect(mesh.geometry.getAttribute('_wind_origin').itemSize).toBe(3);
+      expect(mesh.geometry.getAttribute('_wind_random').itemSize).toBe(1);
+      expect(mesh.geometry.getAttribute('_wind_phase').itemSize).toBe(3);
+    }
+    const wood = baked.getObjectByName('wood') as Mesh;
+    const position = wood.geometry.getAttribute('position');
+    const wind = wood.geometry.getAttribute('_wind');
+    for (let v = 0; v < wind.count; v++) {
+      expect(wind.getZ(v)).toBe(0);
+      if (position.getY(v) < 0.05) expect(wind.getX(v)).toBeLessThan(0.01);
+    }
+    const flutter = attribute(baked.getObjectByName('leaves'), '_wind');
+    expect(Math.max(...Array.from({ length: flutter.count }, (_, v) => flutter.getZ(v)))).toBeGreaterThan(0.5);
+  });
+
+  it("let a riding Climber's clinging vertices carry the Wind weights of the wood they cling to", () => {
+    const tree = hostTree();
+    createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    const baked = bakePlant(tree, { windAttributes: true });
+    const wood = baked.getObjectByName('wood') as Mesh;
+    const strands = baked.getObjectByName('Test Ivy')!.getObjectByName('strands') as Mesh;
+    const hostWind = strands.geometry.getAttribute('_host_wind');
+    const hostPhase = strands.geometry.getAttribute('_host_phase');
+    const [woodWind, woodPhase] = [wood.geometry.getAttribute('_wind'), wood.geometry.getAttribute('_wind_phase')];
+    let riding = 0;
+    for (let v = 0; v < hostWind.count; v += 7) {
+      if (hostWind.getZ(v) !== 1) continue;
+      riding++;
+      // The Tree's wood vertex nearest the point the ivy clings to sways with the trunk about as much.
+      const at = new Vector3().fromBufferAttribute(hostPhase, v);
+      let nearest = 0;
+      for (let w = 1; w < woodPhase.count; w++) {
+        if (at.distanceToSquared(new Vector3().fromBufferAttribute(woodPhase, w)) < at.distanceToSquared(new Vector3().fromBufferAttribute(woodPhase, nearest))) nearest = w;
+      }
+      expect(Math.abs(hostWind.getX(v) - woodWind.getX(nearest))).toBeLessThan(0.1);
+    }
+    expect(riding).toBeGreaterThan(10);
+  });
+});

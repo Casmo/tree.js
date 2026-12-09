@@ -138,8 +138,38 @@ function bakedGrowth(plant: Plant, growth: number, hostGrowth: number | null, op
       return base && host < 1 ? rideGrowPositions(buffers, positions, host, base) : positions;
     },
     scale: grows.plantScale === false ? 1 : treeScale(own),
-    attributes: () => ({}),
+    attributes: (buffers) => ({ ...(options.windAttributes ? windAttributes(buffers) : {}) }),
   };
+}
+
+/**
+ * The opt-in Wind attributes of a part (`windAttributes`, ADR 0033), glTF custom attributes (names upper-cased):
+ *
+ * - `_WIND` (vec3): the Wind weights, x = trunk sway (0 at the ground), y = branch sway, z = leaf flutter
+ *   (0..1, more at the tip) or, negative, a raceme's pendulum swing (0..−1). Wood never flutters.
+ * - `_WIND_ORIGIN` (vec3): where a leaf, Flower or Fruit is attached (flutter and swing scale with the distance).
+ * - `_WIND_RANDOM` (float, 0..1): a per-part random, for the flutter phase.
+ * - `_WIND_PHASE` (vec3): the point (in the Plant's space, full-grown) the branch sway phase is taken at, so
+ *   parts that touch sway together.
+ * - Riding Climbers also: `_HOST_WIND` (vec3: the Host Tree's trunk and branch sway weights where the vertex
+ *   clings, z = 1 when it rides, else 0) and `_HOST_PHASE` (vec3: that point in the Host Tree's space, its
+ *   `_WIND_PHASE`). A riding vertex sways as the Tree's wood with those weights, plus its own `_WIND`.
+ */
+function windAttributes(buffers: GeometryBuffers): Record<string, { array: Float32Array; itemSize: number }> {
+  const { aWind, aOrigin, aRandom, aHostWind, aHostPhase, aHostGrowth } = buffers.attributes;
+  const out: Record<string, { array: Float32Array; itemSize: number }> = {
+    _wind: { array: aWind.array, itemSize: 3 },
+    _wind_origin: { array: aOrigin.array, itemSize: 3 },
+    _wind_random: { array: aRandom.array, itemSize: 1 },
+    _wind_phase: { array: buffers.positions, itemSize: 3 },
+  };
+  if (aHostWind && aHostPhase && aHostGrowth) {
+    const host = new Float32Array(aHostWind.array);
+    for (let v = 0; v < host.length / 3; v++) host[v * 3 + 2] = aHostGrowth.array[v * 3 + 2]! >= 0.5 ? 1 : 0;
+    out._host_wind = { array: host, itemSize: 3 };
+    out._host_phase = { array: aHostPhase.array, itemSize: 3 };
+  }
+  return out;
 }
 
 /** A triangle with (almost) no area is a part that has not sprouted yet: it is dropped. */
