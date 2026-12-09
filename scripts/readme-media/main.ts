@@ -9,7 +9,9 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
+  attachmentPointsFrom,
   createForest,
+  createPlant,
   createRandom,
   createTree,
   exportBakedPlant,
@@ -27,6 +29,8 @@ import realistic from '@casmo/tree.js/styles/realistic';
 import painterly from '@casmo/tree.js/styles/painterly';
 import whimsical from '@casmo/tree.js/styles/whimsical';
 import enchanted from '@casmo/tree.js/styles/enchanted';
+import { bostonIvy, chineseWisteria, commonIvy, hydrangea, oak, rugosaRose } from '@casmo/tree.js/species';
+import { demoHost } from '../../site/src/demo-hosts';
 import { framingBox } from '../../examples/framing';
 import { EXTREME_CORKSCREW, followTwistTree, TWIST_STYLE_TREES } from './twist-trees';
 
@@ -129,24 +133,90 @@ function grid(count: number, spacing: number, seed: number): ForestPlacement[] {
   return out;
 }
 
+/** A Climber on a Demo Host (wall or trellis), both around the group's origin: move the group, not the parts. */
+function onDemoHost(scene: THREE.Scene, kind: 'wall' | 'trellis', definition: Parameters<typeof createPlant>[0], seed: number, season: number): { group: THREE.Group; climber: Plant } {
+  const group = new THREE.Group();
+  const host = demoHost(kind);
+  group.add(host);
+  scene.add(group);
+  group.updateMatrixWorld(true);
+  const climber = createPlant(definition, { seed, season, host: { objects: [host], points: attachmentPointsFrom(host) } });
+  group.add(climber);
+  return { group, climber };
+}
+
 const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
-  /** Top of the README: a mixed stylized forest going through a year. */
-  async hero({ scene, camera }) {
-    const placements = grid(260, 4.2, 7);
-    const forests = [
-      createForest(stylized.broadleaf, placements.filter((_, i) => i % 3 !== 0), { variants: 4, seed: 1, season: 0 }),
-      createForest(stylized.conifer, placements.filter((_, i) => i % 3 === 0), { variants: 3, seed: 2, season: 0 }),
+  /** Every Habit in one garden: an oak with ivy riding it, Boston ivy on a wall, wisteria on a trellis and Shrubs. */
+  async plants({ scene, camera }) {
+    // The ivy roots at its own origin, half a metre in front of the oak; move them together as one group.
+    const riding = new THREE.Group();
+    scene.add(riding);
+    const oakTree = createPlant(stylized.apply(oak), { seed: 3, season: 0.3 });
+    oakTree.position.set(0, 0, -0.5);
+    riding.add(oakTree);
+    riding.updateMatrixWorld(true);
+    const ivy = createPlant(stylized.apply(commonIvy), { seed: 7, season: 0.3, host: { objects: [oakTree] } });
+    riding.add(ivy);
+    riding.position.set(-0.6, 0, -2);
+    const wall = onDemoHost(scene, 'wall', stylized.apply(bostonIvy), 4, 0.58);
+    wall.group.position.set(3.4, 0, 0);
+    const trellis = onDemoHost(scene, 'trellis', stylized.apply(chineseWisteria), 3, 0.2);
+    trellis.group.position.set(-4.4, 0, 0);
+    const shrubs = [
+      [hydrangea, 1, 1.2, 2.2],
+      [rugosaRose, 2, -1.8, 2.6],
+      [rugosaRose, 6, 5.6, 2.0],
+    ] as const;
+    for (const [species, seed, x, z] of shrubs) {
+      const shrub = createPlant(stylized.apply(species), { seed, season: 0.3 });
+      shrub.position.set(x, 0, z);
+      scene.add(shrub);
+    }
+    await Promise.all([oakTree.ready, ivy.ready, wall.climber.ready, trellis.climber.ready]);
+    ground({ scene } as Stage, 60);
+    camera.position.set(0, 1.9, 11.5);
+    camera.lookAt(0, 3.2, 0);
+    return { frames: 1 };
+  },
+
+  /** Shrubs: Hydrangea and Rugosa Rose in flower, stylized and realistic. */
+  async shrubs({ scene, camera }) {
+    const plants = [
+      createPlant(stylized.apply(hydrangea), { seed: 1, season: 0.3 }),
+      createPlant(stylized.apply(rugosaRose), { seed: 2, season: 0.28 }),
+      createPlant(realistic.apply(hydrangea), { seed: 3, season: 0.3 }),
+      createPlant(realistic.apply(rugosaRose), { seed: 4, season: 0.28 }),
     ];
-    scene.add(...forests);
-    scene.fog = new THREE.Fog('#cfe3f0', 40, 95);
-    ground({ scene } as Stage, 120);
-    camera.position.set(-14, 11, 34);
-    camera.lookAt(0, 2, 0);
-    const frames = 48;
+    await Promise.all(plants.map((plant) => plant.ready));
+    scene.add(...plants);
+    ground({ scene } as Stage, 20);
+    narrow(camera, 30);
+    frame(camera, lineUp(plants, 0.3), 1.1, new THREE.Vector3(0, 0.25, 1).normalize());
+    return { frames: 1 };
+  },
+
+  /** Climbers: Boston ivy grows over a wall and wisteria up a trellis, then the wisteria flowers and the ivy turns red. */
+  async climbers({ scene, camera }) {
+    const style = params.get('style') === 'stylized' ? stylized : realistic;
+    const wall = onDemoHost(scene, 'wall', style.apply(bostonIvy), 4, 0.42);
+    wall.group.position.x = -1.7;
+    const trellis = onDemoHost(scene, 'trellis', style.apply(chineseWisteria), 3, 0.12);
+    trellis.group.position.x = 1.7;
+    await Promise.all([wall.climber.ready, trellis.climber.ready]);
+    ground({ scene } as Stage, 20);
+    camera.position.set(0, 1.5, 5.6);
+    camera.lookAt(0, 1.0, 0);
+    const grow = 40;
+    const turn = 30;
     return {
-      frames,
+      frames: grow + turn + 10,
       update(i) {
-        for (const forest of forests) forest.season = 0.05 + i / frames;
+        const growth = Math.min(i / (grow - 1), 1);
+        const t = Math.min(Math.max((i - grow) / (turn - 1), 0), 1);
+        wall.climber.growth = growth;
+        trellis.climber.growth = growth;
+        wall.climber.season = 0.42 + 0.2 * t;
+        trellis.climber.season = 0.12 + 0.09 * t;
       },
     };
   },
