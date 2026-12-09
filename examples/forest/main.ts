@@ -50,11 +50,11 @@ import {
   type FruitType,
   type MaterialFeatures,
   type StyleName,
-  type TreeDefinition,
+  type PlantDefinition,
   type TranslucencyDefinition,
-  type TreeDefinitionInput,
-  type TreeShaderHook,
-  type TreeShaderHooks,
+  type PlantDefinitionInput,
+  type PlantShaderHook,
+  type PlantShaderHooks,
   type WindBurstOptions,
 } from '@casmo/tree.js';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
@@ -106,12 +106,15 @@ sceneWind.set({ direction: [1, 0, -0.4], strength: number('wind', 0) });
 const windTime = params.get('windTime');
 if (windTime !== null) sceneWind.time = Number(windTime);
 
-const definition: TreeDefinitionInput = {
-  schemaVersion: 2,
-  branches: [
-    { count: 6, angle: 50 },
-    { count: 3, start: 0.25, angle: 40, length: 0.45, sides: 4, sections: 3 },
-  ],
+const definition: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [
+      { count: 6, angle: 50 },
+      { count: 3, start: 0.25, angle: 40, length: 0.45, sides: 4, sections: 3 },
+    ],
+  },
   leaves: { count: 6, size: 0.4 },
   season: SEASON_PROFILES.deciduous,
 };
@@ -160,7 +163,7 @@ for (let i = 0; i < count; i++) {
   placements.push({ id: i, position: [x, 0, z], rotation: jitter.range(0, Math.PI * 2), scale: jitter.range(0.8, 1.2) });
 }
 
-async function loadDefinition(): Promise<TreeDefinitionInput | TreeDefinition> {
+async function loadDefinition(): Promise<PlantDefinitionInput | PlantDefinition> {
   const species = params.get('species');
   const style = params.get('style') ?? (species ? 'low-poly' : null);
   if (!style) return definition;
@@ -170,7 +173,7 @@ async function loadDefinition(): Promise<TreeDefinitionInput | TreeDefinition> {
 }
 
 /** `?fruit=<type>`: Fruit on the outermost twigs, ripe (red) in late summer. */
-function withFruit(definition: TreeDefinitionInput | TreeDefinition): TreeDefinitionInput | TreeDefinition {
+function withFruit(definition: PlantDefinitionInput | PlantDefinition): PlantDefinitionInput | PlantDefinition {
   const type = params.get('fruit') as FruitType | null;
   if (!type) return definition;
   return extendDefinition(definition, {
@@ -183,7 +186,7 @@ function withFruit(definition: TreeDefinitionInput | TreeDefinition): TreeDefini
 }
 
 /** Material Features from the query: the Style's suggestion (`?features=suggested`), single features on top. */
-function withFeatures(definition: TreeDefinitionInput | TreeDefinition): TreeDefinitionInput | TreeDefinition {
+function withFeatures(definition: PlantDefinitionInput | PlantDefinition): PlantDefinitionInput | PlantDefinition {
   const style = (params.get('style') ?? 'low-poly') as StyleName;
   const features: MaterialFeatures = params.get('features') === 'suggested' ? { ...SUGGESTED_MATERIAL_FEATURES[style] } : {};
   const crownNormals = params.get('crownNormals');
@@ -212,7 +215,7 @@ function expectedLevels(forest: Forest): { full: number; light: number; impostor
   const counts = [0, 0, 0];
   const settings = forest.lod!;
   const eye = (settings.camera ?? camera).position;
-  for (const tree of forest.trees) {
+  for (const tree of forest.plants) {
     const [x, y, z] = tree.placement.position as [number, number, number];
     const distance = eye.distanceTo(new THREE.Vector3(x, y, z));
     const { level, fade } = selectDetailLevel(distance, tree.placement.scale ?? 1, forest.instanceState(tree).growth, settings);
@@ -224,11 +227,11 @@ function expectedLevels(forest: Forest): { full: number; light: number; impostor
 
 // ?hook= / ?sceneHook=: a Tree Shader Hook that tints a part magenta, by a live amount.
 const hookAmount = uniform(0.8);
-const magenta: TreeShaderHook =
+const magenta: PlantShaderHook =
   params.get('hookInputs') === '1'
-    ? ({ color, normal, treePosition }) => mix(color, vec3(fract(treePosition.x.mul(0.37)), normal.y.mul(0.5).add(0.5), 1), hookAmount)
+    ? ({ color, normal, plantPosition }) => mix(color, vec3(fract(plantPosition.x.mul(0.37)), normal.y.mul(0.5).add(0.5), 1), hookAmount)
     : ({ color }) => mix(color, vec3(1, 0, 1), hookAmount);
-const hooksFor = (parts: string[]): TreeShaderHooks => Object.fromEntries(parts.map((part) => [part, magenta]));
+const hooksFor = (parts: string[]): PlantShaderHooks => Object.fromEntries(parts.map((part) => [part, magenta]));
 const partsParam = (name: string) => params.get(name)?.split(',').filter(Boolean) ?? [];
 setSceneShaderHooks(hooksFor(partsParam('sceneHook')));
 
@@ -244,13 +247,13 @@ async function main(): Promise<void> {
   });
   const cut = number('cut', 0);
   const cutTrees = () => {
-    for (let i = 0; i < count; i += cut) forest.removeTree(i);
+    for (let i = 0; i < count; i += cut) forest.removePlant(i);
   };
   const cutLater = lod !== undefined && params.get('cutLater') === '1';
   if (cut > 0 && !cutLater) cutTrees();
   if (params.get('uneven') === '1') {
     const half = (side * spacing) / 2;
-    for (const tree of forest.trees) {
+    for (const tree of forest.plants) {
       const [x, , z] = tree.placement.position as [number, number, number];
       tree.growth = 1 - Math.min(Math.max((half - z) / (2 * half), 0), 1) * 0.6;
       tree.season = 0.37 + Math.min(Math.max((x + half) / (2 * half), 0), 1) * 0.35;
@@ -286,11 +289,11 @@ async function main(): Promise<void> {
     const plant = number('plant', 0);
     if (plant > 0) {
       // Past the Variants' capacity: they grow while drawing by Detail Level.
-      for (let i = 0; i < plant; i++) forest.addTree({ id: `planted ${i}`, position: [(i - plant / 2) * 0.3, 0, 30 - (i % 3) * 2] });
-      for (let i = 0; i < plant; i += 4) forest.removeTree(`planted ${i}`);
+      for (let i = 0; i < plant; i++) forest.addPlant({ id: `planted ${i}`, position: [(i - plant / 2) * 0.3, 0, 30 - (i % 3) * 2] });
+      for (let i = 0; i < plant; i += 4) forest.removePlant(`planted ${i}`);
       if (params.get('unplant') === '1') {
         await renderer.renderAsync(scene, camera);
-        for (let i = 0; i < plant; i++) forest.removeTree(`planted ${i}`);
+        for (let i = 0; i < plant; i++) forest.removePlant(`planted ${i}`);
       }
       await renderer.renderAsync(scene, camera);
     }

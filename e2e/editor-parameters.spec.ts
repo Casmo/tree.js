@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { branchLevelFields, PARAMETER_GROUPS, type Field } from '../editor/src/panels/fields';
+import type { TreeDefinition } from '../src/index';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -8,7 +9,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    return { status, error, definition: store!.state.definition, treeId: preview?.tree?.id };
+    return { status, error, definition: store!.state.definition as TreeDefinition, plantId: preview?.branching?.id };
   });
 }
 
@@ -59,12 +60,11 @@ const expected = (field: Field, value: string): unknown => {
 test('every Definition field can be edited and the preview regenerates', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
-  let { definition, treeId } = await waitForEditor(page);
+  let { definition, plantId } = await waitForEditor(page);
   const fields = [
     ...PARAMETER_GROUPS.flatMap((group) => group.fields.map((field) => [field, field.path] as const)),
-    ...branchLevelFields().map((field) => [field, `branches.0.${field.path}`] as const),
-    ...branchLevelFields().map((field) => [field, `branches.1.${field.path}`] as const),
-    [{ kind: 'color', path: 'season.blossomColor', label: '' } as Field, 'season.blossomColor'] as const,
+    ...branchLevelFields().map((field) => [field, `tree.branches.0.${field.path}`] as const),
+    ...branchLevelFields().map((field) => [field, `tree.branches.1.${field.path}`] as const),
   ];
   for (const [field, path] of fields) {
     const value = newValue(field, at(definition, path));
@@ -72,12 +72,12 @@ test('every Definition field can be edited and the preview regenerates', async (
     const edited = await waitForEditor(page);
     expect(edited.error, path).toBeUndefined();
     expect(at(edited.definition, path), path).toEqual(expected(field, value));
-    expect(edited.treeId, `${path} regenerates the preview`).not.toBe(treeId);
-    ({ definition, treeId } = edited);
+    expect(edited.plantId, `${path} regenerates the preview`).not.toBe(plantId);
+    ({ definition, plantId } = edited);
     if (field.kind === 'url') {
       await byId(page, path).fill('');
       await byId(page, path).press('Enter');
-      ({ definition, treeId } = await waitForEditor(page));
+      ({ definition, plantId } = await waitForEditor(page));
       expect(at(definition, path), `${path} cleared`).toBeNull();
     }
   }
@@ -90,37 +90,37 @@ test('sliders update the preview live while dragging', async ({ page }) => {
   const slider = page.locator('#panel-trunk .control.slider input[type="range"]').first();
   await slider.fill('6');
   const after = await waitForEditor(page);
-  expect(after.definition.trunk.length).toBe(6);
-  expect(after.treeId).not.toBe(before.treeId);
-  await expect(byId(page, 'trunk.length')).toHaveValue('6');
+  expect(after.definition.tree.trunk.length).toBe(6);
+  expect(after.plantId).not.toBe(before.plantId);
+  await expect(byId(page, 'tree.trunk.length')).toHaveValue('6');
 });
 
 test('invalid input shows the validation error at the field', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const before = await waitForEditor(page);
 
-  await byId(page, 'trunk.length').fill('-2');
-  await byId(page, 'trunk.length').press('Enter');
-  await expect(byId(page, 'trunk.length')).toHaveAttribute('aria-invalid', 'true');
-  await expect(byId(page, 'trunk.length-error')).toHaveText('trunk.length must be a number > 0, got -2');
-  await expect(page.locator('#status')).toContainText('trunk.length');
-  expect((await waitForEditor(page)).definition.trunk).toEqual(before.definition.trunk);
+  await byId(page, 'tree.trunk.length').fill('-2');
+  await byId(page, 'tree.trunk.length').press('Enter');
+  await expect(byId(page, 'tree.trunk.length')).toHaveAttribute('aria-invalid', 'true');
+  await expect(byId(page, 'tree.trunk.length-error')).toHaveText('tree.trunk.length must be a number > 0, got -2');
+  await expect(page.locator('#status')).toContainText('tree.trunk.length');
+  expect((await waitForEditor(page)).definition.tree.trunk).toEqual(before.definition.tree.trunk);
 
-  await byId(page, 'trunk.sides').fill('4.5');
-  await byId(page, 'trunk.sides').press('Enter');
-  await expect(byId(page, 'trunk.sides-error')).toContainText('trunk.sides must be an integer >= 3');
+  await byId(page, 'tree.trunk.sides').fill('4.5');
+  await byId(page, 'tree.trunk.sides').press('Enter');
+  await expect(byId(page, 'tree.trunk.sides-error')).toContainText('tree.trunk.sides must be an integer >= 3');
 
   // Cross-field rule: a level's start must not pass its end.
-  await byId(page, 'branches.0.start').fill('0.99');
-  await byId(page, 'branches.0.start').press('Enter');
-  await expect(byId(page, 'branches.0.start-error')).toContainText('branches[0].end must be >= start (0.99)');
+  await byId(page, 'tree.branches.0.start').fill('0.99');
+  await byId(page, 'tree.branches.0.start').press('Enter');
+  await expect(byId(page, 'tree.branches.0.start-error')).toContainText('tree.branches[0].end must be >= start (0.99)');
 
   // Fixing the value clears the error.
-  await byId(page, 'trunk.length').fill('5');
-  await byId(page, 'trunk.length').press('Enter');
-  await expect(byId(page, 'trunk.length')).not.toHaveAttribute('aria-invalid');
-  await expect(byId(page, 'trunk.length-error')).toBeHidden();
-  expect((await waitForEditor(page)).definition.trunk.length).toBe(5);
+  await byId(page, 'tree.trunk.length').fill('5');
+  await byId(page, 'tree.trunk.length').press('Enter');
+  await expect(byId(page, 'tree.trunk.length')).not.toHaveAttribute('aria-invalid');
+  await expect(byId(page, 'tree.trunk.length-error')).toBeHidden();
+  expect((await waitForEditor(page)).definition.tree.trunk.length).toBe(5);
 });
 
 test('Season Profile keyframes can be added, moved and removed', async ({ page }) => {
@@ -156,31 +156,31 @@ test('Season Profile keyframes can be added, moved and removed', async ({ page }
   // Leaf colour keys are colours; a track keeps at least one key.
   await byId(page, 'season.leafColor.0.value').fill('#ff0000');
   expect((await waitForEditor(page)).definition.season.leafColor[0]!.value).toBe('#ff0000');
-  const blossom = (await waitForEditor(page)).definition.season.blossom;
-  for (let i = blossom.length; i > 1; i--) await page.getByRole('button', { name: `Remove Blossom key ${i}` }).click();
-  await expect(page.getByRole('button', { name: 'Remove Blossom key 1' })).toBeDisabled();
+  const leafColor = (await waitForEditor(page)).definition.season.leafColor;
+  for (let i = leafColor.length; i > 1; i--) await page.getByRole('button', { name: `Remove Leaf colour key ${i}` }).click();
+  await expect(page.getByRole('button', { name: 'Remove Leaf colour key 1' })).toBeDisabled();
 
   // A key time outside 0..1 is rejected at the field.
-  await byId(page, 'season.blossom.0.t').fill('1.5');
-  await byId(page, 'season.blossom.0.t').press('Enter');
-  await expect(byId(page, 'season.blossom.0.t-error')).toContainText('season.blossom[0].t must be a number from 0 to 1');
+  await byId(page, 'season.leafColor.0.t').fill('1.5');
+  await byId(page, 'season.leafColor.0.t').press('Enter');
+  await expect(byId(page, 'season.leafColor.0.t-error')).toContainText('season.leafColor[0].t must be a number from 0 to 1');
 });
 
 test('branching levels can be added and removed', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   const { definition } = await waitForEditor(page);
-  const levels = definition.branches.length;
+  const levels = definition.tree.branches.length;
   await page.getByRole('button', { name: 'Add level' }).click();
   const added = await waitForEditor(page);
-  expect(added.definition.branches).toHaveLength(levels + 1);
-  expect(added.definition.branches.at(-1)).toEqual(definition.branches.at(-1));
-  await expect(byId(page, `branches.${levels}.count`)).toBeVisible();
+  expect(added.definition.tree.branches).toHaveLength(levels + 1);
+  expect(added.definition.tree.branches.at(-1)).toEqual(definition.tree.branches.at(-1));
+  await expect(byId(page, `tree.branches.${levels}.count`)).toBeVisible();
 
   await page.getByRole('button', { name: 'Remove level 1' }).click();
   const removed = await waitForEditor(page);
-  expect(removed.definition.branches).toEqual(added.definition.branches.slice(1));
-  await expect(byId(page, `branches.${levels}.count`)).toHaveCount(0);
-  await expect(byId(page, 'branches.0.count')).toHaveValue(String(removed.definition.branches[0]!.count));
+  expect(removed.definition.tree.branches).toEqual(added.definition.tree.branches.slice(1));
+  await expect(byId(page, `tree.branches.${levels}.count`)).toHaveCount(0);
+  await expect(byId(page, 'tree.branches.0.count')).toHaveValue(String(removed.definition.tree.branches[0]!.count));
 });
 
 test('the preview Wind sways the tree', async ({ page }) => {
@@ -192,7 +192,7 @@ test('the preview Wind sways the tree', async ({ page }) => {
   await byId(page, 'wind-strength').press('Enter');
   const wind = () =>
     page.evaluate(() => {
-      const { tree, renders } = window.treeEditor.preview!;
+      const { branching: tree, renders } = window.treeEditor.preview!;
       return { strength: tree!.wind.strength, direction: tree!.wind.direction.toArray(), renders };
     });
   const blowing = await wind();

@@ -6,15 +6,18 @@ import {
   fruitSeason,
   parseDefinition,
   partSeasonAt,
-  TreeDefinitionError,
+  DefinitionError,
   type SeasonProfileDefinition,
-  type TreeDefinitionInput,
+  type PlantDefinitionInput,
 } from '../src/index';
-import { generateTree } from '../src/generator';
+import { generatePlant } from '../src/generator';
 
-const fruitTree: TreeDefinitionInput = {
-  schemaVersion: 3,
-  branches: [{ count: 5 }, { count: 3, start: 0.2 }],
+const fruitTree: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 5 }, { count: 3, start: 0.2 }],
+  },
   fruit: { type: 'round', count: 2, size: 0.12, hang: 0.7 },
 };
 
@@ -22,8 +25,6 @@ const fruitTree: TreeDefinitionInput = {
 const orchard: SeasonProfileDefinition = {
   leafColor: [{ t: 0, value: '#00ff00' }],
   leafCoverage: [{ t: 0, value: 1 }],
-  blossom: [{ t: 0, value: 0 }],
-  blossomColor: '#ffffff',
   fruit: [
     { t: 0.2, value: 0 },
     { t: 0.4, value: 1 },
@@ -40,7 +41,7 @@ function fieldOf(fn: () => unknown): string | undefined {
   try {
     fn();
   } catch (e) {
-    if (e instanceof TreeDefinitionError) return e.field;
+    if (e instanceof DefinitionError) return e.field;
     throw e;
   }
   return undefined;
@@ -48,19 +49,19 @@ function fieldOf(fn: () => unknown): string | undefined {
 
 describe('the fruit block of a Tree Definition', () => {
   it('is absent unless given: Definitions without Fruit are unchanged', () => {
-    const parsed = parseDefinition({ schemaVersion: 3 });
+    const parsed = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {} });
     expect('fruit' in parsed).toBe(false);
     expect('fruit' in parsed.season).toBe(false);
     expect('fruitColor' in parsed.season).toBe(false);
   });
 
   it('takes a fractional count (a chance per twig) and optional sides (Fruit detail, set by the Style)', () => {
-    expect(parseDefinition({ schemaVersion: 3, fruit: { count: 0.35 } }).fruit?.count).toBe(0.35);
-    expect(parseDefinition({ schemaVersion: 3, fruit: { sides: 5 } }).fruit?.sides).toBe(5);
+    expect(parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { count: 0.35 } }).fruit?.count).toBe(0.35);
+    expect(parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { sides: 5 } }).fruit?.sides).toBe(5);
   });
 
   it('fills the missing fields of a given block from the defaults', () => {
-    expect(parseDefinition({ schemaVersion: 3, fruit: { type: 'cone' } }).fruit).toEqual({
+    expect(parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, fruit: { type: 'cone' } }).fruit).toEqual({
       type: 'cone',
       count: 2,
       size: 0.12,
@@ -77,7 +78,7 @@ describe('the fruit block of a Tree Definition', () => {
     ['fruit hang', { fruit: { hang: 2 } }, 'fruit.hang'],
     ['unknown fruit field', { fruit: { colour: '#ff0000' } }, 'fruit.colour'],
   ])('rejects a bad %s', (_name, input, field) => {
-    expect(fieldOf(() => parseDefinition({ schemaVersion: 3, ...input }))).toBe(field);
+    expect(fieldOf(() => parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, ...input }))).toBe(field);
   });
 });
 
@@ -89,18 +90,18 @@ describe('the Season check of the Fruit tracks', () => {
     ['fruit colour', { fruitColor: [{ t: 0, value: 'red' }] }, 'season.fruitColor[0].value'],
     ['fruit colour keyframe t', { fruitColor: [{ t: 2, value: '#ff0000' }] }, 'season.fruitColor[0].t'],
   ])('rejects a %s', (_name, season, field) => {
-    expect(fieldOf(() => parseDefinition({ schemaVersion: 3, season }))).toBe(field);
+    expect(fieldOf(() => parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, season }))).toBe(field);
   });
 
   it('accepts valid Fruit tracks', () => {
-    const { season } = parseDefinition({ schemaVersion: 3, season: orchard });
+    const { season } = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, season: orchard });
     expect(season.fruit).toEqual(orchard.fruit);
     expect(season.fruitColor).toEqual(orchard.fruitColor);
   });
 });
 
 describe('fruitSeason (CPU twin of the Fruit shader)', () => {
-  const part = (rank: number, shift = 0) => ({ shift, coverageRank: rank, blossomRank: 0 });
+  const part = (rank: number, shift = 0) => ({ shift, coverageRank: rank, flowerRank: 0 });
 
   it('has no Fruit before it sets and after it drops', () => {
     expect(fruitSeason(orchard, 0.1, part(0)).visible).toBe(false);
@@ -129,7 +130,7 @@ describe('fruitSeason (CPU twin of the Fruit shader)', () => {
   });
 
   it('without Fruit tracks, every Fruit is full size and red all year', () => {
-    const { season } = parseDefinition({ schemaVersion: 3 });
+    const { season } = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {} });
     for (const s of [0, 0.3, 0.8]) {
       const state = fruitSeason(season, s, part(0.99));
       expect(state.scale).toBe(1);
@@ -144,7 +145,7 @@ describe('fruitSeason (CPU twin of the Fruit shader)', () => {
   });
 
   it('over a tree: Fruit sets, swells, ripens and drops across the Season', () => {
-    const data = generateTree(parseDefinition({ ...fruitTree, season: orchard, variation: { season: 0 } }), 7);
+    const data = generatePlant(parseDefinition({ ...fruitTree, season: orchard, variation: { season: 0 } }), 7);
     const { aSeason } = data.fruit.attributes;
     const states = (s: number) =>
       Array.from({ length: aSeason.array.length / 3 }, (_, v) => fruitSeason(orchard, s, partSeasonAt(aSeason.array, v)));
@@ -163,7 +164,7 @@ describe('fruitSeason (CPU twin of the Fruit shader)', () => {
 
 describe('Tree.fruit', () => {
   it('is a third mesh next to wood and leaves, empty without Fruit', () => {
-    const tree = createTree({ schemaVersion: 3 }, { seed: 1 });
+    const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 1 });
     expect(tree.fruit).toBeInstanceOf(Mesh);
     expect(tree.fruit.name).toBe('fruit');
     expect(tree.children).toContain(tree.fruit);
@@ -176,7 +177,7 @@ describe('Tree.fruit', () => {
       expect(tree.fruit.geometry.getAttribute('position').count).toBe(tree.data.fruit.positions.length / 3);
       expect(tree.fruit.geometry.getAttribute('position').count).toBeGreaterThan(0);
       const material = tree.fruit.material;
-      expect(material.userData.treePart).toBe('fruit');
+      expect(material.userData.plantPart).toBe('fruit');
       expect(material.map).toBeNull();
       expect(material.flatShading).toBe(shading === 'flat');
       expect(material.colorNode).not.toBeNull();

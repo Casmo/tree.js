@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, PerspectiveCamera, Vector3, Vector4, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { createForest, DetailLevel, selectDetailLevel, Wind, type Forest, type ForestOptions, type ForestPlacement, type TreeDefinitionInput } from '../src/index';
+import { createForest, DetailLevel, selectDetailLevel, Wind, type Forest, type ForestOptions, type ForestPlacement, type PlantDefinitionInput } from '../src/index';
 import { ditherThreshold, showsPixel } from '../src/forest/lod';
 import { windMotionOf } from '../src/wind/motion';
 import { uniform } from 'three/tsl';
@@ -67,10 +67,13 @@ describe('selectDetailLevel', () => {
 });
 
 // A small tree with a straight trunk exactly 5 m tall keeps Variant generation fast.
-const definition: TreeDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 5, lengthVariation: 0, bend: 0 },
-  branches: [{ count: 3 }],
+const definition: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, lengthVariation: 0, bend: 0 },
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round', count: 2, size: 0.15 },
   materials: { leaf: { crownNormals: 0.5 }, occlusion: { strength: 0.5 } },
@@ -179,7 +182,7 @@ describe('ForestOptions.lod', () => {
     expect(lod.impostor).toBeCloseTo(100);
     expect(lod).toMatchObject({ fade: 0.1, impostorAtlas: { frames: 12, size: 2048 }, lightDefinition: null, camera: null });
     // The tallest Variant decides.
-    const varied = createForest({ ...definition, trunk: { length: 5, lengthVariation: 0.5, bend: 0 } }, placements, { variants: 4, seed: 3, lod: true });
+    const varied = createForest({ ...definition, tree: { ...definition.tree, trunk: { length: 5, lengthVariation: 0.5, bend: 0 } } }, placements, { variants: 4, seed: 3, lod: true });
     // Trunk height: the tip of the (straight, upright) trunk.
     const tallest = Math.max(...varied.variants.map((v) => Math.max(...v.data.skeleton.branches[0]!.points.map((p) => p.position[1]))));
     expect(tallest).toBeGreaterThan(5);
@@ -438,7 +441,7 @@ describe('Detail Levels on WebGPU', () => {
     drawLevels(forest, renderer, {}, view);
     drawLevels(forest, renderer, {}, view);
     expect(renderer.compute).toHaveBeenCalledTimes(1);
-    forest.addTree({ id: 'late', position: [0, 0, 50] });
+    forest.addPlant({ id: 'late', position: [0, 0, 50] });
     drawLevels(forest, renderer, {}, view);
     expect(renderer.compute).toHaveBeenCalledTimes(2);
     forest.get(3)!.growth = 0.5;
@@ -479,7 +482,7 @@ describe('Detail Levels on WebGPU', () => {
     const meshes = levelMeshes(forest);
     const variant = forest.variants[0]!;
     const capacity = variant.capacity;
-    for (let i = 0; variant.trees.length <= capacity; i++) forest.addTree({ id: `extra ${i}`, position: [i, 0, 100] });
+    for (let i = 0; variant.plants.length <= capacity; i++) forest.addPlant({ id: `extra ${i}`, position: [i, 0, 100] });
     expect(variant.capacity).toBeGreaterThan(capacity);
     expect(levelMeshes(forest)).toEqual(meshes);
     // The new instanced meshes are hidden as well.

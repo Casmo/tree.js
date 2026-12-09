@@ -4,6 +4,7 @@ import {
   float,
   Fn,
   materialColor,
+  mix,
   materialRoughness,
   modelWorldMatrix,
   normalWorld,
@@ -15,15 +16,23 @@ import {
   vec4,
   vertexColor,
 } from 'three/tsl';
-import { Group, type BufferGeometry, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import type { Shading } from '../definition';
-import { TREE_PARTS, type TreePart } from '../effects/mask';
+import { Group, type BufferGeometry, type MeshStandardNodeMaterial, type Node, type Object3DEventMap } from 'three/webgpu';
+import type { Habit, Shading } from '../definition';
+import { PLANT_PARTS, type PlantPart } from '../effects/mask';
 import { setWindMotion, windMotionOf } from '../wind/motion';
 
-/** What a {@link TreeShaderHook} is given: TSL nodes of the fragment it shades, and which tree part it shades. */
-export interface TreeShaderInput {
-  /** The tree part the hook shades: 'bark', 'leaves' or 'fruit'. */
-  part: TreePart;
+/** What a {@link PlantShaderHook} is given: TSL nodes of the fragment it shades, and which tree part it shades. */
+export interface PlantShaderInput {
+  /** The plant part the hook shades: 'bark', 'leaves', 'fruit' or 'flowers'. */
+  part: PlantPart;
+  /**
+   * The Habit of the Plant the hook shades: 'tree', 'climber' or 'shrub' (ADR 0036). A constant, not a node:
+   * branch on it in the hook (`habit === 'climber' ? ... : ...`), e.g. to shade ivy apart from the trunk it
+   * climbs (its Strands are `bark` and its leaves `leaves`, as a Tree's). On the Impostor of a Forest Variant
+   * dressed with a Climber, the hook is called once with the Host's Habit and once with 'climber', and
+   * each texel takes the result of the plant that drew it.
+   */
+  habit: Habit;
   /**
    * The tree's shading model (its Style): 'flat' (low-poly), 'toon' (stylized), 'standard' (realistic),
    * 'painted' (painterly), 'whimsical' (whimsical), 'enchanted' (enchanted) or 'stylized-painted' (stylized
@@ -45,16 +54,21 @@ export interface TreeShaderInput {
   normal: Node<'vec3'>;
   /** The fragment's world position (after Wind and Growth). */
   position: Node<'vec3'>;
-  /** The tree's own world position (its origin, at the foot of the trunk). */
-  treePosition: Node<'vec3'>;
-  /** The tree's Season (0..1). */
+  /**
+   * Where the Plant roots, in world space: the foot of a Tree's trunk, the centre of a Shrub's clump, a
+   * Climber's Rooting Point (also when it Rides a Tree, and at the top of a wall in `trail` mode).
+   */
+  plantPosition: Node<'vec3'>;
+  /**
+   * The Season the Plant is drawn with (0..1): a riding Climber's is its Host Tree's unless overridden.
+   */
   season: Node<'float'>;
-  /** The tree's Growth (0..1). */
+  /** The Growth the Plant is drawn at (0..1): a riding Climber's is capped by its Host Tree's. */
   growth: Node<'float'>;
 }
 
-/** What a {@link TreeShaderHook} may return instead of a bare colour. */
-export interface TreeShaderOutput {
+/** What a {@link PlantShaderHook} may return instead of a bare colour. */
+export interface PlantShaderOutput {
   /** The new colour (linear rgb), lit as before. */
   color: Node<'vec3'>;
   /** The new roughness (0..1); the part's own when absent. */
@@ -63,11 +77,11 @@ export interface TreeShaderOutput {
 
 /**
  * A Tree Shader Hook (GLOSSARY, ADR 0012): a TSL function the app hands the library for a tree part. It
- * gets the part's base colour and inputs (see {@link TreeShaderInput}) and returns a new colour, or a
+ * gets the part's base colour and inputs (see {@link PlantShaderInput}) and returns a new colour, or a
  * colour and a roughness. It is called once each time it is set (to build the node graph), not per frame:
  * animate it with uniforms.
  */
-export type TreeShaderHook = (input: TreeShaderInput) => Node<'vec3'> | TreeShaderOutput;
+export type PlantShaderHook = (input: PlantShaderInput) => Node<'vec3'> | PlantShaderOutput;
 
 /**
  * The Tree Shader Hooks per tree part: one hook, or several that stack (each gets the colour and
@@ -75,21 +89,21 @@ export type TreeShaderHook = (input: TreeShaderInput) => Node<'vec3'> | TreeShad
  * hooks ({@link setSceneShaderHooks}); a part's own hooks stack after those; `null` overrides them: the
  * part is drawn with no hook at all. See {@link shaderHookOrder} for the order.
  */
-export type TreeShaderHooks = Partial<Record<TreePart, TreeShaderHook | readonly TreeShaderHook[] | null>>;
+export type PlantShaderHooks = Partial<Record<PlantPart, PlantShaderHook | readonly PlantShaderHook[] | null>>;
 
 // The hooks the library ships (Snow Cover, Wetness): they run before the app's own.
-const readyMade = new WeakSet<TreeShaderHook>();
+const readyMade = new WeakSet<PlantShaderHook>();
 
 /**
  * @internal Marks a hook the library ships (Snow Cover, Wetness) as ready-made: in every stack it runs
  * before the app's own hooks (see {@link shaderHookOrder}). Returns the hook.
  */
-export function readyMadeShaderHook<T extends TreeShaderHook>(hook: T): T {
+export function readyMadeShaderHook<T extends PlantShaderHook>(hook: T): T {
   readyMade.add(hook);
   return hook;
 }
 
-const listOf = (value: TreeShaderHook | readonly TreeShaderHook[] | null | undefined): readonly TreeShaderHook[] =>
+const listOf = (value: PlantShaderHook | readonly PlantShaderHook[] | null | undefined): readonly PlantShaderHook[] =>
   value ? (typeof value === 'function' ? [value] : value) : [];
 
 /**
@@ -98,7 +112,7 @@ const listOf = (value: TreeShaderHook | readonly TreeShaderHook[] | null | undef
  * order given. A hook listed twice runs once (at its first place). A part set to `null` on the Tree or
  * Forest runs none, not even the scene-wide default's.
  */
-export function shaderHookOrder(scene: TreeShaderHooks, own: TreeShaderHooks, part: TreePart): TreeShaderHook[] {
+export function shaderHookOrder(scene: PlantShaderHooks, own: PlantShaderHooks, part: PlantPart): PlantShaderHook[] {
   if (own[part] === null) return [];
   const all = [...new Set([...listOf(scene[part]), ...listOf(own[part])])];
   return [...all.filter((h) => readyMade.has(h)), ...all.filter((h) => !readyMade.has(h))];
@@ -109,9 +123,9 @@ export function shaderHookOrder(scene: TreeShaderHooks, own: TreeShaderHooks, pa
  * `stackShaderHooks(snowCover, { leaves: painterly })`. A part that is `null` in a set and has no hook in
  * any set stays `null`.
  */
-export function stackShaderHooks(...sets: readonly TreeShaderHooks[]): TreeShaderHooks {
-  const stacked: TreeShaderHooks = {};
-  for (const part of TREE_PARTS) {
+export function stackShaderHooks(...sets: readonly PlantShaderHooks[]): PlantShaderHooks {
+  const stacked: PlantShaderHooks = {};
+  for (const part of PLANT_PARTS) {
     const hooks = sets.flatMap((set) => listOf(set[part]));
     if (hooks.length > 0) stacked[part] = hooks;
     else if (sets.some((set) => set[part] === null)) stacked[part] = null;
@@ -120,17 +134,17 @@ export function stackShaderHooks(...sets: readonly TreeShaderHooks[]): TreeShade
 }
 
 /** A copy of `hooks` without the parts that are `undefined`. */
-function cleaned(hooks: TreeShaderHooks): TreeShaderHooks {
-  const copy: TreeShaderHooks = {};
-  for (const part of TREE_PARTS) {
+function cleaned(hooks: PlantShaderHooks): PlantShaderHooks {
+  const copy: PlantShaderHooks = {};
+  for (const part of PLANT_PARTS) {
     const value = hooks[part];
-    if (value !== undefined) copy[part] = Array.isArray(value) ? [...(value as TreeShaderHook[])] : value;
+    if (value !== undefined) copy[part] = Array.isArray(value) ? [...(value as PlantShaderHook[])] : value;
   }
   return copy;
 }
 
 // The scene-wide default hooks, and every Tree's and Forest's hooks that follow them.
-let sceneHooks: TreeShaderHooks = {};
+let sceneHooks: PlantShaderHooks = {};
 const followers = new Set<WeakRef<LiveShaderHooks>>();
 
 /**
@@ -138,7 +152,7 @@ const followers = new Set<WeakRef<LiveShaderHooks>>();
  * later), before its own hooks, unless it sets that part to `null`. `{}` removes them. Only the parts
  * whose hooks change rebuild their node graphs, once; the geometry is never rebuilt.
  */
-export function setSceneShaderHooks(hooks: TreeShaderHooks): void {
+export function setSceneShaderHooks(hooks: PlantShaderHooks): void {
   sceneHooks = cleaned(hooks);
   for (const ref of followers) {
     const live = ref.deref();
@@ -148,7 +162,7 @@ export function setSceneShaderHooks(hooks: TreeShaderHooks): void {
 }
 
 /** The scene-wide default Tree Shader Hooks (a copy), see {@link setSceneShaderHooks}. */
-export function getSceneShaderHooks(): TreeShaderHooks {
+export function getSceneShaderHooks(): PlantShaderHooks {
   return cleaned(sceneHooks);
 }
 
@@ -159,20 +173,28 @@ export function getSceneShaderHooks(): TreeShaderHooks {
 export interface ShaderHookTarget {
   material: MeshStandardNodeMaterial;
   /** The tree parts the material draws, and (when it draws several) how much of each a fragment is (0..1). */
-  parts: readonly TreePart[];
-  partWeight?: (part: TreePart) => Node<'float'>;
+  parts: readonly PlantPart[];
+  partWeight?: (part: PlantPart) => Node<'float'>;
   /** Whether the material multiplies in per-vertex colours (the Seed's tint): `vertexColors` and a `color` attribute. */
   vertexColors: boolean;
+  /** The Habit of the Plant(s) the material draws (the hook input `habit`). */
+  habit: Habit;
+  /**
+   * Per fragment, how much of it a riding Climber drew (0..1), for a material that pictures a Host with
+   * the Climber riding it (a Dressed Variant's Impostor card, ADR 0032): hooks run once more with `habit`
+   * 'climber', and the fragment takes that result by this share. Absent: every fragment is of `habit`.
+   */
+  climber?: Node<'float'>;
   season: Node<'float'>;
   growth: Node<'float'>;
-  /** The tree's world position (a node the fragment stage can read). Default: see `treeBase`. */
-  treePosition?: Node<'vec3'>;
+  /** The tree's world position (a node the fragment stage can read). Default: see `plantBase`. */
+  plantPosition?: Node<'vec3'>;
   /**
    * The tree's base in the material's object space, as the vertex stage knows it before `positionNode`
-   * runs (a Forest instance). It is handed to the fragment stage only when a hook reads `treePosition`.
-   * Without it nor `treePosition`: the origin of the drawn object.
+   * runs (a Forest instance). It is handed to the fragment stage only when a hook reads `plantPosition`.
+   * Without it nor `plantPosition`: the origin of the drawn object.
    */
-  treeBase?: Node<'vec3'>;
+  plantBase?: Node<'vec3'>;
   /**
    * The Wind displacement of the vertex in the material's object space (attributes and uniforms only).
    * Default: the one registered with the material's `positionNode` (`setWindMotion`).
@@ -185,15 +207,15 @@ export interface ShaderHookTarget {
  * Forest Variant's): it multiplies in vertex colours when the material uses them and the geometry has them.
  */
 export function partHookTarget(
-  part: TreePart,
+  part: PlantPart,
   material: MeshStandardNodeMaterial,
   geometry: BufferGeometry,
-  inputs: Pick<ShaderHookTarget, 'season' | 'growth' | 'treeBase'>,
+  inputs: Pick<ShaderHookTarget, 'habit' | 'season' | 'growth' | 'plantBase' | 'plantPosition'>,
 ): ShaderHookTarget {
   return { parts: [part], material, vertexColors: material.vertexColors && geometry.hasAttribute('color'), ...inputs };
 }
 
-const isNode = (value: Node<'vec3'> | TreeShaderOutput): value is Node<'vec3'> => (value as { isNode?: boolean }).isNode === true;
+const isNode = (value: Node<'vec3'> | PlantShaderOutput): value is Node<'vec3'> => (value as { isNode?: boolean }).isNode === true;
 
 /** The material nodes hooks replace, as they were without one. */
 interface Original {
@@ -237,8 +259,8 @@ function swayedNormal(normal: Node<'vec3'>, sway: Node<'vec3'>): Node<'vec3'> {
  * left alone. With no hook the materials are never touched (ADR 0008).
  */
 export class LiveShaderHooks {
-  private own: TreeShaderHooks = {};
-  private stacks: Record<TreePart, TreeShaderHook[]> = { bark: [], leaves: [], fruit: [] };
+  private own: PlantShaderHooks = {};
+  private stacks: Record<PlantPart, PlantShaderHook[]> = { bark: [], leaves: [], fruit: [], flowers: [] };
   private readonly targets: ShaderHookTarget[] = [];
   private readonly originals = new Map<MeshStandardNodeMaterial, Original>();
   private readonly ref = new WeakRef(this);
@@ -246,7 +268,7 @@ export class LiveShaderHooks {
   constructor(
     targets: readonly ShaderHookTarget[],
     private readonly shading: Shading,
-    own: TreeShaderHooks = {},
+    own: PlantShaderHooks = {},
   ) {
     followers.add(this.ref);
     this.own = cleaned(own);
@@ -255,11 +277,11 @@ export class LiveShaderHooks {
   }
 
   /** The own hooks per part (a copy), as set. */
-  get hooks(): TreeShaderHooks {
+  get hooks(): PlantShaderHooks {
     return cleaned(this.own);
   }
 
-  set hooks(value: TreeShaderHooks) {
+  set hooks(value: PlantShaderHooks) {
     this.own = cleaned(value);
     this.refresh();
   }
@@ -275,7 +297,7 @@ export class LiveShaderHooks {
   /** Re-resolves the hooks (after the own or the scene-wide default ones changed) and rebuilds what changed. */
   refresh(): void {
     const next = this.resolve();
-    const changed = TREE_PARTS.filter((part) => next[part].length !== this.stacks[part].length || next[part].some((h, i) => h !== this.stacks[part][i]));
+    const changed = PLANT_PARTS.filter((part) => next[part].length !== this.stacks[part].length || next[part].some((h, i) => h !== this.stacks[part][i]));
     this.stacks = next;
     for (const target of this.targets) if (target.parts.some((part) => changed.includes(part))) this.apply(target);
   }
@@ -285,12 +307,8 @@ export class LiveShaderHooks {
     followers.delete(this.ref);
   }
 
-  private resolve(): Record<TreePart, TreeShaderHook[]> {
-    return {
-      bark: shaderHookOrder(sceneHooks, this.own, 'bark'),
-      leaves: shaderHookOrder(sceneHooks, this.own, 'leaves'),
-      fruit: shaderHookOrder(sceneHooks, this.own, 'fruit'),
-    };
+  private resolve(): Record<PlantPart, PlantShaderHook[]> {
+    return Object.fromEntries(PLANT_PARTS.map((part) => [part, shaderHookOrder(sceneHooks, this.own, part)])) as Record<PlantPart, PlantShaderHook[]>;
   }
 
   private apply(target: ShaderHookTarget): void {
@@ -329,15 +347,15 @@ export class LiveShaderHooks {
       const sway = target.sway === undefined ? windMotionOf(original.positionNode)?.offset : target.sway;
       return sway && !material.flatShading ? swayedNormal(normalWorld, sway) : normalWorld;
     });
-    const treePosition = lazy(() => {
-      if (target.treePosition) return target.treePosition;
-      if (!target.treeBase) return modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
+    const plantPosition = lazy(() => {
+      if (target.plantPosition) return target.plantPosition;
+      if (!target.plantBase) return modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
       // Handed over from the vertex stage before `positionNode` moves the vertex (only now that it is read).
       const captured = varyingProperty('vec3', 'vTreeBase');
-      const treeBase = target.treeBase;
+      const plantBase = target.plantBase;
       const position = original.positionNode as Node<'vec3'>;
       material.positionNode = Fn(() => {
-        captured.assign(treeBase);
+        captured.assign(plantBase);
         return position;
       })();
       const motion = windMotionOf(position);
@@ -348,16 +366,17 @@ export class LiveShaderHooks {
     let color: Node<'vec3'> = vec3(0);
     let rough: Node<'float'> = float(0);
     let roughnessChanged = false;
-    for (const part of target.parts) {
+    // The part's stack, run for a Plant of `habit`.
+    const shade = (part: PlantPart, habit: Habit): { color: Node<'vec3'>; roughness: Node<'float'> } => {
       let partColor: Node<'vec3'> = tinted.rgb;
       let partRoughness: Node<'float'> = roughness;
       for (const hook of this.stacks[part]) {
-        const input = { part, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
+        const input = { part, habit, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
         Object.defineProperties(input, {
           normal: { get: normal, enumerable: true },
-          treePosition: { get: treePosition, enumerable: true },
+          plantPosition: { get: plantPosition, enumerable: true },
         });
-        const result = hook(input as TreeShaderInput);
+        const result = hook(input as PlantShaderInput);
         const output = isNode(result) ? { color: result } : result;
         partColor = output.color;
         if (output.roughness) {
@@ -365,6 +384,15 @@ export class LiveShaderHooks {
           roughnessChanged = true;
         }
       }
+      return { color: partColor, roughness: partRoughness };
+    };
+    for (const part of target.parts) {
+      const own = shade(part, target.habit);
+      // A picture of a Host with its riding Climber (a Dressed Variant's Impostor): the stack runs for each
+      // Habit, and each fragment takes the Climber's by its Climber share.
+      const rider = target.climber && target.habit !== 'climber' ? shade(part, 'climber') : null;
+      const partColor = rider ? mix(own.color, rider.color, target.climber!) : own.color;
+      const partRoughness = rider ? mix(own.roughness, rider.roughness, target.climber!) : own.roughness;
       if (target.parts.length === 1) {
         color = partColor;
         rough = partRoughness;
@@ -381,7 +409,7 @@ export class LiveShaderHooks {
 }
 
 /** @internal What a Tree and a Forest share: a group of tree meshes with Tree Shader Hooks. */
-export abstract class ShaderHookedGroup extends Group {
+export abstract class ShaderHookedGroup<E extends Object3DEventMap = Object3DEventMap> extends Group<E> {
   protected abstract readonly hooks: LiveShaderHooks;
 
   /**
@@ -395,11 +423,11 @@ export abstract class ShaderHookedGroup extends Group {
    * which apply them at draw time to their baked colour, normals and Season data (changing a hook never
    * rebakes).
    */
-  get shaderHooks(): TreeShaderHooks {
+  get shaderHooks(): PlantShaderHooks {
     return this.hooks.hooks;
   }
 
-  set shaderHooks(value: TreeShaderHooks) {
+  set shaderHooks(value: PlantShaderHooks) {
     this.hooks.hooks = value;
   }
 }

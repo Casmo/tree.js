@@ -12,12 +12,15 @@ describe('Viewer state', () => {
       timeOfDay: 12,
       wind: true,
       fruit: true,
+      flowers: true,
       snow: 0,
+      host: 'wall',
+      mode: 'auto',
     });
   });
 
   it('reads every value from the query string, an explicit ?style= over the remembered Style', () => {
-    const search = '?style=low-poly&seed=4242&growth=0.25&season=0.8&time=6.5&wind=0&fruit=0&snow=0.6';
+    const search = '?style=low-poly&seed=4242&growth=0.25&season=0.8&time=6.5&wind=0&fruit=0&flowers=0&snow=0.6&host=tree&mode=trail';
     expect(parseViewerState(search, { species: 'apple', style: 'painterly' })).toEqual({
       species: 'apple',
       style: 'low-poly',
@@ -27,7 +30,10 @@ describe('Viewer state', () => {
       timeOfDay: 6.5,
       wind: false,
       fruit: false,
+      flowers: false,
       snow: 0.6,
+      host: 'tree',
+      mode: 'trail',
     });
   });
 
@@ -41,7 +47,7 @@ describe('Viewer state', () => {
 
   it('falls back to the defaults for unknown or broken values', () => {
     const page = { species: 'oak', style: 'stylized' } as const;
-    expect(parseViewerState('?style=neon&seed=abc&growth=&season=NaN&time=noon&wind=yes&fruit=2&snow=Infinity', page)).toEqual(
+    expect(parseViewerState('?style=neon&seed=abc&growth=&season=NaN&time=noon&wind=yes&fruit=2&flowers=on&snow=Infinity&host=roof&mode=fly', page)).toEqual(
       parseViewerState('', page),
     );
   });
@@ -55,8 +61,8 @@ describe('Viewer state', () => {
 
   it('serialises to a short query string: always the Style, other values only when they differ from the default', () => {
     expect(viewerSearch(parseViewerState('', { species: 'oak', style: 'realistic' }))).toBe('?style=realistic');
-    const state = { species: 'apple', style: 'low-poly', seed: 4242, growth: 0.25, season: 0.8, timeOfDay: 6.5, wind: false, fruit: false, snow: 0.6 } as const;
-    expect(viewerSearch(state)).toBe('?style=low-poly&seed=4242&growth=0.25&season=0.8&time=6.5&wind=0&fruit=0&snow=0.6');
+    const state = { species: 'apple', style: 'low-poly', seed: 4242, growth: 0.25, season: 0.8, timeOfDay: 6.5, wind: false, fruit: false, flowers: false, snow: 0.6, host: 'trellis', mode: 'climb' } as const;
+    expect(viewerSearch(state)).toBe('?style=low-poly&seed=4242&growth=0.25&season=0.8&time=6.5&wind=0&fruit=0&flowers=0&snow=0.6&host=trellis&mode=climb');
   });
 
   it('rounds slider values in the query string', () => {
@@ -65,7 +71,7 @@ describe('Viewer state', () => {
   });
 
   it('restores the same state from its query string, whatever the remembered Style', () => {
-    const state = { species: 'birch', style: 'enchanted', seed: 77, growth: 0.5, season: 0.9, timeOfDay: 21, wind: true, fruit: false, snow: 0.3 } as const;
+    const state = { species: 'birch', style: 'enchanted', seed: 77, growth: 0.5, season: 0.9, timeOfDay: 21, wind: true, fruit: false, flowers: true, snow: 0.3, host: 'tree', mode: 'trail' } as const;
     expect(parseViewerState(viewerSearch(state), { species: 'birch', style: 'realistic' })).toEqual(state);
   });
 

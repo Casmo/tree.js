@@ -1,6 +1,6 @@
 import { VelocityNode, type Camera, type Material, type MRTNode, type Node, type NodeBuilder, type NodeFrame, type NodeMaterial, type Object3D, type Scene, type TextureNode } from 'three/webgpu';
 import { modelViewMatrix, mrt, positionLocal, uniform } from 'three/tsl';
-import { treeEffectsPass, type TreeEffectsChannels, type TreeEffectsPass } from '../effects/pass';
+import { plantEffectsPass, type PlantEffectsChannels, type PlantEffectsPass } from '../effects/pass';
 import { windMotionOf, windTimeOf, type WindMotion } from '../wind/motion';
 
 /**
@@ -91,21 +91,21 @@ export function windVelocityMRT(): MRTNode {
 }
 
 /** The scene pass channels of a Scene Pipeline: the Tree Effects' ones, plus Wind-aware velocity. */
-export interface ScenePassChannels extends TreeEffectsChannels {
+export interface ScenePassChannels extends PlantEffectsChannels {
   /** The Wind-aware velocity target ({@link windVelocityMRT}), for TRAA and motion blur. */
   velocity?: boolean;
 }
 
 /** A Scene Pipeline's scene pass: a Tree Effects pass, plus the velocity texture when asked for. */
-export interface ScenePass extends TreeEffectsPass {
+export interface ScenePass extends PlantEffectsPass {
   /** Wind-aware velocity (NDC units per frame), with the `velocity` channel. */
   velocity?: TextureNode;
 }
 
-/** `treeEffectsPass` with the Scene Pipeline's channels (the velocity MRT merged in when asked for). */
+/** `plantEffectsPass` with the Scene Pipeline's channels (the velocity MRT merged in when asked for). */
 export function createScenePass(scene: Scene, camera: Camera, selection: readonly Object3D[] | null, channels: ScenePassChannels): ScenePass {
-  const { velocity, ...treeChannels } = channels;
-  const input: ScenePass = treeEffectsPass(scene, camera, selection, treeChannels);
+  const { velocity, ...plantChannels } = channels;
+  const input: ScenePass = plantEffectsPass(scene, camera, selection, plantChannels);
   if (velocity) {
     input.pass.setMRT(input.pass.getMRT()!.merge(windVelocityMRT()));
     input.velocity = input.pass.getTextureNode(WIND_VELOCITY);

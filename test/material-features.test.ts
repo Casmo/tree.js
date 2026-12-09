@@ -8,7 +8,7 @@ import {
   DEFAULT_TRANSLUCENCY,
   extendDefinition,
   parseDefinition,
-  TreeDefinitionError,
+  DefinitionError,
   type MaterialFeatures,
 } from '../src/index';
 import * as allSpecies from '../src/species';
@@ -21,11 +21,11 @@ import stylized from '../src/styles/stylized';
 const fixture = (name: string): Record<string, unknown> =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')) as Record<string, unknown>;
 
-const withMaterials = (materials: unknown) => ({ schemaVersion: CURRENT_SCHEMA_VERSION, materials });
+const withMaterials = (materials: unknown) => ({ schemaVersion: CURRENT_SCHEMA_VERSION, habit: 'tree', tree: {}, materials });
 
 describe('Material Features in the Definition', () => {
   it('are all absent (off) unless given', () => {
-    const { materials } = parseDefinition({ schemaVersion: CURRENT_SCHEMA_VERSION });
+    const { materials } = parseDefinition({ schemaVersion: CURRENT_SCHEMA_VERSION, habit: 'tree', tree: {} });
     expect(materials.leaf).not.toHaveProperty('crownNormals');
     expect(materials.leaf).not.toHaveProperty('translucency');
     expect(materials).not.toHaveProperty('occlusion');
@@ -70,7 +70,7 @@ describe('Material Feature validation', () => {
     ['occlusion.strength', { occlusion: { strength: -0.2 } }],
     ['occlusion', { occlusion: 0.5 }],
   ])('rejects an invalid materials.%s', (field, materials) => {
-    expect(() => parseDefinition(withMaterials(materials))).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition(withMaterials(materials))).toThrow(DefinitionError);
     expect(() => parseDefinition(withMaterials(materials))).toThrow(`materials.${field} `);
   });
 

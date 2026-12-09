@@ -39,11 +39,11 @@ describe('<Wind>', () => {
     const renderer = await ReactThreeTestRenderer.create(
       <>
         <Wind wind={gusts} strength={2} />
-        <Tree definition={{ schemaVersion: 2 }} wind={gusts} />
+        <Tree definition={{ schemaVersion: 4, habit: 'tree', tree: {} }} wind={gusts} />
       </>,
       { gl },
     );
-    const tree = renderer.scene.children.find((c) => c.instance.name === 'Tree')!.instance as unknown as { wind: WindObject };
+    const tree = renderer.scene.children.find((c) => c.instance.name === 'Plant')!.instance as unknown as { wind: WindObject };
     expect(tree.wind).toBe(gusts);
     expect(gusts.strength).toBe(2);
     expect(sceneWind.strength).toBe(0);

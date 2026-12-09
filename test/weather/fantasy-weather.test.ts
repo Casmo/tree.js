@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { float, vec3 } from 'three/tsl';
 import type { MeshStandardNodeMaterial, Node } from 'three/webgpu';
-import { createTree, setSceneShaderHooks, type Shading, type TreeShaderInput, type TreeShaderOutput } from '../../src/index';
+import { createTree, setSceneShaderHooks, type Shading, type PlantShaderInput, type PlantShaderOutput } from '../../src/index';
 import enchanted from '../../src/styles/enchanted';
 import whimsical from '../../src/styles/whimsical';
 import { sceneSnow, sceneWetness, snowCoverHooks, wetnessHooks } from '../../src/weather';
@@ -28,7 +28,7 @@ function nodesOf(root: Node): Set<Node> {
 }
 
 /** The shape of a node graph: how many nodes of each type it has. */
-function shape(output: Node<'vec3'> | TreeShaderOutput): string {
+function shape(output: Node<'vec3'> | PlantShaderOutput): string {
   const { color, roughness } = 'isNode' in output ? { color: output, roughness: undefined } : output;
   const counts = new Map<string, number>();
   for (const root of [color, roughness].filter(Boolean) as Node[]) for (const node of nodesOf(root)) counts.set(node.type, (counts.get(node.type) ?? 0) + 1);
@@ -36,14 +36,15 @@ function shape(output: Node<'vec3'> | TreeShaderOutput): string {
 }
 
 /** What a hook gets for a leaf fragment of a tree of `shading`. */
-const input = (shading: Shading): TreeShaderInput => ({
+const input = (shading: Shading): PlantShaderInput => ({
   part: 'leaves',
+  habit: 'tree',
   shading,
   color: vec3(0.1, 0.4, 0.3),
   roughness: float(0.8),
   normal: vec3(0, 1, 0),
   position: vec3(1, 2, 3),
-  treePosition: vec3(0, 0, 0),
+  plantPosition: vec3(0, 0, 0),
   season: float(0.4),
   growth: float(1),
 });
@@ -60,6 +61,14 @@ describe('Snow Cover and Wetness on the Fantasy Styles', () => {
     for (const [name, hooks] of [['Snow Cover', snowCoverHooks()], ['Wetness', wetnessHooks()]] as const) {
       expect(shape(hooks.leaves(input('stylized-painted'))), name).toBe(shape(hooks.leaves(input('painted'))));
     }
+  });
+
+  it('frost Flowers on enchanted trees as leaves (in their own brightness), and fruit as bark', () => {
+    const snow = snowCoverHooks();
+    const frost = (part: PlantShaderInput['part']) => shape(snow[part]({ ...input('enchanted'), part }));
+    expect(frost('flowers')).toBe(frost('leaves'));
+    expect(frost('flowers')).not.toBe(frost('fruit'));
+    expect(frost('fruit')).toBe(frost('bark'));
   });
 
   it('reach every part of a Whimsical and an Enchanted tree, and at amount 0 change nothing there', () => {

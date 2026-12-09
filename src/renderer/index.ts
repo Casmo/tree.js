@@ -1,4 +1,4 @@
-import type { Renderer } from 'three/webgpu';
+import type { Renderer, Scene } from 'three/webgpu';
 
 /** Thrown when a tree is drawn by anything other than `WebGPURenderer` (ADR 0002). */
 export class UnsupportedRendererError extends Error {
@@ -31,4 +31,9 @@ export function assertWebGPURenderer(renderer: unknown): void {
 export function webgpuRenderer(renderer: unknown): Renderer {
   assertWebGPURenderer(renderer);
   return renderer as Renderer;
+}
+
+/** @internal Whether a render is a shadow pass (three draws shadow maps with a shadow override material). */
+export function isShadowPass(scene: Scene | null): boolean {
+  return (scene?.overrideMaterial as { isShadowPassMaterial?: boolean } | null | undefined)?.isShadowPassMaterial === true;
 }

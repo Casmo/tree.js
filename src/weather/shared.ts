@@ -1,6 +1,6 @@
 import { cameraPosition, hash, mx_noise_float, step, uniform, vec3 } from 'three/tsl';
 import type { Node, UniformNode } from 'three/webgpu';
-import { TREE_PARTS, type TreePart } from '../effects/mask';
+import { PLANT_PARTS, type PlantPart } from '../effects/mask';
 
 /** The options of a scene-wide weather amount ({@link WeatherAmount}). */
 export interface WeatherAmountOptions {
@@ -58,10 +58,15 @@ export function softnessValue(label: string, value: number): number {
   return value;
 }
 
+/** One strength uniform per plant part (written by the hooks' `set()`). */
+export function strengthUniforms(): Record<PlantPart, UniformNode<'float', number>> {
+  return Object.fromEntries(PLANT_PARTS.map((part) => [part, uniform(0)])) as Record<PlantPart, UniformNode<'float', number>>;
+}
+
 /** `current` with the per-part strengths of `next` (each checked to be 0..1, `label` names them in errors). */
-export function strengthsWith(label: string, current: Record<TreePart, number>, next: Partial<Record<TreePart, number>> | undefined): Record<TreePart, number> {
+export function strengthsWith(label: string, current: Record<PlantPart, number>, next: Partial<Record<PlantPart, number>> | undefined): Record<PlantPart, number> {
   const strength = { ...current };
-  for (const part of TREE_PARTS) {
+  for (const part of PLANT_PARTS) {
     const value = next?.[part];
     if (value !== undefined) strength[part] = unitValue(`${label} ${part} strength`, value);
   }

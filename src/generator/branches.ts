@@ -6,9 +6,8 @@ import { branchFrames, pathLength, sampleBranch, type BranchSample, type Frame }
 import { buildStems } from './trunk';
 import { twistPath, type CorkscrewAlong } from './twist';
 import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
-import { add, length, lerp, normalize, scale, sub } from './vec';
+import { add, DEG, length, lerp, normalize, scale, sub } from './vec';
 
-const DEG = Math.PI / 180;
 /** How far `gravity` = ±1 turns a branch over its whole length (sum of per-section pulls). */
 const GRAVITY_PER_BRANCH = 1.5;
 
@@ -19,11 +18,13 @@ const GRAVITY_PER_BRANCH = 1.5;
 export function growStemsAndBranches(definition: TreeDefinition, random: Random): SkeletonBranch[] {
   const corkscrews = new Map<string, CorkscrewAlong>();
   const stems = buildStems(definition, random, corkscrews);
-  return [...stems, ...buildBranches(definition, stems, random.fork('branches'), corkscrews)];
+  return [...stems, ...growBranchLevels(definition.tree.branches, stems, random.fork('branches'), corkscrews)];
 }
 
 /**
- * Grows all branching levels on every Stem, breadth first (level by level, over all Stems).
+ * Grows all branching levels on every Stem, breadth first (level by level, over all Stems). The Stems may
+ * come from any Habit's skeleton builder (a Tree's trunk, a Shrub's clump, ADR 0027): `levels[0]` grows
+ * from every part of level 0, `levels[1]` from those branches, and so on.
  *
  * Branch path stability (ADR 0003): a parent's spiral phase comes from `random.fork(parentPath)`
  * and each child's shape from `random.fork(childPath)`; a child's Twist turns come from that stream's
@@ -33,8 +34,8 @@ export function growStemsAndBranches(definition: TreeDefinition, random: Random)
  * `stemCorkscrews` holds each Corkscrew Stem's phase along its length (by path), which first-level
  * branches with Follow Twist pick up; a Stem without one is not followed.
  */
-function buildBranches(
-  definition: TreeDefinition,
+export function growBranchLevels(
+  levels: readonly BranchLevelDefinition[],
   stems: SkeletonBranch[],
   random: Random,
   stemCorkscrews: ReadonlyMap<string, CorkscrewAlong>,
@@ -45,7 +46,7 @@ function buildBranches(
   const corkscrews = new Map<string, CorkscrewAlong>(stemCorkscrews);
   for (let q = 0; q < queue.length; q++) {
     const parent = queue[q]!;
-    const level = definition.branches[parent.level];
+    const level = levels[parent.level];
     if (!level) continue;
     const children = growChildren(parent, level, random, corkscrews);
     out.push(...children);

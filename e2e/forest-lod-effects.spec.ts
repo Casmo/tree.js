@@ -11,7 +11,7 @@ type EffectsExample = {
   levels?: number[];
   trunks?: Record<string, Point>;
   picked?: { name: string | null } & Point;
-  readTreeIds?: () => Promise<{ name: string; id: number; expected: number | undefined; resolved: string | null }[]>;
+  readPlantIds?: () => Promise<{ name: string; id: number; expected: number | undefined; resolved: string | null }[]>;
 };
 const example = (page: Page) => page.evaluate(() => (window as unknown as { effectsExample: EffectsExample }).effectsExample);
 
@@ -66,9 +66,9 @@ const levels = [
 
 for (const level of levels) {
   test(`Forest trees drawn ${level.name} write their Tree ID (block base + slot), which resolves back to them`, async ({ page }) => {
-    await shot(page, `style=low-poly&view=treeId&lod=${level.name}`);
+    await shot(page, `style=low-poly&view=plantId&lod=${level.name}`);
     await expectLevel(page, level.index);
-    const reads = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    const reads = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(reads.map((r) => r.name)).toEqual(['tree', 'second', 'f0', 'f1']);
     for (const read of reads) {
       expect(read.id, `${read.name}: its own ID under its trunk`).toBe(read.expected);

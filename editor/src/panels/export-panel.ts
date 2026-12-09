@@ -1,8 +1,8 @@
-// Export the Definition as versioned JSON, or the tree on show as a Baked Tree (static .glb) - downloads -
+// Export the Definition as versioned JSON (`<name>.plant.json`), or the plant on show as a Baked Tree (static .glb) - downloads -
 // or copy a code snippet (Definition inline + the preview's Seed, Growth and Season).
-import { exportBakedTree } from '@casmo/tree.js';
-import { treeCodeSnippet, type CodeTarget } from '../export-code';
-import { definitionFileName, definitionToJson } from '../export-json';
+import { exportBakedPlant } from '@casmo/tree.js';
+import { plantCodeSnippet, type CodeTarget } from '../export-code';
+import { bakedFileName, definitionFileName, definitionToJson } from '../export-json';
 import type { Panel, PanelContext } from './types';
 
 export function download(fileName: string, contents: BlobPart, type: string): void {
@@ -40,12 +40,12 @@ function bakedGltfButton(context: PanelContext): HTMLButtonElement {
   button.textContent = 'Export glTF';
   button.title = 'Baked Tree: static geometry at the current Seed, Growth and Season (.glb)';
   button.addEventListener('click', async () => {
-    const tree = context.preview.tree;
+    const tree = context.preview.plant;
     if (!tree) return;
     const { definition, growth, season } = context.store.state;
     try {
-      const glb = await exportBakedTree(tree, { growth, season });
-      download(definitionFileName(definition).replace(/\.tree\.json$/, '.glb'), glb, 'model/gltf-binary');
+      const glb = await exportBakedPlant(tree, { growth, season });
+      download(bakedFileName(definition), glb, 'model/gltf-binary');
     } catch (error) {
       context.report(`glTF export failed: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -93,12 +93,12 @@ function copyCode(context: PanelContext): HTMLElement {
 
   const sync = (): void => {
     tabButtons.forEach((tab, index) => tab.setAttribute('aria-selected', String(CODE_TABS[index]!.target === target)));
-    preview.value = treeCodeSnippet(store.state, target);
+    preview.value = plantCodeSnippet(store.state, target);
   };
   const unsubscribe = store.subscribe((state, previous) => {
     if (!root.isConnected) return unsubscribe();
-    const { definition, seed, growth, season } = state;
-    if (definition !== previous.definition || seed !== previous.seed || growth !== previous.growth || season !== previous.season) sync();
+    const shown = ['definition', 'seed', 'growth', 'season', 'previewHost', 'climberMode', 'reach', 'followHostSeason', 'points', 'clearZones'] as const;
+    if (shown.some((key) => state[key] !== previous[key])) sync();
   });
   sync();
 
@@ -106,7 +106,7 @@ function copyCode(context: PanelContext): HTMLElement {
   copy.type = 'button';
   copy.id = 'copy-code';
   copy.textContent = 'Copy code';
-  copy.title = 'Imports, the full Definition inline and the current Seed, Growth and Season';
+  copy.title = 'Imports, the full Definition inline and the current Seed, Growth and Season (and a Climber\'s Host with its Attachment Points and Clear Zones, Climber Mode and Reach limit)';
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(preview.value);

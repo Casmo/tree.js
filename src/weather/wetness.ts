@@ -1,10 +1,10 @@
 import { dot, float, mix, smoothstep, step, uniform, vec3 } from 'three/tsl';
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
-import { TREE_PARTS, type TreePart } from '../effects/mask';
-import { readyMadeShaderHook, type TreeShaderHook, type TreeShaderInput } from '../materials/shader-hooks';
+import { PLANT_PARTS, type PlantPart } from '../effects/mask';
+import { readyMadeShaderHook, type PlantShaderHook, type PlantShaderInput } from '../materials/shader-hooks';
 import { isPaintedShading } from '../definition';
 import { LUMINANCE } from '../materials/painted';
-import { degreesValue, glints, paintStrokes, slopeRange, softnessValue, strengthsWith, unitValue, WeatherAmount } from './shared';
+import { degreesValue, glints, paintStrokes, slopeRange, softnessValue, strengthsWith, strengthUniforms, unitValue, WeatherAmount } from './shared';
 
 export interface WetnessOptions {
   /** How wet the trees are: 0 = dry (default), 1 = soaked. */
@@ -40,8 +40,8 @@ export interface WetnessSettings {
    * `slope - softness`, dry from `slope` on, as Snow Cover's `softness`. Default 60; 0 is a hard edge.
    */
   softness?: number;
-  /** How much each tree part takes (0..1). Default bark 1, leaves 0.8, fruit 0.5. */
-  strength?: Partial<Record<TreePart, number>>;
+  /** How much each plant part takes (0..1). Default bark 1, leaves 0.8, fruit 0.5, flowers 0.5. */
+  strength?: Partial<Record<PlantPart, number>>;
   /** How much darker a soaked surface gets (0..1). Default 0.4. */
   darkening?: number;
   /** How much a soaked surface's roughness drops, so it shines (0..1). Default 0.6. */
@@ -53,19 +53,20 @@ export interface WetnessLook {
   color: Color;
   slope: number;
   softness: number;
-  strength: Record<TreePart, number>;
+  strength: Record<PlantPart, number>;
   darkening: number;
   sheen: number;
 }
 
 /**
- * The ready-made Wetness hooks (GLOSSARY: Wetness) for bark, leaves and fruit: a set of Tree Shader Hooks
+ * The ready-made Wetness hooks (GLOSSARY: Wetness) for bark, leaves, fruit and flowers: a set of Tree Shader Hooks
  * to hand to a Tree, a Forest, `setSceneShaderHooks` or `stackShaderHooks`, with live settings.
  */
 export interface WetnessHooks {
-  readonly bark: TreeShaderHook;
-  readonly leaves: TreeShaderHook;
-  readonly fruit: TreeShaderHook;
+  readonly bark: PlantShaderHook;
+  readonly leaves: PlantShaderHook;
+  readonly fruit: PlantShaderHook;
+  readonly flowers: PlantShaderHook;
   /** The amount the hooks follow. */
   readonly wetness: Wetness;
   /** The current settings (a copy). */
@@ -89,7 +90,7 @@ const DEFAULTS: WetnessLook = {
   color: new Color('#dfe6ee'),
   slope: 140,
   softness: 60,
-  strength: { bark: 1, leaves: 0.8, fruit: 0.5 },
+  strength: { bark: 1, leaves: 0.8, fruit: 0.5, flowers: 0.5 },
   darkening: 0.4,
   sheen: 0.6,
 };
@@ -111,14 +112,14 @@ export function wetnessHooks(settings: WetnessSettings & { wetness?: Wetness } =
     // The normal's y at which wetness has faded out (dry, `slope`) and from which on it is full.
     dry: uniform(0),
     wet: uniform(0),
-    strength: { bark: uniform(0), leaves: uniform(0), fruit: uniform(0) },
+    strength: strengthUniforms(),
     darkening: uniform(0),
     sheen: uniform(0),
   };
   const look: WetnessLook = { ...DEFAULTS, color: DEFAULTS.color.clone(), strength: { ...DEFAULTS.strength } };
 
   // One hook for every part (it reads the part from its input), marked ready-made so it runs first.
-  const hook = readyMadeShaderHook((input: TreeShaderInput) => {
+  const hook = readyMadeShaderHook((input: PlantShaderInput) => {
     const { part, shading, color, roughness, normal, position } = input;
     const facing = smoothstep(u.dry, u.wet, normal.y);
     // Flat: each facet is wet or not; toon: bands of none, half and full; standard: smooth.
@@ -161,6 +162,7 @@ export function wetnessHooks(settings: WetnessSettings & { wetness?: Wetness } =
     bark: hook,
     leaves: hook,
     fruit: hook,
+    flowers: hook,
     wetness: source,
     get settings() {
       return { ...look, color: look.color.clone(), strength: { ...look.strength } };
@@ -178,7 +180,7 @@ export function wetnessHooks(settings: WetnessSettings & { wetness?: Wetness } =
       const range = slopeRange(look.slope, look.softness);
       u.dry.value = range.none;
       u.wet.value = range.full;
-      for (const part of TREE_PARTS) u.strength[part].value = look.strength[part];
+      for (const part of PLANT_PARTS) u.strength[part].value = look.strength[part];
       u.darkening.value = look.darkening;
       u.sheen.value = look.sheen;
       return this;

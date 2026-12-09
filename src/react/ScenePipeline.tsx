@@ -16,9 +16,9 @@ import type { Light, Object3D, Renderer } from 'three/webgpu';
 // Types only: the Scene Pipeline module (and its three addons) is loaded with a dynamic import the
 // first time a <ScenePipeline> renders, so apps that never use it don't bundle it.
 import type { ScenePipeline as ScenePipelineObject, ScenePipelineChoice } from '../scene';
-import type { CustomTreeEffect } from '../effects';
-import type { ForestTree } from '../forest';
-import type { Tree } from '../tree';
+import type { CustomPlantEffect } from '../effects';
+import type { ForestPlant } from '../forest';
+import type { Plant } from '../plant';
 
 type SceneModule = typeof import('../scene');
 
@@ -44,9 +44,9 @@ export interface ScenePipelineProps extends ScenePipelineChoice {
   /** The trees to outline. Default: every tree. A new array rebuilds the pipeline. */
   selection?: Object3D[];
   /** Keeps the Tree ID channel on, for `pick()`. */
-  treeId?: boolean;
+  plantId?: boolean;
   /** The trees the Highlight marks (no rebuild when it changes). */
-  highlighted?: (Tree | ForestTree)[];
+  highlighted?: (Plant | ForestPlant)[];
   /** Keeps the Wind-aware velocity channel on (`scenePass.velocity`). */
   velocity?: boolean;
   /** Receives the tree.js `ScenePipeline` (`null` until it is built and after unmount). */
@@ -57,7 +57,7 @@ export interface ScenePipelineProps extends ScenePipelineChoice {
 
 const ScenePipelineContext = createContext<ScenePipelineObject | null>(null);
 
-// Pipelines <ScenePipeline> has disposed of: a <TreeEffect> leaves those alone.
+// Pipelines <ScenePipeline> has disposed of: a <PlantEffect> leaves those alone.
 const disposedPipelines = new WeakSet<ScenePipelineObject>();
 
 /**
@@ -74,14 +74,14 @@ const sunOf = (sun: ScenePipelineProps['sun']): Light | undefined => (isRef(sun)
 /**
  * Renders the R3F scene through a Scene Pipeline (`@casmo/tree.js/scene`): the Style's suggested Tree
  * Effects and Scene Effects, or your own. Takes over rendering (`useFrame` at priority 1), follows the
- * camera, calls `set()` when `style`/`treeEffects`/`sceneEffects` change, and disposes of the pipeline
+ * camera, calls `set()` when `style`/`plantEffects`/`sceneEffects` change, and disposes of the pipeline
  * on unmount (which gives `scene.fogNode` back). Loads the scene module on first use: suspends.
  *
  * ```tsx
  * <Canvas><ScenePipeline style="stylized" sun={sun} />...</Canvas>
  * ```
  */
-export function ScenePipeline({ style, treeEffects, sceneEffects, sun, selection, treeId, highlighted, velocity, ref, children }: ScenePipelineProps) {
+export function ScenePipeline({ style, plantEffects, sceneEffects, sun, selection, plantId, highlighted, velocity, ref, children }: ScenePipelineProps) {
   const { createScenePipeline } = use(sceneResource());
   const gl = useThree((s) => s.gl) as unknown as Renderer;
   const scene = useThree((s) => s.scene);
@@ -93,7 +93,7 @@ export function ScenePipeline({ style, treeEffects, sceneEffects, sun, selection
   // The choice the pipeline has (it is built with the latest one; later changes go through set()).
   const applied = useRef('');
 
-  const choice: ScenePipelineChoice = { style, treeEffects, sceneEffects };
+  const choice: ScenePipelineChoice = { style, plantEffects, sceneEffects };
   const choiceKey = JSON.stringify(choice);
   const latest = useRef({ choice, highlighted });
   latest.current = { choice, highlighted };
@@ -107,7 +107,7 @@ export function ScenePipeline({ style, treeEffects, sceneEffects, sun, selection
       ...latest.current.choice,
       sun: light,
       selection,
-      treeId,
+      plantId,
       velocity,
       highlighted: [...(latest.current.highlighted ?? [])],
     });
@@ -118,7 +118,7 @@ export function ScenePipeline({ style, treeEffects, sceneEffects, sun, selection
       setPipeline(null);
     };
     // generation: a `sun` ref that now points at another light (see useFrame).
-  }, [createScenePipeline, gl, scene, camera, sun, generation, selection, treeId, velocity]);
+  }, [createScenePipeline, gl, scene, camera, sun, generation, selection, plantId, velocity]);
 
   useLayoutEffect(() => {
     if (!pipeline || applied.current === choiceKey) return;
@@ -144,12 +144,12 @@ export function ScenePipeline({ style, treeEffects, sceneEffects, sun, selection
   return <ScenePipelineContext value={pipeline}>{children}</ScenePipelineContext>;
 }
 
-export interface TreeEffectProps<Options> {
+export interface PlantEffectProps<Options> {
   /**
-   * The app's own Tree Effect (`CustomTreeEffect` from `@casmo/tree.js/effects`). Keep it stable (module
+   * The app's own Tree Effect (`CustomPlantEffect` from `@casmo/tree.js/effects`). Keep it stable (module
    * scope or `useMemo`): another effect object is removed and added again (a new graph).
    */
-  effect: CustomTreeEffect<Options>;
+  effect: CustomPlantEffect<Options>;
   /** Its options. Compared by value: new options go through the effect's `update()` (no new graph, no recompile). */
   options?: Options;
 }
@@ -162,11 +162,11 @@ export interface TreeEffectProps<Options> {
  *
  * ```tsx
  * <ScenePipeline style="stylized">
- *   <TreeEffect effect={foliage} options={{ strength: 0.5 }} />
+ *   <PlantEffect effect={foliage} options={{ strength: 0.5 }} />
  * </ScenePipeline>
  * ```
  */
-export function TreeEffect<Options>({ effect, options }: TreeEffectProps<Options>): null {
+export function PlantEffect<Options>({ effect, options }: PlantEffectProps<Options>): null {
   const pipeline = useScenePipeline();
   const latest = useRef(options);
   latest.current = options;

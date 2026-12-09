@@ -3,7 +3,7 @@
 // (no pipeline); the first effect switched on creates the pipeline, later changes reuse it.
 // The choice is preview-only: it is not part of the Definition (nor of undo, autosave or exports).
 import { STYLE_NAMES, type StyleName } from '@casmo/tree.js';
-import type { TreeEffectsSettings } from '@casmo/tree.js/effects';
+import type { PlantEffectsSettings } from '@casmo/tree.js/effects';
 import { createScenePipeline, type SceneEffectsSettings } from '@casmo/tree.js/scene';
 import { EFFECT_NAMES, effectsSettings, NO_EFFECTS, styleOfSource, suggestedEffects, type EffectName, type EffectToggles } from './effects-choice';
 import type { Preview } from './preview';
@@ -59,7 +59,7 @@ export type EffectsPreviewTarget = Pick<
 
 /** A post-processing pipeline drawing Tree Effects and Scene Effects (a ScenePipeline from the library). */
 export interface EffectsPipeline {
-  set(choice: { treeEffects: TreeEffectsSettings | null; sceneEffects: SceneEffectsSettings | null }): void;
+  set(choice: { plantEffects: PlantEffectsSettings | null; sceneEffects: SceneEffectsSettings | null }): void;
   render(): void;
   dispose(): void;
 }
@@ -75,7 +75,7 @@ export interface EffectsPreview {
   /** Which Tree Effects are on. */
   readonly toggles: EffectToggles;
   /** The Tree Effects drawn now (null: none). */
-  readonly settings: TreeEffectsSettings | null;
+  readonly settings: PlantEffectsSettings | null;
   /** Which Scene Effects are on, and the anti-aliasing. */
   readonly scene: SceneChoice;
   /** The Scene Effects drawn now, fog scaled to the framing (null: none). */
@@ -93,13 +93,13 @@ export interface EffectsPreview {
 export function createEffectsPreview(preview: EffectsPreviewTarget, store: EditorStore, options: EffectsPreviewOptions = {}): EffectsPreview {
   const create =
     options.create ??
-    ((target) => createScenePipeline(target.renderer, target.scene, target.camera, { sun: target.sun, treeEffects: null, sceneEffects: null }));
+    ((target) => createScenePipeline(target.renderer, target.scene, target.camera, { sun: target.sun, plantEffects: null, sceneEffects: null }));
   const plainFrame = preview.renderFrame;
   const listeners = new Set<() => void>();
   let style: StyleName = styleOfSource(store.state.source) ?? STYLE_NAMES[0]!;
   let toggles: EffectToggles = NO_EFFECTS;
   let scene: SceneChoice = NO_SCENE_EFFECTS;
-  let settings: TreeEffectsSettings | null = null;
+  let settings: PlantEffectsSettings | null = null;
   let scened: SceneEffectsSettings | null = null;
   let pipeline: EffectsPipeline | null = null;
 
@@ -111,7 +111,7 @@ export function createEffectsPreview(preview: EffectsPreviewTarget, store: Edito
     preview.setSunShadows(!!scened?.godrays);
     if (settings || scened) pipeline ??= create(preview);
     // Also when everything is off: the pipeline gives the scene back (fog).
-    pipeline?.set({ treeEffects: settings, sceneEffects: scened });
+    pipeline?.set({ plantEffects: settings, sceneEffects: scened });
     const active = settings || scened ? pipeline : null;
     preview.renderFrame = active ? () => active.render() : plainFrame;
     const frames = framesFor(active ? (scened ?? {}) : null);

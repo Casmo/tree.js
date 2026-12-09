@@ -1,7 +1,7 @@
 import { MeshStandardNodeMaterial, PhysicalLightingModel, type LightingModelDirectInput, type NodeBuilder } from 'three/webgpu';
 import { diffuseColor, float, mix, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import type { Node, Texture, UniformNode } from 'three/webgpu';
-import type { InnerGlowDefinition, TreeDefinition } from '../definition';
+import type { InnerGlowDefinition, PlantDefinition } from '../definition';
 import type { CrownVolume } from '../generator';
 import { seasonLeafColorNode } from '../season/nodes';
 import { crownNodes } from './crown-nodes';
@@ -103,7 +103,7 @@ export interface InnerGlowUniforms {
 }
 
 /** The Inner Glow a tree draws: its Definition's, when the shading is `enchanted`; null otherwise (other shadings ignore it). */
-export const innerGlowOf = (definition: TreeDefinition): InnerGlowDefinition | null =>
+export const innerGlowOf = (definition: PlantDefinition): InnerGlowDefinition | null =>
   (definition.materials.shading === 'enchanted' && definition.materials.innerGlow) || null;
 
 export const innerGlowUniforms = (glow: InnerGlowDefinition): InnerGlowUniforms => ({ leaf: uniform(glow.leaf), veins: uniform(glow.veins) });
@@ -113,8 +113,8 @@ export interface InnerGlowTarget {
   bark: MeshStandardNodeMaterial;
   leaf: MeshStandardNodeMaterial;
   /** The per-tree Definition (`definitionForSeed`): its Season leaf colour is the glow's colour. */
-  definition: TreeDefinition;
-  /** The tree's Crown Volume (`TreeData.crown`) and the Growth node its materials grow with. */
+  definition: PlantDefinition;
+  /** The tree's Crown Volume (`PlantData.crown`) and the Growth node its materials grow with. */
   crown: CrownVolume;
   growth: Node<'float'>;
   /** The tree's Season (a Tree's uniform, a Forest's per-instance Season). */

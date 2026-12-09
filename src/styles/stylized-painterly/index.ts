@@ -9,7 +9,7 @@ import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/ty
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
 import { BARK_TEXTURES, LEAF_TEXTURES } from '../painterly/textures';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 
 export { BARK_TEXTURES, LEAF_TEXTURES };
 
@@ -24,19 +24,23 @@ export { BARK_TEXTURES, LEAF_TEXTURES };
 export const broadleaf: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized Painterly broadleaf',
-  trunk: {
-    length: 7.5, radius: 0.38, taper: 0.45, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.12, flareSections: 3,
-    stems: 3, spread: 16, flare: 0.6,
-    twist: 0.6, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0,
+  habit: 'tree',
+  tree: {
+    trunk: {
+      length: 7.5, radius: 0.38, taper: 0.45, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.12, flareSections: 3,
+      stems: 3, spread: 16, flare: 0.6,
+      twist: 0.6, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0,
+    },
+    branches: [
+      { count: 7, start: 0.3, end: 0.95, angle: 70, angleVariation: 0.2, spiral: 137.5, length: 0.8, lengthVariation: 0.2, radius: 0.5, taper: 0.55, sides: 5, sections: 3, bend: 0.15, gravity: 0.12,
+        twist: 0.9, twists: 4, twistStyle: 'snake', spin: 'random', twistCurve: 0, followTwist: false },
+      { count: 4, start: 0.3, end: 1, angle: 45, angleVariation: 0.3, spiral: 140, length: 0.45, lengthVariation: 0.25, radius: 0.55, taper: 0.5, sides: 4, sections: 1, bend: 0.15, gravity: 0.05,
+        twist: 0.6, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0, followTwist: false },
+    ],
+    roots: { count: 7, length: 0.35, lengthVariation: 0.3, radius: 0.45, angle: 12, bend: 0.4, sides: 6, sections: 3 },
+    sculpts: [],
   },
-  branches: [
-    { count: 7, start: 0.3, end: 0.95, angle: 70, angleVariation: 0.2, spiral: 137.5, length: 0.8, lengthVariation: 0.2, radius: 0.5, taper: 0.55, sides: 5, sections: 3, bend: 0.15, gravity: 0.12,
-      twist: 0.9, twists: 4, twistStyle: 'snake', spin: 'random', twistCurve: 0, followTwist: false },
-    { count: 4, start: 0.3, end: 1, angle: 45, angleVariation: 0.3, spiral: 140, length: 0.45, lengthVariation: 0.25, radius: 0.55, taper: 0.5, sides: 4, sections: 1, bend: 0.15, gravity: 0.05,
-      twist: 0.6, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0, followTwist: false },
-  ],
   leaves: { type: 'broad', count: 40, shape: 'mass', size: 0.85, sizeVariation: 0.25, start: 0.35, angle: 50, masses: 8 },
-  roots: { count: 7, length: 0.35, lengthVariation: 0.3, radius: 0.45, angle: 12, bend: 0.4, sides: 6, sections: 3 },
   materials: {
     shading: 'stylized-painted',
     bark: { type: 'furrowed', color: '#ffffff', roughness: 1, map: BARK_TEXTURES.furrowed, normalMap: null },
@@ -45,7 +49,6 @@ export const broadleaf: TreeDefinition = {
   season: SEASON_PROFILES.deciduous,
   wind: { trunk: 0.08, branches: 0.35, leaves: 0.5, frequency: 0.8 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /**
@@ -56,16 +59,20 @@ export const broadleaf: TreeDefinition = {
 export const conifer: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized Painterly conifer',
-  trunk: {
-    length: 9, radius: 0.2, taper: 0.1, sides: 10, sections: 8, lengthVariation: 0.1, bend: 0.04, flareSections: 3, gravity: -0.2,
-    twist: 0.35, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0,
+  habit: 'tree',
+  tree: {
+    trunk: {
+      length: 9, radius: 0.2, taper: 0.1, sides: 10, sections: 8, lengthVariation: 0.1, bend: 0.04, flareSections: 3, gravity: -0.2,
+      twist: 0.35, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0,
+    },
+    branches: [
+      { count: 36, start: 0.12, end: 0.97, angle: 100, angleVariation: 0.1, spiral: 137.5, length: 0.42, lengthVariation: 0.15, radius: 0.3, taper: 0.3, sides: 5, sections: 3, bend: 0.1, gravity: 0.35,
+        twist: 0.8, twists: 4, twistStyle: 'snake', spin: 'random', twistCurve: 0, followTwist: false,
+        // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
+        lengthProfile: coneCurve(0.12) },
+    ],
+    sculpts: [],
   },
-  branches: [
-    { count: 36, start: 0.12, end: 0.97, angle: 100, angleVariation: 0.1, spiral: 137.5, length: 0.42, lengthVariation: 0.15, radius: 0.3, taper: 0.3, sides: 5, sections: 3, bend: 0.1, gravity: 0.35,
-      twist: 0.8, twists: 4, twistStyle: 'snake', spin: 'random', twistCurve: 0, followTwist: false,
-      // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
-      lengthProfile: coneCurve(0.12) },
-  ],
   leaves: { type: 'needle', count: 50, shape: 'mass', size: 0.8, sizeVariation: 0.2, start: 0.05, angle: 30, masses: 12, massLayering: 1.8 },
   materials: {
     shading: 'stylized-painted',
@@ -75,14 +82,13 @@ export const conifer: TreeDefinition = {
   season: SEASON_PROFILES.evergreen,
   wind: { trunk: 0.06, branches: 0.3, leaves: 0.4, frequency: 0.7 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /** The stylized-painterly Style. */
-const stylizedPainterly: TreeStyle = {
+const stylizedPainterly: PlantStyle = {
   name: 'stylized-painterly',
   broadleaf,
   conifer,
-  apply: (source, overrides) => applyStyle('stylized-painterly', source, overrides),
+  apply: (source, overrides, options) => applyStyle('stylized-painterly', source, overrides, options),
 };
 export default stylizedPainterly;

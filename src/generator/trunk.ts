@@ -3,9 +3,8 @@ import type { TreeDefinition, TrunkDefinition } from '../definition';
 import type { Random } from '../random';
 import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
 import { originalSectionStart, turnCorkscrew, twistPath, type CorkscrewAlong, type TwistPath } from './twist';
-import { add, cross, length, rotate, scale, sub } from './vec';
+import { add, cross, DEG, length, rotate, scale, sub } from './vec';
 
-const DEG = Math.PI / 180;
 /** The leader: the part of a Stem above this fraction of its length is what trunk gravity bends. */
 const LEADER_START = 2 / 3;
 /** How far trunk `gravity` = ±1 turns the leader over its length, degrees. */
@@ -38,7 +37,7 @@ export const FLARE_SECTIONS = 3;
  * pick it up (`buildBranches`).
  */
 export function buildStems(definition: TreeDefinition, random: Random, corkscrews: Map<string, CorkscrewAlong>): SkeletonBranch[] {
-  const { trunk } = definition;
+  const { trunk } = definition.tree;
   const { stems: count = 1, spread = 0, gravity = 0 } = trunk;
   const ring = random.fork('stems');
   const turn = ring.range(0, Math.PI * 2);

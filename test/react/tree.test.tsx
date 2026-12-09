@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { sceneWind, Wind as WindObject, type Tree as TreeObject } from '../../src/index';
+import { sceneWind, Wind as WindObject, type Plant, type TreeDefinition } from '../../src/index';
+
+type TreeObject = Plant<TreeDefinition>;
 import { Tree } from '../../src/react';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -10,7 +12,7 @@ type Renderer = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 /** A stand-in WebGPURenderer: the test renderer's default is the classic WebGLRenderer, which trees refuse (ADR 0002). */
 const gl = async () => ({ render() {}, setSize() {}, setPixelRatio() {}, isWebGPURenderer: true }) as never;
 
-const definition = { schemaVersion: 2, branches: [{ count: 2 }], leaves: { count: 2 } };
+const definition = { schemaVersion: 4, habit: 'tree' as const, tree: { branches: [{ count: 2 }] }, leaves: { count: 2 } };
 
 let renderer: Renderer | undefined;
 afterEach(async () => {
@@ -20,7 +22,7 @@ afterEach(async () => {
 
 /** The tree.js Tree object currently in the scene. */
 function sceneTree(r: Renderer): TreeObject {
-  const trees = r.scene.children.map((c) => c.instance).filter((o) => (o as Partial<TreeObject>).isTree);
+  const trees = r.scene.children.map((c) => c.instance).filter((o) => (o as Partial<TreeObject>).isPlant);
   expect(trees).toHaveLength(1);
   return trees[0] as TreeObject;
 }
@@ -76,7 +78,7 @@ describe('<Tree> (React Three Fiber)', () => {
   it('a different definition regenerates the tree', async () => {
     renderer = await ReactThreeTestRenderer.create(<Tree definition={definition} />, { gl });
     const before = sceneTree(renderer);
-    await renderer.update(<Tree definition={{ ...definition, branches: [{ count: 4 }] }} />);
+    await renderer.update(<Tree definition={{ ...definition, tree: { ...definition.tree, branches: [{ count: 4 }] } }} />);
     const after = sceneTree(renderer);
     expect(after).not.toBe(before);
     expect(after.data.skeleton.branches.length).toBe(6); // the trunk, 4 side branches and a Tip Branch
@@ -110,7 +112,7 @@ describe('<Tree> (React Three Fiber)', () => {
   });
 
   it('renders Fruit, and passes the shadow props to the fruit mesh', async () => {
-    const fruiting = { ...definition, schemaVersion: 3, fruit: { type: 'berry' as const, count: 3 } };
+    const fruiting = { ...definition, schemaVersion: 4, fruit: { type: 'berry' as const, count: 3 } };
     renderer = await ReactThreeTestRenderer.create(<Tree definition={fruiting} castShadow={false} receiveShadow={false} />, { gl });
     const tree = sceneTree(renderer);
     expect(tree.children).toContain(tree.fruit);

@@ -1,5 +1,5 @@
 import { cos, sin } from '../math';
-import type { Sculpt, TreeDefinition } from '../definition';
+import type { BranchingDefinition, TreeSculpt } from '../definition';
 import { seedRandom } from '../random';
 import type { SkeletonBranch, SkeletonLeaf, Vec3 } from './types';
 import { add, scale, sub } from './vec';
@@ -12,8 +12,9 @@ import { add, scale, sub } from './vec';
  * A Sculpt only applies on the Seed it was made on; every other Seed ignores it. Sculpts apply in
  * Definition order. A Sculpt whose path does not exist (any more) for this Seed is skipped.
  */
-export function sculptsFor(definition: TreeDefinition, seed: number): Sculpt[] {
-  return definition.sculpts.filter((s) => s.seed === seed);
+export function sculptsFor(definition: BranchingDefinition, seed: number): TreeSculpt[] {
+  const block = definition.habit === 'tree' ? definition.tree : definition.shrub;
+  return block.sculpts.filter((s) => s.seed === seed);
 }
 
 /** True if `path` is `root` or grows from it (its descendants). */
@@ -21,14 +22,14 @@ export const inSubtree = (path: string, root: string): boolean => path === root 
 
 /**
  * Applies the branch Sculpts to the skeleton branches (returns a new array, paths unchanged):
- * - `delete` drops the branch and everything growing from it;
+ * - `cut` drops the branch and everything growing from it;
  * - `move` rotates (Euler XYZ, radians, three.js convention, in tree space) and scales the branch
  *   and everything growing from it about the branch base. `scale` scales lengths; radii stay.
  */
-export function sculptBranches(branches: SkeletonBranch[], sculpts: Sculpt[]): SkeletonBranch[] {
+export function sculptBranches(branches: SkeletonBranch[], sculpts: TreeSculpt[]): SkeletonBranch[] {
   let out = branches;
   for (const sculpt of sculpts) {
-    if (sculpt.action === 'delete') {
+    if (sculpt.action === 'cut') {
       out = out.filter((b) => !inSubtree(b.path, sculpt.path));
     } else if (sculpt.action === 'move') {
       const root = out.find((b) => b.path === sculpt.path);
@@ -56,7 +57,7 @@ export function sculptBranches(branches: SkeletonBranch[], sculpts: Sculpt[]): S
  * stable random number (from the Seed and leaf id) is below its coverage, so painting more coverage
  * only ever adds leaves. Season coverage then applies on top of the kept leaves as usual.
  */
-export function sculptLeaves(leaves: SkeletonLeaf[], sculpts: Sculpt[], seed: number): SkeletonLeaf[] {
+export function sculptLeaves(leaves: SkeletonLeaf[], sculpts: TreeSculpt[], seed: number): SkeletonLeaf[] {
   const painted = sculpts.filter((s) => s.action === 'leaves');
   if (painted.length === 0) return leaves;
   return leaves.filter((leaf) => {
@@ -67,7 +68,7 @@ export function sculptLeaves(leaves: SkeletonLeaf[], sculpts: Sculpt[], seed: nu
 }
 
 /** The rotation of a three.js `Euler(x, y, z, 'XYZ')` (matrix Rx * Ry * Rz) as a function on vectors. */
-function eulerXYZ([x, y, z]: Vec3): (v: Vec3) => Vec3 {
+export function eulerXYZ([x, y, z]: Vec3): (v: Vec3) => Vec3 {
   const [a, b, c, d, e, f] = [cos(x), sin(x), cos(y), sin(y), cos(z), sin(z)];
   const [ae, af, be, bf] = [a * e, a * f, b * e, b * f];
   const m = [c * e, -c * f, d, af + be * d, ae - bf * d, -b * c, bf - ae * d, be + af * d, a * c];

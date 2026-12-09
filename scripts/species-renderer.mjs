@@ -29,9 +29,10 @@ export async function startSpeciesRenderer({ port = 5198, size = 640 } = {}) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
   return {
     browser,
-    async render({ id, style, season = SUMMER, seed = 1, path, type = 'png', quality }) {
+    async render({ id, style, season = SUMMER, seed = 1, path, type = 'png', quality, params = {} }) {
       // The Wind clock is pinned (no Wind is blowing, but the Enchanted Inner Glow pulses with it).
-      const query = new URLSearchParams({ species: id, style, season: String(season), seed: String(seed), windTime: '0' });
+      // `params`: more example query parameters (a Climber's Demo Host: { host: 'wall', points: '1' }).
+      const query = new URLSearchParams({ species: id, style, season: String(season), seed: String(seed), windTime: '0', ...params });
       await page.goto(`http://localhost:${port}/examples/vanilla/?${query}`);
       await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 60_000 });
       const state = await page.evaluate(() => window.treeExample);

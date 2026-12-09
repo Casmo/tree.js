@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_INNER_GLOW, parseDefinition } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
@@ -11,11 +12,11 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    const tree = preview?.tree;
+    const tree = preview?.branching;
     return {
       status,
       error,
-      state: store!.state,
+      state: store!.state as TreeEditorState,
       tree: tree && { id: tree.id, innerGlow: tree.innerGlow, leafPalette: tree.leafPalette },
     };
   });
@@ -209,7 +210,7 @@ test('the Style switch keeps a fantasy tree\'s Twist, palettes and Inner Glow; W
   expect(realistic.status).toBe('rendered');
   expect(realistic.state.definition).toMatchObject({
     materials: { shading: 'standard', innerGlow: { leaf: 2.5, veins: 1 } },
-    trunk: { twist: enchanted.trunk.twist, twistStyle: enchanted.trunk.twistStyle },
+    tree: { trunk: { twist: enchanted.tree.trunk.twist, twistStyle: enchanted.tree.trunk.twistStyle } },
     season: { leafPalettes: enchanted.season.leafPalettes, leafColor: enchanted.season.leafColor },
   });
   await expect(page.getByLabel('Inner Glow', { exact: true })).toBeHidden();

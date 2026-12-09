@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_DEFINITION, extendDefinition } from '@casmo/tree.js';
-import { openingWork, startLabel } from './opening-work';
+import { mayStart, openingWork, startLabel } from './opening-work';
 import { loadStart } from './starts';
 
 const never = () => Promise.reject(new Error('should not ask'));
@@ -37,7 +37,7 @@ describe('opening work', () => {
   });
 
   it('?start= over edited work asks "<Species> / <Style>" and Replace loads the start', async () => {
-    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { trunk: { length: 4.2 } }), source: 'pine/low-poly' };
+    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { tree: { trunk: { length: 4.2 } } }), source: 'pine/low-poly' };
     const confirm = vi.fn(async () => true);
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm });
     expect(confirm).toHaveBeenCalledWith('Oak / Realistic');
@@ -46,7 +46,7 @@ describe('opening work', () => {
   });
 
   it('?start= over edited work, Keep my work continues the autosave', async () => {
-    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { trunk: { length: 4.2 } }), seed: 3, source: 'pine/low-poly' };
+    const saved = { definition: extendDefinition(await loadStart('pine/low-poly'), { tree: { trunk: { length: 4.2 } } }), seed: 3, source: 'pine/low-poly' };
     const opened = await openingWork({ start: 'oak/realistic', saved, confirm: async () => false });
     expect(opened).toEqual({ initialState: saved, openedFrom: 'autosave' });
   });
@@ -68,5 +68,29 @@ describe('start label', () => {
   it('names the Species (or generic Form) and the Style', () => {
     expect(startLabel('oak/realistic')).toBe('Oak / Realistic');
     expect(startLabel('low-poly/broadleaf')).toBe('Generic broadleaf / Low-poly');
+  });
+
+  it('names a Shrub start by its Species and Style', () => {
+    expect(startLabel('hydrangea/low-poly')).toBe('Hydrangea / Low-poly');
+  });
+});
+
+describe('picking a start in the Start picker', () => {
+  it('a start of the same Habit replaces the design without asking (undo brings it back)', async () => {
+    const current = { definition: extendDefinition(await loadStart('oak/low-poly'), { name: 'Edited' }), source: 'oak/low-poly' };
+    expect(await mayStart({ current, start: 'pine/low-poly', confirm: never })).toBe(true);
+  });
+
+  it('a start of another Habit over edited work asks first, with the replace dialog (no conversion)', async () => {
+    const current = { definition: extendDefinition(await loadStart('oak/low-poly'), { name: 'Edited' }), source: 'oak/low-poly' };
+    const confirm = vi.fn((label: string) => Promise.resolve(label === 'Hydrangea / Low-poly'));
+    expect(await mayStart({ current, start: 'hydrangea/low-poly', confirm })).toBe(true);
+    expect(confirm).toHaveBeenCalledWith('Hydrangea / Low-poly');
+    expect(await mayStart({ current, start: 'rugosa-rose/low-poly', confirm: () => Promise.resolve(false) })).toBe(false);
+  });
+
+  it('a start of another Habit over unedited work does not ask', async () => {
+    const current = { definition: await loadStart('hydrangea/realistic'), source: 'hydrangea/realistic' };
+    expect(await mayStart({ current, start: 'oak/realistic', confirm: never })).toBe(true);
   });
 });

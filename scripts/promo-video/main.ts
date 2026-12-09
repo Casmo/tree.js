@@ -28,10 +28,10 @@ import {
   stackShaderHooks,
   type Forest,
   type ForestPlacement,
-  type Tree,
-  type TreeDefinition,
+  type Plant,
+  type PlantDefinition,
 } from '@casmo/tree.js';
-import { SUGGESTED_TREE_EFFECTS } from '@casmo/tree.js/effects';
+import { SUGGESTED_PLANT_EFFECTS } from '@casmo/tree.js/effects';
 import { createScenePipeline, SUGGESTED_SCENE_EFFECTS, type ScenePipeline } from '@casmo/tree.js/scene';
 import { apple, birch, cherry, douglasFir, maple, oak, pine, spruce } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
@@ -77,7 +77,7 @@ const HERO_HEIGHT = 8;
 const HERO_WIDTH = 11;
 
 interface HeroSpec {
-  definition: TreeDefinition;
+  definition: PlantDefinition;
   seed: number;
   grow: [number, number];
   shrink: [number, number];
@@ -90,11 +90,11 @@ interface HeroSpec {
 interface Act {
   style: StyleName;
   from: number;
-  ring: { definitions: TreeDefinition[]; seed: number; season: number; grow: number; shrink: number };
+  ring: { definitions: PlantDefinition[]; seed: number; season: number; grow: number; shrink: number };
 }
 
 /** A backdrop Enchanted tree glows less than the hero. */
-function dim(definition: TreeDefinition): TreeDefinition {
+function dim(definition: PlantDefinition): PlantDefinition {
   return extendDefinition(definition, { materials: { innerGlow: { leaf: 0.35, veins: 0.4 } } });
 }
 
@@ -236,14 +236,14 @@ const angleAt = turntable((t) => 1 + 0.5 * Math.exp(-(((t - 15) / 1.6) ** 2)) + 
 // The stage.
 
 /** Uniform scale that makes a tree HERO_HEIGHT tall (or HERO_WIDTH wide, whichever is smaller). */
-function heroScale(tree: Tree): number {
+function heroScale(tree: Plant): number {
   tree.updateMatrixWorld(true);
   const size = framingBox(tree).getSize(new THREE.Vector3());
   return Math.min(HERO_HEIGHT / size.y, HERO_WIDTH / Math.max(size.x, size.z));
 }
 
 /** Height (m) of a Definition fully grown (one throwaway tree). */
-function heightOf(definition: TreeDefinition, seed: number): number {
+function heightOf(definition: PlantDefinition, seed: number): number {
   const tree = createTree(definition, { seed });
   tree.updateMatrixWorld(true);
   const height = framingBox(tree).getSize(new THREE.Vector3()).y;
@@ -508,7 +508,7 @@ async function main(): Promise<void> {
     for (const ring of rings) {
       for (const { forest, distance } of ring.forests) {
         let any = false;
-        for (const tree of forest.trees) {
+        for (const tree of forest.plants) {
           const growth = ripple(t, distance.get(tree.placement.id!) ?? 1, { start: ring.act.ring.grow, spread: 1.6, duration: 1.4 }, { start: ring.act.ring.shrink, spread: 0.6, duration: 0.6 });
           tree.growth = growth;
           any ||= growth > 0;
@@ -523,7 +523,7 @@ async function main(): Promise<void> {
     let act = ACTS[0]!;
     for (const candidate of ACTS) if (t >= candidate.from) act = candidate;
     if (act.style !== currentStyle || act.style === 'enchanted') {
-      pipeline.set({ treeEffects: SUGGESTED_TREE_EFFECTS[act.style], sceneEffects: sceneEffectsAt(act.style, t) });
+      pipeline.set({ plantEffects: SUGGESTED_PLANT_EFFECTS[act.style], sceneEffects: sceneEffectsAt(act.style, t) });
       currentStyle = act.style;
     }
   }

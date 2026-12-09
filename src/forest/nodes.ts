@@ -1,7 +1,7 @@
 import type { Node, NodeBuilder } from 'three/webgpu';
-import { attribute, bool, cross, Fn, instanceIndex, modelWorldMatrix, normalLocal, positionGeometry, positionLocal, vec4 } from 'three/tsl';
-import { growthPosition } from '../growth';
-import { objectBurstFrame, objectWindDirection, windOffset, type WindBurstFrame, type WindResponse, type WindSource } from '../wind';
+import { attribute, bool, cross, Fn, instanceIndex, modelWorldMatrix, normalLocal, positionGeometry, positionLocal, vec3, vec4 } from 'three/tsl';
+import { growthOptionsOf, growthPosition, rideGrowthPosition } from '../growth';
+import { hostSwayOffset, objectBurstFrame, objectWindDirection, windOffset, type WindBurstFrame, type WindFrame, type WindResponse, type WindSource } from '../wind';
 import { setWindMotion } from '../wind/motion';
 
 /**
@@ -91,10 +91,10 @@ export function levelVisible(): Node<'bool'> {
  * The tree's base in forest space, on a Detail Level mesh (the Impostor card places itself from it).
  * Throws when built for any other object: the instanced meshes get their position from three.js.
  */
-export function levelTreePosition(): Node<'vec3'> {
+export function levelPlantPosition(): Node<'vec3'> {
   return perInstance(
     () => {
-      throw new Error('levelTreePosition() only works on a Detail Level mesh');
+      throw new Error('levelPlantPosition() only works on a Detail Level mesh');
     },
     (instance) => instance.position,
   );
@@ -106,7 +106,7 @@ export function levelTreePosition(): Node<'vec3'> {
  * placed vertex (M·p), so the base is M·p − R·s·p, kept in a variable so that it is worked out before
  * `positionNode` replaces `positionLocal`; on a Detail Level mesh it is the tree's data.
  */
-export function instanceTreeBase(): Node<'vec3'> {
+export function instancePlantBase(): Node<'vec3'> {
   return perInstance(
     () => positionLocal.sub(instanceRotate(positionGeometry).mul(instanceState().scale)).toVar(),
     (instance) => instance.position,
@@ -147,7 +147,7 @@ function placedPosition(): Node<'vec3'> {
 export function instanceBurstFrame(): WindBurstFrame {
   const forest = objectBurstFrame();
   return {
-    origin: modelWorldMatrix.mul(vec4(instanceTreeBase(), 1)).xz,
+    origin: modelWorldMatrix.mul(vec4(instancePlantBase(), 1)).xz,
     toTree: (world) => instanceRotate(forest.toTree(world), true),
   };
 }
@@ -165,18 +165,62 @@ export function instanceBurstFrame(): WindBurstFrame {
  * `base`: the tree-space position Growth starts from (default `positionGeometry`); Fruit passes
  * its Season-scaled position here.
  */
-export function forestPosition(wind: WindSource, response: WindResponse, base: Node<'vec3'> = positionGeometry): Node<'vec3'> {
+export function forestPosition(wind: WindSource, response: WindResponse, base: Node<'vec3'> = positionGeometry, pendulum = false): Node<'vec3'> {
   const { scale, growth, windPhase } = instanceState();
   const grown = growthPosition(growth, base);
   // One frame for now and the previous Wind time: both read the same tree base.
   const burst = instanceBurstFrame();
   const offsetAt = (time?: Node<'float'>) =>
-    windOffset(wind, response, { direction: instanceRotate(objectWindDirection(wind), true), phase: windPhase, time, burst });
+    windOffset(wind, response, { direction: instanceRotate(objectWindDirection(wind), true), phase: windPhase, time, burst, ...(pendulum && { pendulum }) });
   const offset = offsetAt();
   const displacement = grown.add(offset).sub(positionGeometry);
   const position = placedPosition().add(instanceRotate(displacement).mul(scale));
   // Wind-aware velocity (ADR 0011): each instance's own phase at the previous Wind time. Detail Level
   // meshes draw with these same materials (and per-tree nodes), so they get it too.
+  setWindMotion(position, {
+    source: wind,
+    shift: (previous) => instanceRotate(offsetAt(previous).sub(offset)).mul(scale),
+    offset: instanceRotate(offset).mul(scale),
+  });
+  return position;
+}
+
+/** How a Dressed Variant's Climber part is drawn on each Forest instance (ADR 0032). */
+export interface ForestClimberPart {
+  /** The Variant tree's response to the Wind (what the Climber's clinging parts sway with). */
+  tree: WindResponse;
+  /** The Climber's own response (its free parts' looser sway). */
+  own: WindResponse;
+  /** The Forest's Climber Growth (0..1): the Climber grows at each Plant's Growth times this. */
+  climberGrowth: Node<'float'>;
+  /** Whether the part's geometry carries ride attributes (some of it clings to the tree). */
+  rides: boolean;
+  /** The tree-space position Growth starts from (default `positionGeometry`); Fruit and Flowers pass their Season-scaled one. */
+  base?: Node<'vec3'>;
+  /** Raceme Flowers (ADR 0026). */
+  pendulum?: boolean;
+}
+
+/**
+ * The vertex position of a Dressed Variant's Climber on a Forest instance (positionNode), as
+ * {@link forestPosition} places the tree: worked out in the tree's own space, then placed by the instance.
+ * The Climber grows at the Plant's Growth × the Forest's Climber Growth along its Strands and, where it
+ * clings, moves with the tree's wood as the tree grows (ADR 0025); it sways with the tree where it clings
+ * (the tree's response, the instance's phase) plus its own looser sway.
+ */
+export function forestClimberPosition(wind: WindSource, part: ForestClimberPart): Node<'vec3'> {
+  const { scale, growth, windPhase } = instanceState();
+  const base = part.base ?? positionGeometry;
+  const own = growthPosition(growth.mul(part.climberGrowth), base, growthOptionsOf('climber'));
+  const grown = part.rides ? rideGrowthPosition(growth, own, vec3(0, 0, 0)) : own;
+  const burst = instanceBurstFrame();
+  const frame = (time?: Node<'float'>): WindFrame => ({ direction: instanceRotate(objectWindDirection(wind), true), phase: windPhase, time, burst });
+  const offsetAt = (time?: Node<'float'>) => {
+    const offset = windOffset(wind, part.own, { ...frame(time), ...(part.pendulum && { pendulum: true }) });
+    return part.rides ? offset.add(hostSwayOffset(wind, part.tree, frame(time))) : offset;
+  };
+  const offset = offsetAt();
+  const position = placedPosition().add(instanceRotate(grown.add(offset).sub(positionGeometry)).mul(scale));
   setWindMotion(position, {
     source: wind,
     shift: (previous) => instanceRotate(offsetAt(previous).sub(offset)).mul(scale),

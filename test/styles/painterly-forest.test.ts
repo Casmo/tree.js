@@ -3,10 +3,13 @@
 // same Species and Detail Level. The look is checked in e2e/forest-lod.spec.ts.
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, type Object3D } from 'three/webgpu';
-import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type TreeDefinition } from '../../src/index';
-import { generateLightTree, generateTree } from '../../src/generator';
+import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition, type TreeDefinition } from '../../src/index';
+import { generateLightPlant, generatePlant } from '../../src/generator';
 import { PaintedNodeMaterial } from '../../src/materials';
-import { loadSpecies, SPECIES_NAMES } from '../../src/species';
+import { loadSpecies, speciesNames } from '../../src/species';
+
+/** A Forest grows Trees only for now (Shrub Forests come with their own Light level). */
+const SPECIES_NAMES = speciesNames('tree');
 
 const painterly = await loadStyle('painterly');
 const stylized = await loadStyle('stylized');
@@ -21,7 +24,7 @@ function fakeRenderer() {
 }
 
 /** A Forest with Detail Levels drawn once on WebGPU, with its Impostors baked. */
-async function withDetailLevels(definition: TreeDefinition) {
+async function withDetailLevels(definition: PlantDefinition) {
   const forest = createForest(definition, placements, { variants: 2, seed: 3, lod: { light: 10, impostor: 40 } });
   const renderer = fakeRenderer();
   forest.traverse((o) => {
@@ -72,7 +75,7 @@ describe('painterly Impostors', () => {
 describe('painterly in a Forest costs about what stylized does', () => {
   /** Triangles of one tree at the Full and the Light Detail Level. */
   const triangles = (definition: TreeDefinition) =>
-    [generateTree(definition, 42), generateLightTree(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
+    [generatePlant(definition, 42), generateLightPlant(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
 
   it.each(SPECIES_NAMES)('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {
     const species = await loadSpecies(id);
@@ -84,7 +87,7 @@ describe('painterly in a Forest costs about what stylized does', () => {
 
   it('draw calls: the same meshes per Detail Level as stylized (wood, leaves, Fruit; one Impostor card)', async () => {
     const species = await loadSpecies('apple');
-    const meshes = async (definition: TreeDefinition) => {
+    const meshes = async (definition: PlantDefinition) => {
       const { forest } = await withDetailLevels(definition);
       const names = detailLevelMeshes(forest).map((o: Object3D) => o.name);
       forest.dispose();

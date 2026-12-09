@@ -9,6 +9,8 @@
 //   ?fruit=round|pear|nut|cone|berry  add Fruit of that Fruit Type (sets in late spring, ripens green -> red, drops in autumn)
 //   ?style=low-poly|stylized|realistic|painterly|whimsical|enchanted  grow that built-in Style's Definition for the form (loaded with a dynamic import)
 //   ?species=<id>  grow that Species (loadSpecies, e.g. oak) in the ?style (default low-poly)
+//   ?host=wall|trellis  a Climber's Demo Host (default: a trellis for a Twiner, else a 1.8 m wall it spills over)
+//   ?points=1  with a Climber: the Demo Host's Attachment Points along the top of the wall (the Tree Site's look)
 //   ?leafType=<Leaf Type>&barkType=<Bark Type>  re-apply the Style with this Leaf / Bark Type (e.g. palmate, papery)
 //   ?textureBase=<url>  load relative texture URLs (the realistic Style's) from this base path / CDN
 //   ?barkMap=<url>&leafMap=<url>  use these textures instead of the Definition's (custom textures)
@@ -25,7 +27,7 @@
 //   ?crownNormals=<0..1>  Crown Normals at that amount (overrides the suggestion)
 //   ?translucency=<strength>,<edge>,<ambient>  Leaf Translucency (overrides the suggestion)
 //   ?occlusion=<0..1>  Structural Occlusion at that strength (overrides the suggestion)
-//   ?baked=1  show the tree as a Baked Tree: exportBakedTree, loaded back with three's GLTFLoader
+//   ?baked=1  show the tree as a Baked Tree: exportBakedPlant, loaded back with three's GLTFLoader
 //   ?occlusionInVertexColors=1  with ?baked=1: multiply Structural Occlusion into the vertex colours
 //   ?hook=leaves|bark|fruit[,...]  a Tree Shader Hook on those parts that tints them magenta
 //   ?snow=<0..1>  Snow Cover (from @casmo/tree.js/weather) at that scene-wide snow amount
@@ -35,8 +37,11 @@ import { MeshStandardMaterial, WebGLRenderer } from "three";
 import { mix, vec3 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {
+  attachmentPointsFrom,
+  createPlant,
   createTree,
-  exportBakedTree,
+  exportBakedPlant,
+  parseDefinition,
   type BarkType,
   type LeafType,
   extendDefinition,
@@ -49,20 +54,23 @@ import {
   type FruitType,
   type MaterialFeatures,
   type StyleName,
-  type TreeDefinition,
-  type TreeDefinitionInput,
-  type TreeShaderHook,
-  type TreeShaderHooks,
-  type TreeStyle,
+  type Plant,
+  type PlantDefinition,
+  type PlantDefinitionInput,
+  type Host,
+  type PlantShaderHook,
+  type PlantShaderHooks,
+  type PlantStyle,
   type WindBurstOptions,
 } from "@casmo/tree.js";
 import { loadSpecies, type SpeciesName } from "@casmo/tree.js/species";
 import type { WetnessSettings } from "@casmo/tree.js/weather";
 import { framingBox } from "../framing";
 import { setSnow, type SnowExampleOptions } from "../snow";
+import { demoHost } from "../../site/src/demo-hosts";
 
 // Built-in Styles are separate chunks, fetched only when asked for.
-const styles: Record<string, () => Promise<{ default: TreeStyle }>> = {
+const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
   "low-poly": () => import("@casmo/tree.js/styles/low-poly"),
   stylized: () => import("@casmo/tree.js/styles/stylized"),
   realistic: () => import("@casmo/tree.js/styles/realistic"),
@@ -156,52 +164,58 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 // Broadleaf: the defaults plus a third branching level, fuller foliage and the deciduous Season Profile.
-const broadleaf: TreeDefinitionInput = {
-  schemaVersion: 2,
-  branches: [
-    { count: 7, angle: 50 },
-    { count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
-    {
-      count: 3,
-      start: 0.3,
-      end: 1,
-      angle: 35,
-      length: 0.5,
-      sides: 3,
-      sections: 2,
-    },
-  ],
+const broadleaf: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [
+      { count: 7, angle: 50 },
+      { count: 4, start: 0.2, angle: 40, length: 0.45, sides: 4, sections: 3 },
+      {
+        count: 3,
+        start: 0.3,
+        end: 1,
+        angle: 35,
+        length: 0.5,
+        sides: 3,
+        sections: 2,
+      },
+    ],
+  },
   leaves: { count: 6, size: 0.35 },
   season: SEASON_PROFILES.deciduous,
 };
 // Conifer: a tall trunk with many short, near-horizontal branches and the evergreen Season Profile.
-const conifer: TreeDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 6, radius: 0.18, taper: 0.9 },
-  branches: [
-    {
-      count: 22,
-      start: 0.15,
-      end: 0.95,
-      angle: 80,
-      length: 0.28,
-      gravity: -0.3,
-      // Crown Shape: a cone (full length at the lowest branches, a tenth at the top).
-      lengthProfile: [
-        { t: 0.15, value: 1 },
-        { t: 0.915, value: 0.1 },
-        { t: 1, value: 0.1 },
-      ],
-    },
-    { count: 3, start: 0.2, angle: 45, length: 0.4, sides: 3, sections: 2 },
-  ],
+const conifer: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 6, radius: 0.18, taper: 0.9 },
+    branches: [
+      {
+        count: 22,
+        start: 0.15,
+        end: 0.95,
+        angle: 80,
+        length: 0.28,
+        gravity: -0.3,
+        // Crown Shape: a cone (full length at the lowest branches, a tenth at the top).
+        lengthProfile: [
+          { t: 0.15, value: 1 },
+          { t: 0.915, value: 0.1 },
+          { t: 1, value: 0.1 },
+        ],
+      },
+      { count: 3, start: 0.2, angle: 45, length: 0.4, sides: 3, sections: 2 },
+    ],
+  },
   leaves: { count: 8, size: 0.3 },
   season: SEASON_PROFILES.evergreen,
 };
 /** `?fruit=<type>`: Fruit on the outermost twigs, with Season tracks for setting, ripening and dropping. */
 function withFruit(
-  definition: TreeDefinitionInput | TreeDefinition,
-): TreeDefinitionInput | TreeDefinition {
+  definition: PlantDefinitionInput | PlantDefinition,
+): PlantDefinitionInput | PlantDefinition {
   const type = params.get("fruit") as FruitType | null;
   if (!type) return definition;
   return extendDefinition(definition, {
@@ -223,7 +237,7 @@ function withFruit(
 
 const form = params.get("form") === "conifer" ? "conifer" : "broadleaf";
 
-async function loadDefinition(): Promise<TreeDefinitionInput | TreeDefinition> {
+async function loadDefinition(): Promise<PlantDefinitionInput | PlantDefinition> {
   const speciesName = params.get("species");
   const styleName = params.get("style") ?? (speciesName ? "low-poly" : null);
   if (!styleName) return form === "conifer" ? conifer : broadleaf;
@@ -244,9 +258,10 @@ async function loadDefinition(): Promise<TreeDefinitionInput | TreeDefinition> {
   );
 }
 
-/** Points the camera at the whole tree (Style trees differ in size). */
-function frame(object: THREE.Object3D): void {
+/** Points the camera at the whole tree (Style trees differ in size), and a Climber's Demo Host. */
+function frame(object: THREE.Object3D, host?: THREE.Object3D): void {
   const box = framingBox(object); // underground Roots don't shift the view
+  if (host) box.union(framingBox(host));
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
   const distance =
@@ -265,8 +280,8 @@ function frame(object: THREE.Object3D): void {
 
 /** `?barkMap=` / `?leafMap=`: custom textures on top of the chosen Definition. */
 function withCustomTextures(
-  definition: TreeDefinitionInput | TreeDefinition,
-): TreeDefinitionInput | TreeDefinition {
+  definition: PlantDefinitionInput | PlantDefinition,
+): PlantDefinitionInput | PlantDefinition {
   const barkMap = params.get("barkMap");
   const leafMap = params.get("leafMap");
   if (!barkMap && !leafMap) return definition;
@@ -285,8 +300,8 @@ function withCustomTextures(
  * feature given in the query on top. Without any of these the Definition is left as it is (all off).
  */
 function withFeatures(
-  definition: TreeDefinitionInput | TreeDefinition,
-): TreeDefinitionInput | TreeDefinition {
+  definition: PlantDefinitionInput | PlantDefinition,
+): PlantDefinitionInput | PlantDefinition {
   const style = (params.get("style") ?? "low-poly") as StyleName;
   const features: MaterialFeatures =
     params.get("features") === "suggested"
@@ -312,9 +327,9 @@ function withFeatures(
 
 /** `?baked=1`: the tree as another engine gets it, a Baked Tree `.glb` loaded back with three's GLTFLoader. */
 async function baked(
-  tree: ReturnType<typeof createTree>,
+  tree: Plant,
 ): Promise<THREE.Object3D> {
-  const glb = await exportBakedTree(tree, {
+  const glb = await exportBakedPlant(tree, {
     occlusionInVertexColors: params.get("occlusionInVertexColors") === "1",
   });
   const gltf = await new GLTFLoader().parseAsync(glb, "");
@@ -325,8 +340,8 @@ async function baked(
 }
 
 /** `?hook=`: a Tree Shader Hook that tints a part magenta (the colour only; lighting stays). */
-const magenta: TreeShaderHook = ({ color }) => mix(color, vec3(1, 0, 1), 0.8);
-const hooksFor = (parts: string[]): TreeShaderHooks =>
+const magenta: PlantShaderHook = ({ color }) => mix(color, vec3(1, 0, 1), 0.8);
+const hooksFor = (parts: string[]): PlantShaderHooks =>
   Object.fromEntries(parts.map((part) => [part, magenta]));
 
 /** `?wetness=`: ready-made Wetness as the scene-wide default (the weather entry is loaded only then). */
@@ -344,19 +359,36 @@ async function wetness() {
   };
 }
 
+/**
+ * A Climber's Demo Host (`?host=`), shared with the Tree Site and Tree Editor: a 3 m wide, 1.8 m high stone
+ * wall whose front face is 10 cm behind the Rooting Point (a Clinger climbs it and spills over the top in
+ * Curtains, a Scrambler leans on it), or that wall with a trellis in front for a Twiner. `?points=1` adds its
+ * Attachment Points along the top (as the Tree Site's cards and Viewer do).
+ */
+function climberHost(definition: PlantDefinition): { object: THREE.Object3D; host: Host } | undefined {
+  if (definition.habit !== "climber") return undefined;
+  const kind = params.get("host") ?? (definition.climber.climbs === "twine" ? "trellis" : "wall");
+  const object = demoHost(kind === "trellis" ? "trellis" : "wall");
+  object.name = "Demo Host";
+  object.updateMatrixWorld(true);
+  const points = params.get("points") === "1" ? attachmentPointsFrom(object) : undefined;
+  return { object, host: { objects: [object], ...(points && { points }) } };
+}
+
 async function main(): Promise<void> {
   const setWetnessNow = await wetness();
   const textureBase = params.get("textureBase");
   if (textureBase) setTextureOptions({ basePath: textureBase });
-  const tree = createTree(
-    withFeatures(withFruit(withCustomTextures(await loadDefinition()))),
-    {
-      seed,
-      growth,
-      season,
-      shaderHooks: hooksFor(params.get("hook")?.split(",") ?? []),
-    },
-  );
+  const definition = parseDefinition(withFeatures(withFruit(withCustomTextures(await loadDefinition()))));
+  const demo = climberHost(definition);
+  if (demo) scene.add(demo.object);
+  const tree = createPlant(definition, {
+    seed,
+    growth,
+    season,
+    shaderHooks: hooksFor(params.get("hook")?.split(",") ?? []),
+    ...(demo && { host: demo.host }),
+  });
   const snow = params.get("snow");
   if (snow !== null)
     await setSnow((hooks) => (tree.shaderHooks = hooks), {
@@ -366,7 +398,7 @@ async function main(): Promise<void> {
   await tree.ready; // textures (realistic Style, custom maps) are loaded before the first frame
   const shown = params.get("baked") === "1" ? await baked(tree) : tree;
   scene.add(shown);
-  if (params.get("style") || params.get("species")) frame(shown);
+  if (params.get("style") || params.get("species")) frame(shown, demo?.object);
   // ?burst=1: a second tree across the view; the camera's right is world (1, 0, -1).
   const burstTrees =
     params.get("burst") === "1"

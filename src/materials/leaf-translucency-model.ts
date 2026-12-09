@@ -51,7 +51,7 @@ class TranslucentLightingModel extends PhysicalLightingModel {
  * shading, the soft toon model with the same term for toon, the whimsical model with it for whimsical, the enchanted model with it for enchanted, the painted model's own term for painted). The material keeps its class and every node.
  * Only call it when the feature is set: without it the leaf material keeps today's lighting model.
  *
- * `crown` is the tree's Crown Volume (`TreeData.crown`); `growth` the Growth node the material's
+ * `crown` is the tree's Crown Volume (`PlantData.crown`); `growth` the Growth node the material's
  * `positionNode` grows with (a Tree's Growth uniform, or a Forest's per-instance Growth).
  */
 export function applyLeafTranslucency(

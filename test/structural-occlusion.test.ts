@@ -2,21 +2,21 @@
 // `aOcclusion` (0 = occluded, 1 = open) into the wood, leaf and Fruit buffers, from the tree's own shape.
 import { describe, expect, it } from 'vitest';
 import type { Material, NodeMaterial } from 'three/webgpu';
-import { generateTree } from '../src/generator';
-import { createForest, createTree, crownDistance, extendDefinition, hashTreeData, type TreeData, type TreeDefinition, type Vec3 } from '../src/index';
+import { generatePlant } from '../src/generator';
+import { createForest, createTree, crownDistance, extendDefinition, hashPlantData, type PlantData, type PlantDefinition, type Vec3 } from '../src/index';
 import { juniper, oak, pear, spruce } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import realistic from '../src/styles/realistic';
 import stylized from '../src/styles/stylized';
 
 const STYLES = [lowPoly, stylized, realistic];
-const withOcclusion = (definition: TreeDefinition, strength = 0.7): TreeDefinition =>
+const withOcclusion = (definition: PlantDefinition, strength = 0.7): PlantDefinition =>
   extendDefinition(definition, { materials: { occlusion: { strength } } });
-const parts = (data: TreeData) => [data.wood, data.leaves, data.fruit] as const;
+const parts = (data: PlantData) => [data.wood, data.leaves, data.fruit] as const;
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 /** Every vertex of a buffer with its position, aLevel and baked occlusion. */
-function vertices(buffers: TreeData['wood']) {
+function vertices(buffers: PlantData['wood']) {
   const p = buffers.positions;
   return Array.from({ length: p.length / 3 }, (_, v) => ({
     p: [p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!] as Vec3,
@@ -26,7 +26,7 @@ function vertices(buffers: TreeData['wood']) {
 }
 
 /** Trunk (and other Stem) vertices above the ground and below the middle of the crown. */
-const trunkUnderCrown = (data: TreeData, crown = data.crown) =>
+const trunkUnderCrown = (data: PlantData, crown = data.crown) =>
   vertices(data.wood).filter((v) => v.level === 0 && v.p[1] > 0 && v.p[1] < crown.center[1]);
 
 const CASES = STYLES.flatMap((style) => [oak, spruce, juniper].map((s) => [`${style.name} ${s.id}`, style.apply(s)] as const));
@@ -34,8 +34,8 @@ const CASES = STYLES.flatMap((style) => [oak, spruce, juniper].map((s) => [`${st
 describe('Structural Occlusion bake', () => {
   it.each(STYLES.map((s) => [s.name, s] as const))('adds aOcclusion to wood, leaves and Fruit only when it is set (%s)', (_, style) => {
     const plain = style.apply(pear);
-    const off = generateTree(plain, 3);
-    const on = generateTree(withOcclusion(plain), 3);
+    const off = generatePlant(plain, 3);
+    const on = generatePlant(withOcclusion(plain), 3);
     for (const buffers of parts(off)) expect(buffers.attributes).not.toHaveProperty('aOcclusion');
     expect(on.fruit.positions.length).toBeGreaterThan(0);
     for (const buffers of parts(on)) {
@@ -48,12 +48,12 @@ describe('Structural Occlusion bake', () => {
       expect(b.normals).toEqual(a.normals);
       expect(Object.keys(b.attributes).filter((k) => k !== 'aOcclusion')).toEqual(Object.keys(a.attributes));
     }
-    expect(hashTreeData(on)).not.toBe(hashTreeData(off));
+    expect(hashPlantData(on)).not.toBe(hashPlantData(off));
   });
 
   it('keeps every value in 0..1', () => {
     for (const style of STYLES) {
-      const data = generateTree(withOcclusion(style.apply(oak)), 5);
+      const data = generatePlant(withOcclusion(style.apply(oak)), 5);
       for (const buffers of parts(data)) {
         for (const value of buffers.attributes.aOcclusion?.array ?? []) {
           expect(value).toBeGreaterThanOrEqual(0);
@@ -64,7 +64,7 @@ describe('Structural Occlusion bake', () => {
   });
 
   it.each(CASES)('darkens the inner crown more than its shell (%s)', (_, definition) => {
-    const data = generateTree(withOcclusion(definition), 5);
+    const data = generatePlant(withOcclusion(definition), 5);
     const leaves = vertices(data.leaves);
     const inner = leaves.filter((v) => crownDistance(data.crown, v.p) < 0.5).map((v) => v.occlusion);
     const shell = leaves.filter((v) => crownDistance(data.crown, v.p) > 0.9).map((v) => v.occlusion);
@@ -74,8 +74,8 @@ describe('Structural Occlusion bake', () => {
   });
 
   it.each(CASES)('darkens the trunk under the crown, where a leafless tree is open (%s)', (_, definition) => {
-    const leafy = generateTree(withOcclusion(definition), 5);
-    const leafless = generateTree(withOcclusion(extendDefinition(definition, { leaves: { count: 0 } })), 5);
+    const leafy = generatePlant(withOcclusion(definition), 5);
+    const leafless = generatePlant(withOcclusion(extendDefinition(definition, { leaves: { count: 0 } })), 5);
     expect(leafless.leaves.positions.length).toBe(0);
     const under = trunkUnderCrown(leafy).map((v) => v.occlusion);
     const bare = trunkUnderCrown(leafless, leafy.crown).map((v) => v.occlusion);
@@ -87,27 +87,27 @@ describe('Structural Occlusion bake', () => {
 
   it('is identical for the same Seed and different for another', () => {
     const definition = withOcclusion(stylized.apply(oak));
-    const a = generateTree(definition, 9);
-    const b = generateTree(definition, 9);
-    const c = generateTree(definition, 10);
+    const a = generatePlant(definition, 9);
+    const b = generatePlant(definition, 9);
+    const c = generatePlant(definition, 10);
     for (const [i, part] of parts(a).entries()) expect(parts(b)[i]!.attributes.aOcclusion).toEqual(part.attributes.aOcclusion);
-    expect(hashTreeData(a)).toBe(hashTreeData(b));
+    expect(hashPlantData(a)).toBe(hashPlantData(b));
     expect(c.leaves.attributes.aOcclusion).not.toEqual(a.leaves.attributes.aOcclusion);
   });
 
   it('does not depend on strength (the material mixes it in)', () => {
     const definition = realistic.apply(pear);
-    const weak = generateTree(withOcclusion(definition, 0.1), 2);
-    const strong = generateTree(withOcclusion(definition, 1), 2);
-    const none = generateTree(withOcclusion(definition, 0), 2);
-    expect(hashTreeData(weak)).toBe(hashTreeData(strong));
-    expect(hashTreeData(none)).toBe(hashTreeData(strong));
+    const weak = generatePlant(withOcclusion(definition, 0.1), 2);
+    const strong = generatePlant(withOcclusion(definition, 1), 2);
+    const none = generatePlant(withOcclusion(definition, 0), 2);
+    expect(hashPlantData(weak)).toBe(hashPlantData(strong));
+    expect(hashPlantData(none)).toBe(hashPlantData(strong));
   });
 
   it('is baked for the fully grown tree with every leaf on, whatever the Season Profile', () => {
     const definition = withOcclusion(lowPoly.apply(oak));
     const bareAllYear = extendDefinition(definition, { season: { leafCoverage: [{ t: 0, value: 0 }] } });
-    expect(hashTreeData(generateTree(bareAllYear, 4))).toBe(hashTreeData(generateTree(definition, 4)));
+    expect(hashPlantData(generatePlant(bareAllYear, 4))).toBe(hashPlantData(generatePlant(definition, 4)));
   });
 });
 
@@ -115,11 +115,11 @@ describe('Structural Occlusion materials', () => {
   const SHADINGS = ['flat', 'standard', 'toon'] as const;
   const definitionFor = (shading: (typeof SHADINGS)[number]) => extendDefinition(lowPoly.apply(pear), { materials: { shading } });
   const aoOf = (material: Material | null | undefined) => (material as NodeMaterial).aoNode;
-  const treeMaterials = (definition: TreeDefinition) => {
+  const treeMaterials = (definition: PlantDefinition) => {
     const tree = createTree(definition, { seed: 3 });
     return { tree, materials: [tree.wood.material, tree.leaves.material, tree.fruit.material] };
   };
-  const forestMaterials = (definition: TreeDefinition) => {
+  const forestMaterials = (definition: PlantDefinition) => {
     const forest = createForest(definition, [{ position: [0, 0, 0] }, { position: [5, 0, 0] }], { variants: 2 });
     return { forest, materials: forest.variants.flatMap((v) => [v.barkMaterial, v.leafMaterial, v.fruitMaterial]) };
   };

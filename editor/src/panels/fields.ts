@@ -1,10 +1,15 @@
-// What the parameter panels edit: one entry per Tree Definition field, with its label and the
+// What the parameter panels edit: one entry per Plant Definition field, with its label and the
 // slider range offered (the schema still validates every value; typed numbers may go beyond the
 // slider). Pure data, so a test can check that every Definition field has a control.
 import {
   BARK_TYPES,
+  CLIMBING_WAYS,
+  DEFAULT_FLOWER_AMOUNT,
+  DEFAULT_FLOWER_COLOR,
+  DEFAULT_FLOWERING_GROWTH,
   DEFAULT_FRUIT_AMOUNT,
   DEFAULT_FRUIT_COLOR,
+  FLOWER_TYPES,
   DEFAULT_LEAF_GROWTH_START,
   FRUIT_TYPES,
   LEAF_TYPES,
@@ -13,12 +18,15 @@ import {
   SPINS,
   MAX_TIP_BRANCHES,
   TWIST_STYLES,
+  TWINING_HANDS,
+  TWINING_TYPES,
   tipBranchesOf,
   type BranchLevelDefinition,
   type HexColor,
   type Keyframe,
   type MaterialFeatures,
-  type TreeDefinition,
+  type PlantDefinition,
+  type StemsDefinition,
 } from '@casmo/tree.js';
 
 /**
@@ -64,7 +72,7 @@ const SPIN_LABELS = { random: 'Random', clockwise: 'Clockwise', counterclockwise
 export const PARAMETER_GROUPS: FieldGroup[] = [
   {
     id: 'tree',
-    title: 'Tree',
+    title: 'Plant',
     fields: [
       { kind: 'text', path: 'name', label: 'Name' },
     ],
@@ -73,23 +81,23 @@ export const PARAMETER_GROUPS: FieldGroup[] = [
     id: 'trunk',
     title: 'Trunk',
     fields: [
-      num('trunk.length', 'Trunk length', 0.1, 30, 0.1),
-      num('trunk.radius', 'Trunk radius', 0.01, 3, 0.01),
-      fraction('trunk.taper', 'Taper'),
-      num('trunk.sides', 'Sides', 3, 32, 1),
-      num('trunk.sections', 'Sections', 1, 32, 1),
-      fraction('trunk.lengthVariation', 'Length variation'),
-      fraction('trunk.bend', 'Bend'),
-      optionalNum('trunk.stems', 'Stems', 1, 8, 1, 1),
-      optionalNum('trunk.spread', 'Stem spread', 0, 90, 1, 0),
-      optionalNum('trunk.gravity', 'Trunk gravity', -1, 1, 0.01, 0),
-      { kind: 'choice', path: 'trunk.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
-      optionalNum('trunk.twist', 'Twist', 0, 1, 0.01, 0),
-      optionalNum('trunk.twists', 'Twists', 1, 8, 1, 2),
-      { kind: 'choice', path: 'trunk.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
-      { ...optionalNum('trunk.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
-      optionalNum('trunk.flare', 'Root Flare', 0, 1, 0.01, 0),
-      optionalNum('trunk.flareSections', 'Root Flare sections', 1, 8, 1, 3),
+      num('tree.trunk.length', 'Trunk length', 0.1, 30, 0.1),
+      num('tree.trunk.radius', 'Trunk radius', 0.01, 3, 0.01),
+      fraction('tree.trunk.taper', 'Taper'),
+      num('tree.trunk.sides', 'Sides', 3, 32, 1),
+      num('tree.trunk.sections', 'Sections', 1, 32, 1),
+      fraction('tree.trunk.lengthVariation', 'Length variation'),
+      fraction('tree.trunk.bend', 'Bend'),
+      optionalNum('tree.trunk.stems', 'Stems', 1, 8, 1, 1),
+      optionalNum('tree.trunk.spread', 'Stem spread', 0, 90, 1, 0),
+      optionalNum('tree.trunk.gravity', 'Trunk gravity', -1, 1, 0.01, 0),
+      { kind: 'choice', path: 'tree.trunk.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
+      optionalNum('tree.trunk.twist', 'Twist', 0, 1, 0.01, 0),
+      optionalNum('tree.trunk.twists', 'Twists', 1, 8, 1, 2),
+      { kind: 'choice', path: 'tree.trunk.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
+      { ...optionalNum('tree.trunk.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
+      optionalNum('tree.trunk.flare', 'Root Flare', 0, 1, 0.01, 0),
+      optionalNum('tree.trunk.flareSections', 'Root Flare sections', 1, 8, 1, 3),
     ],
   },
   {
@@ -142,6 +150,82 @@ export const PARAMETER_GROUPS: FieldGroup[] = [
   },
 ];
 
+/**
+ * The Stems of a Shrub (the Stems panel, in the place of Trunk and Roots): the Stem count range as two
+ * sliders, then the Stems' shape, Fan and Arch, and their Twist. Their Crown Shape curves are {@link STEMS_CURVES}.
+ */
+export const STEMS_FIELDS: Field[] = [
+  num('shrub.stems.count.0', 'Fewest Stems', 1, 40, 1),
+  num('shrub.stems.count.1', 'Most Stems', 1, 40, 1),
+  num('shrub.stems.length', 'Stem length', 0.05, 5, 0.01),
+  fraction('shrub.stems.lengthVariation', 'Length variation'),
+  num('shrub.stems.radius', 'Stem radius', 0.002, 0.2, 0.001),
+  fraction('shrub.stems.taper', 'Taper'),
+  num('shrub.stems.sides', 'Sides', 3, 16, 1),
+  num('shrub.stems.sections', 'Sections', 1, 16, 1),
+  fraction('shrub.stems.bend', 'Bend'),
+  num('shrub.stems.clumpRadius', 'Clump radius', 0, 2, 0.01),
+  { ...num('shrub.stems.fan', 'Fan', 0, 90, 1), hint: 'How far the outermost Stems lean out' },
+  { ...fraction('shrub.stems.arch', 'Arch'), hint: 'How far the Stems bend over towards their tips' },
+  { kind: 'choice', path: 'shrub.stems.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
+  optionalNum('shrub.stems.twist', 'Twist', 0, 1, 0.01, 0),
+  optionalNum('shrub.stems.twists', 'Twists', 1, 8, 1, 2),
+  { kind: 'choice', path: 'shrub.stems.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
+  { ...optionalNum('shrub.stems.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
+];
+
+/** What the "How it climbs" drop-down shows for each way of climbing. */
+export const CLIMBING_WAY_LABELS = { cling: 'Clings', twine: 'Twines', scramble: 'Scrambles' } as const;
+
+/**
+ * The fields of a Climber's `climber` Habit Block (the Climber panel, ADR 0038): how the Species climbs. The
+ * Twining fields are {@link TWINING_FIELDS} (shown for Twiners only); Climber Mode and the Reach limit are
+ * runtime options in the Preview panel, never here. "How it climbs" is first: switching it to or from Twining
+ * adds or drops the Twining block (see `withClimbingWay`).
+ */
+export const CLIMBER_FIELDS: Field[] = [
+  { kind: 'choice', path: 'climber.climbs', label: 'How it climbs', options: CLIMBING_WAYS, labels: CLIMBING_WAY_LABELS },
+  { ...num('climber.reach.0', 'Shortest Reach', 0.1, 30, 0.1), hint: 'The Seed picks the Reach (metres along the Strands) in this range' },
+  num('climber.reach.1', 'Longest Reach', 0.1, 30, 0.1),
+  { ...num('climber.leaders', 'Leaders', 1, 16, 1), hint: 'The long Strands that grow first from the Rooting Point' },
+  num('climber.sideSpacing', 'Side Strand spacing', 0.02, 2, 0.01),
+  { ...fraction('climber.density', 'Density'), hint: '0 = Leaders only, 1 = a dense mat' },
+  { ...fraction('climber.hang', 'Hang'), hint: 'How readily Strands leave the Host at an edge and hang as Curtains' },
+  num('climber.leaderLag', 'Leader Lag', 0, 0.9, 0.01),
+  { ...fraction('climber.climbingTendency', 'Climbing Tendency'), hint: 'How strongly Strands head up rather than across' },
+  num('climber.leafLift', 'Leaf Lift', 0, 90, 1),
+  num('climber.leafSpacing', 'Leaf spacing', 0.01, 0.5, 0.005),
+  { ...fraction('climber.adultFrom', 'Adult from'), hint: 'Share of the Reach after which Strands are adult (and may flower)' },
+  num('climber.radius', 'Strand radius', 0.001, 0.1, 0.001),
+  num('climber.sides', 'Sides', 3, 16, 1),
+  optionalNum('climber.sections', 'Sections per metre', 1, 40, 1, 20),
+  { kind: 'choice', path: 'climber.twistStyle', label: 'Twist style', options: TWIST_STYLES, labels: TWIST_STYLE_LABELS, absent: 'snake' },
+  optionalNum('climber.twist', 'Twist', 0, 1, 0.01, 0),
+  { ...optionalNum('climber.twists', 'Twists per metre', 0.25, 16, 0.25, 2) },
+  { kind: 'choice', path: 'climber.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
+];
+
+/** The fields of a Twiner's `climber.twining` block (ADR 0037), shown in the Climber panel for Twiners only. */
+export const TWINING_FIELDS: Field[] = [
+  { kind: 'choice', path: 'climber.twining.type', label: 'Twining Type', options: TWINING_TYPES, labels: { stem: 'Stem winds', leafStalk: 'Leaf stalks hook' } },
+  { kind: 'choice', path: 'climber.twining.hand', label: 'Twining Hand', options: TWINING_HANDS, labels: { anticlockwise: 'Anticlockwise', clockwise: 'Clockwise' } },
+  { ...num('climber.twining.pitch', 'Pitch', 0.02, 2, 0.01), hint: 'Climb per full turn round a Support, metres' },
+  { ...num('climber.twining.maxSupport', 'Max Support', 0.002, 1, 0.001), hint: 'The thickest Support it winds round (diameter, metres)' },
+];
+
+/**
+ * The fields of the optional `flowers` block (the Flowers panel, every Habit; shown while the Definition has
+ * Flowers). Flower Palettes are {@link FLOWER_PALETTES}; the flower amount and colour are Season tracks.
+ */
+export const FLOWERS_FIELDS: Field[] = [
+  { kind: 'choice', path: 'flowers.type', label: 'Flower Type', options: FLOWER_TYPES },
+  // A fraction is a chance per twig (0.3 = a Flower on about 30% of the twigs).
+  num('flowers.count', 'Flowers per twig', 0, 8, 0.05),
+  num('flowers.size', 'Flower size', 0.005, 0.5, 0.005),
+  fraction('flowers.sizeVariation', 'Size variation'),
+  { ...optionalNum('flowers.floweringGrowth', 'Flowering Growth', 0, 1, 0.01, DEFAULT_FLOWERING_GROWTH), hint: 'Growth from which the plant may flower' },
+];
+
 /** The fields of the optional `fruit` block (shown while the Definition has Fruit). */
 export const FRUIT_FIELDS: Field[] = [
   { kind: 'choice', path: 'fruit.type', label: 'Fruit Type', options: FRUIT_TYPES },
@@ -155,15 +239,15 @@ export const FRUIT_FIELDS: Field[] = [
 
 /**
  * The fields of the optional `roots` block (shown while the Definition has Roots). Their polygon
- * detail (`roots.sides`, `roots.sections`) is left to the Style.
+ * detail (`tree.roots.sides`, `tree.roots.sections`) is left to the Style.
  */
 export const ROOTS_FIELDS: Field[] = [
-  num('roots.count', 'Roots per Stem', 0, 12, 1),
-  fraction('roots.length', 'Root length'),
-  fraction('roots.lengthVariation', 'Root length variation'),
-  fraction('roots.radius', 'Root radius'),
-  num('roots.angle', 'Dive angle', 0, 60, 1),
-  fraction('roots.bend', 'Root bend'),
+  num('tree.roots.count', 'Roots per Stem', 0, 12, 1),
+  fraction('tree.roots.length', 'Root length'),
+  fraction('tree.roots.lengthVariation', 'Root length variation'),
+  fraction('tree.roots.radius', 'Root radius'),
+  num('tree.roots.angle', 'Dive angle', 0, 60, 1),
+  fraction('tree.roots.bend', 'Root bend'),
 ];
 
 /**
@@ -221,7 +305,7 @@ export const MATERIAL_FEATURES: {
 ];
 
 /**
- * The fields of a branching level; paths relative to `branches.<index>`. Tip Branches shows the
+ * The fields of a branching level; paths relative to `tree.branches.<index>`. Tip Branches shows the
  * default while absent (1 on every level, ADR 0021). The Twist group
  * (Twist style, Twist, Twists, Spin, Twist curve, Follow twist) is optional (`absent`); fields that
  * only apply to a Corkscrew say so in a hint.
@@ -283,24 +367,41 @@ export const BRANCH_LEVEL_CURVES: {
   { key: 'angleProfile', label: 'Angle curve', min: 0, max: 2, absent: FLAT_CURVE },
 ];
 
-type SeasonTrackKey = Exclude<keyof TreeDefinition['season'], 'blossomColor'>;
+/**
+ * The Crown Shape curves of a Shrub's Stems (keyframe tracks over a Stem's place in the clump, 0 = centre ..
+ * 1 = edge): they shape the clump's outline.
+ */
+export const STEMS_CURVES: {
+  key: keyof StemsDefinition & ('lengthProfile' | 'angleProfile');
+  label: string;
+  min: number;
+  max: number;
+  absent: Keyframe<number>[];
+}[] = [
+  { key: 'lengthProfile', label: 'Stem length curve', min: 0, max: 2, absent: FLAT_CURVE },
+  { key: 'angleProfile', label: 'Stem lean curve', min: 0, max: 2, absent: FLAT_CURVE },
+];
+
+type SeasonTrackKey = keyof PlantDefinition['season'];
 
 /**
  * The Season Profile keyframe tracks; `kind` is the type of a keyframe's value. Optional tracks have
- * `absent` (the track in force while it is absent; the first edit writes it) and `fruit` (only shown with Fruit).
+ * `absent` (the track in force while it is absent; the first edit writes it) and `part` (only shown while the
+ * Definition has Flowers or Fruit).
  */
 export const SEASON_TRACKS: {
   key: SeasonTrackKey;
   label: string;
   kind: 'color' | 'fraction';
   absent?: Keyframe<HexColor | number>[];
-  fruit?: true;
+  part?: 'flowers' | 'fruit';
 }[] = [
   { key: 'leafColor', label: 'Leaf colour', kind: 'color' },
   { key: 'leafCoverage', label: 'Leaf coverage', kind: 'fraction' },
-  { key: 'blossom', label: 'Blossom', kind: 'fraction' },
-  { key: 'fruit', label: 'Fruit amount', kind: 'fraction', absent: DEFAULT_FRUIT_AMOUNT, fruit: true },
-  { key: 'fruitColor', label: 'Fruit colour', kind: 'color', absent: DEFAULT_FRUIT_COLOR, fruit: true },
+  { key: 'flowers', label: 'Flower amount', kind: 'fraction', absent: DEFAULT_FLOWER_AMOUNT, part: 'flowers' },
+  { key: 'flowerColor', label: 'Flower colour', kind: 'color', absent: DEFAULT_FLOWER_COLOR, part: 'flowers' },
+  { key: 'fruit', label: 'Fruit amount', kind: 'fraction', absent: DEFAULT_FRUIT_AMOUNT, part: 'fruit' },
+  { key: 'fruitColor', label: 'Fruit colour', kind: 'color', absent: DEFAULT_FRUIT_COLOR, part: 'fruit' },
 ];
 
 /**
@@ -314,5 +415,13 @@ export const LEAF_PALETTES = {
   accent: 'accent',
 } as const;
 
-/** Season fields that are not tracks. */
-export const SEASON_FIELDS: Field[] = [{ kind: 'color', path: 'season.blossomColor', label: 'Blossom colour' }];
+/**
+ * The optional Flower Palettes (`flowers.palettes`, at least one while present), in the Flowers panel: each a
+ * flower colour track; every Seed picks one, whose colours replace the Flower colour track.
+ */
+export const FLOWER_PALETTES = {
+  path: 'flowers.palettes',
+  label: 'Flower Palettes',
+  flowerColor: 'flower colour',
+} as const;
+

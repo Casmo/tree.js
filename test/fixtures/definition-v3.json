@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 3,
+  "name": "My birch",
+  "species": "silver-birch",
+  "trunk": { "length": 7, "radius": 0.2, "taper": 0.6, "sides": 8, "sections": 6, "lengthVariation": 0.1, "bend": 0.08, "flare": 0.3 },
+  "branches": [
+    { "count": 9, "start": 0.3, "end": 0.95, "angle": 40, "angleVariation": 0.2, "spiral": 137.5, "length": 0.5, "lengthVariation": 0.2, "radius": 0.5, "taper": 0.3, "sides": 5, "sections": 4, "bend": 0.2, "gravity": 0.3, "lengthProfile": [{ "t": 0, "value": 1 }, { "t": 1, "value": 0.6 }] },
+    { "count": 5, "start": 0.2, "end": 0.9, "angle": 45, "angleVariation": 0.2, "spiral": 137.5, "length": 0.45, "lengthVariation": 0.2, "radius": 0.6, "taper": 0.3, "sides": 4, "sections": 3, "bend": 0.1, "gravity": 0.4 }
+  ],
+  "leaves": { "type": "broad", "count": 10, "shape": "card", "size": 0.2, "sizeVariation": 0.2, "start": 0.3, "angle": 40 },
+  "fruit": { "type": "round", "count": 0.5, "size": 0.05, "sizeVariation": 0.2, "hang": 0.4 },
+  "roots": { "count": 5, "length": 0.4, "lengthVariation": 0.2, "radius": 0.5, "angle": 20, "bend": 0.2 },
+  "materials": {
+    "shading": "standard",
+    "bark": { "type": "papery", "color": "#e8e2d4", "roughness": 0.8, "map": null, "normalMap": null },
+    "leaf": { "roughness": 0.7, "map": null, "alphaTest": 0.5 }
+  },
+  "season": {
+    "leafColor": [{ "t": 0, "value": "#8bc34a" }, { "t": 0.6, "value": "#e0b030" }],
+    "leafCoverage": [{ "t": 0, "value": 1 }, { "t": 0.8, "value": 0 }],
+    "blossom": [{ "t": 0, "value": 0 }],
+    "blossomColor": "#f7c6d9"
+  },
+  "wind": { "trunk": 0.2, "branches": 0.5, "leaves": 0.8, "frequency": 1 },
+  "variation": { "color": 0.1, "growth": 0.1, "season": 0.05 },
+  "sculpts": [
+    { "seed": 7, "path": "0.4", "action": "delete" },
+    { "seed": 7, "path": "0.2", "action": "move", "rotation": [0, 0.5, 0], "scale": 1.2 },
+    { "seed": 7, "path": "0.3", "action": "leaves", "coverage": 0.4 }
+  ]
+}

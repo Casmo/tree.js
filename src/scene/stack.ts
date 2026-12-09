@@ -62,7 +62,7 @@ export function liveSceneEffects(input: SceneEffectInput, settings: SceneEffects
 }
 
 /**
- * Applies a combination of Scene Effects to `input.color` (e.g. the output of `applyTreeEffects`)
+ * Applies a combination of Scene Effects to `input.color` (e.g. the output of `applyPlantEffects`)
  * and returns the resulting colour node, for your own pipeline. Empty settings return
  * `input.color`. With tone mapping the result is display colours: set
  * `pipeline.outputColorTransform = false`.

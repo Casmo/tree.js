@@ -3,8 +3,8 @@ import type { RootsDefinition, TreeDefinition } from '../definition';
 import type { Random } from '../random';
 import { pathLength } from './frames';
 import type { SkeletonBranch, SkeletonRoot, Vec3 } from './types';
+import { DEG } from './vec';
 
-const DEG = Math.PI / 180;
 /** Sections along a Root while `roots.sections` is absent. */
 export const ROOT_SECTIONS = 4;
 /** Seed range of each Root's place around its Stem: ± this fraction of the gap between Roots. */
@@ -22,7 +22,7 @@ const ROOT_TIP_DEPTH = 1;
 
 /** Sides around a Root while `roots.sides` is absent: about two thirds of the trunk's. */
 export const rootSides = (definition: TreeDefinition): number =>
-  definition.roots?.sides ?? Math.max(3, Math.round((definition.trunk.sides * 2) / 3));
+  definition.tree.roots?.sides ?? Math.max(3, Math.round((definition.tree.trunk.sides * 2) / 3));
 
 /** Where around a Stem its Roots go (see `rootArc`). */
 interface RootArc {
@@ -41,7 +41,7 @@ interface RootArc {
 function rootArc(definition: TreeDefinition, stem: SkeletonBranch, turn: number): RootArc {
   const [x, , z] = stem.points[0]!.position;
   const away = hypot3(x, 0, z);
-  if ((definition.trunk.stems ?? 1) <= 1 || away === 0) return { out: [1, 0], from: turn, width: Math.PI * 2 };
+  if ((definition.tree.trunk.stems ?? 1) <= 1 || away === 0) return { out: [1, 0], from: turn, width: Math.PI * 2 };
   return { out: [x / away, z / away], from: -Math.PI / 2, width: Math.PI };
 }
 
@@ -54,13 +54,13 @@ function toward(arc: RootArc, azimuth: number): [number, number] {
 
 /**
  * Grows the Roots (ADR 0007) of every Stem in `stems` (the Stems left after the Sculpt pass, as
- * they are after it: a deleted Stem has none, a moved one keeps them at its base, a scaled one
+ * they are after it: a Cut Stem has none, a moved one keeps them at its base, a scaled one
  * scales them with its length). Stem `<p>`'s Roots are `<p>/r0`, `<p>/r1`, ...; Root i draws only
  * from `random.fork('roots/<p>/<i>')` and the Stem's turn from `random.fork('roots/<p>')`, so Roots
  * never change the wood, leaves or Fruit, and one Stem's Sculpts never change another's Roots.
  */
 export function growRoots(definition: TreeDefinition, stems: SkeletonBranch[], random: Random): SkeletonRoot[] {
-  const roots = definition.roots;
+  const roots = definition.tree.roots;
   if (!roots) return [];
   return stems.flatMap((stem) => {
     const turn = random.fork(`roots/${stem.path}`).range(0, Math.PI * 2);

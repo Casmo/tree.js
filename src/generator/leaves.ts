@@ -1,28 +1,26 @@
 import { cos, sin } from '../math';
-import type { TreeDefinition, VariationDefinition } from '../definition';
+import type { PlantDefinition, VariationDefinition } from '../definition';
 import { leafSeasonAttribute } from '../season/profile';
 import type { Random } from '../random';
 import { seedRandom } from '../random';
 import { createLeafAttributes, leafPartGrowth, writePart } from './attributes';
 import { branchFrames, sampleBranch } from './frames';
 import type { GeometryBuffers, LeafGrowth, SkeletonBranch, SkeletonLeaf, Vec3 } from './types';
-import { leafSway, NO_SWAY, type PartSway } from './wind';
-import { add, cross, dot, normalize, perpendicular, scale } from './vec';
+import { LEAF_FLUTTER, type PartSway } from './wind';
+import { add, cross, DEG, dot, normalize, perpendicular, scale } from './vec';
 
-const DEG = Math.PI / 180;
 /** Leaf card width as a fraction of its length. */
 const LEAF_WIDTH = 0.5;
 
 /**
- * Places leaves on the outermost branches (the trunk if there are no branch levels).
+ * Places leaves on the outermost branches: those of level `outermost` (the trunk, level 0, if there are no branch levels).
  * Each leaf draws from `random.fork(leafId)`, so leaves never shift the branches and
  * one leaf never shifts another. The colour tint shared by the whole tree comes from
  * `random.fork('tint')`. The shape ('card' here, 'clump'/'needle'/'puff' in `leaf-shapes.ts`) only affects the mesh.
  */
-export function placeLeaves(definition: TreeDefinition, branches: SkeletonBranch[], random: Random): SkeletonLeaf[] {
+export function placeLeaves(definition: PlantDefinition, branches: SkeletonBranch[], outermost: number, random: Random): SkeletonLeaf[] {
   const { leaves } = definition;
   if (leaves.count === 0) return [];
-  const outermost = definition.branches.length;
   // Per-tree tint and per-leaf brightness each take half the colour range, so together they stay within it.
   const half = definition.variation.color / 2;
   const tintRandom = random.fork('tint');
@@ -63,7 +61,7 @@ export function leafGeometry(
   seed: number,
   variation: Pick<VariationDefinition, 'season'> = { season: 0 },
   growth: LeafGrowth[] = [],
-  branchSway: ReadonlyMap<string, PartSway> = new Map(),
+  sway: readonly PartSway[] = [],
 ): GeometryBuffers {
   const positions = new Float32Array(leaves.length * 4 * 3);
   const normals = new Float32Array(leaves.length * 4 * 3);
@@ -89,7 +87,7 @@ export function leafGeometry(
       origin: leaf.position,
       season: leafSeasonAttribute(seed, variation, leaf.id),
       ...leafPartGrowth(growth[l], leaf.position),
-      sway: leafSway(branchSway.get(leaf.branch) ?? NO_SWAY, leaf.attach),
+      sway: sway[l] ?? LEAF_FLUTTER,
     };
     for (let c = 0; c < 4; c++) {
       const v = l * 4 + c;

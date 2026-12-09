@@ -1,7 +1,7 @@
 import { STYLE_NAMES } from '@casmo/tree.js';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
-import { FULL_TIER, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseSceneEffects, showcaseTier, showcaseTreeHref } from './showcase-plan';
+import { FULL_TIER, LIGHT_TIER, SHOWCASE_DRESSING, SHOWCASE_SHRUBS, SHOWCASE_SPECIES, showcaseBackdrop, showcaseLayout, showcaseOpens, showcaseSceneEffects, showcaseShrubLayout, showcaseTier, showcaseTreeHref } from './showcase-plan';
 
 const SPECIES_IDS = SPECIES_NAMES.map((name) => SPECIES_BY_NAME[name].id);
 
@@ -9,7 +9,7 @@ describe('the Showcase layout', () => {
   it('mixes broadleaf and conifer Species that all exist', () => {
     expect(SHOWCASE_SPECIES.length).toBeGreaterThanOrEqual(6);
     for (const id of SHOWCASE_SPECIES) expect(SPECIES_IDS).toContain(id);
-    const forms = new Set(SHOWCASE_SPECIES.map((id) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)!.form));
+    const forms = new Set(SHOWCASE_SPECIES.map((id) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)!).map((s) => (s.habit === 'tree' ? s.form : s.habit)));
     expect(forms).toEqual(new Set(['broadleaf', 'conifer']));
   });
 
@@ -33,6 +33,65 @@ describe('the Showcase layout', () => {
     const radius = (trees: number) => Math.max(...showcaseLayout({ trees }).map((spot) => Math.hypot(spot.x, spot.z)));
     expect(radius(16)).toBeLessThan(radius(48));
     expect(showcaseLayout({ trees: 16 })).toHaveLength(16);
+  });
+});
+
+const habitOf = (id: string) => SPECIES_NAMES.map((n) => SPECIES_BY_NAME[n]).find((s) => s.id === id)?.habit;
+
+describe('the Shrub Forest beside the trees', () => {
+  it('draws Shrub Species in every tier', () => {
+    expect(SHOWCASE_SHRUBS.length).toBeGreaterThanOrEqual(1);
+    for (const id of SHOWCASE_SHRUBS) expect(habitOf(id)).toBe('shrub');
+    expect(FULL_TIER.shrubs).toBeGreaterThan(0);
+    expect(LIGHT_TIER.shrubs).toBeGreaterThan(0);
+    expect(LIGHT_TIER.shrubs).toBeLessThan(FULL_TIER.shrubs);
+  });
+
+  it('places the tier’s number of Shrubs in a belt at the grove’s edge (in the gaps of its grid), every Shrub Species among them, with ids unlike the trees’', () => {
+    const trees = showcaseLayout({ trees: 48 });
+    const shrubs = showcaseShrubLayout({ shrubs: 24, trees: 48 });
+    expect(shrubs).toHaveLength(24);
+    expect(new Set(shrubs.map((spot) => spot.species))).toEqual(new Set(SHOWCASE_SHRUBS));
+    const ids = new Set([...trees, ...shrubs].map((spot) => spot.id));
+    expect(ids.size).toBe(48 + 24);
+    const radius = Math.max(...trees.map((spot) => Math.hypot(spot.x, spot.z)));
+    for (const shrub of shrubs) {
+      // At the edge, where the camera sees them past the crowns: not deep inside, not far out.
+      expect(Math.hypot(shrub.x, shrub.z)).toBeGreaterThan(radius - 0.6);
+      expect(Math.hypot(shrub.x, shrub.z)).toBeLessThan(radius + 0.6);
+      // Clear of every trunk (a fifth of a tree height), so a Shrub never grows through a tree.
+      for (const tree of trees) expect(Math.hypot(shrub.x - tree.x, shrub.z - tree.z)).toBeGreaterThan(0.2);
+      for (const other of shrubs) if (other !== shrub) expect(Math.hypot(shrub.x - other.x, shrub.z - other.z)).toBeGreaterThan(0.2);
+    }
+    // All the way round the grove, not bunched on one side.
+    const sides = new Set(shrubs.map((spot) => Math.floor(((Math.atan2(spot.z, spot.x) + Math.PI) / (Math.PI * 2)) * 4) % 4));
+    expect(sides.size).toBe(4);
+  });
+
+  it('is the same every time', () => {
+    expect(showcaseShrubLayout({ shrubs: 10, trees: 18 })).toEqual(showcaseShrubLayout({ shrubs: 10, trees: 18 }));
+  });
+});
+
+describe('the Climber-dressed trees', () => {
+  it('dress some Showcase tree Species, each with a Climber Species', () => {
+    const dressed = Object.keys(SHOWCASE_DRESSING);
+    expect(dressed.length).toBeGreaterThanOrEqual(2);
+    expect(dressed.length).toBeLessThan(SHOWCASE_SPECIES.length);
+    for (const [tree, climber] of Object.entries(SHOWCASE_DRESSING)) {
+      expect(SHOWCASE_SPECIES).toContain(tree);
+      expect(habitOf(climber)).toBe('climber');
+    }
+  });
+
+  it('a click opens the Species of the plant clicked: the riding Climber’s, or its Host Tree’s on the trunk and crown', () => {
+    const oak = { id: 't0', species: 'oak', x: 0, z: 0, rotation: 0, scale: 1 } as const;
+    expect(SHOWCASE_DRESSING.oak).toBe('common-ivy');
+    expect(showcaseOpens(oak, 'climber')).toBe('common-ivy');
+    expect(showcaseOpens(oak, 'tree')).toBe('oak');
+    expect(showcaseOpens({ ...oak, species: 'hydrangea' }, 'shrub')).toBe('hydrangea');
+    // An undressed tree never opens a Climber (no Climber is drawn there).
+    expect(showcaseOpens({ ...oak, species: 'cherry' }, 'climber')).toBe('cherry');
   });
 });
 
@@ -83,7 +142,7 @@ describe('the Showcase backdrop', () => {
 
 describe('a tree’s link', () => {
   it('is its Species Page in the current Style, relative to the home page', () => {
-    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('trees/douglas-fir/?style=whimsical');
+    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('plants/douglas-fir/?style=whimsical');
   });
 });
 

@@ -4,9 +4,9 @@ import { float, vec4 } from 'three/tsl';
 import { DirectionalLight, PerspectiveCamera, type Node, type Scene } from 'three/webgpu';
 import { useThree, type RootState } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { SUGGESTED_TREE_EFFECTS, type CustomTreeEffect } from '../../src/effects';
+import { SUGGESTED_PLANT_EFFECTS, type CustomPlantEffect } from '../../src/effects';
 import { ScenePipeline as ScenePipelineObject, SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
-import { ScenePipeline, TreeEffect, useScenePipeline } from '../../src/react';
+import { ScenePipeline, PlantEffect, useScenePipeline } from '../../src/react';
 
 const fog = (density: number) => float(density) as unknown as Node;
 
@@ -34,7 +34,7 @@ describe('<ScenePipeline> (React Three Fiber)', () => {
     const ref = createRef<ScenePipelineObject>();
     renderer = await ReactThreeTestRenderer.create(<ScenePipeline ref={ref} style="stylized" />, { gl });
     expect(ref.current).toBeInstanceOf(ScenePipelineObject);
-    expect(ref.current!.settings).toEqual({ treeEffects: SUGGESTED_TREE_EFFECTS.stylized, sceneEffects: SUGGESTED_SCENE_EFFECTS.stylized });
+    expect(ref.current!.settings).toEqual({ plantEffects: SUGGESTED_PLANT_EFFECTS.stylized, sceneEffects: SUGGESTED_SCENE_EFFECTS.stylized });
   });
 
   it('calls set() when the choice changes, keeping the same pipeline', async () => {
@@ -106,13 +106,13 @@ describe('<ScenePipeline> (React Three Fiber)', () => {
     }
     const ref = createRef<ScenePipelineObject>();
     renderer = await ReactThreeTestRenderer.create(
-      <ScenePipeline ref={ref} style="low-poly" treeId>
+      <ScenePipeline ref={ref} style="low-poly" plantId>
         <Probe />
       </ScenePipeline>,
       { gl },
     );
     expect(seen.at(-1)).toBe(ref.current);
-    expect(seen.at(-1)!.scenePass.treeId).toBeDefined();
+    expect(seen.at(-1)!.scenePass.plantId).toBeDefined();
   });
 });
 
@@ -180,8 +180,8 @@ function godraysIn(root: Node): Node[] {
   return found;
 }
 
-describe('<TreeEffect> (a custom Tree Effect in <ScenePipeline>)', () => {
-  const passThrough = (before?: CustomTreeEffect<{ strength: number }>['before']): CustomTreeEffect<{ strength: number }> & { update: ReturnType<typeof vi.fn> } => {
+describe('<PlantEffect> (a custom Tree Effect in <ScenePipeline>)', () => {
+  const passThrough = (before?: CustomPlantEffect<{ strength: number }>['before']): CustomPlantEffect<{ strength: number }> & { update: ReturnType<typeof vi.fn> } => {
     const update = vi.fn();
     return { before, update, build: (input) => ({ node: vec4(input.color.rgb, input.color.a), update }) };
   };
@@ -191,7 +191,7 @@ describe('<TreeEffect> (a custom Tree Effect in <ScenePipeline>)', () => {
     const foliage = passThrough('outline');
     renderer = await ReactThreeTestRenderer.create(
       <ScenePipeline ref={ref} style="stylized">
-        <TreeEffect effect={foliage} options={{ strength: 1 }} />
+        <PlantEffect effect={foliage} options={{ strength: 1 }} />
       </ScenePipeline>,
       { gl },
     );
@@ -201,14 +201,14 @@ describe('<TreeEffect> (a custom Tree Effect in <ScenePipeline>)', () => {
     const add = vi.spyOn(pipeline, 'addEffect');
     await renderer.update(
       <ScenePipeline ref={ref} style="stylized">
-        <TreeEffect effect={foliage} options={{ strength: 1 }} />
+        <PlantEffect effect={foliage} options={{ strength: 1 }} />
       </ScenePipeline>,
     );
     expect(foliage.update).not.toHaveBeenCalled(); // the same options by value
 
     await renderer.update(
       <ScenePipeline ref={ref} style="realistic">
-        <TreeEffect effect={foliage} options={{ strength: 0.5 }} />
+        <PlantEffect effect={foliage} options={{ strength: 0.5 }} />
       </ScenePipeline>,
     );
     expect(foliage.update).toHaveBeenLastCalledWith({ strength: 0.5 });
@@ -225,8 +225,8 @@ describe('<TreeEffect> (a custom Tree Effect in <ScenePipeline>)', () => {
     const [a, b] = [passThrough(), passThrough()];
     renderer = await ReactThreeTestRenderer.create(
       <ScenePipeline ref={ref} style="low-poly">
-        <TreeEffect effect={a} options={{ strength: 1 }} />
-        <TreeEffect effect={b} options={{ strength: 1 }} />
+        <PlantEffect effect={a} options={{ strength: 1 }} />
+        <PlantEffect effect={b} options={{ strength: 1 }} />
       </ScenePipeline>,
       { gl },
     );
@@ -238,14 +238,14 @@ describe('<TreeEffect> (a custom Tree Effect in <ScenePipeline>)', () => {
     const foliage = passThrough();
     renderer = await ReactThreeTestRenderer.create(
       <ScenePipeline ref={ref} style="low-poly">
-        <TreeEffect effect={foliage} options={{ strength: 1 }} />
+        <PlantEffect effect={foliage} options={{ strength: 1 }} />
       </ScenePipeline>,
       { gl },
     );
     const first = ref.current!;
     await renderer.update(
-      <ScenePipeline ref={ref} style="low-poly" treeId>
-        <TreeEffect effect={foliage} options={{ strength: 1 }} />
+      <ScenePipeline ref={ref} style="low-poly" plantId>
+        <PlantEffect effect={foliage} options={{ strength: 1 }} />
       </ScenePipeline>,
     );
     expect(ref.current).not.toBe(first);

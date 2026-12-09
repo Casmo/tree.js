@@ -1,11 +1,11 @@
 // Every Species' Scientific Name and short description (spec #169, #170): descriptive only, they ride along
 // from the Species data into the Tree Definition and never change how a tree is generated.
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { hashTreeData, parseDefinition, TreeDefinitionError, type SpeciesDefinition } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { hashPlantData, parseDefinition, DefinitionError, type SpeciesDefinition } from '../../src/index';
+import { generatePlant } from '../../src/generator';
 import { SPECIES_BY_NAME, SPECIES_NAMES } from '../../src/species';
 import realistic from '../../src/styles/realistic';
 import lowPoly from '../../src/styles/low-poly';
@@ -37,15 +37,15 @@ describe('Species Scientific Name and description', () => {
     const bare = structuredClone(definition);
     delete bare.scientificName;
     delete bare.description;
-    expect(hashTreeData(generateTree(parseDefinition(bare), 7))).toBe(hashTreeData(generateTree(definition, 7)));
+    expect(hashPlantData(generatePlant(parseDefinition(bare), 7))).toBe(hashPlantData(generatePlant(definition, 7)));
   });
 
   it('are optional in a Definition, and must be text when present', () => {
     const plain = parseDefinition({ schemaVersion: 3 });
     expect(plain.scientificName).toBeUndefined();
     expect(plain.description).toBeUndefined();
-    expect(() => parseDefinition({ schemaVersion: 3, scientificName: 42 })).toThrow(TreeDefinitionError);
-    expect(() => parseDefinition({ schemaVersion: 3, description: ['x'] })).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition({ schemaVersion: 3, scientificName: 42 })).toThrow(DefinitionError);
+    expect(() => parseDefinition({ schemaVersion: 3, description: ['x'] })).toThrow(DefinitionError);
   });
 
   it('are kept through the migration of older Definitions; older ones without them still load', () => {
@@ -66,7 +66,10 @@ describe('Species Scientific Name and description', () => {
 });
 
 describe('the species generator', () => {
-  const write = (dir: string, species: Partial<SpeciesDefinition>) => writeFileSync(join(dir, `${species.id}.json`), JSON.stringify(species));
+  const write = (dir: string, species: Partial<SpeciesDefinition>) => {
+    mkdirSync(join(dir, 'tree'), { recursive: true });
+    writeFileSync(join(dir, 'tree', `${species.id}.json`), JSON.stringify({ habit: 'tree', ...species }));
+  };
 
   it('writes the Scientific Name and description of every Species into the catalog', () => {
     const catalog = speciesSources()['catalog.ts']!;

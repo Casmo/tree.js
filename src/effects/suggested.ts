@@ -1,28 +1,28 @@
 import type { StyleName } from '../styles/registry';
-import type { TreeColorGradeOptions } from './grade';
+import type { PlantColorGradeOptions } from './grade';
 import type { LeafGlowOptions } from './glow';
-import type { TreeHighlightOptions } from './highlight';
-import type { TreeOutlineOptions } from './outline';
+import type { PlantHighlightOptions } from './highlight';
+import type { PlantOutlineOptions } from './outline';
 import type { InnerLinesOptions } from './inner-lines';
 
 /** A combination of Tree Effects; leave an effect out to skip it. `{}` = no effects. */
-export interface TreeEffectsSettings {
-  grade?: TreeColorGradeOptions;
+export interface PlantEffectsSettings {
+  grade?: PlantColorGradeOptions;
   glow?: LeafGlowOptions;
-  outline?: TreeOutlineOptions;
+  outline?: PlantOutlineOptions;
   innerLines?: InnerLinesOptions;
-  /** Marks the TreeEffects' `highlighted` trees; never in a suggestion. */
-  highlight?: TreeHighlightOptions;
+  /** Marks the PlantEffects' `highlighted` trees; never in a suggestion. */
+  highlight?: PlantHighlightOptions;
 }
 
 /** The suggested combination of Tree Effects for each built-in Style. */
-export const SUGGESTED_TREE_EFFECTS: Record<StyleName, TreeEffectsSettings> = {
+export const SUGGESTED_PLANT_EFFECTS: Record<StyleName, PlantEffectsSettings> = {
   // Crisp facets: a dark ink line around and between the trees, ink lines on the clumps inside the
   // crown and slightly punchier colours.
   'low-poly': {
     grade: { saturation: 1.15, contrast: 1.1 },
     innerLines: { color: '#18230f', thickness: 1, strength: 0.8 },
-    outline: { color: '#18230f', thickness: 2, strength: 0.9, betweenTrees: true },
+    outline: { color: '#18230f', thickness: 2, strength: 0.9, betweenPlants: true },
   },
   // Storybook look: soft glowing foliage, a warm tint, a hint of ink inside the crown and a soft
   // coloured outline.

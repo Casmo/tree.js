@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { extendDefinition, parseDefinition } from '../definition';
+import { extendDefinition, FRUIT_TYPES, parseDefinition } from '../definition';
 import { growPositions } from '../growth/evaluate';
 import { withoutTipBranches } from '../../test/definitions';
-import { generateTree, hashGeometry, hashTreeData } from './index';
+import { generatePlant, hashGeometry, hashPlantData } from './index';
 
 const plain = parseDefinition({ schemaVersion: 3, branches: [{ count: 5 }, { count: 3, start: 0.2 }] });
 const fruiting = parseDefinition({
@@ -13,7 +13,7 @@ const fruiting = parseDefinition({
 
 describe('Fruit placement', () => {
   it('grows `count` Fruit on every outermost twig and none elsewhere', () => {
-    const { skeleton } = generateTree(fruiting, 7);
+    const { skeleton } = generatePlant(fruiting, 7);
     const twigs = skeleton.branches.filter((b) => b.level === 2);
     // 5 side branches and a Tip Branch on the trunk, each with 3 side twigs and a Tip Branch twig.
     expect(twigs.length).toBe(24);
@@ -22,21 +22,21 @@ describe('Fruit placement', () => {
   });
 
   it('a fractional count is a chance per twig: count 0.4 puts one Fruit on about 40% of the twigs, the same ones every time', () => {
-    const many = extendDefinition(fruiting, { branches: [{ count: 12 }, { count: 6, start: 0.2 }], fruit: { count: 0.4 } });
-    const { skeleton } = generateTree(many, 7);
+    const many = extendDefinition(fruiting, { tree: { branches: [{ count: 12 }, { count: 6, start: 0.2 }] }, fruit: { count: 0.4 } });
+    const { skeleton } = generatePlant(many, 7);
     const twigs = skeleton.branches.filter((b) => b.level === 2);
     const bearing = new Set(skeleton.fruit.map((f) => f.branch));
     for (const twig of twigs) expect(skeleton.fruit.filter((f) => f.branch === twig.path).length).toBeLessThanOrEqual(1);
     expect(bearing.size / twigs.length).toBeGreaterThan(0.25);
     expect(bearing.size / twigs.length).toBeLessThan(0.55);
-    expect(generateTree(many, 7).skeleton.fruit).toEqual(skeleton.fruit);
+    expect(generatePlant(many, 7).skeleton.fruit).toEqual(skeleton.fruit);
     // A higher chance keeps the Fruit a lower one had (it only adds).
-    const more = generateTree(extendDefinition(many, { fruit: { count: 0.7 } }), 7).skeleton.fruit.map((f) => f.branch);
+    const more = generatePlant(extendDefinition(many, { fruit: { count: 0.7 } }), 7).skeleton.fruit.map((f) => f.branch);
     for (const branch of bearing) expect(more).toContain(branch);
   });
 
   it('count 1.5: every twig bears one Fruit, about half of them a second', () => {
-    const { skeleton } = generateTree(extendDefinition(fruiting, { fruit: { count: 1.5 } }), 7);
+    const { skeleton } = generatePlant(extendDefinition(fruiting, { fruit: { count: 1.5 } }), 7);
     const twigs = skeleton.branches.filter((b) => b.level === 2);
     const perTwig = twigs.map((twig) => skeleton.fruit.filter((f) => f.branch === twig.path).length);
     expect(Math.min(...perTwig)).toBe(1);
@@ -55,12 +55,12 @@ describe('Fruit placement', () => {
     for (const [type, hashes] of Object.entries(golden)) {
       // Without Tip Branches (ADR 0019), which add twigs and their Fruit.
       const definition = extendDefinition(withoutTipBranches(fruiting), { fruit: { type: type as keyof typeof golden } });
-      expect([1, 7, 42].map((seed) => hashTreeData(generateTree(definition, seed))), type).toEqual(hashes);
+      expect([1, 7, 42].map((seed) => hashPlantData(generatePlant(definition, seed))), type).toEqual(hashes);
     }
   });
 
   it('a Definition without Fruit grows none and has an empty fruit mesh', () => {
-    const data = generateTree(plain, 7);
+    const data = generatePlant(plain, 7);
     expect(data.skeleton.fruit).toEqual([]);
     expect(data.fruit.positions).toHaveLength(0);
     expect(data.fruit.indices).toHaveLength(0);
@@ -68,7 +68,7 @@ describe('Fruit placement', () => {
 });
 
 /** Per Fruit: the vertex index range in the fruit mesh (every Fruit has the same vertex count). */
-function fruitVertices(data: ReturnType<typeof generateTree>): number[][] {
+function fruitVertices(data: ReturnType<typeof generatePlant>): number[][] {
   const count = data.fruit.positions.length / 3;
   const per = count / data.skeleton.fruit.length;
   return data.skeleton.fruit.map((_, f) => Array.from({ length: per }, (_, i) => f * per + i));
@@ -83,7 +83,7 @@ function centre(positions: ArrayLike<number>, vertices: number[]): [number, numb
 describe('Fruit hang', () => {
   /** Mean height of the Fruit centres below their attachment points, in Fruit sizes. */
   function drop(hang: number): number {
-    const data = generateTree(extendDefinition(fruiting, { fruit: { hang } }), 7);
+    const data = generatePlant(extendDefinition(fruiting, { fruit: { hang } }), 7);
     const vertices = fruitVertices(data);
     const drops = data.skeleton.fruit.map((f, i) => (f.position[1] - centre(data.fruit.positions, vertices[i]!)[1]) / f.size);
     return drops.reduce((a, b) => a + b, 0) / drops.length;
@@ -96,7 +96,7 @@ describe('Fruit hang', () => {
   });
 
   it('Fruit hangs from its twig: every Fruit touches its attachment point', () => {
-    const data = generateTree(fruiting, 7);
+    const data = generatePlant(fruiting, 7);
     fruitVertices(data).forEach((vertices, i) => {
       const f = data.skeleton.fruit[i]!;
       const nearest = Math.min(
@@ -110,18 +110,18 @@ describe('Fruit hang', () => {
 describe('Fruit is its own tree part', () => {
   it('adding Fruit leaves the wood and leaf buffers byte-identical', () => {
     for (const seed of [1, 7, 42]) {
-      const without = generateTree(plain, seed);
-      const withFruit = generateTree(fruiting, seed);
+      const without = generatePlant(plain, seed);
+      const withFruit = generatePlant(fruiting, seed);
       expect(hashGeometry(withFruit.wood)).toBe(hashGeometry(without.wood));
       expect(hashGeometry(withFruit.leaves)).toBe(hashGeometry(without.leaves));
       expect(withFruit.skeleton.branches).toEqual(without.skeleton.branches);
-      expect(hashTreeData(withFruit)).not.toBe(hashTreeData(without));
+      expect(hashPlantData(withFruit)).not.toBe(hashPlantData(without));
     }
   });
 
   it('every Fruit Type grows a closed, well-formed solid', () => {
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry'] as const) {
-      const { fruit } = generateTree(extendDefinition(fruiting, { fruit: { type } }), 3);
+    for (const type of FRUIT_TYPES) {
+      const { fruit } = generatePlant(extendDefinition(fruiting, { fruit: { type } }), 3);
       const vertexCount = fruit.positions.length / 3;
       expect(vertexCount).toBeGreaterThan(0);
       expect(fruit.indices.length % 3).toBe(0);
@@ -132,23 +132,23 @@ describe('Fruit is its own tree part', () => {
 
   it('fewer `sides` draw every Fruit Type with fewer, flat-faceted triangles (low-poly Fruit)', () => {
     const perFruit = (fruit: Partial<NonNullable<typeof fruiting.fruit>>) => {
-      const data = generateTree(extendDefinition(fruiting, { fruit }), 3);
+      const data = generatePlant(extendDefinition(fruiting, { fruit }), 3);
       return data.fruit.indices.length / 3 / data.skeleton.fruit.length;
     };
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry'] as const) {
+    for (const type of FRUIT_TYPES) {
       expect(perFruit({ type, sides: 4 }), type).toBeLessThanOrEqual(24);
       expect(perFruit({ type, sides: 4 }), type).toBeLessThan(perFruit({ type, sides: 6 }));
       expect(perFruit({ type, sides: 6 }), type).toBeLessThanOrEqual(perFruit({ type, sides: 10 }));
-      const { fruit } = generateTree(extendDefinition(fruiting, { fruit: { type, sides: 4 } }), 3);
+      const { fruit } = generatePlant(extendDefinition(fruiting, { fruit: { type, sides: 4 } }), 3);
       for (const i of fruit.indices) expect(i).toBeLessThan(fruit.positions.length / 3);
     }
   });
 
   it('a Sculpt that deletes a branch takes its Fruit with it', () => {
-    const twig = generateTree(fruiting, 7).skeleton.fruit[0]!.branch;
+    const twig = generatePlant(fruiting, 7).skeleton.fruit[0]!.branch;
     const parent = twig.split('.').slice(0, 2).join('.');
-    const sculpted = extendDefinition(fruiting, { sculpts: [{ action: 'delete', seed: 7, path: parent }] });
-    const { fruit } = generateTree(sculpted, 7).skeleton;
+    const sculpted = extendDefinition(fruiting, { tree: { sculpts: [{ action: 'cut', seed: 7, path: parent }] } });
+    const { fruit } = generatePlant(sculpted, 7).skeleton;
     expect(fruit.length).toBeGreaterThan(0);
     for (const f of fruit) expect(f.branch.startsWith(`${parent}.`)).toBe(false);
   });
@@ -157,7 +157,7 @@ describe('Fruit is its own tree part', () => {
 describe('Fruit and Growth', () => {
   /** Largest Fruit extent (max distance of a vertex from its Fruit's centre) at Growth g, in metres. */
   function largestFruit(g: number): number {
-    const data = generateTree(fruiting, 7);
+    const data = generatePlant(fruiting, 7);
     const grown = growPositions(data.fruit, g);
     return Math.max(
       ...fruitVertices(data).map((vertices) => {
@@ -179,7 +179,7 @@ describe('Fruit and Growth', () => {
   });
 
   it('Fruit grows only after its twig is fully grown', () => {
-    const data = generateTree(fruiting, 7);
+    const data = generatePlant(fruiting, 7);
     const twig = new Map(data.skeleton.branches.map((b, i) => [b.path, data.growth.branches[i]!]));
     expect(data.growth.fruit).toHaveLength(data.skeleton.fruit.length);
     data.skeleton.fruit.forEach((f, i) => {
@@ -192,7 +192,7 @@ describe('Fruit and Growth', () => {
 
 describe('Fruit and Wind', () => {
   it('Fruit sways with its twig: the twig\'s branch sway at the attachment point, no flutter', () => {
-    const data = generateTree(fruiting, 7);
+    const data = generatePlant(fruiting, 7);
     const { aWind, aOrigin, aAlong } = data.wood.attributes;
     fruitVertices(data).forEach((vertices, i) => {
       const f = data.skeleton.fruit[i]!;

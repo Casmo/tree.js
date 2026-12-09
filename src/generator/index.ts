@@ -1,100 +1,132 @@
-import type { TreeDefinition } from '../definition';
-import { createRandom, hashBytes, seedRandom } from '../random';
+import type { ClimberDefinition, Habit, PlantDefinition } from '../definition';
+import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
-import { growStemsAndBranches } from './branches';
+import { buildClimberSkeleton } from './climber';
+import { dressedLightSkeleton, dropStrandSegments, lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
 import { crownVolume } from './crown';
-import { fruitGeometry, fruitGrowth, placeFruit } from './fruit';
-import { growthTiming, leafGrowth } from './growth';
+import { flowerGeometry } from './flowers';
+import { fruitGeometry } from './fruit';
+import type { GrowContext, HabitSkeleton, SkeletonBuilder, WoodPart } from './habit';
 import { shapedLeafGeometry } from './leaf-shapes';
-import { placeLeaves } from './leaves';
 import { mergeBuffers, sweepBranch } from './mesh';
 import { bakeOcclusion } from './occlusion';
-import { growRoots, rootSides } from './roots';
-import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
-import { FLARE_SECTIONS } from './trunk';
-import { branchSway, writeTrunkSway } from './wind';
-import type { GeometryBuffers, TreeData, TreeSkeleton } from './types';
+import { sweepStrand } from './strand-mesh';
+import { buildShrubSkeleton } from './shrub';
+import { buildTreeSkeleton } from './tree';
+import { writeTrunkSway } from './wind';
+import type { ClimberSkeleton, GeometryBuffers, PlantData, SkeletonOf } from './types';
+import type { PartSeason } from '../season/profile';
 
 export { growthTiming } from './growth';
-export { generateLightTree, lightDefinition } from './light';
+export type { ClimberLevel, ClimberLevels, IndexRange, PlantPart, StrandChunks } from './climber-levels';
+export { generateLightPlant, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
-export type { GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, TreeAttributes, VertexAttribute, SkeletonBranch, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, TreeData, TreeSkeleton, Vec3 } from './types';
+export { trunkHeight } from './tree';
+export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSample, type SurfaceHit } from './host-surface';
+export { CLIMBER_MODES, type Box, type ClimberMode, type HostChange, type Replay, type Routing } from './strands';
+export { buildClimber, climberSteps, type ClimberBuild, type ClimberJob } from './reroute';
+export type { BranchWood, GrowContext, HabitSkeleton, SkeletonBuilder, StrandWood, WoodPart } from './habit';
+export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonHook, SkeletonOf, StrandNode, TreeSkeleton, TwinedSupport, TwineState, Vec3 } from './types';
+/** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
+const SKELETON_BUILDERS: { [H in Habit]: SkeletonBuilder<Extract<PlantDefinition, { habit: H }>> } = {
+  tree: buildTreeSkeleton,
+  climber: buildClimberSkeleton,
+  shrub: buildShrubSkeleton,
+};
 
 /**
- * The Generator: a pure function from a (parsed) Tree Definition and a Seed to tree data.
+ * The Generator: a pure function from a (parsed) Plant Definition and a Seed to Plant data.
  * No three.js, no GPU, no globals; runs in Node. Same input, same output, on every machine.
  *
- * Each part of the tree draws from its own `random.fork(<part>)` stream so that adding
- * a new part never shifts the numbers of an existing one.
+ * The Definition's Habit picks the skeleton builder that grows the shape (ADR 0035); the shared back end
+ * then makes the meshes and their attributes from it, the same for every Habit.
  */
-export function generateTree(definition: TreeDefinition, seed: number): TreeData {
-  const random = createRandom(seed);
-  const sculpts = sculptsFor(definition, seed);
-  const branches = sculptBranches(growStemsAndBranches(definition, random), sculpts);
-  const sidesOf = (level: number) => (level === 0 ? definition.trunk.sides : definition.branches[level - 1]!.sides);
-  const leaves = sculptLeaves(placeLeaves(definition, branches, random.fork('leaves')), sculpts, seed);
-  const fruit = placeFruit(definition, branches, random.fork('fruit'));
-  // Roots grow from the Stems the Sculpt pass left, as it left them (ADR 0007).
-  const roots = growRoots(
-    definition,
-    branches.filter((b) => b.parent === null),
-    random,
-  );
-  const partGrowth = growthTiming(definition, seed, branches, leaves);
-  const growth = {
-    ...partGrowth,
-    fruit: fruitGrowth(seed, fruit, new Map(branches.map((b, i) => [b.path, partGrowth.branches[i]!]))),
-    // Like the trunk: there from Growth 0, scaled with the whole tree.
-    roots: roots.map(() => ({ start: 0, end: 0 })),
-  };
-  const stemSweep = { flare: definition.trunk.flare ?? 0, sections: definition.trunk.flareSections ?? FLARE_SECTIONS };
-  const sway = branchSway(branches, definition.branches.length);
-  const woodSeason = woodSeasonAttribute(seed, definition.variation);
-  // Roots come after every branch, so the rest of the wood buffer is the same with or without them.
-  // They get no branch sway and no flutter.
-  const wood = mergeBuffers([
-    ...branches.map((b, i) =>
-      sweepBranch(
-        b,
-        sidesOf(b.level),
-        seedRandom(seed, b.path),
-        woodSeason,
-        growth.branches[i],
-        sway.get(b.path),
-        b.parent === null ? stemSweep : undefined,
-      ),
-    ),
-    ...roots.map((root, i) => sweepBranch(root, rootSides(definition), seedRandom(seed, root.path), woodSeason, growth.roots[i])),
-  ]);
-  const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, definition.branches.length + 1, seed, definition.variation, leafGrowth(leaves, growth.leaves, branches, growth.branches), sway);
-  const fruitBuffers = fruitGeometry(
-    fruit,
-    definition.fruit ?? { type: 'round' },
-    definition.branches.length + 2,
-    seed,
-    definition.variation,
-    growth.fruit,
-    sway,
-  );
-  const skeleton = { branches, leaves, fruit, roots };
-  writeTrunkSway(wood, trunkHeight(skeleton));
-  writeTrunkSway(leafBuffers, trunkHeight(skeleton));
-  writeTrunkSway(fruitBuffers, trunkHeight(skeleton));
-  // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
-  const crown = crownVolume(leafBuffers.positions, branches);
-  // Structural Occlusion (ADR 0008): only with `materials.occlusion`, so without it the buffers are as before.
-  if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, growth, crown };
+export function generatePlant<D extends PlantDefinition>(definition: D, seed: number, context: GrowContext = {}): PlantData<SkeletonOf<D>> {
+  const build = SKELETON_BUILDERS[definition.habit] as SkeletonBuilder<PlantDefinition>;
+  return meshPlant(definition, seed, build(definition, seed, context)) as PlantData<SkeletonOf<D>>;
 }
 
 /**
- * Height of the tallest (possibly Sculpted) Stem: the scale of a tree's Wind sway. For an upright
- * trunk that is its tip. A Sculpt may delete every Stem (an empty tree, nothing sways); it is then 1.
+ * A standalone Climber's two Detail Levels (ADR 0032), routed once: `full` is exactly what
+ * {@link generatePlant} gives for the same input, and `light()` makes the Light level of the same routing
+ * (see {@link lightClimberSkeleton}). Each level says where every Strand lies in its meshes, so the level
+ * can be picked per Strand.
  */
-export function trunkHeight(skeleton: Pick<TreeSkeleton, 'branches'>): number {
-  const stems = skeleton.branches.filter((b) => b.parent === null);
-  if (stems.length === 0) return 1;
-  return Math.max(...stems.flatMap((stem) => stem.points.map((p) => p.position[1])));
+export function generateClimberLevels(definition: ClimberDefinition, seed: number, context: GrowContext = {}): ClimberLevels {
+  return meshClimberLevels(definition, seed, buildClimberSkeleton(definition, seed, context));
+}
+
+/** @internal A built Climber skeleton meshed as its two Detail Levels (see {@link generateClimberLevels}). */
+export function meshClimberLevels(definition: ClimberDefinition, seed: number, built: HabitSkeleton): ClimberLevels {
+  const full = meshPlantParts(definition, seed, built);
+  return {
+    full: { data: full.data as PlantData<ClimberSkeleton>, chunks: strandChunks(built, full.woodIndices, full.data) },
+    light: () => {
+      const { built: light, definition: look } = lightClimberSkeleton(built, definition, seed);
+      const parts = meshPlantParts(look, seed, light, true);
+      return { data: parts.data as PlantData<ClimberSkeleton>, chunks: strandChunks(light, parts.woodIndices, parts.data) };
+    },
+  };
+}
+
+/**
+ * A Dressed Variant's Climber (ADR 0032), routed once over its Variant (`context.host`): `full` is exactly what
+ * {@link generatePlant} gives for the same input, and `light(keptLevels)` its Light level on the same routing
+ * (see `dressedLightSkeleton`), for a Variant whose Light level keeps `keptLevels` branch levels: the
+ * Strand segments, leaves, Fruit and Flowers clinging to deeper wood are left out, free parts stay.
+ */
+export function generateDressedClimber(
+  definition: ClimberDefinition,
+  seed: number,
+  context: GrowContext = {},
+): { full: PlantData<ClimberSkeleton>; light: (keptLevels: number) => PlantData<ClimberSkeleton> } {
+  const built = buildClimberSkeleton(definition, seed, context);
+  return {
+    full: meshPlant(definition, seed, built) as PlantData<ClimberSkeleton>,
+    light: (keptLevels) => {
+      const { built: light, definition: look } = dressedLightSkeleton(built, definition, seed, keptLevels);
+      const { data, woodIndices } = meshPlantParts(look, seed, light, true);
+      const wood = { ...data.wood, indices: dropStrandSegments(light, woodIndices, data.wood.indices, keptLevels) };
+      return { ...data, wood } as PlantData<ClimberSkeleton>;
+    },
+  };
+}
+
+/**
+ * The shared back end: sweeps the wood, draws leaves, Fruit and Flowers with their Growth, Season and Wind
+ * attributes, and adds Trunk sway, the Crown Volume and Structural Occlusion. Only the look of
+ * `definition` (outside its Habit Block) is read here.
+ */
+function meshPlant(definition: PlantDefinition, seed: number, built: HabitSkeleton): PlantData {
+  return meshPlantParts(definition, seed, built).data;
+}
+
+/**
+ * {@link meshPlant}, also saying how many indices each wood part (in `built.wood` order) has in the wood
+ * mesh. `coarseFlowers` draws the Flowers coarser (a Light Detail Level).
+ */
+function meshPlantParts(definition: PlantDefinition, seed: number, built: HabitSkeleton, coarseFlowers = false): { data: PlantData; woodIndices: number[] } {
+  const { skeleton, growth, levels } = built;
+  const { leaves, fruit, flowers } = skeleton;
+  const woodSeason = woodSeasonAttribute(seed, definition.variation);
+  const woodParts = built.wood.map((part) => sweepWood(part, seed, woodSeason));
+  const wood = mergeBuffers(woodParts);
+  const leafBuffers = shapedLeafGeometry(leaves, definition.leaves, levels + 1, seed, definition.variation, built.leafGrowth, built.leafSway, built.leafCling);
+  const fruitBuffers = fruitGeometry(fruit, definition.fruit ?? { type: 'round' }, levels + 2, seed, definition.variation, growth.fruit, built.fruitSway);
+  const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, built.flowerSway, coarseFlowers || definition.flowers?.coarse === true);
+  if (built.wind.trunk) for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, built.wind.height);
+  // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
+  const crown = crownVolume(leafBuffers.positions, skeleton.habit === 'climber' ? [] : skeleton.branches);
+  // Structural Occlusion (ADR 0008): only with `materials.occlusion`, so without it the buffers are as before.
+  if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
+  const data = { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: built.wind.height };
+  return { data, woodIndices: woodParts.map((part) => part.indices.length) };
+}
+
+/** One woody part's mesh: a branch or Root swept as one part, or a Strand segment by segment. */
+function sweepWood(part: WoodPart, seed: number, season: PartSeason): GeometryBuffers {
+  if ('strand' in part) return sweepStrand(part, seedRandom(seed, `strand/${part.strand.id}`), season);
+  return sweepBranch(part.part, part.sides, seedRandom(seed, part.part.path), season, part.growth, part.sway, part.stem);
 }
 
 /** Stable 32-bit hash (hex) of the generated geometry buffers, for determinism checks. */
@@ -102,11 +134,13 @@ export function hashGeometry(geometry: GeometryBuffers): string {
   return hex(hashBuffers(geometry));
 }
 
-/** Stable hash of a tree's generated geometry (wood, leaves and, if any, Fruit). */
-export function hashTreeData(data: TreeData): string {
-  const h = hashBuffers(data.leaves, hashBuffers(data.wood));
-  // A tree without Fruit hashes as before Fruit existed.
-  return hex(data.fruit.positions.length > 0 ? hashBuffers(data.fruit, h) : h);
+/** Stable hash of a Plant's generated geometry (wood, leaves and, if any, Fruit and Flowers). */
+export function hashPlantData(data: PlantData): string {
+  let h = hashBuffers(data.leaves, hashBuffers(data.wood));
+  // A Plant without Fruit or Flowers hashes as before those parts existed.
+  if (data.fruit.positions.length > 0) h = hashBuffers(data.fruit, h);
+  if (data.flowers.positions.length > 0) h = hashBuffers(data.flowers, h);
+  return hex(h);
 }
 
 function hashBuffers(geometry: GeometryBuffers, h?: number): number {

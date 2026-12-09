@@ -1,10 +1,10 @@
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
 import { dot, float, mix, mx_noise_float, smoothstep, step, uniform, vec3 } from 'three/tsl';
-import { TREE_PARTS, type TreePart } from '../effects/mask';
-import { readyMadeShaderHook, type TreeShaderHook, type TreeShaderInput, type TreeShaderOutput } from '../materials/shader-hooks';
+import { PLANT_PARTS, type PlantPart } from '../effects/mask';
+import { readyMadeShaderHook, type PlantShaderHook, type PlantShaderInput, type PlantShaderOutput } from '../materials/shader-hooks';
 import { isPaintedShading } from '../definition';
 import { LUMINANCE } from '../materials/painted';
-import { degreesValue, glints, paintStrokes, slopeRange, softnessValue, strengthsWith, WeatherAmount } from './shared';
+import { degreesValue, glints, paintStrokes, slopeRange, softnessValue, strengthsWith, strengthUniforms, WeatherAmount } from './shared';
 
 export interface SnowOptions {
   /** How much snow lies on the trees: 0 = none (default), 1 = full cover. */
@@ -39,8 +39,8 @@ export interface SnowCoverSettings {
    * none from `slope` on, as Wetness's `softness`. Default 25; 0 is a hard edge.
    */
   softness?: number;
-  /** How much snow each tree part takes (0..1). Default 1 for bark, leaves and fruit. */
-  strength?: Partial<Record<TreePart, number>>;
+  /** How much snow each plant part takes (0..1). Default 1 for bark, leaves, fruit and flowers (petals hold snow like leaves). */
+  strength?: Partial<Record<PlantPart, number>>;
 }
 
 /** The settings of a {@link snowCoverHooks} hook, all given. */
@@ -48,17 +48,18 @@ export interface SnowCoverLook {
   color: Color;
   slope: number;
   softness: number;
-  strength: Record<TreePart, number>;
+  strength: Record<PlantPart, number>;
 }
 
 /**
- * The ready-made Snow Cover hooks (GLOSSARY: Snow Cover) for bark, leaves and fruit: a set of Tree Shader
+ * The ready-made Snow Cover hooks (GLOSSARY: Snow Cover) for bark, leaves, fruit and flowers: a set of Tree Shader
  * Hooks to hand to a Tree, a Forest, `setSceneShaderHooks` or `stackShaderHooks`, with live settings.
  */
 export interface SnowCoverHooks {
-  readonly bark: TreeShaderHook;
-  readonly leaves: TreeShaderHook;
-  readonly fruit: TreeShaderHook;
+  readonly bark: PlantShaderHook;
+  readonly leaves: PlantShaderHook;
+  readonly fruit: PlantShaderHook;
+  readonly flowers: PlantShaderHook;
   /** The snow amount the hooks follow. */
   readonly snow: Snow;
   /** The current settings (a copy). */
@@ -71,7 +72,7 @@ const DEFAULTS: SnowCoverLook = {
   color: new Color('#f4f8ff'),
   slope: 60,
   softness: 25,
-  strength: { bark: 1, leaves: 1, fruit: 1 },
+  strength: { bark: 1, leaves: 1, fruit: 1, flowers: 1 },
 };
 
 /**
@@ -80,7 +81,7 @@ const DEFAULTS: SnowCoverLook = {
  * (low-poly), toon bands on `'toon'` (stylized), soft lit snow with a slight sparkle on `'standard'`
  * (realistic), brushed snow with a ragged edge, cool where thin and warm where thick, on `'painted'`
  * (painterly), sugar frosting (a thick cap whose crisp edge runs down in rounded drips, sparkling with sugar)
- * on `'whimsical'`, and faintly glowing frost (pale blue rime that glitters; on leaves no brighter than the
+ * on `'whimsical'`, and faintly glowing frost (pale blue rime that glitters; on leaves and Flowers no brighter than the
  * leaf's own glowing card, so their Inner Glow shines through it faintly) on `'enchanted'`. Snow is read from the world normal after Wind, so it follows swaying branches and lies on
  * bare winter branches when the leaves are gone; undersides stay bare. With the amount at 0 the trees look
  * exactly as without the hooks. They run before the app's own hooks in every stack. A game that wants its
@@ -93,12 +94,12 @@ export function snowCoverHooks(settings: SnowCoverSettings & { snow?: Snow } = {
     // The normal's y at which a surface is bare (`slope`) and from which on it is fully covered.
     bare: uniform(0),
     covered: uniform(0),
-    strength: { bark: uniform(0), leaves: uniform(0), fruit: uniform(0) },
+    strength: strengthUniforms(),
   };
   const look: SnowCoverLook = { ...DEFAULTS, color: DEFAULTS.color.clone(), strength: { ...DEFAULTS.strength } };
 
   // One hook for every part (it reads the part from its input), marked ready-made so it runs first.
-  const hook = readyMadeShaderHook((input: TreeShaderInput) =>
+  const hook = readyMadeShaderHook((input: PlantShaderInput) =>
     snowCoverShading(input, {
       amount: source.uniforms.amount.mul(u.strength[input.part]),
       color: u.color as unknown as Node<'vec3'>,
@@ -111,6 +112,7 @@ export function snowCoverHooks(settings: SnowCoverSettings & { snow?: Snow } = {
     bark: hook,
     leaves: hook,
     fruit: hook,
+    flowers: hook,
     snow: source,
     get settings() {
       return { ...look, color: look.color.clone(), strength: { ...look.strength } };
@@ -126,7 +128,7 @@ export function snowCoverHooks(settings: SnowCoverSettings & { snow?: Snow } = {
       const range = slopeRange(look.slope, look.softness);
       u.bare.value = range.none;
       u.covered.value = range.full;
-      for (const part of TREE_PARTS) u.strength[part].value = look.strength[part];
+      for (const part of PLANT_PARTS) u.strength[part].value = look.strength[part];
       return this;
     },
   };
@@ -159,10 +161,10 @@ const FROST_LEAF_RANGE = [0.12, 0.6] as const;
 
 /**
  * The shading of Snow Cover, as a plain Tree Shader Hook body: a starting point for a game's own snow
- * (`const mySnow: TreeShaderHook = (input) => snowCoverShading(input, { ... })`). It only uses the hook's
+ * (`const mySnow: PlantShaderHook = (input) => snowCoverShading(input, { ... })`). It only uses the hook's
  * inputs and the settings given.
  */
-export function snowCoverShading(input: TreeShaderInput, settings: SnowCoverShadingSettings): TreeShaderOutput {
+export function snowCoverShading(input: PlantShaderInput, settings: SnowCoverShadingSettings): PlantShaderOutput {
   const { shading, color, roughness, position } = input;
   const { amount, bare, covered } = settings;
 
@@ -196,9 +198,10 @@ export function snowCoverShading(input: TreeShaderInput, settings: SnowCoverShad
     // Enchanted: frost. Pale blue-violet rime with a soft edge that glitters. A leaf's Inner Glow is its
     // own colour, so frosted leaves glow in the frost's: their frost keeps the leaf's brightness (its dark
     // centre, bright veins and edge), only a little lighter, so it glows faintly instead of flaring white.
+    // Flowers are frosted as leaves (ADR 0036).
     cover = lies.mul(amount);
     let frost: Node<'vec3'> = snow.mul(vec3(...FROST_TINT));
-    if (input.part === 'leaves') {
+    if (input.part === 'leaves' || input.part === 'flowers') {
       const luma = dot(color, vec3(...LUMINANCE));
       frost = frost.mul(luma.mul(FROST_LEAF_GAIN).clamp(...FROST_LEAF_RANGE));
     }

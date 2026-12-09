@@ -1,24 +1,35 @@
 // Core entry point of @casmo/tree.js.
-export { createTree, Tree, type CreateTreeOptions, type TreeOptions } from './tree';
+export { createPlant, createPlantAsync, createTree, type CreatePlantAsyncOptions, DEFAULT_CLIMBER_LIGHT, Plant, type ClimberLodOptions, type ClimberLodSettings, type ClimberMode, type CreatePlantOptions, type Host, type PlantOptions } from './plant';
+export { attachmentPointsFrom, type AttachmentPoint } from './host/points';
 export * from './definition';
 export * from './season';
 export {
   crownDistance,
   crownNormal,
   hashGeometry,
-  hashTreeData,
+  hashPlantData,
   type CrownVolume,
-  type TreeData,
+  type PlantData,
   type GrowthTiming,
   type GrowthWindow,
+  type PlantSkeleton,
   type TreeSkeleton,
+  type ClimberSkeleton,
+  type ClimberStrand,
+  type StrandNode,
+  type TwinedSupport,
+  type TwineState,
+  type SkeletonHook,
+  type ShrubSkeleton,
   type SkeletonBranch,
   type SkeletonPoint,
   type SkeletonLeaf,
+  type SkeletonFlower,
   type SkeletonFruit,
   type SkeletonRoot,
+  CLIMBER_MODES,
   type GeometryBuffers,
-  type TreeAttributes,
+  type PlantAttributes,
   type VertexAttribute,
   type Vec3,
 } from './generator';
@@ -28,10 +39,10 @@ export {
   getSceneShaderHooks,
   setSceneShaderHooks,
   stackShaderHooks,
-  type TreeShaderHook,
-  type TreeShaderHooks,
-  type TreeShaderInput,
-  type TreeShaderOutput,
+  type PlantShaderHook,
+  type PlantShaderHooks,
+  type PlantShaderInput,
+  type PlantShaderOutput,
 } from './materials/shader-hooks';
 export {
   DEFAULT_TEXTURE_BASE_PATH,
@@ -56,37 +67,45 @@ export {
   type WindDirection,
   type WindOptions,
 } from './wind';
-export type { TreeStyle } from './styles/types';
-export type { StyleSource } from './styles/apply';
+export type { PlantStyle } from './styles/types';
+export type { StyleApplyOptions, StyleSource } from './styles/apply';
+export type { TargetHeight } from './styles/target-height';
+export { CURRENT_SPECIES_VERSION, parseSpecies, SpeciesError } from './species/parse';
 export type {
   SpeciesDefinition,
+  SpeciesDefinitionInput,
+  TreeSpeciesDefinition,
+  ShrubSpeciesDefinition,
+  SpeciesStemsDefinition,
   SpeciesTrunkDefinition,
   SpeciesBranchLevelDefinition,
   SpeciesFoliageDefinition,
   SpeciesBarkDefinition,
+  SpeciesFlowersDefinition,
   SpeciesFruitDefinition,
   SpeciesRootsDefinition,
 } from './species/types';
 export { loadStyle, STYLE_NAMES, styleLabel, styleOfShading, type StyleName } from './styles/registry';
 export { materialFeaturesOf, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from './styles/material-features';
 export {
-  bakeTree,
-  disposeBakedTree,
-  exportBakedTree,
+  bakePlant,
+  disposeBakedPlant,
+  exportBakedPlant,
   type BakeOptions,
-  type ExportBakedTreeOptions,
+  type ExportBakedPlantOptions,
   type MaterialFeatureExtras,
   type PaintedExtras,
 } from './bake';
 export {
   createForest,
   Forest,
-  ForestTree,
+  ForestPlant,
   ForestVariant,
+  type ForestDefinition,
   type ForestOptions,
   type ForestPlacement,
   type ForestInstanceState,
-  type ForestTreeTraits,
+  type ForestPlantTraits,
   DetailLevel,
   selectDetailLevel,
   type DetailLevelSelection,

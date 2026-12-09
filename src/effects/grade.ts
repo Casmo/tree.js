@@ -1,10 +1,10 @@
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
 import { luminance, mix, select, uniform, vec3, vec4 } from 'three/tsl';
-import type { LiveTreeEffect } from './live';
-import type { TreeEffectInput } from './mask';
+import type { LivePlantEffect } from './live';
+import type { PlantEffectInput } from './mask';
 
 /** Tree colour grading settings (all optional; the defaults change nothing). */
-export interface TreeColorGradeOptions {
+export interface PlantColorGradeOptions {
   /** Brightness multiplier (default 1). */
   exposure?: number;
   /** 0 = grey, 1 = unchanged (default), > 1 = more saturated. */
@@ -21,17 +21,17 @@ const MID_GREY = 0.18; // linear
  * Tree Effect: colour grading (exposure, tint, saturation, contrast) of the tree pixels only.
  * Returns the graded colour where the tree mask is set and `input.color` unchanged elsewhere.
  */
-export function treeColorGrade(input: TreeEffectInput, options: TreeColorGradeOptions = {}): Node<'vec4'> {
-  return liveTreeColorGrade(input, options).node;
+export function plantColorGrade(input: PlantEffectInput, options: PlantColorGradeOptions = {}): Node<'vec4'> {
+  return livePlantColorGrade(input, options).node;
 }
 
-/** {@link treeColorGrade} with its settings as uniforms. */
-export function liveTreeColorGrade(input: TreeEffectInput, options: TreeColorGradeOptions = {}): LiveTreeEffect<TreeColorGradeOptions> {
+/** {@link plantColorGrade} with its settings as uniforms. */
+export function livePlantColorGrade(input: PlantEffectInput, options: PlantColorGradeOptions = {}): LivePlantEffect<PlantColorGradeOptions> {
   const tint = uniform(new Color());
   const exposure = uniform(0);
   const saturation = uniform(0);
   const contrast = uniform(0);
-  const update = (o: TreeColorGradeOptions): void => {
+  const update = (o: PlantColorGradeOptions): void => {
     tint.value.set(o.tint ?? '#ffffff');
     exposure.value = o.exposure ?? 1;
     saturation.value = o.saturation ?? 1;

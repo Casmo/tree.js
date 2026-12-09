@@ -4,6 +4,7 @@ import { DoubleSide, type MeshStandardNodeMaterial, type Node, type Texture } fr
 import {
   abs,
   and,
+  bool,
   cameraPosition,
   cameraProjectionMatrix,
   cameraWorldMatrix,
@@ -25,7 +26,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
-import type { TreeDefinition } from '../definition';
+import type { PlantDefinition } from '../definition';
 import type { CrownVolume } from '../generator';
 import { createShadedMaterial, paintsLeafMasses } from '../materials';
 import { innerGlowPulse, leafGlowNode, veinGlowNode, type InnerGlowUniforms } from '../materials/enchanted';
@@ -34,12 +35,12 @@ import { crownAt } from '../materials/crown-nodes';
 import { applyLeafTranslucencyTerm } from '../materials/leaf-translucency-model';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import type { ShaderHookTarget } from '../materials/shader-hooks';
-import { setTreeLeafMask } from '../effects/mask';
-import { leafSeasonNode, seasonLeafColorNode } from '../season';
+import { setPlantClimberMask, setPlantLeafMask, type PlantPart } from '../effects/mask';
+import { leafFlowerNode, leafSeasonNode, seasonLeafColorNode } from '../season';
 import { objectWindDirection, treeSwayOffset, type WindResponse, type WindSource } from '../wind';
 import { SEASON_SHIFT_SCALE } from './impostor-season';
 import { setWindMotion } from '../wind/motion';
-import { instanceBurstFrame, instanceRotate, instanceState, levelTreePosition, levelVisible } from './nodes';
+import { instanceBurstFrame, instanceRotate, instanceState, levelPlantPosition, levelVisible } from './nodes';
 import type { Vec3 } from './octahedral';
 
 /** Coverage (blended over the frames) from which an Impostor texel is drawn. */
@@ -156,7 +157,7 @@ export function impostorView(atlases: ImpostorAtlases, sway?: (point: Node<'vec3
   const { half } = bounds;
   const center = vec3(...bounds.center);
   const { scale } = instanceState();
-  const base = levelTreePosition();
+  const base = levelPlantPosition();
   const centerForest = base.add(instanceRotate(center).mul(scale));
 
   // The direction to the viewer, in forest (= the card's object) space, then in tree space.
@@ -248,7 +249,9 @@ export function paintTexel(paint: LeafMassPaint): Node<'vec4'> {
 export const COLOR_CHANNEL = 'output';
 /** The normal atlas: rgb = tree-space normal (encoded 0..1), a = 1 on leaves, 0 on wood. */
 export const NORMAL_CHANNEL = 'normal';
-/** The Season atlas (`encodeSeasonTexel`): r = leaf timing shift, g = coverage rank, b = blossom rank, a = 1 on leaves. */
+/** The plant atlas of a Dressed Variant (`encodePlantTexel`, ADR 0032): r = 1 where its Climber drew the texel. */
+export const CLIMBER_CHANNEL = 'climber';
+/** The Season atlas (`encodeSeasonTexel`): r = leaf timing shift, g = coverage rank, b = flower rank, a = 1 on leaves. */
 export const SEASON_CHANNEL = 'season';
 /** The wood layer's colour atlas: the wood alone (rgb = colour, a = coverage), shown where leaves have dropped. */
 export const WOOD_COLOR_CHANNEL = 'woodOutput';
@@ -302,18 +305,19 @@ export function hasImpostorFeatures(features: ImpostorFeatures | null | undefine
 /**
  * The material of a Variant's Impostor cards: the Definition's shading (smooth: the baked normals
  * carry the shape), the baked colour with each leaf texel in the Season Profile at the tree's Season
- * plus the leaf's own timing shift (colour, blossom; a dropped leaf shows the wood layer behind it,
- * or nothing), the baked normal turned with the tree, bark or leaf roughness, cut out by the coverage
+ * plus the leaf's own timing shift (colour; a dropped leaf shows the wood layer behind it,
+ * or nothing; with Flowers a leaf texel whose flower rank the flower amount has passed shows the flower colour), the baked normal turned with the tree, bark or leaf roughness, cut out by the coverage
  * and the Detail Level cross-fade (in the shadow pass too, so the shadow is tree-shaped). With
  * `wind`, the card bends with height as the tree sways, in the tree's own Wind phase. With `glow` (the
  * Variant's Inner Glow strengths) the card glows as the tree does, from the glow atlases.
  */
 export function createImpostorMaterial(
-  definition: TreeDefinition,
+  definition: PlantDefinition,
   atlases: ImpostorAtlases,
   features: ImpostorFeatures | null = null,
   wind?: { source: WindSource; response: WindResponse },
   glow: InnerGlowUniforms | null = null,
+  climber: PlantDefinition | null = null,
 ): MeshStandardNodeMaterial {
   const burst = wind && instanceBurstFrame();
   const sway = wind
@@ -339,10 +343,17 @@ export function createImpostorMaterial(
   // Per frame (frames blend wood and leaf texels, and leaves of different timing): each leaf texel at
   // its own Season. A dropped leaf gives way to the wood layer.
   const treeSeason = varying(instanceState().season) as Node<'float'>;
-  const leafSeason = leafSeasonNode(definition.season);
-  const maxShift = definition.variation.season;
+  // Flowers (ADR 0026): no flower geometry is baked; a leaf texel takes the flower colour by its flower rank.
+  const flowersOf = (d: PlantDefinition) => (d.flowers && d.flowers.count > 0 ? leafFlowerNode(d.season) : null);
+  const hostLeaf = leafSeasonNode(definition.season);
+  const hostFlower = flowersOf(definition);
+  // A Dressed Variant (ADR 0032): a texel the Climber drew keeps the Climber's Season Profile.
+  const dressed = climber !== null && CLIMBER_CHANNEL in atlases.textures;
+  const climberLeaf = dressed ? leafSeasonNode(climber.season) : null;
+  const climberFlower = dressed ? flowersOf(climber) : null;
+  const maxShift = Math.max(definition.variation.season, dressed ? climber.variation.season : 0);
   const glows = glow !== null && GLOW_CHANNEL in atlases.textures;
-  const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null }>();
+  const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null; flowers: Node<'vec4'>; climber: Node<'vec4'> | null }>();
   const frameState = (frame: ImpostorFrame) => {
     let state = frameStates.get(frame);
     if (!state) {
@@ -355,14 +366,36 @@ export function createImpostorMaterial(
       // texels with little leaf in them (the shift is premultiplied by the leaf share).
       const shift = season.r.div(leaves).sub(0.5).div(SEASON_SHIFT_SCALE).clamp(-maxShift, maxShift);
       const part = vec3(shift, season.g.div(leaves).clamp(0, 1), season.b.div(leaves).clamp(0, 1));
-      const leaf = leafSeason(treeSeason, part);
+      // Whose texel it is (`picturesClimber`): the Climber's where most of it is Climber.
+      const isClimber = dressed ? frame.sample(CLIMBER_CHANNEL).r.div(max(texel.a, MIN_COVERAGE)).greaterThan(0.5) : null;
+      const host = hostLeaf(treeSeason, part);
+      const own = climberLeaf?.(treeSeason, part);
+      const leaf = isClimber && own ? { shown: select(isClimber, own.shown, host.shown), color: select(isClimber, own.color, host.color) } : host;
+      // An open flower texel shows the flower colour, even where its leaf has not come out yet (or has dropped).
+      const hostOpen = hostFlower?.(treeSeason, part);
+      const ownOpen = climberFlower?.(treeSeason, part);
+      const closed = { open: bool(false), color: vec3(0) };
+      const flower =
+        isClimber && (hostOpen || ownOpen)
+          ? {
+              open: select(isClimber, (ownOpen ?? closed).open, (hostOpen ?? closed).open),
+              color: select(isClimber, (ownOpen ?? closed).color, (hostOpen ?? closed).color),
+            }
+          : hostOpen;
+      const shownLeaf = flower ? leaf.shown.or(flower.open) : leaf.shown;
+      const leafColor = flower ? select(flower.open, flower.color, leaf.color) : leaf.color;
       // How much of the texel is leaves that are not shown now: that share is the wood layer's.
-      const dropped = flag.mul(select(leaf.shown, float(0), float(1))).toVar();
-      const shown = vec4(texel.rgb.mul(mix(vec3(1), leaf.color, flag)), texel.a);
+      const dropped = flag.mul(select(shownLeaf, float(0), float(1))).toVar();
+      const shown = vec4(texel.rgb.mul(mix(vec3(1), leafColor, flag)), texel.a);
+      const color = mix(shown, frame.sample(WOOD_COLOR_CHANNEL), dropped);
       state = {
-        color: mix(shown, frame.sample(WOOD_COLOR_CHANNEL), dropped),
+        color,
         normal: mix(normal, frame.sample(WOOD_NORMAL_CHANNEL), dropped),
         glow: glows ? mix(frame.sample(GLOW_CHANNEL), frame.sample(WOOD_GLOW_CHANNEL), dropped) : null,
+        // The texel's open flower share, premultiplied like the samples (never dropped, so it stays leaf).
+        flowers: vec4(flower ? normal.a.mul(select(flower.open, float(1), float(0))) : float(0), 0, 0, 0),
+        // The texel's Climber share, premultiplied like the samples: where a leaf dropped the wood layer shows, which is the Host's.
+        climber: isClimber ? vec4(color.a.mul(select(isClimber, float(1), float(0))).mul(float(1).sub(dropped)), 0, 0, 0) : null,
       };
       frameStates.set(frame, state);
     }
@@ -393,17 +426,34 @@ export function createImpostorMaterial(
     material.emissiveNode = leafGlow.add(veinGlow).mul(pulse);
   }
   // Tree Effects: tree pixels, leaves where the (Season-aware) leaf flag says so (wood elsewhere).
-  material.userData.treePart = 'leaves';
-  setTreeLeafMask(material, leaf);
+  // Flowers count as leaves there too (ADR 0036).
+  material.userData.plantPart = 'leaves';
+  material.userData.plantHabit = definition.habit;
+  setPlantLeafMask(material, leaf);
+  // A Dressed Variant (ADR 0036): how much of the fragment its riding Climber drew, for the part and Habit at a
+  // pixel (so a click on far ivy tells it from its tree) and the hook input `habit`.
+  const climberShare = dressed ? view.blend((frame) => frameState(frame).climber!).x.div(covered).clamp(0, 1) : undefined;
+  if (climberShare) setPlantClimberMask(material, climberShare);
+  // The share of open flower texels (0 without Flowers): part of `leaf`.
+  const flowers = hostFlower || climberFlower ? view.blend((frame) => frameState(frame).flowers).x.div(covered).clamp(0, 1).min(leaf) : null;
+  const weights: Record<PlantPart, () => Node<'float'>> = {
+    bark: () => float(1).sub(leaf),
+    leaves: () => (flowers ? leaf.sub(flowers) : leaf),
+    flowers: () => flowers ?? float(0),
+    fruit: () => float(0),
+  };
   hookTargets.set(material, {
     material,
-    // No Fruit on an Impostor: its bark and leaf texels, by the (Season-aware) leaf flag.
-    parts: ['bark', 'leaves'],
-    partWeight: (part) => (part === 'leaves' ? leaf : float(1).sub(leaf)),
+    // No Fruit on an Impostor: its bark and leaf texels by the (Season-aware) leaf flag, and with Flowers the
+    // leaf texels tinted by their flower rank.
+    parts: flowers ? ['bark', 'leaves', 'flowers'] : ['bark', 'leaves'],
+    partWeight: (part) => weights[part](),
     vertexColors: false,
+    habit: definition.habit,
+    ...(climberShare && { climber: climberShare }),
     season: treeSeason,
     growth: varying(instanceState().growth) as Node<'float'>,
-    treePosition: varying(modelWorldMatrix.mul(vec4(levelTreePosition(), 1)).xyz) as Node<'vec3'>,
+    plantPosition: varying(modelWorldMatrix.mul(vec4(levelPlantPosition(), 1)).xyz) as Node<'vec3'>,
     sway: view.sway,
   });
   return material;

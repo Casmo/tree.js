@@ -1,3 +1,4 @@
+import type { Habit } from '@casmo/tree.js';
 import type { Preview } from '../preview';
 import type { EditorStore } from '../store';
 
@@ -13,5 +14,7 @@ export interface PanelContext {
 export interface Panel {
   id: string;
   title: string;
+  /** The Habits the panel applies to (ADR 0038); it is hidden for any other. Absent: every Habit. */
+  habits?: readonly Habit[];
   render(context: PanelContext): HTMLElement;
 }

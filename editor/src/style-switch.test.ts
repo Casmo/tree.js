@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { loadStyle, parseDefinition } from '@casmo/tree.js';
+import { loadStyle, parseDefinition, type TreeDefinition } from '@casmo/tree.js';
 import { definitionToJson } from './export-json';
 import { createHistory } from './history';
 import { loadStart } from './starts';
 import { createEditorStore } from './store';
 import { switchStyle } from './style-switch';
+import { treeOf } from './test-tree';
 
 /** An editor started from `id`, with undo history on a frozen clock (so edits could merge). */
 async function editor(id: string) {
@@ -16,8 +17,8 @@ async function editor(id: string) {
 describe('Style switch', () => {
   it('re-applies only the look and keeps shape edits', async () => {
     const { store } = await editor('oak/low-poly');
-    store.editDefinition({ trunk: { length: 7.2, stems: 2 } });
-    store.editDefinition({ branches: [{ ...store.state.definition.branches[0]!, lengthProfile: [{ t: 0, value: 1 }, { t: 1, value: 0.3 }] }] });
+    store.editDefinition({ tree: { trunk: { length: 7.2, stems: 2 } } });
+    store.editDefinition({ tree: { branches: [{ ...treeOf(store.state.definition).branches[0]!, lengthProfile: [{ t: 0, value: 1 }, { t: 1, value: 0.3 }] }] } });
     store.set({ season: 0.6 });
     const edited = store.state.definition;
 
@@ -26,8 +27,8 @@ describe('Style switch', () => {
     const { definition } = store.state;
     expect(definition.materials.shading).toBe('standard');
     expect(definition.leaves.shape).toBe('card');
-    expect(definition.trunk).toMatchObject({ length: 7.2, stems: 2 });
-    expect(definition.branches[0]!.lengthProfile).toEqual([{ t: 0, value: 1 }, { t: 1, value: 0.3 }]);
+    expect(treeOf(definition).trunk).toMatchObject({ length: 7.2, stems: 2 });
+    expect(treeOf(definition).branches[0]!.lengthProfile).toEqual([{ t: 0, value: 1 }, { t: 1, value: 0.3 }]);
     expect(definition.season).toEqual(edited.season);
     expect(definition.species).toBe('oak');
     expect(definition).toEqual((await loadStyle('realistic')).apply(edited));
@@ -36,7 +37,7 @@ describe('Style switch', () => {
 
   it('is one undoable history step, every time', async () => {
     const { store, history } = await editor('broadleaf/low-poly');
-    store.editDefinition({ trunk: { length: 6 } });
+    store.editDefinition({ tree: { trunk: { length: 6 } } });
     const edited = store.state;
 
     await switchStyle(store, 'stylized');
@@ -70,34 +71,31 @@ describe('Style switch', () => {
     expect(history.canUndo).toBe(false);
   });
 
-  it('to Painterly: the tree shrinks to its Painterly size, keeps its shape, and the export keeps the size', async () => {
+  it('to Painterly: the tree keeps its real size and its shape (ADR 0028), and the export round-trips', async () => {
     const { store, history } = await editor('oak/realistic');
-    store.editDefinition({ trunk: { stems: 2 } });
+    store.editDefinition({ tree: { trunk: { stems: 2 } } });
     const realistic = store.state.definition;
 
     await switchStyle(store, 'painterly');
     const painterly = store.state.definition;
     expect(store.state.source).toBe('oak/painterly');
-    expect(painterly).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' }, trunk: { stems: 2 } });
+    expect(painterly).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, leaves: { shape: 'mass' }, tree: { trunk: { stems: 2 } } });
     expect(painterly).toEqual((await loadStyle('painterly')).apply(realistic));
-    expect(painterly.trunk.length).toBeLessThan(realistic.trunk.length * 0.5); // a ~14 m oak drawn about 3 m tall
+    expect(treeOf(painterly).trunk).toMatchObject({ length: treeOf(realistic).trunk.length, radius: treeOf(realistic).trunk.radius });
 
-    // The exported JSON is the small tree; loaded back (or Painterly applied again) it does not shrink twice.
-    const exported = parseDefinition(definitionToJson(painterly));
+    const exported = parseDefinition(definitionToJson(painterly)) as TreeDefinition;
     expect(exported).toEqual(painterly);
-    expect((await loadStyle('painterly')).apply(exported).trunk).toEqual(painterly.trunk);
     const imported = createEditorStore({ definition: exported, source: 'oak.tree.json' });
     await switchStyle(imported, 'painterly');
     expect(imported.state.definition).toEqual(exported);
 
-    // Back to another Style: the size stays the Painterly one (accepted), and Painterly again keeps it.
+    // Back to another Style and to Painterly again: the size never changes.
     await switchStyle(store, 'stylized');
-    const size = ({ trunk: { length, radius }, leaves }: typeof painterly) => ({ length, radius, leaves: leaves.size });
+    const size = (definition: typeof painterly) => ({ length: treeOf(definition).trunk.length, radius: treeOf(definition).trunk.radius, leaves: definition.leaves.size });
     expect(store.state.definition.materials.shading).toBe('toon');
-    expect(size(store.state.definition)).toMatchObject({ length: painterly.trunk.length, radius: painterly.trunk.radius });
+    expect(size(store.state.definition)).toMatchObject({ length: treeOf(realistic).trunk.length, radius: treeOf(realistic).trunk.radius });
     await switchStyle(store, 'painterly');
     expect(size(store.state.definition)).toEqual(size(painterly));
-
     history.undo();
     history.undo();
     history.undo();
@@ -109,14 +107,14 @@ describe('Style switch', () => {
     store.editDefinition({ materials: { innerGlow: { leaf: 2.2 } } });
     const enchanted = store.state.definition;
     expect(enchanted.season.leafPalettes!.length).toBeGreaterThan(1);
-    expect(enchanted.trunk.twist).toBeGreaterThan(0);
+    expect(treeOf(enchanted).trunk.twist).toBeGreaterThan(0);
 
     for (const style of ['realistic', 'low-poly', 'stylized'] as const) {
       await switchStyle(store, style);
       const { definition } = store.state;
       expect(definition.materials.shading).not.toBe('enchanted');
-      expect(definition.trunk).toMatchObject({ twist: enchanted.trunk.twist, twists: enchanted.trunk.twists, twistStyle: enchanted.trunk.twistStyle });
-      expect(definition.branches.map((level) => level.twist)).toEqual(enchanted.branches.map((level) => level.twist));
+      expect(treeOf(definition).trunk).toMatchObject({ twist: treeOf(enchanted).trunk.twist, twists: treeOf(enchanted).trunk.twists, twistStyle: treeOf(enchanted).trunk.twistStyle });
+      expect(treeOf(definition).branches.map((level) => level.twist)).toEqual(treeOf(enchanted).branches.map((level) => level.twist));
       expect(definition.season.leafPalettes).toEqual(enchanted.season.leafPalettes);
       expect(definition.season.leafColor).toEqual(enchanted.season.leafColor);
       expect(definition.materials.bark.color).toBe(enchanted.materials.bark.color);
@@ -135,12 +133,12 @@ describe('Style switch', () => {
     expect(enchanted.materials).toMatchObject({ shading: 'enchanted', innerGlow: own.materials.innerGlow });
     expect(enchanted.season.leafPalettes).toEqual(own.season.leafPalettes);
     expect(enchanted.season.leafPalettes).not.toEqual(whimsical.season.leafPalettes);
-    expect(enchanted.trunk.twistStyle).toBe(own.trunk.twistStyle);
+    expect(treeOf(enchanted).trunk.twistStyle).toBe(treeOf(own).trunk.twistStyle);
 
     await switchStyle(store, 'whimsical');
     expect(store.state.definition.materials).not.toHaveProperty('innerGlow');
     expect(store.state.definition.season.leafPalettes).toEqual(whimsical.season.leafPalettes);
-    expect(store.state.definition.trunk).toEqual(whimsical.trunk);
+    expect(treeOf(store.state.definition).trunk).toEqual(treeOf(whimsical).trunk);
 
     history.undo();
     expect(store.state.definition).toEqual(enchanted);

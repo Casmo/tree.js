@@ -1,8 +1,8 @@
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
 import { luminance, smoothstep, uniform, vec4 } from 'three/tsl';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
-import type { LiveTreeEffect } from './live';
-import type { TreeEffectInput } from './mask';
+import type { LivePlantEffect } from './live';
+import type { PlantEffectInput } from './mask';
 
 /** Leaf glow settings. */
 export interface LeafGlowOptions {
@@ -25,12 +25,12 @@ export function glowRadius(options: LeafGlowOptions): number {
  * Tree Effect: a soft glow of the leaves. The bright (sunlit) leaf pixels are blurred and added
  * back onto the tree pixels (leaves and the wood between them), never onto the rest of the scene.
  */
-export function leafGlow(input: TreeEffectInput, options: LeafGlowOptions = {}): Node<'vec4'> {
+export function leafGlow(input: PlantEffectInput, options: LeafGlowOptions = {}): Node<'vec4'> {
   return liveLeafGlow(input, options).node;
 }
 
 /** {@link leafGlow} with its settings as uniforms; `radius` is fixed when built. */
-export function liveLeafGlow(input: TreeEffectInput, options: LeafGlowOptions = {}): LiveTreeEffect<LeafGlowOptions> {
+export function liveLeafGlow(input: PlantEffectInput, options: LeafGlowOptions = {}): LivePlantEffect<LeafGlowOptions> {
   const color = uniform(new Color());
   const intensity = uniform(0);
   const low = uniform(0);

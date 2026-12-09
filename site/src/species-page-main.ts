@@ -1,7 +1,7 @@
-// A Species Page (/trees/<species-id>/), prerendered in the default Style: starts the Viewer in
+// A Species Page (/plants/<species-id>/), prerendered in the default Style: starts the Viewer in
 // #species-stage (state from the URL, else the remembered Style), shows the snippet (and the fallback
 // image) for the Viewer's Style and Seed and wires the snippet's copy button.
-import { styleLabel, type StyleName } from '@casmo/tree.js';
+import { styleLabel, type Habit, type StyleName } from '@casmo/tree.js';
 import type { SpeciesName } from '@casmo/tree.js/species';
 import { editorLink, isEditorShortcut } from './editor-link';
 import { startPage, type TreeSiteHandle } from './page';
@@ -24,13 +24,15 @@ const code = main.querySelector<HTMLElement>('.species-snippet code')!;
 const copy = main.querySelector<HTMLButtonElement>('.snippet-copy')!;
 const copyStatus = main.querySelector<HTMLElement>('.snippet-status')!;
 const editorButton = main.querySelector<HTMLAnchorElement>('.species-editor')!;
+const viewerBox = main.querySelector<HTMLElement>('.species-viewer')!;
+const habit = (viewerBox.dataset.habit ?? 'tree') as Habit;
 
-const site = startPage('trees');
+const site = startPage('plants');
 const handle = Object.assign(site, { species, seed: SPECIES_PAGE_SEED }) as SpeciesPageHandle;
 
 /** Shows the image (when not live) and the snippet for this Style and Seed, and reports them on the handle. */
 export function showSpecies({ style, seed }: { style: StyleName; seed: number }): void {
-  const shown: SpeciesShown = { species, style, seed };
+  const shown: SpeciesShown = { species, habit, style, seed };
   image.src = speciesImagePath(species, style);
   image.alt = `${name} in the ${styleLabel(style)} Style`;
   code.textContent = speciesSnippet(shown);
@@ -67,8 +69,10 @@ void startSpeciesViewer({
   species,
   style: handle.style,
   stage,
-  controlsParent: stage.parentElement!,
-  fruit: stage.parentElement!.dataset.fruit === 'true',
+  controlsParent: viewerBox,
+  habit,
+  fruit: viewerBox.dataset.fruit === 'true',
+  flowers: viewerBox.dataset.flowers === 'true',
   handle,
   onShow: showSpecies,
 });

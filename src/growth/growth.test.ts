@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LEAF_GROWTH_START, extendDefinition, parseDefinition, type TreeDefinition } from '../definition';
-import { generateLightTree, generateTree, type GeometryBuffers, type TreeData } from '../generator';
+import { generateLightPlant, generatePlant, type GeometryBuffers, type PlantData, type TreeSkeleton } from '../generator';
 import { hashBytes } from '../random';
 import { birch, oak, spruce } from '../species';
 import painterly from '../styles/painterly';
@@ -9,7 +9,7 @@ import { growPositions, treeScale } from './index';
 import { withoutTipBranches } from '../../test/definitions';
 
 const def = parseDefinition({ schemaVersion: 2 });
-const data = generateTree(def, 4);
+const data = generatePlant(def, 4);
 
 const height = (positions: Float32Array) => {
   let max = 0;
@@ -97,7 +97,7 @@ const curveAt = (g: number, start: number) => {
  * itself, so its size is the ratio of its extent to its generated extent, and its grown attachment point
  * the image of the generated one under the same scaling.
  */
-function grownLeaves(data: TreeData, g: number): { size: number; base: Vec }[] {
+function grownLeaves(data: PlantData<TreeSkeleton>, g: number): { size: number; base: Vec }[] {
   const grown = growPositions(data.leaves, g);
   const per = data.leaves.positions.length / 3 / data.skeleton.leaves.length;
   return data.skeleton.leaves.map((leaf, l) => {
@@ -113,7 +113,7 @@ function grownLeaves(data: TreeData, g: number): { size: number; base: Vec }[] {
 }
 
 /** A branch's centre line as grown at `g`: the centres of its rings of grown wood vertices, base to tip. */
-function grownCentreLine(data: TreeData, path: string, g: number, grown = growPositions(data.wood, g)): Vec[] {
+function grownCentreLine(data: PlantData<TreeSkeleton>, path: string, g: number, grown = growPositions(data.wood, g)): Vec[] {
   const branch = data.skeleton.branches.find((b) => b.path === path)!;
   const { aOrigin, aLevel, aAlong } = data.wood.attributes;
   // Each ring's distinct vertices (a ring repeats its seam vertex for the UVs), by `aAlong`.
@@ -148,14 +148,14 @@ function toLine(p: Vec, line: Vec[]): number {
 const lineLength = (line: Vec[]) => line.slice(1).reduce((s, p, i) => s + dist(p, line[i]!), 0);
 
 const VISIBLE = 1e-6;
-const visibleShare = (data: TreeData, g: number) => grownLeaves(data, g).filter((l) => l.size > VISIBLE).length / data.skeleton.leaves.length;
+const visibleShare = (data: PlantData<TreeSkeleton>, g: number) => grownLeaves(data, g).filter((l) => l.size > VISIBLE).length / data.skeleton.leaves.length;
 
 describe('the leaf model: leaves ride on their growing twig from Leaf Start', () => {
   // Growth by which most leaves show: as soon as most outermost twigs are out (an oak's sprout last, ≈0.45-0.55).
   const species = { oak: [oak, 0.6], spruce: [spruce, 0.5], birch: [birch, 0.5] } as const;
   for (const [name, [s, leafy]] of Object.entries(species)) {
     const definition = parseDefinition(realistic.apply(s));
-    const data = generateTree(definition, 7);
+    const data = generatePlant(definition, 7);
 
     describe(name, () => {
       it(`shows no leaves below Leaf Start, leaves from Growth 0.5 (most by ${leafy}), and every leaf as generated at Growth 1`, () => {
@@ -199,11 +199,11 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   }
 
   it('moves the first leaves with leaves.growthStart: 0.8 shows none at 0.5, 1 shows them only at Growth 1', () => {
-    const late = generateTree(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 0.8 } }), 7);
+    const late = generatePlant(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 0.8 } }), 7);
     expect(visibleShare(late, 0.5)).toBe(0);
     expect(visibleShare(late, 0.8)).toBe(0);
     expect(visibleShare(late, 0.95)).toBeGreaterThan(0);
-    const last = generateTree(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 1 } }), 7);
+    const last = generatePlant(extendDefinition(parseDefinition(realistic.apply(oak)), { leaves: { growthStart: 1 } }), 7);
     expect(visibleShare(last, 0.999)).toBe(0);
     expect(growPositions(last.leaves, 1)).toEqual(last.leaves.positions);
   });
@@ -211,8 +211,8 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   it('staggers leaves by Seed and attach within variation.growth, so trees of one Definition differ', () => {
     const definition = extendDefinition(parseDefinition(realistic.apply(birch)), { variation: { growth: 0.2 } });
     const start = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
-    const a = generateTree(definition, 1);
-    const b = generateTree(definition, 2);
+    const a = generatePlant(definition, 1);
+    const b = generatePlant(definition, 2);
     const starts = a.growth.leaves.map((w) => w.start);
     for (const w of a.growth.leaves) {
       expect(w.start).toBeGreaterThanOrEqual(start);
@@ -225,23 +225,24 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     const mean = (xs: readonly (readonly [number, number])[]) => xs.reduce((s, x) => s + x[1], 0) / xs.length;
     expect(mean(byAttach.slice(0, byAttach.length / 2))).toBeLessThan(mean(byAttach.slice(byAttach.length / 2)));
     // Two trees of one Definition leaf out differently.
-    const share = (d: TreeData) => grownLeaves(d, 0.5).reduce((s, l) => s + l.size, 0) / d.skeleton.leaves.length;
+    const share = (d: PlantData<TreeSkeleton>) => grownLeaves(d, 0.5).reduce((s, l) => s + l.size, 0) / d.skeleton.leaves.length;
     expect(share(a)).not.toBeCloseTo(share(b), 3);
   });
 
   it('leaves the wood exactly as before at every Growth (golden hashes of the grown wood)', () => {
     // The painterly oak's were re-recorded when Painterly resized its trees for Tip Branches (ADR 0013), and again
     // when Tip Branches came to every branch level and when they started inside their parent (ADR 0021): Painterly
-    // sizes a tree by its height with them.
-    const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => TreeData, string][] = [
-      ['oak', realistic.apply(oak), generateTree, 'a1ecf30e'],
-      ['oak light', realistic.apply(oak), generateLightTree, '5bb7b820'],
-      ['spruce', realistic.apply(spruce), generateTree, '25a52c94'],
-      ['spruce light', realistic.apply(spruce), generateLightTree, 'd22f8d94'],
-      ['birch', realistic.apply(birch), generateTree, '9483abf7'],
-      ['birch light', realistic.apply(birch), generateLightTree, 'a956b5e6'],
-      ['painterly oak', painterly.apply(oak), generateTree, 'c11e355f'],
-      ['painterly oak light', painterly.apply(oak), generateLightTree, '1a9c9edb'],
+    // sized a tree by its height with them. Painterly now draws at real size (ADR 0028); at Target Height [2, 4]
+    // (the old Painterly mapping) it grows the same wood as before.
+    const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData<TreeSkeleton>, string][] = [
+      ['oak', realistic.apply(oak), generatePlant, 'a1ecf30e'],
+      ['oak light', realistic.apply(oak), generateLightPlant, '5bb7b820'],
+      ['spruce', realistic.apply(spruce), generatePlant, '25a52c94'],
+      ['spruce light', realistic.apply(spruce), generateLightPlant, 'd22f8d94'],
+      ['birch', realistic.apply(birch), generatePlant, '9483abf7'],
+      ['birch light', realistic.apply(birch), generateLightPlant, 'a956b5e6'],
+      ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, 'c11e355f'],
+      ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '1a9c9edb'],
     ];
     for (const [name, definition, generate, hash] of golden) {
       // Without Tip Branches (ADR 0019), which came later and add wood.
@@ -255,7 +256,7 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
   it('grows Leaf Masses with the same Leaf Start and curve', () => {
     const definition = parseDefinition(painterly.apply(birch));
     expect(definition.leaves.shape).toBe('mass');
-    const data = generateTree(definition, 7);
+    const data = generatePlant(definition, 7);
     const start = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
     expect(visibleShare(data, start)).toBe(0);
     expect(visibleShare(data, 0.5)).toBeGreaterThan(0.25);
@@ -265,7 +266,7 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
 
   it('grows the leaves of the Light Detail Level with the same leaf timing', () => {
     const definition = parseDefinition(realistic.apply(birch));
-    const light = generateLightTree(definition, 7);
+    const light = generateLightPlant(definition, 7);
     const start = definition.leaves.growthStart ?? DEFAULT_LEAF_GROWTH_START;
     for (const w of light.growth.leaves) {
       expect(w.start).toBeGreaterThanOrEqual(start);
@@ -284,12 +285,12 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
 });
 
 describe('the Light Detail Level grows its leaves like Full (switching detail level while growing does not pop)', () => {
-  const meanSize = (data: TreeData, g: number) => grownLeaves(data, g).reduce((s, l) => s + l.size, 0) / data.skeleton.leaves.length;
+  const meanSize = (data: PlantData<TreeSkeleton>, g: number) => grownLeaves(data, g).reduce((s, l) => s + l.size, 0) / data.skeleton.leaves.length;
   for (const [name, s] of Object.entries({ oak, spruce, birch })) {
     it(`${name}: about the same share of leaves shows, at about the same size, at every Growth`, () => {
       const definition = parseDefinition(realistic.apply(s));
-      const full = generateTree(definition, 7);
-      const light = generateLightTree(definition, 7);
+      const full = generatePlant(definition, 7);
+      const light = generateLightPlant(definition, 7);
       for (const g of [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95]) {
         expect(Math.abs(visibleShare(light, g) - visibleShare(full, g)), `visible share at ${g}`).toBeLessThan(0.25);
         expect(Math.abs(meanSize(light, g) - meanSize(full, g)), `mean size at ${g}`).toBeLessThan(0.05);

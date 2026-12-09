@@ -9,8 +9,8 @@ describe('prerendered content pages', () => {
   });
 
   it('shows the first-tree example (the typechecked first-tree.example.ts) on Getting started, escaped', () => {
-    expect(FIRST_TREE_SNIPPET).toContain("import { createTree } from '@casmo/tree.js';");
-    expect(FIRST_TREE_SNIPPET).toContain('createTree(realistic.apply(oak), { seed: 42 })');
+    expect(FIRST_TREE_SNIPPET).toContain("import { createPlant } from '@casmo/tree.js';");
+    expect(FIRST_TREE_SNIPPET).toContain('createPlant(realistic.apply(oak), { seed: 42 })');
     expect(FIRST_TREE_SNIPPET.startsWith('import')).toBe(true);
     const html = prerenderContent('/getting-started/index.html', '<pre><code><!-- first-tree --></code></pre>');
     expect(html).toContain('import * as THREE from &#39;three/webgpu&#39;;');
@@ -20,10 +20,10 @@ describe('prerendered content pages', () => {
   it('fills the home page’s Style strip and featured Species', () => {
     const html = prerenderContent('/index.html', '<div><!-- showcase-strip --></div><ul><!-- featured-species --></ul>');
     expect(html.match(/<button[^>]*class="strip-style"/g)).toHaveLength(7);
-    expect(html).toContain('href="trees/oak/"');
+    expect(html).toContain('href="plants/oak/"');
   });
 
   it('leaves other pages alone', () => {
-    expect(prerenderContent('trees/index.html', '<!-- style-sections --><!-- first-tree -->')).toBe('<!-- style-sections --><!-- first-tree -->');
+    expect(prerenderContent('plants/index.html', '<!-- style-sections --><!-- first-tree -->')).toBe('<!-- style-sections --><!-- first-tree -->');
   });
 });

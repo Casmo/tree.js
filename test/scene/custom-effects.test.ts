@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { uniform, vec4 } from 'three/tsl';
 import { PerspectiveCamera, Scene, type Node, type Renderer } from 'three/webgpu';
-import { SUGGESTED_TREE_EFFECTS, TREE_ID, TREE_MASK, type CustomTreeEffect, type TreeEffectInput } from '../../src/effects';
+import { SUGGESTED_PLANT_EFFECTS, PLANT_ID, PLANT_MASK, type CustomPlantEffect, type PlantEffectInput } from '../../src/effects';
 import { createScenePipeline, SUGGESTED_SCENE_EFFECTS, type ScenePipeline, type ScenePipelineOptions } from '../../src/scene';
 
 // SMAA loads its lookup textures through `new Image()`, which Node does not have.
@@ -14,9 +14,9 @@ const create = (options?: ScenePipelineOptions) => createScenePipeline(renderer,
 const outputsOf = (pipeline: ScenePipeline) => Object.keys(pipeline.scenePass.pass.getMRT()!.outputNodes);
 
 /** A custom effect that tints leaf pixels by a uniform amount and records every build (its input and node). */
-function tint(position: Pick<CustomTreeEffect<number>, 'before' | 'channels'> = {}) {
-  const builds: { input: TreeEffectInput; node: Node<'vec4'>; amount: { value: number } }[] = [];
-  const effect: CustomTreeEffect<number> = {
+function tint(position: Pick<CustomPlantEffect<number>, 'before' | 'channels'> = {}) {
+  const builds: { input: PlantEffectInput; node: Node<'vec4'>; amount: { value: number } }[] = [];
+  const effect: CustomPlantEffect<number> = {
     ...position,
     build(input, amount) {
       const value = uniform(amount);
@@ -31,7 +31,7 @@ function tint(position: Pick<CustomTreeEffect<number>, 'before' | 'channels'> = 
 describe('Scene Pipeline: custom Tree Effects among the built-in Tree Effects', () => {
   it('runs a custom effect after the built-in Tree Effects by default, and the Scene Effects after it', () => {
     const custom = tint();
-    const pipeline = create({ treeEffects: 'stylized' });
+    const pipeline = create({ plantEffects: 'stylized' });
     pipeline.addEffect(custom.effect, 0.5);
     expect(custom.last().input.color, 'after the grade, glow, Inner Lines and outline').not.toBe(pipeline.scenePass.color);
     expect(pipeline.pipeline.outputNode, 'no Scene Effects: the custom effect is the output').toBe(custom.last().node);
@@ -44,7 +44,7 @@ describe('Scene Pipeline: custom Tree Effects among the built-in Tree Effects', 
   it('runs a custom effect before the built-in Tree Effect it names', () => {
     const first = tint({ before: 'grade' });
     const outline = tint({ before: 'outline' });
-    const pipeline = create({ treeEffects: { outline: {} } });
+    const pipeline = create({ plantEffects: { outline: {} } });
     pipeline.addEffect(outline.effect, 0.5);
     expect(outline.last().input.color, 'nothing runs before it').toBe(pipeline.scenePass.color);
     expect(pipeline.pipeline.outputNode, 'the outline runs after it').not.toBe(outline.last().node);
@@ -58,7 +58,7 @@ describe('Scene Pipeline: custom Tree Effects among the built-in Tree Effects', 
   it("runs a custom effect after every built-in Tree Effect, the Highlight too, with before: 'end', and the Scene Effects after it", () => {
     const custom = tint({ before: 'end' });
     const underHighlight = tint();
-    const pipeline = create({ treeEffects: { ...SUGGESTED_TREE_EFFECTS.stylized, highlight: {} } });
+    const pipeline = create({ plantEffects: { ...SUGGESTED_PLANT_EFFECTS.stylized, highlight: {} } });
     pipeline.addEffect(underHighlight.effect, 0.2);
     pipeline.addEffect(custom.effect, 0.5);
     expect(pipeline.pipeline.outputNode, 'no Scene Effects: the custom effect is the output').toBe(custom.last().node);
@@ -86,13 +86,13 @@ describe('Scene Pipeline: custom Tree Effects through add, update, remove and se
     const custom = tint();
     const pipeline = create({ style: 'realistic' });
     pipeline.addEffect(custom.effect, 0.5);
-    const choices = [{ style: 'stylized' }, { style: 'low-poly' }, {}, { treeEffects: { grade: { saturation: 2 } } }, { sceneEffects: { motionBlur: {} } }] as const;
+    const choices = [{ style: 'stylized' }, { style: 'low-poly' }, {}, { plantEffects: { grade: { saturation: 2 } } }, { sceneEffects: { motionBlur: {} } }] as const;
     for (const choice of choices) {
       pipeline.set(choice);
       expect(pipeline.customEffects).toEqual([custom.effect]);
       expect(custom.last().input.mask, `${JSON.stringify(choice)}: it reads the current scene pass`).toBe(pipeline.scenePass.mask);
     }
-    pipeline.set({ treeEffects: null, sceneEffects: null });
+    pipeline.set({ plantEffects: null, sceneEffects: null });
     expect(pipeline.pipeline.outputNode, 'nothing else on: the custom effect is the output').toBe(custom.last().node);
   });
 
@@ -101,7 +101,7 @@ describe('Scene Pipeline: custom Tree Effects through add, update, remove and se
     const pipeline = create({ style: 'stylized' });
     pipeline.addEffect(custom.effect, 0.5);
     const output = pipeline.pipeline.outputNode;
-    pipeline.set({ treeEffects: { ...SUGGESTED_TREE_EFFECTS.stylized, grade: { saturation: 0.1 } }, sceneEffects: 'stylized' });
+    pipeline.set({ plantEffects: { ...SUGGESTED_PLANT_EFFECTS.stylized, grade: { saturation: 0.1 } }, sceneEffects: 'stylized' });
     expect(pipeline.pipeline.outputNode).toBe(output);
     expect(custom.builds).toHaveLength(1);
   });
@@ -151,29 +151,29 @@ describe('Scene Pipeline: custom Tree Effects and the channel-set rule (ADR 0009
     pipeline.addEffect(custom.effect, 0.5);
     expect(pipeline.scenePass).toBe(pass);
     expect(outputsOf(pipeline)).toEqual(outputs);
-    expect(custom.last().input.treeId).toBeUndefined();
+    expect(custom.last().input.plantId).toBeUndefined();
     expect(custom.last().input.normal).toBeUndefined();
   });
 
   it('adds the channels a custom effect declares, gives them to it, and drops them with it', () => {
-    const custom = tint({ channels: { treeId: true, normal: true } });
-    const pipeline = create({ treeEffects: 'realistic', sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.realistic, godrays: undefined } });
-    expect(outputsOf(pipeline)).toEqual(['output', TREE_MASK]);
+    const custom = tint({ channels: { plantId: true, normal: true } });
+    const pipeline = create({ plantEffects: 'realistic', sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.realistic, godrays: undefined } });
+    expect(outputsOf(pipeline)).toEqual(['output', PLANT_MASK]);
     pipeline.addEffect(custom.effect, 0.5);
-    expect(outputsOf(pipeline).sort()).toEqual(['normal', 'output', TREE_ID, TREE_MASK].sort());
-    expect(custom.last().input.treeId).toBe(pipeline.scenePass.treeId);
+    expect(outputsOf(pipeline).sort()).toEqual(['normal', 'output', PLANT_ID, PLANT_MASK].sort());
+    expect(custom.last().input.plantId).toBe(pipeline.scenePass.plantId);
     expect(custom.last().input.normal).toBe(pipeline.scenePass.normal);
 
     pipeline.removeEffect(custom.effect);
-    expect(outputsOf(pipeline)).toEqual(['output', TREE_MASK]);
+    expect(outputsOf(pipeline)).toEqual(['output', PLANT_MASK]);
   });
 
   it('never hands an undeclared channel to a custom effect, even when a built-in effect has it on', () => {
     const custom = tint({ channels: { normal: true } });
     const pipeline = create({ style: 'low-poly' });
     pipeline.addEffect(custom.effect, 0.5);
-    expect(pipeline.scenePass.treeId).toBeDefined();
-    expect(custom.last().input.treeId).toBeUndefined();
+    expect(pipeline.scenePass.plantId).toBeDefined();
+    expect(custom.last().input.plantId).toBeUndefined();
     expect(custom.last().input.normal).toBe(pipeline.scenePass.normal);
   });
 });

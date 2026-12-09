@@ -1,8 +1,8 @@
 // Small DOM controls bound to the editor store: they write through the store and re-read on every
 // change (so undo, imports and other panels keep them in sync). Parameter panels build on these.
-// A rejected value (TreeDefinitionError) marks the input aria-invalid and shows the message under
+// A rejected value (DefinitionError) marks the input aria-invalid and shows the message under
 // the control (and in the status line) until the value is fixed or changed elsewhere.
-import { TreeDefinitionError } from '@casmo/tree.js';
+import { DefinitionError } from '@casmo/tree.js';
 import { getAt, setAt } from '../definition-path';
 import type { EditorState, EditorStore } from '../store';
 import type { Field } from './fields';
@@ -10,7 +10,7 @@ import type { PanelContext } from './types';
 
 export interface NumberControlOptions {
   label: string;
-  /** DOM id (also used by tests), e.g. "trunk.length". */
+  /** DOM id (also used by tests), e.g. "tree.trunk.length". */
   id: string;
   min: number;
   max: number;
@@ -154,7 +154,7 @@ export function numberControl(context: PanelContext, options: NumberControlOptio
   return row.row;
 }
 
-/** A number control for one Definition parameter, addressed by a dotted path ("trunk.length", "branches.0.count"). */
+/** A number control for one Definition parameter, addressed by a dotted path ("tree.trunk.length", "tree.branches.0.count"). */
 export function definitionNumber(
   context: PanelContext,
   path: string,
@@ -170,7 +170,7 @@ export function definitionNumber(
   });
 }
 
-/** Replaces the parameter at `path` (throws TreeDefinitionError when the result is invalid). */
+/** Replaces the parameter at `path` (throws DefinitionError when the result is invalid). */
 export function setDefinitionValue(store: EditorStore, path: string, value: unknown): void {
   store.set({ definition: setAt(store.state.definition, path, value) });
 }
@@ -192,6 +192,33 @@ export function textControl(
   return row.row;
 }
 
+/** A drop-down over any state value: `labels` gives the text a choice shows instead of its value, where given. */
+export function choiceControl(
+  context: PanelContext,
+  options: {
+    id: string;
+    label: string;
+    choices: readonly string[];
+    labels?: Readonly<Record<string, string>>;
+    /** An extra first option (e.g. "not set") with this value. */
+    notSet?: string;
+    get(state: EditorState): string;
+    set(store: EditorStore, value: string): void;
+  },
+): HTMLElement {
+  const select = document.createElement('select');
+  if (options.notSet !== undefined) select.add(new Option('not set', options.notSet));
+  for (const choice of options.choices) select.add(new Option(options.labels?.[choice] ?? choice, choice));
+  const row = controlRow(context, options.id, options.label, select);
+  row.row.classList.add('wide');
+  select.addEventListener('change', () => attempt(context, row, () => options.set(context.store, select.value)));
+  follow(context, row.row, options.get, (value) => {
+    select.value = value;
+    row.showError(null);
+  });
+  return row.row;
+}
+
 /**
  * A drop-down for one Definition parameter. An optional field with `absent` '' also offers "not set",
  * which removes the field; with `absent` one of the choices, an absent field shows that choice.
@@ -205,17 +232,27 @@ export function definitionChoice(
   absent?: string,
   labels?: Readonly<Record<string, string>>,
 ): HTMLElement {
-  const select = document.createElement('select');
   const notSet = absent !== undefined && !choices.includes(absent);
-  if (notSet) select.add(new Option('not set', absent));
-  for (const choice of choices) select.add(new Option(labels?.[choice] ?? choice, choice));
-  const row = controlRow(context, path, label, select);
-  row.row.classList.add('wide');
-  select.addEventListener('change', () =>
-    attempt(context, row, () => setDefinitionValue(context.store, path, notSet && select.value === absent ? undefined : select.value)),
-  );
-  follow(context, row.row, (state) => (getAt(state.definition, path) as string | undefined) ?? absent ?? '', (value) => {
-    select.value = value;
+  return choiceControl(context, {
+    id: path,
+    label,
+    choices,
+    labels,
+    notSet: notSet ? absent : undefined,
+    get: (state) => (getAt(state.definition, path) as string | undefined) ?? absent ?? '',
+    set: (store, value) => setDefinitionValue(store, path, notSet && value === absent ? undefined : value),
+  });
+}
+
+/** A checkbox over any boolean state value. */
+export function toggleControl(context: PanelContext, options: { id: string; label: string; get(state: EditorState): boolean; set(store: EditorStore, value: boolean): void }): HTMLElement {
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  const row = controlRow(context, options.id, options.label, input);
+  row.row.classList.add('checkbox');
+  input.addEventListener('change', () => attempt(context, row, () => options.set(context.store, input.checked)));
+  follow(context, row.row, options.get, (value) => {
+    input.checked = value;
     row.showError(null);
   });
   return row.row;
@@ -226,18 +263,12 @@ export function definitionChoice(
  * `absent` removes the field, so an untouched Definition stays as it was.
  */
 export function definitionToggle(context: PanelContext, path: string, label: string, absent?: boolean): HTMLElement {
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  const row = controlRow(context, path, label, input);
-  row.row.classList.add('checkbox');
-  input.addEventListener('change', () =>
-    attempt(context, row, () => setDefinitionValue(context.store, path, input.checked === absent ? undefined : input.checked)),
-  );
-  follow(context, row.row, (state) => (getAt(state.definition, path) as boolean | undefined) ?? absent ?? false, (value) => {
-    input.checked = value;
-    row.showError(null);
+  return toggleControl(context, {
+    id: path,
+    label,
+    get: (state) => (getAt(state.definition, path) as boolean | undefined) ?? absent ?? false,
+    set: (store, checked) => setDefinitionValue(store, path, checked === absent ? undefined : checked),
   });
-  return row.row;
 }
 
 /** A colour picker (`#rrggbb`) for one Definition parameter; the preview follows while picking. */
@@ -317,7 +348,7 @@ function bareFieldControl(context: PanelContext, field: Field, path: string): HT
 }
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof TreeDefinitionError) return error.message.replace(/^Invalid Tree Definition: /, '');
+  if (error instanceof DefinitionError) return error.message.replace(/^Invalid Plant Definition: /, '');
   return error instanceof Error ? error.message : String(error);
 }
 

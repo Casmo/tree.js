@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { sceneWind, Wind as WindObject, type Forest as ForestObject, type ForestTree, type Vec3 } from '../../src/index';
+import { sceneWind, Wind as WindObject, type Forest as ForestObject, type ForestPlant, type Vec3 } from '../../src/index';
 import { Forest } from '../../src/react';
 import { trunkHeight } from '../../src/generator';
 import { PerspectiveCamera } from 'three/webgpu';
@@ -12,7 +12,7 @@ type Renderer = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 /** A stand-in WebGPURenderer: the test renderer's default is the classic WebGLRenderer, which tree.js refuses (ADR 0002). */
 const gl = async () => ({ render() {}, setSize() {}, setPixelRatio() {}, isWebGPURenderer: true }) as never;
 
-const definition = { schemaVersion: 2, branches: [{ count: 2 }], leaves: { count: 2 } };
+const definition = { schemaVersion: 4, habit: 'tree' as const, tree: { branches: [{ count: 2 }] }, leaves: { count: 2 } };
 
 let renderer: Renderer | undefined;
 afterEach(async () => {
@@ -37,7 +37,7 @@ describe('<Forest> (React Three Fiber)', () => {
     const forest = sceneForest(renderer);
     expect(forest.seed).toBe(5);
     expect(forest.variants).toHaveLength(2);
-    expect(forest.trees.map((t) => t.key)).toEqual(['a', 'b']);
+    expect(forest.plants.map((t) => t.key)).toEqual(['a', 'b']);
     expect(forest.get('b')!.placement.position).toEqual([3, 0, 0]);
   });
 
@@ -47,7 +47,7 @@ describe('<Forest> (React Three Fiber)', () => {
     const c = { id: 'c', position: [6, 0, 0] as Vec3 };
     renderer = await ReactThreeTestRenderer.create(<Forest definition={definition} placements={[a, b, c]} growth={0.6} />, { gl });
     const forest = sceneForest(renderer);
-    const [treeA, treeB, treeC] = forest.trees as ForestTree[];
+    const [treeA, treeB, treeC] = forest.plants as ForestPlant[];
     const stateA = forest.instanceState(treeA!);
     const stateC = forest.instanceState(treeC!);
     const writes = watchWrites([treeA!, treeC!]);
@@ -56,7 +56,7 @@ describe('<Forest> (React Three Fiber)', () => {
     const d = { id: 'd', position: [9, 0, 0] as Vec3 };
     await renderer.update(<Forest definition={definition} placements={[{ ...a }, { ...c }, d]} growth={0.6} />);
     expect(sceneForest(renderer)).toBe(forest);
-    expect(forest.trees.map((t) => t.key)).toEqual(['a', 'c', 'd']);
+    expect(forest.plants.map((t) => t.key)).toEqual(['a', 'c', 'd']);
     expect(forest.get('a')).toBe(treeA);
     expect(forest.get('c')).toBe(treeC);
     expect(forest.get('b')).toBeUndefined();
@@ -122,7 +122,7 @@ describe('<Forest> (React Three Fiber)', () => {
     const after = sceneForest(renderer);
     expect(after).not.toBe(before);
     expect(after.variants).toHaveLength(3);
-    expect(after.trees.map((t) => t.key)).toEqual(['a']);
+    expect(after.plants.map((t) => t.key)).toEqual(['a']);
     expect(disposals).toBe(1);
 
     await renderer.update(<Forest definition={definition} variants={3} seed={9} placements={placements} />);
@@ -185,7 +185,7 @@ describe('<Forest> (React Three Fiber)', () => {
   });
 
   it('renders Fruit on every tree with a third mesh per Variant, which follows the shadow props', async () => {
-    const fruiting = { ...definition, schemaVersion: 3, fruit: { type: 'round' as const, count: 2 } };
+    const fruiting = { ...definition, schemaVersion: 4, fruit: { type: 'round' as const, count: 2 } };
     const placements = Array.from({ length: 40 }, (_, i) => ({ position: [i * 2, 0, 0] as Vec3 }));
     renderer = await ReactThreeTestRenderer.create(
       <Forest definition={fruiting} variants={1} placements={placements} castShadow={false} />,
@@ -211,7 +211,7 @@ describe('<Forest> (React Three Fiber)', () => {
     expect(withLod).not.toBe(plain);
     expect(disposals).toBe(1);
     expect(withLod.lod).toMatchObject({ light: 30, impostor: 90, fade: 0.2, camera: null });
-    expect(withLod.trees.map((t) => t.key)).toEqual(['a']);
+    expect(withLod.plants.map((t) => t.key)).toEqual(['a']);
 
     await renderer.update(<Forest definition={definition} variants={1} placements={placements} lod={false} />);
     const off = sceneForest(renderer);
@@ -313,7 +313,7 @@ describe('<Forest> (React Three Fiber)', () => {
 });
 
 /** Counts how often these trees' Growth or Season is written (each write rewrites their instance data). */
-function watchWrites(trees: ForestTree[]): () => number {
+function watchWrites(trees: ForestPlant[]): () => number {
   let count = 0;
   for (const tree of trees) {
     for (const prop of ['growth', 'season'] as const) {

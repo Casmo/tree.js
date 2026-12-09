@@ -18,13 +18,14 @@ import {
   type UniformNode,
 } from 'three/webgpu';
 import { atomicAdd, atomicLoad, atomicStore, float, Fn, If, instanceIndex, screenCoordinate, select, storage, uint, uniform, varying, vec4 } from 'three/tsl';
+import { isShadowPass } from '../renderer';
 import { DetailLevel, DITHER_SIZE, MIN_LOD_SCALE } from './lod';
 import { drawsDetailLevel, INSTANCE_STRIDE, type LevelInstance } from './nodes';
 
 /** Detail Levels a Variant can draw: Full, Light and Impostor. Lists and draw arguments have room for all three. */
 export const LEVEL_COUNT = 3;
-/** Meshes (materials) one Detail Level draws at most: wood, leaves and Fruit. */
-export const MAX_LEVEL_PARTS = 3;
+/** Meshes (materials) one Detail Level draws at most: wood, leaves, Fruit and Flowers, and those of a Dressed Variant's Climber. */
+export const MAX_LEVEL_PARTS = 8;
 /** u32s per indexed indirect draw: indexCount, instanceCount, firstIndex, baseVertex, firstInstance. */
 const ARGS_STRIDE = 5;
 /** vec4s per tree in the GPU tree data: rotation, state (as the instance data), position. */
@@ -104,6 +105,8 @@ export class VariantLevels {
   private readonly listNode: StorageBufferNode<'uint'>;
   private readonly ditherNode: StorageBufferNode<'float'>;
   private readonly countNode = uniform(0, 'uint');
+  /** The farthest level this Variant's trees may draw at (below the Forest's `farthest`), see `cap`. */
+  private readonly capNode = uniform(DetailLevel.Impostor, 'uint');
   private readonly levelOf = new WeakMap<object, DetailLevel>();
   private computeNodes: ComputeNode[];
   /** Bumped whenever the trees change (data, count, capacity): the levels must be selected again. */
@@ -155,6 +158,20 @@ export class VariantLevels {
 
   set count(value: number) {
     this.countNode.value = value;
+    this.version++;
+  }
+
+  /**
+   * The farthest Detail Level this Variant's trees draw at, on top of the Forest's `farthest`: a Dressed
+   * Variant draws Light instead of an Impostor while the Forest's Climber Growth animates (ADR 0032).
+   */
+  get cap(): DetailLevel {
+    return this.capNode.value as DetailLevel;
+  }
+
+  set cap(level: DetailLevel) {
+    if (this.capNode.value === level) return;
+    this.capNode.value = level;
     this.version++;
   }
 
@@ -349,8 +366,9 @@ export class VariantLevels {
             amount.assign(0);
           });
         // Nothing beyond the farthest level that can be drawn (no Impostors yet: Light, not faded).
-        If(level.greaterThanEqual(farthest), () => {
-          level.assign(farthest);
+        const limit = select(farthest.lessThan(this.capNode), farthest, this.capNode);
+        If(level.greaterThanEqual(limit), () => {
+          level.assign(limit);
           amount.assign(0);
         });
         const nearer = float(1).sub(amount);
@@ -371,11 +389,6 @@ export class VariantLevels {
 
     return [reset, select_, copyCounts];
   }
-}
-
-/** Whether a render is a shadow pass (three draws shadow maps with a shadow override material). */
-function isShadowPass(scene: Scene | null): boolean {
-  return (scene?.overrideMaterial as { isShadowPassMaterial?: boolean } | null | undefined)?.isShadowPassMaterial === true;
 }
 
 /**

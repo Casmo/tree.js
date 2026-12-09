@@ -82,7 +82,7 @@ describe('Crown Shape presets', () => {
       expect(next[0]).toMatchObject({ count: level.count, start: level.start, end: level.end });
       expect(next[0]!.lengthProfile).toBeDefined();
       expect(next[0]).toEqual(shaped(id));
-      expect(() => parseDefinition({ ...DEFAULT_DEFINITION, branches: next })).not.toThrow();
+      expect(() => parseDefinition({ ...DEFAULT_DEFINITION, tree: { ...DEFAULT_DEFINITION.tree, branches: next } })).not.toThrow();
     }
     expect(branches[0]).toEqual(level); // never mutated
   });

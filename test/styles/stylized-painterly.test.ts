@@ -20,7 +20,7 @@ import { ENCHANTED } from '../../src/styles/enchanted/recipe';
 import enchanted from '../../src/styles/enchanted';
 import painterly from '../../src/styles/painterly';
 import { SUGGESTED_MATERIAL_FEATURES } from '../../src/styles/material-features';
-import { SUGGESTED_TREE_EFFECTS } from '../../src/effects/suggested';
+import { SUGGESTED_PLANT_EFFECTS } from '../../src/effects/suggested';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene/suggested';
 
 const style = await import('../../src/styles/stylized-painterly');
@@ -28,8 +28,8 @@ const stylizedPainterly = style.default;
 
 /** The shape fields of a Definition: everything but its look (leaves, materials), colours and name. */
 const twistOf = (d: TreeDefinition) => ({
-  trunk: { twist: d.trunk.twist, twists: d.trunk.twists, twistStyle: d.trunk.twistStyle, spin: d.trunk.spin, twistCurve: d.trunk.twistCurve },
-  branches: d.branches.map((b) => ({ twist: b.twist, twists: b.twists, twistStyle: b.twistStyle, spin: b.spin, twistCurve: b.twistCurve, followTwist: b.followTwist })),
+  trunk: { twist: d.tree.trunk.twist, twists: d.tree.trunk.twists, twistStyle: d.tree.trunk.twistStyle, spin: d.tree.trunk.spin, twistCurve: d.tree.trunk.twistCurve },
+  branches: d.tree.branches.map((b) => ({ twist: b.twist, twists: b.twists, twistStyle: b.twistStyle, spin: b.spin, twistCurve: b.twistCurve, followTwist: b.followTwist })),
 });
 const withoutTwist = <T extends object>(part: T) => {
   const copy = { ...part } as Record<string, unknown>;
@@ -60,7 +60,7 @@ describe('stylized-painterly Style: registration', () => {
 
   it('has suggestions: Painterly’s Material Features, Tree Effects and Scene Effects', () => {
     expect(SUGGESTED_MATERIAL_FEATURES['stylized-painterly']).toEqual(SUGGESTED_MATERIAL_FEATURES.painterly);
-    expect(SUGGESTED_TREE_EFFECTS['stylized-painterly']).toEqual(SUGGESTED_TREE_EFFECTS.painterly);
+    expect(SUGGESTED_PLANT_EFFECTS['stylized-painterly']).toEqual(SUGGESTED_PLANT_EFFECTS.painterly);
     expect(SUGGESTED_SCENE_EFFECTS['stylized-painterly']).toEqual(SUGGESTED_SCENE_EFFECTS.painterly);
   });
 });
@@ -86,19 +86,17 @@ describe('stylized-painterly Style: the painted look', () => {
     expect(definition.materials.leaf).toEqual(reference.materials.leaf);
     expect(definition.materials.bark).toEqual(reference.materials.bark);
     expect(definition.materials.bark.map).toMatch(/^painterly\//);
-    // (Leaf size aside: Painterly also shrinks the whole tree.)
-    expect({ ...definition.leaves, size: 0 }).toEqual({ ...reference.leaves, size: 0 });
+    expect(definition.leaves).toEqual(reference.leaves);
     // The Species' own colours and Season: no Leaf Palettes, no Inner Glow.
     expect(definition.season).toEqual(reference.season);
     expect(definition.season.leafPalettes).toBeUndefined();
     expect(definition.materials.innerGlow).toBeUndefined();
   });
 
-  it('keeps real sizes (no Painterly height compression)', () => {
+  it('keeps real sizes', () => {
     const definition = stylizedPainterly.apply(oak);
-    expect(definition.styleScale).toBeUndefined();
-    expect(definition.trunk.length).toBe(oak.trunk.length);
-    expect(definition.trunk.radius).toBe(oak.trunk.radius);
+    expect(definition.tree.trunk.length).toBe(oak.trunk.length);
+    expect(definition.tree.trunk.radius).toBe(oak.trunk.radius);
   });
 });
 
@@ -107,11 +105,11 @@ describe('stylized-painterly Style: Enchanted’s shapes', () => {
     const definition = stylizedPainterly.apply(species);
     const reference = enchanted.apply(species);
     expect(twistOf(definition)).toEqual(twistOf(reference));
-    expect(definition.trunk.twistStyle).toBe('snake');
-    expect(definition.branches[0]).toMatchObject(ENCHANTED.twist[species.form].level1);
+    expect(definition.tree.trunk.twistStyle).toBe('snake');
+    expect(definition.tree.branches[0]).toMatchObject(ENCHANTED.twist[species.form].level1);
     // Every other shape field is the Species' own, as in Enchanted.
-    expect(withoutTwist(definition.trunk)).toEqual(withoutTwist(reference.trunk));
-    expect(definition.branches.map(withoutTwist)).toEqual(reference.branches.map(withoutTwist));
+    expect(withoutTwist(definition.tree.trunk)).toEqual(withoutTwist(reference.tree.trunk));
+    expect(definition.tree.branches.map(withoutTwist)).toEqual(reference.tree.branches.map(withoutTwist));
   });
 
   it('its own Definitions have the Enchanted trunks, branch levels and Roots, in Painterly’s look', () => {
@@ -119,10 +117,10 @@ describe('stylized-painterly Style: Enchanted’s shapes', () => {
       const own = style[form];
       const shape = enchanted[form];
       expect(parseDefinition(own)).toEqual(own);
-      expect(withoutTwist(own.trunk)).toEqual(withoutTwist(shape.trunk));
+      expect(withoutTwist(own.tree.trunk)).toEqual(withoutTwist(shape.tree.trunk));
       expect(twistOf(own)).toEqual(twistOf(shape));
-      expect(own.branches.map(withoutTwist)).toEqual(shape.branches.map(withoutTwist));
-      expect(own.roots && withoutTwist(own.roots)).toEqual(shape.roots && withoutTwist(shape.roots));
+      expect(own.tree.branches.map(withoutTwist)).toEqual(shape.tree.branches.map(withoutTwist));
+      expect(own.tree.roots && withoutTwist(own.tree.roots)).toEqual(shape.tree.roots && withoutTwist(shape.tree.roots));
       expect(own.materials.shading).toBe('stylized-painted');
       expect(own.leaves.shape).toBe('mass');
       expect(own.leaves.type).toBe(painterly[form].leaves.type);
@@ -138,7 +136,7 @@ describe('stylized-painterly Style: Enchanted’s shapes', () => {
       const again = stylizedPainterly.apply(style[form]);
       const shape = enchanted.apply(enchanted[form]);
       expect(twistOf(again)).toEqual(twistOf(shape));
-      expect(again.branches.map(withoutTwist)).toEqual(shape.branches.map(withoutTwist));
+      expect(again.tree.branches.map(withoutTwist)).toEqual(shape.tree.branches.map(withoutTwist));
       expect(again.leaves.shape).toBe('mass');
     }
   });
@@ -151,9 +149,9 @@ describe('stylized-painterly Style: Enchanted’s shapes', () => {
     expect(definition.materials.bark.map).toMatch(/^painterly\//);
   });
 
-  it('Painterly re-applied to a Stylized Painterly tree shrinks it (it is not Painterly-sized)', () => {
+  it('Painterly re-applied to a Stylized Painterly tree keeps its real size', () => {
     const definition = painterly.apply(stylizedPainterly.apply(oak));
-    expect(definition.styleScale).toBeLessThan(1);
+    expect(definition.tree.trunk.length).toBe(oak.trunk.length);
   });
 
   it.each(['broadleaf', 'conifer'] as const)('grows its %s with painted Leaf Masses', (form) => {

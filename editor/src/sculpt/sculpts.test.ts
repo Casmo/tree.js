@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { Euler, Quaternion, Vector3 } from 'three/webgpu';
-import { createTree, hashTreeData, parseDefinition, type SkeletonBranch, type TreeDefinition } from '@casmo/tree.js';
-import { clearSculpts, deleteBranch, moveBranch, paintLeaves, removeSculpt } from './sculpts';
+import { createTree, hashPlantData, parseDefinition, type SkeletonBranch, type PlantDefinition } from '@casmo/tree.js';
+import { clearSculpts, cutBranch, moveBranch, paintLeaves, removeSculpt } from './sculpts';
 
 /** The generated data of a tree (public API: what `createTree` grows). */
-const treeData = (definition: TreeDefinition, seed: number) => createTree(definition, { seed }).data;
+const treeData = (definition: PlantDefinition, seed: number) => createTree(definition, { seed }).data;
 
 const def = parseDefinition({ schemaVersion: 2 });
 const paths = (definition: typeof def, seed: number) => treeData(definition, seed).skeleton.branches.map((b) => b.path);
 
 describe('Sculpt edits', () => {
   it('deleting a branch removes it and everything on it, on the current Seed only', () => {
-    const edited = deleteBranch(def, 3, '0.1');
+    const edited = cutBranch(def, 3, '0.1');
     expect(paths(edited, 3)).not.toContain('0.1');
     expect(paths(edited, 3).some((p) => p.startsWith('0.1.'))).toBe(false);
     expect(paths(edited, 3)).toContain('0.2');
-    expect(hashTreeData(treeData(edited, 4))).toBe(hashTreeData(treeData(def, 4)));
+    expect(hashPlantData(treeData(edited, 4))).toBe(hashPlantData(treeData(def, 4)));
   });
 
   it('each move turns (and stretches) the branch as it looks now, with everything on it', () => {
@@ -27,7 +27,7 @@ describe('Sculpt edits', () => {
       ['0.2', new Euler(0.1, 0, 0.6), 1],
       ['0.2', new Euler(0, -0.4, 0), 1.1],
     ];
-    let definition: TreeDefinition = def;
+    let definition: PlantDefinition = def;
     for (const [path, euler, scale] of turns) {
       const before = treeData(definition, seed).skeleton.branches;
       const rotation = new Quaternion().setFromEuler(euler);
@@ -45,14 +45,14 @@ describe('Sculpt edits', () => {
       }
     }
     // Repeated moves of the same branch stay one Sculpt where that gives the same tree.
-    expect(definition.sculpts.length).toBeLessThan(turns.length);
+    expect(definition.tree.sculpts.length).toBeLessThan(turns.length);
   });
 
   it('painting sets the leaf coverage of branches; painting full coverage back restores the tree', () => {
     const seed = 3;
     const leafy = treeData(def, seed).skeleton.leaves;
     const branches = [...new Set(leafy.map((l) => l.branch))].slice(0, 6);
-    const on = (definition: TreeDefinition) =>
+    const on = (definition: PlantDefinition) =>
       treeData(definition, seed).skeleton.leaves.filter((l) => branches.includes(l.branch)).length;
     const before = on(def);
 
@@ -62,16 +62,16 @@ describe('Sculpt edits', () => {
     const half = paintLeaves(bare, seed, branches, 0.5);
     expect(on(half)).toBeGreaterThan(0);
     expect(on(half)).toBeLessThan(before);
-    expect(half.sculpts).toHaveLength(branches.length); // repainting replaces, it does not pile up
+    expect(half.tree.sculpts).toHaveLength(branches.length); // repainting replaces, it does not pile up
 
     const restored = paintLeaves(half, seed, branches, 1);
-    expect(restored.sculpts).toEqual([]);
-    expect(hashTreeData(treeData(restored, seed))).toBe(hashTreeData(treeData(def, seed)));
+    expect(restored.tree.sculpts).toEqual([]);
+    expect(hashPlantData(treeData(restored, seed))).toBe(hashPlantData(treeData(def, seed)));
   });
 
   it('removes one Sculpt, or clears those of one Seed only', () => {
-    const edited = deleteBranch(deleteBranch(deleteBranch(def, 3, '0.1'), 4, '0.2'), 3, '0.3');
-    expect(removeSculpt(edited, 1).sculpts.map((s) => s.path)).toEqual(['0.1', '0.3']);
-    expect(clearSculpts(edited, 3).sculpts).toEqual([{ seed: 4, path: '0.2', action: 'delete' }]);
+    const edited = cutBranch(cutBranch(cutBranch(def, 3, '0.1'), 4, '0.2'), 3, '0.3');
+    expect(removeSculpt(edited, 1).tree.sculpts.map((s) => s.path)).toEqual(['0.1', '0.3']);
+    expect(clearSculpts(edited, 3).tree.sculpts).toEqual([{ seed: 4, path: '0.2', action: 'cut' }]);
   });
 });

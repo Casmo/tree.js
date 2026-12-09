@@ -1,0 +1,20 @@
+# Climber Sculpts follow Strands, and Clear Zones ride the Host
+
+Decided in [Sculpts on Climbers: what a Sculpt means across a Re-route](https://github.com/Casmo/tree.js/issues/195). A Climber depends on its Seed and on a Host that is given only at runtime and may change (ADR 0024, ADR 0030), so a Sculpt cannot be addressed by a branch path on a fixed shape as on Trees (ADR 0003).
+
+- **Address: Strand + distance, Seed-bound.** A Climber Sculpt names a Strand (a Leader, or a Side Strand of a Leader) and an arc-length distance along it. It stays tied to the Seed only, as on Trees, so it follows "the same Strand" on any Host. On a very different Host it may land somewhere else, or nowhere.
+- **Tools: Cut, Leaves, Move on free parts.** **Cut** prunes a Strand from its point onward, together with the Side Strands growing past that point (distance 0 removes the whole Strand). **Leaves** sets the leaf coverage from its point onward. **Move** rotates and scales only a free part of a Strand (a Curtain, or a Strand strung through the air) from its last cling, and the moved part still sways from that cling. A clinging part is never moved: cling wins, as in ADR 0028.
+- **Across a Re-route: reapplied, or dormant.** Sculpts are a pure pass after every routing, including every per-Strand replay, so a Re-route reapplies them to the new Strand shape. A Sculpt whose point does not exist on the current routing (the Strand is shorter or gone, or a Move's part now clings) is a **Dormant Sculpt**. It is kept in the Definition, does nothing, and acts again once the Strand reaches that point. The shrink-back/grow-out transition plays as normal, and Cut parts never grow out. The guarantee of ADR 0030 holds: a settled sculpted Climber is identical to a fresh `createPlant` with the same Definition (Sculpts included), Seed and Host.
+- **Clear Zones belong to the Host, not to Sculpts.** For "leave this window free" the app passes `host.clear`: any Object3Ds, read by their world bounds (a box, or a sphere for sphere geometry), which may be invisible proxies. During routing a Strand stops where it would enter a Clear Zone, as if pruned, and does not bend around it. That keeps the rest of the plant unchanged and keeps the replay per Strand cheap. Adding, moving or removing a Clear Zone is a Host change: the Host Watch sees it, a Re-route follows, and the ivy shrinks back from a newly cleared window. A Clear Zone works on any Host, host Trees included.
+- **Tree Editor.** You sculpt a Climber on the editor's preview Host (pick a Strand, then Cut, Leaves or Move a free part). The Sculpt panel lists Dormant Sculpts greyed out ("not reached on this Host"), and you can delete them. You can drop Clear Zones as boxes on the preview Host. They are preview-only and never saved in the Definition, but the exported code includes them in the host snippet.
+
+## Considered Options
+
+- **A Sculpt at a position on the Host**: tied to Seed and Host, useless on any other Host, and fragile when the Host changes shape. Its useful part ("keep this spot free") became the Clear Zone. **No Sculpts on Climbers**: leaves no way to remove one bad Strand.
+- **Cut and Leaves only**: tidy, but Curtains could not be posed. **A Guide Sculpt (a private attractor)**: it would re-route the Strand and is close to an Attachment Point.
+- **Freeze sculpted Strands during a Re-route**: they would float off a moved Host and break the "settled = fresh createPlant" guarantee. **Delete Sculpts that no longer resolve**: a passing Host change would destroy hand work for good.
+- **Strands bend around Clear Zones**: looks more natural, but shifts Strands far from the zone, so one zone change moves much more of the plant. **Exact mesh volumes**: precise, but costs more and needs closed meshes.
+
+## Consequences
+
+Strand identities (Leader index, Side Strand index along its Leader) and arc lengths must be stable for a given Definition, Seed and Host, so generator changes that renumber Strands need a schema version bump and a migration, as for branch paths.

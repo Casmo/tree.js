@@ -40,7 +40,7 @@ describe('ScenePipeline: motion blur', () => {
   it('requests the Wind-aware velocity channel while motion blur is on, and drops it when it goes off', () => {
     const pipeline = create();
     expect(outputsOf(pipeline)).not.toContain(WIND_VELOCITY);
-    pipeline.set({ treeEffects: 'realistic', sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.realistic, motionBlur: {} } });
+    pipeline.set({ plantEffects: 'realistic', sceneEffects: { ...SUGGESTED_SCENE_EFFECTS.realistic, motionBlur: {} } });
     expect(outputsOf(pipeline)).toContain(WIND_VELOCITY);
     expect(pipeline.scenePass.velocity).toBeDefined();
     pipeline.set({ style: 'realistic' });
@@ -50,12 +50,12 @@ describe('ScenePipeline: motion blur', () => {
   it('only updates uniforms when its numbers change, and frees its render target on a rebuild and on dispose()', () => {
     // After the Tree Effects, the colour so far is rendered to a texture (an RTT node) to sample along the motion.
     const disposed = vi.spyOn(RTTNode.prototype, 'dispose');
-    const pipeline = createScenePipeline(renderer, new Scene(), new PerspectiveCamera(), { treeEffects: 'realistic', sceneEffects: { motionBlur: {} } });
+    const pipeline = createScenePipeline(renderer, new Scene(), new PerspectiveCamera(), { plantEffects: 'realistic', sceneEffects: { motionBlur: {} } });
     const graph = pipeline.pipeline.outputNode;
-    pipeline.set({ treeEffects: 'realistic', sceneEffects: { motionBlur: { strength: 2, samples: 4 } } });
+    pipeline.set({ plantEffects: 'realistic', sceneEffects: { motionBlur: { strength: 2, samples: 4 } } });
     expect(pipeline.pipeline.outputNode).toBe(graph);
     expect(disposed).not.toHaveBeenCalled();
-    pipeline.set({ treeEffects: 'realistic', sceneEffects: { motionBlur: {}, toneMapping: {} } });
+    pipeline.set({ plantEffects: 'realistic', sceneEffects: { motionBlur: {}, toneMapping: {} } });
     expect(disposed).toHaveBeenCalledTimes(1);
     pipeline.dispose();
     expect(disposed).toHaveBeenCalledTimes(2);

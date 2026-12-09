@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { TreeEditorState } from './editor-state';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -7,7 +8,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store } = window.treeEditor;
-    return { status, error, state: store?.state };
+    return { status, error, state: store?.state as TreeEditorState | undefined };
   });
 }
 
@@ -27,7 +28,7 @@ test('undo/redo every edit with the keyboard shortcuts and the buttons', async (
   // Focus outside the fields, then use the shortcuts.
   await page.locator('#preview canvas').click();
   await page.keyboard.press('Control+z');
-  expect(await state(page)).toMatchObject({ source: 'broadleaf/low-poly', growth: 0.4, definition: { trunk: { length: 4.2 } } });
+  expect(await state(page)).toMatchObject({ source: 'broadleaf/low-poly', growth: 0.4, definition: { tree: { trunk: { length: 4.2 } } } });
   await expect(page.getByLabel('Species', { exact: true })).toHaveValue('broadleaf');
   await page.keyboard.press('Control+z');
   expect((await state(page)).growth).toBe(1);
@@ -37,11 +38,11 @@ test('undo/redo every edit with the keyboard shortcuts and the buttons', async (
   await page.getByLabel('Trunk length').focus();
   await page.keyboard.press('Control+z');
   expect(await state(page)).toEqual(initial);
-  await expect(page.getByLabel('Trunk length')).toHaveValue(String(initial.definition.trunk.length));
+  await expect(page.getByLabel('Trunk length')).toHaveValue(String(initial.definition.tree.trunk.length));
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 
   await page.keyboard.press('Control+Shift+z');
-  expect((await state(page)).definition.trunk.length).toBe(4.2);
+  expect((await state(page)).definition.tree.trunk.length).toBe(4.2);
   await page.keyboard.press('Control+y');
   expect((await state(page)).growth).toBe(0.4);
   await page.getByRole('button', { name: 'Redo' }).click();
@@ -62,7 +63,7 @@ test('after a reload the last state is restored', async ({ page }) => {
   await page.getByLabel('Seed', { exact: true }).fill('7');
   await page.getByLabel('Season', { exact: true }).fill('0.8');
   const before = await state(page);
-  expect(before).toMatchObject({ seed: 7, season: 0.8, definition: { name: 'My oak', trunk: { length: 4.2 } } });
+  expect(before).toMatchObject({ seed: 7, season: 0.8, definition: { name: 'My oak', tree: { trunk: { length: 4.2 } } } });
 
   await page.reload();
   const after = await waitForEditor(page);

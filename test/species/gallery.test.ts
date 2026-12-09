@@ -10,7 +10,9 @@ const root = resolve(import.meta.dirname, '../..');
 const galleryFile = resolve(root, 'docs/species/README.md');
 const gallery = existsSync(galleryFile) ? readFileSync(galleryFile, 'utf8') : '';
 const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
-const { SPECIES_NAMES } = collection;
+// Climbers are drawn on the Tree Site's wall Demo Host (with its Attachment Points), as on their Catalogue cards.
+const ALL_SPECIES = collection.SPECIES_NAMES;
+const SPECIES_NAMES = ALL_SPECIES;
 const { STYLE_NAMES: STYLES } = await import('../../src/styles/names');
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const speciesOf = (id: string) => (collection as unknown as Record<string, SpeciesDefinition>)[camelCase(id)]!;
@@ -27,8 +29,9 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 29 Species', () => {
-    expect(SPECIES_NAMES).toHaveLength(29);
+  it('lists all 37 Species, Climbers too', () => {
+    expect(SPECIES_NAMES).toHaveLength(37);
+    expect(gallery).toMatch(/^- \*\*Climber\*\*: .*\[Common Ivy\]\(#common-ivy\)/m);
     for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
 
@@ -39,15 +42,16 @@ describe('the Species gallery page', () => {
       const files = targets(text).filter((t) => !t.startsWith('http'));
       for (const file of files) expect(existsSync(resolve(dirname(galleryFile), file)), `${id}: ${file} exists`).toBe(true);
       for (const style of STYLES) expect(files, `${id} summer in ${style}`).toContain(`images/${id}-${style}.jpg`);
-      expect(files).toContain(`../../src/species/data/${id}.json`);
+      expect(files).toContain(`../../src/species/data/${species.habit}/${id}.json`);
       expect(text).toContain(`import { ${camelCase(id)} } from '@casmo/tree.js/species';`);
-      expect(text).toMatch(new RegExp(`createTree\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
+      expect(text).toMatch(new RegExp(`createPlant\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
     });
   }
 
-  it('shows the Species with seasonal Fruit with ripe Fruit and the deciduous broadleaves in autumn, in every Style', () => {
-    const fruitTrees = ['almond', 'apple', 'baobab', 'cherry', 'chestnut', 'hickory', 'mahogany', 'oak', 'olive', 'peach', 'pear', 'plum', 'red-oak', 'walnut', 'white-oak'];
-    const autumn = ['almond', 'apple', 'ash', 'baobab', 'beech', 'birch', 'cherry', 'chestnut', 'elm', 'hickory', 'maple', 'oak', 'peach', 'pear', 'plum', 'red-oak', 'teak', 'walnut', 'white-oak'];
+  it('shows the Species with seasonal Fruit with ripe Fruit and the deciduous broadleaves and Climbers in autumn, in every Style', () => {
+    const climbers = ['boston-ivy', 'chinese-wisteria', 'clematis-montana', 'climbing-rose', 'virginia-creeper'];
+    const fruitTrees = [...climbers, 'common-ivy', 'almond', 'apple', 'baobab', 'cherry', 'chestnut', 'hickory', 'mahogany', 'oak', 'olive', 'peach', 'pear', 'plum', 'red-oak', 'walnut', 'white-oak'];
+    const autumn = [...climbers, 'almond', 'apple', 'ash', 'baobab', 'beech', 'birch', 'cherry', 'chestnut', 'elm', 'hickory', 'maple', 'oak', 'peach', 'pear', 'plum', 'red-oak', 'teak', 'walnut', 'white-oak'];
     for (const [ids, extra] of [[fruitTrees, 'fruit'], [autumn, 'autumn']] as const) {
       for (const id of ids) {
         const files = targets(section(gallery, speciesOf(id).name));
@@ -83,8 +87,8 @@ describe("the README's Species section", () => {
     expect(text).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 29 Species', () => {
-    for (const id of SPECIES_NAMES) expect(text, id).toContain(`\`${camelCase(id)}\``);
+  it('lists all 37 Species', () => {
+    for (const id of ALL_SPECIES) expect(text, id).toContain(`\`${camelCase(id)}\``);
   });
 
   it('has a three-line usage example', () => {

@@ -1,6 +1,6 @@
 /**
- * Tree Definition schema (see GLOSSARY.md). Plain JSON: it is what the Tree Editor exports
- * and what `createTree` consumes. Every field is documented with its unit and allowed range;
+ * Plant Definition schema (see GLOSSARY.md). Plain JSON: it is what the Tree Editor exports
+ * and what `createPlant` consumes. Every field is documented with its unit and allowed range;
  * the runtime rules live in `schema.ts` and the defaults in `defaults.ts`.
  *
  * Conventions: lengths in metres (scene units), angles in degrees, colours as `#rrggbb`,
@@ -9,10 +9,15 @@
  */
 
 /**
- * Current Tree Definition schema version. Bump it, and add a migration in `migrations.ts`,
- * whenever the format changes or a generator change would alter existing trees (ADR 0003).
+ * Current Schema Version of Plant Definitions. Bump it, and add a migration in `migrations.ts`,
+ * whenever the format changes or a generator change would alter existing Plants (ADR 0003, ADR 0035).
  */
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
+
+/** Habit (GLOSSARY.md): the growth form of a Plant, which decides its Habit Block and skeleton builder. */
+export type Habit = 'tree' | 'climber' | 'shrub';
+/** Every Habit this version of the library grows. */
+export const HABITS: readonly Habit[] = ['tree', 'climber', 'shrub'];
 
 /** `#rrggbb` colour string. */
 export type HexColor = string;
@@ -256,13 +261,16 @@ export const DEFAULT_LEAF_MASSES = 8;
 export const DEFAULT_LEAF_GROWTH_START = 0.1;
 
 /**
- * Fruit Type: the kind of Fruit a tree bears. `round` (apple, cherry, plum), `pear`, `nut` (a
- * spiky husk, e.g. chestnut), `cone` (conifer cones) or `berry` (small, e.g. juniper).
+ * Fruit Type: the kind of Fruit a Plant bears. `round` (apple, cherry, plum), `pear`, `nut` (a
+ * spiky husk, e.g. chestnut), `cone` (conifer cones), `berry` (small, e.g. juniper), `pod` (a long,
+ * flat, curved bean pod, bumpy where the seeds sit, e.g. wisteria; `size` is its length) or
+ * `seedhead` (a small core with curling tails radiating out, e.g. clematis; it sits at its twig's
+ * end and a low-poly Style draws it as a lumpy ball). All are solid geometry, no alpha cards.
  */
-export type FruitType = 'round' | 'pear' | 'nut' | 'cone' | 'berry';
+export type FruitType = 'round' | 'pear' | 'nut' | 'cone' | 'berry' | 'pod' | 'seedhead';
 
 /** Every Fruit Type. */
-export const FRUIT_TYPES: readonly FruitType[] = ['round', 'pear', 'nut', 'cone', 'berry'];
+export const FRUIT_TYPES: readonly FruitType[] = ['round', 'pear', 'nut', 'cone', 'berry', 'pod', 'seedhead'];
 
 /**
  * Fruit (ADR 0006): its own tree part, grown on the outermost twigs (the trunk if there are no
@@ -275,6 +283,7 @@ export interface FruitDefinition {
   /**
    * Fruit per outermost twig (>= 0). A fraction is a chance: 0.3 = one Fruit on about 30% of the
    * twigs, 1.5 = one on every twig and a second on about half (which twigs comes from the Seed).
+   * On a Climber: Fruit per metre of adult Strand (past `climber.adultFrom`).
    */
   count: number;
   /** Fruit length (and about its diameter), metres (> 0). */
@@ -288,6 +297,65 @@ export interface FruitDefinition {
    * profile (a few flat facets, low-poly). Absent = the Fruit Type's own smooth template.
    */
   sides?: number;
+}
+
+/**
+ * Flower Type (GLOSSARY.md): the kind of Flower a Plant bears, which sets its pose. `blossom` (a flat
+ * five-petalled flower, cherry or apple), `cup` (a bowl, a rose) and `umbel` (a dome of small florets, ivy)
+ * face out or up; `raceme` (a long cluster, wisteria) hangs and swings like a pendulum in the Wind; `spike`
+ * (an upright column, lavender) and `head` (a big ball, hydrangea) stand. Each Style decides how to draw it.
+ */
+export type FlowerType = 'blossom' | 'cup' | 'umbel' | 'raceme' | 'spike' | 'head';
+
+/** Every Flower Type. */
+export const FLOWER_TYPES: readonly FlowerType[] = ['blossom', 'cup', 'umbel', 'raceme', 'spike', 'head'];
+
+/** Flowering Growth of a `flowers` block without `floweringGrowth`. */
+export const DEFAULT_FLOWERING_GROWTH = 0.6;
+
+/**
+ * A Flower Palette (GLOSSARY.md): one alternative set of flower colours across Season. The Seed picks one
+ * per Plant (see `pickFlowerPalette`), whose `flowerColor` then replaces the Season Profile's `flowerColor`.
+ */
+export interface FlowerPalette {
+  /** Flower colour keyframes, as the Season Profile's `flowerColor`. */
+  flowerColor: Keyframe<HexColor>[];
+}
+
+/**
+ * Flowers (ADR 0026): their own plant part, grown on the fully grown outermost twigs (the trunk if there are
+ * no branch levels) from their own random stream, drawn as small solid shapes in the `flowers` mesh.
+ * Absent = no Flowers. Season comes from the Season Profile's `flowers` and `flowerColor` tracks.
+ */
+export interface FlowersDefinition {
+  /** Flower Type (shape and pose). */
+  type: FlowerType;
+  /**
+   * Flowers per outermost twig (>= 0). A fraction is a chance: 0.3 = one Flower on about 30% of the twigs,
+   * 1.5 = one on every twig and a second on about half (which twigs comes from the Seed).
+   * On a Climber: Flowers per metre of adult Strand (past `climber.adultFrom`).
+   */
+  count: number;
+  /** Flower size (its diameter; the length of a raceme or spike), metres (> 0). */
+  size: number;
+  /** Seed range: ± this fraction of `size` (0..1). */
+  sizeVariation: number;
+  /**
+   * Flowering Growth (GLOSSARY.md, 0..1): the Growth from which the Plant may carry Flowers, never before
+   * their twig is fully grown. Absent = {@link DEFAULT_FLOWERING_GROWTH}.
+   */
+  floweringGrowth?: number;
+  /**
+   * Flower Palettes (at least one): the Seed picks one per Plant, whose `flowerColor` replaces the Season
+   * Profile's `flowerColor`; the flower amount stays. Absent = every Plant blooms in `season.flowerColor`.
+   */
+  palettes?: FlowerPalette[];
+  /**
+   * Polygon detail, set by the Style per Flower Type: true = drawn coarse (one vertex per petal around, so no
+   * petal dips, a third to half of the triangles; low-poly, and the painted Styles' racemes, spikes and heads).
+   * Absent = full detail.
+   */
+  coarse?: boolean;
 }
 
 /**
@@ -437,7 +505,7 @@ export interface Keyframe<V> {
 }
 
 /**
- * How leaf colour, leaf coverage and blossom change across Season. Each track needs
+ * How leaf colour, leaf coverage, Flowers and Fruit change across Season. Each track needs
  * at least one keyframe; keyframes are sorted by `t` (non-decreasing).
  */
 export interface SeasonProfileDefinition {
@@ -445,10 +513,15 @@ export interface SeasonProfileDefinition {
   leafColor: Keyframe<HexColor>[];
   /** Leaf coverage keyframes (0 = bare .. 1 = full). */
   leafCoverage: Keyframe<number>[];
-  /** Blossom amount keyframes (0 = none .. 1 = full bloom). */
-  blossom: Keyframe<number>[];
-  /** Blossom colour. */
-  blossomColor: HexColor;
+  /**
+   * Flower amount keyframes (0 = none .. 1 = every Flower open at full size); each Flower opens while the
+   * amount is above its own rank and drops when it falls below it, so Flowers open and drop in rank order.
+   * A track that runs across the year's end needs keyframes at both ends; repeat bloom is several peaks.
+   * Absent = 1 all year. Only used with `flowers`.
+   */
+  flowers?: Keyframe<number>[];
+  /** Flower colour keyframes. Absent = a pale pink (`DEFAULT_FLOWER_COLOR`) all year. Only used with `flowers`. */
+  flowerColor?: Keyframe<HexColor>[];
   /**
    * Fruit amount keyframes (0 = none .. 1 = all Fruit at full size); each Fruit shows while the amount
    * is above its own rank and swells with the amount. Absent = 1 all year. Only used with `fruit`.
@@ -459,7 +532,7 @@ export interface SeasonProfileDefinition {
   /**
    * Leaf Palettes: alternative leaf colours across Season (at least one). The Seed picks one per tree
    * (see `pickLeafPalette`), whose `leafColor` then replaces the `leafColor` track above; the
-   * coverage, blossom and Fruit timing stay. Absent = every tree draws `leafColor`.
+   * coverage, Flower and Fruit timing stay. Absent = every tree draws `leafColor`.
    */
   leafPalettes?: LeafPalette[];
 }
@@ -503,9 +576,9 @@ interface SculptBase {
   /** Branch path, e.g. "0" (trunk / first Stem), "1" (second Stem) or "0.3.1". */
   path: string;
 }
-/** Removes a branch and everything growing from it. */
-export interface DeleteSculpt extends SculptBase {
-  action: 'delete';
+/** Cut: removes a branch and everything growing from it. */
+export interface CutSculpt extends SculptBase {
+  action: 'cut';
 }
 /** Rotates (Euler XYZ, radians) and scales a branch around its base. */
 export interface MoveSculpt extends SculptBase {
@@ -519,13 +592,204 @@ export interface LeavesSculpt extends SculptBase {
   action: 'leaves';
   coverage: number;
 }
-/** A hand edit made in the Tree Editor, tied to one Seed. */
-export type Sculpt = DeleteSculpt | MoveSculpt | LeavesSculpt;
+/** A hand edit made in the Tree Editor on a Tree, tied to one Seed and addressed by branch path. */
+export type TreeSculpt = CutSculpt | MoveSculpt | LeavesSculpt;
+/** A Sculpt of any Habit (each Habit Block holds its own kind). */
+export type Sculpt = TreeSculpt | ClimberSculpt;
+
+/** The Habit Block of a Tree (ADR 0035): its shape (a trunk and branch levels) and the Sculpts made on it. */
+export interface TreeBlock {
+  trunk: TrunkDefinition;
+  /** Branching levels below the trunk (0..{@link MAX_BRANCH_LEVELS} entries). */
+  branches: BranchLevelDefinition[];
+  /** Roots on every Stem; absent = none. */
+  roots?: RootsDefinition;
+  sculpts: TreeSculpt[];
+}
 
 /**
- * The full parameter set that describes how a tree is generated, independent of any Seed.
+ * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy); `twine` winds round thin
+ * Supports (a Twiner: wisteria, clematis, ADR 0037); `scramble` leans on its Host, arches over edges and
+ * tops and holds fast only where an Attachment Point ties it in (a Scrambler: the climbing rose).
  */
-export interface TreeDefinition {
+export type ClimbingWay = 'cling' | 'twine' | 'scramble';
+/** Every way of climbing this version of the library grows. */
+export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling', 'twine', 'scramble'];
+
+/**
+ * Twining Type (GLOSSARY.md): how a Twiner holds its Support. `stem`: the shoot itself winds round as a
+ * helix (wisteria); `leafStalk`: the stem runs along the Support and curled leaf stalks hook round it (clematis).
+ */
+export type TwiningType = 'stem' | 'leafStalk';
+/** All Twining Types. */
+export const TWINING_TYPES: readonly TwiningType[] = ['stem', 'leafStalk'];
+
+/** Twining Hand (GLOSSARY.md): which way a stem Twiner winds, seen from above. */
+export type TwiningHand = 'anticlockwise' | 'clockwise';
+/** All Twining Hands. */
+export const TWINING_HANDS: readonly TwiningHand[] = ['anticlockwise', 'clockwise'];
+
+/**
+ * How a Twiner twines (ADR 0037): only in the Habit Block of a Climber that `climbs: 'twine'`. Supports are
+ * never declared: where a Strand touches its Host, it measures the Host's thickness there, and anything
+ * thinner than Max Support is a Support.
+ */
+export interface TwiningDefinition {
+  /** Twining Type: `'stem'` winds a helix, `'leafStalk'` runs along and hooks with its leaf stalks. */
+  type: TwiningType;
+  /** Twining Hand: which way a stem Twiner winds seen from above (*Wisteria sinensis*: anticlockwise). */
+  hand: TwiningHand;
+  /** Pitch, metres (> 0): how far a stem Twiner climbs along its Support per full turn. */
+  pitch: number;
+  /** Max Support, metres (> 0): the thickest Support it can wind round, as a diameter (wisteria about 0.2, clematis about 0.03). */
+  maxSupport: number;
+}
+
+interface ClimberSculptBase {
+  /** The Seed the Sculpt was made on; every other Seed ignores it (ADR 0003). */
+  seed: number;
+  /** The Strand it is made on: a Leader `"<Leader>"` (`"0"`, `"1"`, ...) or a Side Strand `"<Leader>.<Side Strand>"` (`"0.12"`). */
+  strand: string;
+  /** Its point: the distance along the Strand from the Strand's start, metres (>= 0). */
+  distance: number;
+}
+/** Cut on a Climber: prunes the Strand from its point onward, with the Side Strands growing past it (distance 0 removes the whole Strand). */
+export interface ClimberCutSculpt extends ClimberSculptBase {
+  action: 'cut';
+}
+/** Sets the leaf coverage (0..1) of a Strand from its point onward, with the Side Strands growing past it. */
+export interface ClimberLeavesSculpt extends ClimberSculptBase {
+  action: 'leaves';
+  coverage: number;
+}
+/**
+ * Rotates (Euler XYZ, radians, in the Climber's space) and scales the free part of a Strand at its point (a
+ * Curtain, or a Strand strung in the air) about its last cling, with the Side Strands growing from that part.
+ * Clinging parts never move (cling wins): a Move whose part clings anywhere is Dormant.
+ */
+export interface ClimberMoveSculpt extends ClimberSculptBase {
+  action: 'move';
+  rotation: Vec3Tuple;
+  /** Length scale (> 0). */
+  scale: number;
+}
+/**
+ * A Climber Sculpt (ADR 0031): a hand edit tied to one Seed and addressed by Strand and distance along it, so
+ * it follows the same Strand on any Host. Where its point does not exist on the current routing it is a
+ * Dormant Sculpt: kept, doing nothing until the Strand reaches the point again.
+ */
+export type ClimberSculpt = ClimberCutSculpt | ClimberLeavesSculpt | ClimberMoveSculpt;
+
+/**
+ * The Habit Block of a Climber (ADR 0024, ADR 0029): how its Strands grow over a Host. The Host itself
+ * is never part of the Definition: the app gives it at `createPlant`.
+ *
+ * Its Twist (ADR 0028), set by a Fantasy Style or Stylized Painterly, is as on a branch, but cling wins: free
+ * parts (Curtains, Strands strung between Attachment Points, a Twiner's or Scrambler's loose shoots) take it
+ * fully, while a clinging part never leaves its surface (a Snake wanders sideways along it, a Corkscrew lies
+ * straight). On a Strand `twists` counts per metre (0.25..16, not only whole numbers) and `twistCurve` has no effect.
+ */
+export interface ClimberBlock extends TwistSettings {
+  /** How it climbs: `'cling'` (any surface, like ivy), `'twine'` (round thin Supports, a Twiner) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
+  climbs: ClimbingWay;
+  /** How a Twiner twines: present exactly when `climbs` is `'twine'` (filled from DEFAULT_TWINING when left out). */
+  twining?: TwiningDefinition;
+  /**
+   * Reach range `[min, max]`, metres (> 0, min <= max): how far its Strands grow from the Rooting Point
+   * along themselves when fully grown. The Seed picks the Reach in this range; the app may lower it per
+   * Climber (`createPlant(..., { reach })`).
+   */
+  reach: [number, number];
+  /** Leaders (integer 1..16): the few long Strands that grow first from the Rooting Point and head up the Host. */
+  leaders: number;
+  /** Side Strand spacing, metres (> 0): how far apart along a Leader Side Strands may branch off. */
+  sideSpacing: number;
+  /** Density (0..1): the share of those places where a Side Strand grows; 0 = Leaders only, 1 = a dense mat. */
+  density: number;
+  /** Hang (0..1): how readily a Strand leaves the Host at an edge or overhang and hangs as a Curtain. */
+  hang: number;
+  /** Leader Lag (0..0.9): how much later over Growth 0..1 Side Strands start than their Leader passed them. */
+  leaderLag: number;
+  /** Climbing Tendency (0..1): how strongly Strands seek upward along a surface rather than wander across it. */
+  climbingTendency: number;
+  /** Leaf Lift, degrees (0..90): how far clinging leaves tilt up and away from the Host instead of lying flat. */
+  leafLift: number;
+  /** Leaf spacing, metres (> 0): the distance between leaves along a Strand (leaves are counted per metre). */
+  leafSpacing: number;
+  /**
+   * Juvenile/adult split (0..1): Strands are adult past this fraction of the Reach from the Rooting Point
+   * (the far, upper part, where a Clinger flowers); juvenile before it.
+   */
+  adultFrom: number;
+  /** Strand radius at the Rooting Point, metres (> 0); Strands taper towards their tips, Side Strands are thinner. */
+  radius: number;
+  /** Faces around a Strand (integer >= 3): its polygon detail, set by the Style. Side Strands get one face fewer (at least 3). */
+  sides: number;
+  /**
+   * Sections per metre of Strand (> 0): its polygon detail along it, set by the Style; Side Strands get half as many.
+   * Never finer than the routing step (20 per metre); twisted parts get the extra Sections their Twist needs
+   * (3 per Snake turn, 6 per Corkscrew turn). Absent = one Section per routing step.
+   */
+  sections?: number;
+  /** Climber Sculpts (ADR 0031), applied in order after every routing and Re-route. */
+  sculpts: ClimberSculpt[];
+}
+
+/**
+ * The Stems of a Shrub (ADR 0027): a clump of many thin Stems growing from the ground, with no trunk,
+ * Root Flare or Roots. The Seed picks how many, where each stands in the clump and when each sprouts.
+ * A Stem's place in the clump runs from 0 (the centre) to 1 (the edge): it stands that far out on the
+ * clump and leans that share of `fan` out. The Crown Shape curves (ADR 0004) scale a Stem's length and
+ * lean by its place, so the Stems fit a mound or a ball outline.
+ */
+export interface StemsDefinition extends TwistSettings {
+  /** Stem count range `[min, max]` (integers, 1 <= min <= max): the Seed picks the number of Stems in it. */
+  count: [number, number];
+  /** Stem length at full Growth, metres (> 0), before the length curve and variation. */
+  length: number;
+  /** Seed range: the Seed scales each Stem's length by up to ± this fraction (0..1). */
+  lengthVariation: number;
+  /** Radius at the base, metres (> 0). */
+  radius: number;
+  /** Tip radius as a fraction of the base radius (0 = point, 1 = cylinder). */
+  taper: number;
+  /** Number of sides around a Stem (integer >= 3). */
+  sides: number;
+  /** Number of sections along a Stem (integer >= 1). */
+  sections: number;
+  /** Seed range: random wander of a Stem's course at every Section (0..1), as a branch level's `bend`. */
+  bend: number;
+  /** Clump radius, metres (>= 0): how far from the centre the outermost Stems stand at the ground. */
+  clumpRadius: number;
+  /** Fan, degrees (0..90): how far the outermost Stems lean out from upright; inner Stems lean less. */
+  fan: number;
+  /** Arch (0..1): how far gravity bends the Stems over towards their tips; 0 = straight, 1 = arching over. */
+  arch: number;
+  /**
+   * Crown Shape length curve over a Stem's place in the clump (0 = centre .. 1 = edge): multiplies its
+   * length. Absent = flat (1). A mound or a ball has long centre Stems and shorter edge ones.
+   */
+  lengthProfile?: Keyframe<number>[];
+  /** Crown Shape angle curve over a Stem's place in the clump (0 = centre .. 1 = edge): multiplies its lean. Absent = flat (1). */
+  angleProfile?: Keyframe<number>[];
+}
+
+/** A Sculpt on a Shrub: the same as on a Tree, addressed by branch path (a Stem is "0", "1", ...). */
+export type ShrubSculpt = TreeSculpt;
+
+/**
+ * The Habit Block of a Shrub (ADR 0027): its clump of Stems, the Tree's branch levels hung on them and
+ * the Sculpts made on it.
+ */
+export interface ShrubBlock {
+  stems: StemsDefinition;
+  /** Branching levels on the Stems (0..{@link MAX_BRANCH_LEVELS} entries), as on a Tree. */
+  branches: BranchLevelDefinition[];
+  sculpts: ShrubSculpt[];
+}
+
+/** The look every Habit shares (ADR 0023): everything in a Plant Definition outside its Habit Block. */
+export interface PlantLook {
   schemaVersion: typeof CURRENT_SCHEMA_VERSION;
   /** Optional human-readable name. */
   name: string;
@@ -535,27 +799,43 @@ export interface TreeDefinition {
   scientificName?: string;
   /** Short description of that Species (1-2 sentences), copied by `Style.apply`. Optional; never changes geometry. */
   description?: string;
-  /**
-   * The uniform scale a Style gave this tree's real size (> 0), set by Painterly (ADR 0013; 1 on its own
-   * hand-sized Definitions). The lengths here are already scaled, so it never changes geometry: it only
-   * records that the tree is Painterly-sized, so applying Painterly again (also after another Style) does
-   * not shrink it twice. Absent = real size.
-   */
-  styleScale?: number;
-  trunk: TrunkDefinition;
-  /** Branching levels below the trunk (0..{@link MAX_BRANCH_LEVELS} entries). */
-  branches: BranchLevelDefinition[];
   leaves: LeavesDefinition;
+  /** Flowers on the outermost twigs; absent = none. */
+  flowers?: FlowersDefinition;
   /** Fruit on the outermost twigs; absent = none. */
   fruit?: FruitDefinition;
-  /** Roots on every Stem; absent = none. */
-  roots?: RootsDefinition;
   materials: MaterialsDefinition;
   season: SeasonProfileDefinition;
   wind: WindResponseDefinition;
   variation: VariationDefinition;
-  sculpts: Sculpt[];
 }
+
+/** A Tree Definition: a Plant Definition of Habit Tree, whose shape is in its `tree` Habit Block. */
+export interface TreeDefinition extends PlantLook {
+  habit: 'tree';
+  tree: TreeBlock;
+}
+
+/** A Climber Definition: a Plant Definition of Habit Climber, whose shape is in its `climber` Habit Block. */
+export interface ClimberDefinition extends PlantLook {
+  habit: 'climber';
+  climber: ClimberBlock;
+}
+
+/** A Shrub Definition: a Plant Definition of Habit Shrub, whose shape is in its `shrub` Habit Block. */
+export interface ShrubDefinition extends PlantLook {
+  habit: 'shrub';
+  shrub: ShrubBlock;
+}
+
+/**
+ * The full parameter set that describes how a Plant is generated, independent of any Seed: the shared
+ * look plus exactly one Habit Block, named after its `habit` (ADR 0035). Narrow it on `habit`.
+ */
+export type PlantDefinition = TreeDefinition | ClimberDefinition | ShrubDefinition;
+
+/** A Plant Definition whose Habit grows branch levels on Stems: a Tree (on its trunk) or a Shrub (on its clump). */
+export type BranchingDefinition = TreeDefinition | ShrubDefinition;
 
 /**
  * Deep partial for Definition input. Objects may omit fields (they get defaults); arrays
@@ -569,7 +849,38 @@ export type DeepPartial<T> = T extends (infer U)[]
     : T;
 
 /**
- * What callers may pass: `schemaVersion` plus any subset of the fields; the rest is defaulted.
- * Older `schemaVersion`s are accepted and migrated.
+ * What callers may pass for one Habit: `schemaVersion` and `habit`, plus any subset of the other fields
+ * (the Habit Block itself is required, but may be partial); the rest is defaulted.
  */
-export type TreeDefinitionInput = { schemaVersion: number } & DeepPartial<Omit<TreeDefinition, 'schemaVersion'>>;
+type DefinitionInputOf<D extends PlantDefinition> = D extends PlantDefinition
+  ? { schemaVersion: number; habit: D['habit'] } & DeepPartial<Omit<D, 'schemaVersion' | 'habit'>>
+  : never;
+
+/**
+ * What callers may pass: a Definition of any Habit with any subset of its fields; the rest is defaulted.
+ * Older `schemaVersion`s (another shape, e.g. parsed JSON) are accepted at runtime and migrated.
+ */
+export type PlantDefinitionInput = DefinitionInputOf<PlantDefinition>;
+/** {@link PlantDefinitionInput} of Habit Tree. */
+export type TreeDefinitionInput = DefinitionInputOf<TreeDefinition>;
+/**
+ * The Plant Definition that a parse of `I` gives: narrowed by its `habit` when its type says it, a Tree for
+ * a Definition from before Habits (Schema Version 1-3, no `habit`), and any Plant Definition otherwise
+ * (unknown input such as a JSON string).
+ */
+export type DefinitionOf<I> = I extends { habit: infer H }
+  ? H extends PlantDefinition['habit']
+    ? Extract<PlantDefinition, { habit: H }>
+    : PlantDefinition
+  : I extends string
+    ? PlantDefinition
+    : I extends Record<string, unknown> | object
+      ? unknown extends I
+        ? PlantDefinition
+        : TreeDefinition
+      : PlantDefinition;
+
+/** {@link PlantDefinitionInput} of Habit Climber. */
+export type ClimberDefinitionInput = DefinitionInputOf<ClimberDefinition>;
+/** {@link PlantDefinitionInput} of Habit Shrub. */
+export type ShrubDefinitionInput = DefinitionInputOf<ShrubDefinition>;

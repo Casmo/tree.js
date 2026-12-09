@@ -21,7 +21,7 @@ export interface ForestPlacement {
 }
 
 /** What the forest seed and a tree's key decide about that tree. */
-export interface ForestTreeTraits {
+export interface ForestPlantTraits {
   /** Which Variant (0 .. variants-1) the tree is drawn as. */
   variant: number;
   /** 0 .. `variation.growth`: how far behind the forest's Growth this tree grows. */
@@ -43,7 +43,7 @@ export function placementPosition(placement: ForestPlacement): Vec3 {
  * The key a tree is known by: its id as a string (so ids 1 and "1" are the same tree), or
  * `@x,y,z` (position in millimetres) when it has no id.
  */
-export function forestTreeKey(placement: ForestPlacement): string {
+export function forestPlantKey(placement: ForestPlacement): string {
   if (placement.id !== undefined) return String(placement.id);
   const mm = placementPosition(placement).map((c) => Math.round(c * 1000) || 0); // `|| 0` folds -0 into 0
   return `@${mm.join(',')}`;
@@ -58,12 +58,12 @@ export function variantSeed(forestSeed: number, index: number): number {
  * A tree's Variant and offsets: a hash of the forest seed and the tree's key only, so they never
  * depend on the tree's index in the list or on which other trees exist.
  */
-export function forestTreeTraits(
+export function forestPlantTraits(
   forestSeed: number,
   key: string,
   variants: number,
   variation: Pick<VariationDefinition, 'growth' | 'season'>,
-): ForestTreeTraits {
+): ForestPlantTraits {
   const random = createRandom(forestSeed).fork('forest').fork(key);
   return {
     variant: random.int(0, variants - 1),

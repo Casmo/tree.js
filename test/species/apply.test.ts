@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BARK_TYPES, createTree, extendDefinition, hashTreeData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, TreeDefinitionError, type SpeciesDefinition } from '../../src/index';
-import { generateTree } from '../../src/generator';
+import { BARK_TYPES, createTree, extendDefinition, hashPlantData, LEAF_TYPES, parseDefinition, SEASON_PROFILES, DefinitionError, FRUIT_TYPES, type FruitType, type SpeciesDefinition, type TreeDefinition, type TreeSpeciesDefinition } from '../../src/index';
+import { generatePlant } from '../../src/generator';
 import lowPoly from '../../src/styles/low-poly';
 import stylized from '../../src/styles/stylized';
 import realistic from '../../src/styles/realistic';
@@ -10,8 +10,10 @@ import enchanted from '../../src/styles/enchanted';
 import stylizedPainterly from '../../src/styles/stylized-painterly';
 
 /** A small test Species: a short broadleaf with lobed leaves and plated bark. */
-const testOak: SpeciesDefinition = {
+const testOak: TreeSpeciesDefinition = {
   id: 'test-oak',
+  habit: 'tree',
+  speciesVersion: 1,
   name: 'Test oak',
   form: 'broadleaf',
   trunk: { length: 3.5, radius: 0.3, taper: 0.5, lengthVariation: 0.15, bend: 0.12 },
@@ -30,6 +32,8 @@ const testOak: SpeciesDefinition = {
 /** A small needle-leaved test Species. */
 const testFir: SpeciesDefinition = {
   id: 'test-fir',
+  habit: 'tree',
+  speciesVersion: 1,
   name: 'Test fir',
   form: 'conifer',
   trunk: { length: 6, radius: 0.22, taper: 0.1, lengthVariation: 0.12, bend: 0.03 },
@@ -64,7 +68,7 @@ describe('Leaf Types and Bark Types in the Tree Definition', () => {
   });
 
   it('rejects an unknown Leaf Type or Bark Type', () => {
-    expect(() => parseDefinition({ schemaVersion: 3, leaves: { type: 'spiky' } })).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition({ schemaVersion: 3, leaves: { type: 'spiky' } })).toThrow(DefinitionError);
     expect(() => parseDefinition({ schemaVersion: 3, materials: { bark: { type: 'glass' } } })).toThrow(/materials\.bark\.type/);
   });
 });
@@ -75,7 +79,7 @@ describe('Style.apply: a Species becomes a complete Tree Definition', () => {
       it(`${name}.apply(${species.id}) parses unchanged and grows a tree with branches and leaves`, () => {
         const definition = style.apply(species);
         expect(parseDefinition(definition)).toEqual(definition);
-        const tree = generateTree(parseDefinition(definition), 7);
+        const tree = generatePlant(parseDefinition(definition), 7);
         expect(tree.skeleton.branches.length).toBeGreaterThan(5);
         expect(tree.skeleton.leaves.length).toBeGreaterThan(10);
       });
@@ -183,8 +187,8 @@ describe('Style.apply: each Style draws the Leaf Type and Bark Type its own way'
     expect(d.name).toBe('Test oak');
     expect(d.leaves.type).toBe('lobed');
     expect(d.materials.bark.type).toBe('plated');
-    expect(d.trunk).toMatchObject(testOak.trunk);
-    expect(d.branches[0]).toMatchObject(testOak.branches[0]!);
+    expect(d.tree.trunk).toMatchObject(testOak.trunk);
+    expect(d.tree.branches[0]).toMatchObject(testOak.branches[0]!);
     expect(d.season).toEqual(testOak.season);
     expect(d.wind).toEqual(testOak.wind);
   });
@@ -195,22 +199,22 @@ describe('Style.apply: each Style draws the Leaf Type and Bark Type its own way'
     delete unlabelled.species;
     delete unlabelled.leaves.type;
     delete unlabelled.materials.bark.type;
-    expect(hashTreeData(generateTree(parseDefinition(unlabelled), 3))).toBe(hashTreeData(generateTree(d, 3)));
+    expect(hashPlantData(generatePlant(parseDefinition(unlabelled), 3))).toBe(hashPlantData(generatePlant(d, 3)));
   });
 });
 
 describe('Style.apply draws Fruit the Style\'s way', () => {
-  const withFruit = (type: 'round' | 'pear' | 'nut' | 'cone' | 'berry'): SpeciesDefinition => ({
+  const withFruit = (type: FruitType): TreeSpeciesDefinition => ({
     ...testOak,
     fruit: { type, count: 1, size: 0.2, sizeVariation: 0.1, hang: 0.8 },
   });
   const trianglesPerFruit = (definition: ReturnType<typeof parseDefinition>) => {
-    const data = generateTree(definition, 1);
+    const data = generatePlant(definition, 1);
     return data.fruit.indices.length / 3 / data.skeleton.fruit.length;
   };
 
   it('low-poly: a few flat facets; stylized smoother; realistic smoothest', () => {
-    for (const type of ['round', 'pear', 'nut', 'cone', 'berry'] as const) {
+    for (const type of FRUIT_TYPES) {
       const [low, toon, pbr] = [lowPoly, stylized, realistic].map((style) => trianglesPerFruit(style.apply(withFruit(type))));
       expect(low, type).toBeLessThanOrEqual(24);
       expect(low, type).toBeLessThan(toon!);
@@ -220,11 +224,7 @@ describe('Style.apply draws Fruit the Style\'s way', () => {
 
   it('keeps the Species\' Fruit (type, count, size, hang) and a fractional count', () => {
     const species = { ...withFruit('cone'), fruit: { type: 'cone' as const, count: 0.35, size: 0.2, sizeVariation: 0.1, hang: 0.8 } };
-    for (const style of [lowPoly, stylized, realistic]) expect(style.apply(species).fruit).toMatchObject(species.fruit);
-    // Painterly shrinks the whole tree (ADR 0013): the Fruit keeps its size relative to the trunk.
-    const { fruit, trunk } = painterly.apply(species);
-    expect(fruit).toMatchObject({ ...species.fruit, size: expect.any(Number) });
-    expect(fruit!.size / trunk.length).toBeCloseTo(species.fruit.size / species.trunk.length, 6);
+    for (const style of [lowPoly, stylized, realistic, painterly]) expect(style.apply(species).fruit).toMatchObject(species.fruit);
   });
 
   it('painterly: Fruit is drawn smooth (6 sides) with the painted shading, like the stylized Style', () => {
@@ -248,15 +248,15 @@ describe('Style.apply draws Fruit the Style\'s way', () => {
 describe('Style.apply draws the Root Flare the Style\'s way', () => {
   const flared = { ...testOak, trunk: { ...testOak.trunk, flare: 0.6 } };
   /** Rings of the trunk's sweep, Root Flare included (the trunk is the first part of the wood). */
-  const trunkRings = (definition: ReturnType<typeof parseDefinition>) => {
-    const { wood } = generateTree(definition, 1);
+  const trunkRings = (definition: TreeDefinition) => {
+    const { wood } = generatePlant(definition, 1);
     let count = 0;
     while (wood.attributes.aLevel.array[count] === 0 && wood.attributes.aAlong.array[count]! < 1) count++;
-    return count / (definition.trunk.sides + 1);
+    return count / (definition.tree.trunk.sides + 1);
   };
 
   it('low-poly puts 2 extra rings in the flare, stylized and realistic 3', () => {
-    expect(Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, style.apply(flared).trunk.flareSections]))).toEqual({
+    expect(Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, style.apply(flared).tree.trunk.flareSections]))).toEqual({
       'low-poly': 2,
       stylized: 3,
       realistic: 3,
@@ -266,13 +266,13 @@ describe('Style.apply draws the Root Flare the Style\'s way', () => {
       'stylized-painterly': 3,
     });
     for (const style of Object.values(styles)) {
-      expect(trunkRings(style.apply(flared)) - trunkRings(style.apply(testOak))).toBe(style.apply(flared).trunk.flareSections);
+      expect(trunkRings(style.apply(flared)) - trunkRings(style.apply(testOak))).toBe(style.apply(flared).tree.trunk.flareSections);
     }
   });
 
   it('keeps the Species\' flare and re-styling a Definition redraws its flare in the new Style', () => {
-    for (const style of Object.values(styles)) expect(style.apply(flared).trunk.flare).toBe(0.6);
-    expect(realistic.apply(lowPoly.apply(flared)).trunk).toEqual(realistic.apply(flared).trunk);
+    for (const style of Object.values(styles)) expect(style.apply(flared).tree.trunk.flare).toBe(0.6);
+    expect(realistic.apply(lowPoly.apply(flared)).tree.trunk).toEqual(realistic.apply(flared).tree.trunk);
   });
 });
 
@@ -281,7 +281,7 @@ describe('Style.apply draws Roots the Style\'s way', () => {
 
   it('realistic gives Roots 8 sides and 6 sections, stylized 6 and 4, low-poly 3 and 2', () => {
     const detail = (style: (typeof styles)[keyof typeof styles]) => {
-      const { sides, sections } = style.apply(rooted).roots!;
+      const { sides, sections } = style.apply(rooted).tree.roots!;
       return [sides, sections];
     };
     expect(Object.fromEntries(Object.entries(styles).map(([name, style]) => [name, detail(style)]))).toEqual({
@@ -294,54 +294,48 @@ describe('Style.apply draws Roots the Style\'s way', () => {
       'stylized-painterly': [6, 3],
     });
     for (const style of Object.values(styles)) {
-      const { skeleton } = generateTree(style.apply(rooted), 1);
-      expect(skeleton.roots.map((root) => root.points.length - 1)).toEqual([...Array(4)].map(() => style.apply(rooted).roots!.sections));
+      const { skeleton } = generatePlant(style.apply(rooted), 1);
+      expect(skeleton.roots.map((root) => root.points.length - 1)).toEqual([...Array(4)].map(() => style.apply(rooted).tree.roots!.sections));
     }
   });
 
   it('keeps the Species\' Roots; re-styling a Definition redraws its Roots in the new Style; no Roots, no block', () => {
-    for (const style of Object.values(styles)) expect(style.apply(rooted).roots).toMatchObject(rooted.roots);
-    expect(realistic.apply(lowPoly.apply(rooted)).roots).toEqual(realistic.apply(rooted).roots);
+    for (const style of Object.values(styles)) expect(style.apply(rooted).tree.roots).toMatchObject(rooted.roots);
+    expect(realistic.apply(lowPoly.apply(rooted)).tree.roots).toEqual(realistic.apply(rooted).tree.roots);
     for (const style of Object.values(styles)) expect(style.apply(testOak)).not.toHaveProperty('roots');
   });
 });
 
 describe('Style.apply on a Tree Definition re-applies only the look', () => {
-  const shapeOf = (d: ReturnType<typeof parseDefinition>) => ({
-    trunk: { ...d.trunk, sides: 0, sections: 0, flareSections: 0 },
-    branches: d.branches.map((b) => ({ ...b, sides: 0, sections: 0 })),
+  const shapeOf = (d: TreeDefinition) => ({
+    trunk: { ...d.tree.trunk, sides: 0, sections: 0, flareSections: 0 },
+    branches: d.tree.branches.map((b) => ({ ...b, sides: 0, sections: 0 })),
     season: d.season,
     wind: d.wind,
     variation: d.variation,
-    sculpts: d.sculpts,
+    sculpts: d.tree.sculpts,
     species: d.species,
     name: d.name,
   });
 
   it('keeps shape fields (trunk, branches, Crown Shape, Season, Sculpts) and replaces the look', () => {
     const edited = extendDefinition(lowPoly.apply(testOak), {
-      trunk: { length: 5.5 },
-      season: { blossom: [{ t: 0, value: 0.5 }] },
+      tree: {
+        trunk: { length: 5.5 },
+      },
+      season: { flowers: [{ t: 0, value: 0.5 }] },
     });
-    const withSculpt = { ...edited, sculpts: [{ action: 'delete' as const, seed: 7, path: '0.1' }] };
+    const withSculpt = { ...edited, tree: { ...edited.tree, sculpts: [{ action: 'cut' as const, seed: 7, path: '0.1' }] } };
     for (const style of Object.values(lookStyles)) {
-      let restyled = style.apply(withSculpt);
-      if (style === painterly) {
-        // Painterly also sets the overall size (ADR 0013): scaled uniformly, the shape is the same.
-        const factor = restyled.trunk.length / withSculpt.trunk.length;
-        expect(restyled.trunk.radius / withSculpt.trunk.radius).toBeCloseTo(factor, 6);
-        restyled = { ...restyled, trunk: { ...restyled.trunk, length: withSculpt.trunk.length, radius: withSculpt.trunk.radius } };
-      }
+      const restyled = style.apply(withSculpt);
       expect(shapeOf(restyled)).toEqual(shapeOf(withSculpt));
-      expect(restyled.branches[0]!.lengthProfile).toEqual(testOak.branches[0]!.lengthProfile);
+      expect(restyled.tree.branches[0]!.lengthProfile).toEqual(testOak.branches[0]!.lengthProfile);
       // The look is exactly what the Style gives the Species.
       const fresh = style.apply(testOak);
       expect(restyled.materials).toEqual(fresh.materials);
-      // Painterly's leaf size follows the tree's height (ADR 0013), and this tree is taller than testOak.
-      expect({ ...restyled.leaves, size: 0 }).toEqual({ ...fresh.leaves, size: 0 });
-      if (style !== painterly) expect(restyled.leaves.size).toBe(fresh.leaves.size);
-      expect(restyled.trunk.sides).toBe(fresh.trunk.sides);
-      expect(restyled.branches.map((b) => b.sections)).toEqual(fresh.branches.map((b) => b.sections));
+      expect(restyled.leaves).toEqual(fresh.leaves);
+      expect(restyled.tree.trunk.sides).toBe(fresh.tree.trunk.sides);
+      expect(restyled.tree.branches.map((b) => b.sections)).toEqual(fresh.tree.branches.map((b) => b.sections));
     }
   });
 
@@ -355,7 +349,7 @@ describe('Style.apply on a Tree Definition re-applies only the look', () => {
     const fromLowPoly = realistic.apply(lowPoly.conifer);
     expect(fromLowPoly.leaves.type).toBe('needle');
     expect(fromLowPoly.materials.leaf.map).toBe('realistic/needles.png');
-    expect(fromLowPoly.trunk.length).toBe(lowPoly.conifer.trunk.length);
+    expect(fromLowPoly.tree.trunk.length).toBe(lowPoly.conifer.tree.trunk.length);
     expect(stylized.apply(realistic.broadleaf).leaves.type).toBe('broad');
   });
 
@@ -370,7 +364,7 @@ describe('Style.apply on a Tree Definition re-applies only the look', () => {
 
   it('does not mutate its input', () => {
     const before = structuredClone(lowPoly.broadleaf);
-    realistic.apply(lowPoly.broadleaf, { trunk: { length: 9 } });
+    realistic.apply(lowPoly.broadleaf, { tree: { trunk: { length: 9 } } });
     realistic.apply(testOak);
     expect(lowPoly.broadleaf).toEqual(before);
   });
@@ -378,16 +372,16 @@ describe('Style.apply on a Tree Definition re-applies only the look', () => {
 
 describe('Style.apply overrides', () => {
   it('merge on top like extendDefinition', () => {
-    const d = lowPoly.apply(testOak, { trunk: { length: 8 }, leaves: { angle: 60 } });
-    expect(d.trunk.length).toBe(8);
-    expect(d.trunk.radius).toBe(testOak.trunk.radius);
+    const d = lowPoly.apply(testOak, { tree: { trunk: { length: 8 } }, leaves: { angle: 60 } });
+    expect(d.tree.trunk.length).toBe(8);
+    expect(d.tree.trunk.radius).toBe(testOak.trunk.radius);
     expect(d.leaves.angle).toBe(60);
     expect(d.leaves.shape).toBe('clump');
-    expect(d).toEqual(extendDefinition(lowPoly.apply(testOak), { trunk: { length: 8 }, leaves: { angle: 60 } }));
+    expect(d).toEqual(extendDefinition(lowPoly.apply(testOak), { tree: { trunk: { length: 8 } }, leaves: { angle: 60 } }));
   });
 
   it('are validated like any Definition', () => {
-    expect(() => lowPoly.apply(testOak, { trunk: { length: -1 } })).toThrow(/trunk\.length/);
+    expect(() => lowPoly.apply(testOak, { tree: { trunk: { length: -1 } } })).toThrow(/trunk\.length/);
   });
 });
 
@@ -396,7 +390,7 @@ describe('createTree(style.apply(species), { seed })', () => {
     for (const style of Object.values(styles)) {
       const a = createTree(style.apply(testOak), { seed: 42 });
       const b = createTree(style.apply(testOak), { seed: 42 });
-      expect(hashTreeData(a.data)).toBe(hashTreeData(b.data));
+      expect(hashPlantData(a.data)).toBe(hashPlantData(b.data));
       expect(a.data.skeleton.leaves.length).toBeGreaterThan(10);
       a.dispose();
       b.dispose();

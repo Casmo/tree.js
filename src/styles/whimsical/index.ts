@@ -7,7 +7,7 @@ import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/ty
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
 import { fantasySeason } from '../fantasy';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 import { WHIMSICAL } from './recipe';
 
 const materials: TreeDefinition['materials'] = {
@@ -24,20 +24,23 @@ const materials: TreeDefinition['materials'] = {
 export const broadleaf: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Whimsical broadleaf',
-  trunk: {
-    length: 6.5, radius: 0.13, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.05, flareSections: 3,
-    twist: 0.3, twists: 2, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.35,
+  habit: 'tree',
+  tree: {
+    trunk: {
+      length: 6.5, radius: 0.13, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.05, flareSections: 3,
+      twist: 0.3, twists: 2, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.35,
+    },
+    branches: [
+      { count: 5, start: 0.55, end: 0.97, angle: 38, angleVariation: 0.2, spiral: 137.5, length: 0.45, lengthVariation: 0.25, radius: 0.5, taper: 0.5, sides: 6, sections: 3, bend: 0.05, gravity: 0.1,
+        twist: 0.6, twists: 2, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.3, followTwist: true },
+    ],
+    sculpts: [],
   },
-  branches: [
-    { count: 5, start: 0.55, end: 0.97, angle: 38, angleVariation: 0.2, spiral: 137.5, length: 0.45, lengthVariation: 0.25, radius: 0.5, taper: 0.5, sides: 6, sections: 3, bend: 0.05, gravity: 0.1,
-      twist: 0.6, twists: 2, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.3, followTwist: true },
-  ],
   leaves: { type: 'broad', count: 1, shape: 'puff', size: 1.4, sizeVariation: 0.25, start: 0.9, angle: 20 },
   materials,
   season: fantasySeason(WHIMSICAL, SEASON_PROFILES.deciduous),
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.5, frequency: 0.9 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /**
@@ -47,24 +50,27 @@ export const broadleaf: TreeDefinition = {
 export const conifer: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Whimsical conifer',
-  trunk: {
-    length: 6, radius: 0.2, taper: 0.2, sides: 10, sections: 8, lengthVariation: 0.1, bend: 0.03, flareSections: 3,
-    twist: 0.3, twists: 8, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0,
+  habit: 'tree',
+  tree: {
+    trunk: {
+      length: 6, radius: 0.2, taper: 0.2, sides: 10, sections: 8, lengthVariation: 0.1, bend: 0.03, flareSections: 3,
+      twist: 0.3, twists: 8, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0,
+    },
+    branches: [
+      { count: 26, start: 0.15, end: 0.97, angle: 78, angleVariation: 0.08, spiral: 137.5, length: 0.5, lengthVariation: 0.1, radius: 0.4, taper: 0.35, sides: 6, sections: 3, bend: 0.05, gravity: 0.1,
+        twist: 0.6, twists: 1, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.25, followTwist: true,
+        // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
+        lengthProfile: coneCurve(0.15) },
+    ],
+    sculpts: [],
   },
-  branches: [
-    { count: 26, start: 0.15, end: 0.97, angle: 78, angleVariation: 0.08, spiral: 137.5, length: 0.5, lengthVariation: 0.1, radius: 0.4, taper: 0.35, sides: 6, sections: 3, bend: 0.05, gravity: 0.1,
-      twist: 0.6, twists: 1, twistStyle: 'corkscrew', spin: 'random', twistCurve: 0.25, followTwist: true,
-      // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
-      lengthProfile: coneCurve(0.15) },
-  ],
   leaves: { type: 'needle', count: 3, shape: 'puff', size: 0.5, sizeVariation: 0.2, start: 0.3, angle: 20 },
   materials,
   season: fantasySeason(WHIMSICAL, SEASON_PROFILES.evergreen),
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.06, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /** The whimsical Style. */
-const whimsical: TreeStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides) => applyStyle('whimsical', source, overrides) };
+const whimsical: PlantStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('whimsical', source, overrides, options) };
 export default whimsical;

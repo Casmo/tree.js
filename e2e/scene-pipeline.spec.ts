@@ -158,12 +158,12 @@ for (const appFog of [false, true]) {
   });
 }
 
-test.describe('the Scene Pipeline behaves as TreeEffects for its Tree Effects part', () => {
+test.describe('the Scene Pipeline behaves as PlantEffects for its Tree Effects part', () => {
   const cases = [
-    { name: 'suggested Tree Effects', query: 'style=low-poly&scene=none&treeEffects=style' },
-    { name: 'selection', query: 'style=stylized&scene=none&treeEffects=style&selection=tree' },
-    { name: 'pick() and treeId', query: 'style=realistic&scene=none&treeEffects=style&pick=f2' },
-    { name: 'highlighted', query: 'style=stylized&scene=none&treeEffects=style&pick=tree&highlight=1' },
+    { name: 'suggested Tree Effects', query: 'style=low-poly&scene=none&plantEffects=style' },
+    { name: 'selection', query: 'style=stylized&scene=none&plantEffects=style&selection=tree' },
+    { name: 'pick() and plantId', query: 'style=realistic&scene=none&plantEffects=style&pick=f3' },
+    { name: 'highlighted', query: 'style=stylized&scene=none&plantEffects=style&pick=tree&highlight=1' },
   ];
   for (const { name, query } of cases) {
     test(name, async ({ page }) => {
@@ -175,7 +175,8 @@ test.describe('the Scene Pipeline behaves as TreeEffects for its Tree Effects pa
   }
 
   test('pick() finds the front tree and Forest trees', async ({ page }) => {
-    for (const name of ['tree', 'f0', 'f2', 'f3']) {
+    // f1 and f2 stand behind the front tree, whose lowest leaves hang in front of their trunks.
+    for (const name of ['tree', 'f0', 'f3']) {
       const { example } = await load(page, `style=realistic&scene=style&pick=${name}`);
       expect(example.picked?.name).toBe(name);
     }

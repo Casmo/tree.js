@@ -4,7 +4,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 
 /**
  * Low-poly broadleaf: a short, stout trunk and a few branches, crowned by faceted foliage
@@ -13,11 +13,15 @@ import type { TreeStyle } from '../types';
 export const broadleaf: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Low-poly broadleaf',
-  trunk: { length: 3, radius: 0.22, taper: 0.5, sides: 5, sections: 3, lengthVariation: 0.15, bend: 0.12, flareSections: 2 },
-  branches: [
-    { count: 5, start: 0.5, end: 0.92, angle: 42, angleVariation: 0.2, spiral: 137.5, length: 0.5, lengthVariation: 0.2, radius: 0.55, taper: 0.45, sides: 4, sections: 2, bend: 0.12, gravity: 0.15 },
-    { count: 3, start: 0.35, end: 1, angle: 38, angleVariation: 0.25, spiral: 120, length: 0.55, lengthVariation: 0.25, radius: 0.6, taper: 0.4, sides: 3, sections: 1, bend: 0.1, gravity: 0.1 },
-  ],
+  habit: 'tree',
+  tree: {
+    trunk: { length: 3, radius: 0.22, taper: 0.5, sides: 5, sections: 3, lengthVariation: 0.15, bend: 0.12, flareSections: 2 },
+    branches: [
+      { count: 5, start: 0.5, end: 0.92, angle: 42, angleVariation: 0.2, spiral: 137.5, length: 0.5, lengthVariation: 0.2, radius: 0.55, taper: 0.45, sides: 4, sections: 2, bend: 0.12, gravity: 0.15 },
+      { count: 3, start: 0.35, end: 1, angle: 38, angleVariation: 0.25, spiral: 120, length: 0.55, lengthVariation: 0.25, radius: 0.6, taper: 0.4, sides: 3, sections: 1, bend: 0.1, gravity: 0.1 },
+    ],
+    sculpts: [],
+  },
   leaves: { count: 2, shape: 'clump', size: 1, sizeVariation: 0.25, start: 0.55, angle: 25 },
   materials: {
     shading: 'flat',
@@ -27,7 +31,6 @@ export const broadleaf: TreeDefinition = {
   season: SEASON_PROFILES.deciduous,
   wind: { trunk: 0.15, branches: 0.4, leaves: 0.5, frequency: 1 },
   variation: { color: 0.12, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /**
@@ -37,12 +40,16 @@ export const broadleaf: TreeDefinition = {
 export const conifer: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Low-poly conifer',
-  trunk: { length: 5, radius: 0.2, taper: 0.15, sides: 5, sections: 4, lengthVariation: 0.15, bend: 0.03, flareSections: 2 },
-  branches: [
-    { count: 24, start: 0.18, end: 0.97, angle: 95, angleVariation: 0.08, spiral: 137.5, length: 0.42, lengthVariation: 0.15, radius: 0.4, taper: 0.3, sides: 3, sections: 2, bend: 0.05, gravity: -0.08,
-      // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
-      lengthProfile: coneCurve(0.18) },
-  ],
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, radius: 0.2, taper: 0.15, sides: 5, sections: 4, lengthVariation: 0.15, bend: 0.03, flareSections: 2 },
+    branches: [
+      { count: 24, start: 0.18, end: 0.97, angle: 95, angleVariation: 0.08, spiral: 137.5, length: 0.42, lengthVariation: 0.15, radius: 0.4, taper: 0.3, sides: 3, sections: 2, bend: 0.05, gravity: -0.08,
+        // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
+        lengthProfile: coneCurve(0.18) },
+    ],
+    sculpts: [],
+  },
   leaves: { count: 7, shape: 'needle', size: 0.65, sizeVariation: 0.2, start: 0, angle: 35 },
   materials: {
     shading: 'flat',
@@ -52,9 +59,8 @@ export const conifer: TreeDefinition = {
   season: SEASON_PROFILES.evergreen,
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.3, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /** The low-poly Style. */
-const lowPoly: TreeStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides) => applyStyle('low-poly', source, overrides) };
+const lowPoly: PlantStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('low-poly', source, overrides, options) };
 export default lowPoly;

@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { validateBytes } from 'gltf-validator';
 import type { Mesh } from 'three/webgpu';
-import { bakeTree, createTree, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
+import { bakePlant, createTree, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
 import { STYLE_NAMES } from '../src/index';
+import type { TreeEditorState } from './editor-state';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
@@ -12,20 +13,20 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, backend, error, store, preview } = window.treeEditor;
-    return { status, backend, error, state: store?.state, treeId: preview?.tree?.id };
+    return { status, backend, error, state: store?.state as TreeEditorState | undefined, plantId: preview?.branching?.id };
   });
 }
 
 test('smoke: load, edit a parameter, export JSON that the library loads', async ({ page }) => {
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   expect(await waitForEditor(page)).toMatchObject({ status: 'rendered', backend: 'webgpu' });
-  const { treeId } = await waitForEditor(page);
+  const { plantId } = await waitForEditor(page);
 
   await page.getByLabel('Trunk length').fill('4.2');
   await page.getByLabel('Trunk length').press('Enter');
   const edited = await waitForEditor(page);
-  expect(edited.state?.definition.trunk.length).toBe(4.2);
-  expect(edited.treeId).not.toBe(treeId); // regenerated
+  expect(edited.state?.definition.tree.trunk.length).toBe(4.2);
+  expect(edited.plantId).not.toBe(plantId); // regenerated
 
   await page.getByLabel('Name').fill('My oak');
   await page.getByLabel('Name').press('Enter');
@@ -33,13 +34,13 @@ test('smoke: load, edit a parameter, export JSON that the library loads', async 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe('my-oak.tree.json');
+  expect(download.suggestedFilename()).toBe('my-oak.plant.json');
   const json = await readFile((await download.path())!, 'utf8');
 
   const exported = JSON.parse(json);
   expect(exported.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
   const definition = parseDefinition(json);
-  expect(definition).toMatchObject({ name: 'My oak', trunk: { length: 4.2 } });
+  expect(definition).toMatchObject({ name: 'My oak', tree: { trunk: { length: 4.2 } } });
   const tree = createTree(definition, { seed: 1 });
   expect(tree.wood.geometry.getAttribute('position').count).toBeGreaterThan(0);
   expect(tree.leaves.geometry.getAttribute('position').count).toBeGreaterThan(0);
@@ -76,9 +77,9 @@ test('pick a Species and a Style, switch Style keeping shape edits, undo; reload
   const species = page.getByLabel('Species', { exact: true });
   const style = page.getByLabel('Style', { exact: true });
   const groups = await species.locator('optgroup').evaluateAll((elements) => elements.map((element) => (element as HTMLOptGroupElement).label));
-  expect(groups.slice(0, 2)).toEqual(['Generic', 'Broadleaf']);
-  await expect(species.locator('optgroup[label="Generic"] option')).toHaveText(['Generic broadleaf', 'Generic conifer']);
-  await expect(species.locator('optgroup[label="Broadleaf"] option[value="oak"]')).toHaveText('Oak');
+  expect(groups).toEqual(['Trees: Generic', 'Trees: Broadleaf', 'Trees: Conifer', 'Climbers', 'Shrubs']);
+  await expect(species.locator('optgroup[label="Trees: Generic"] option')).toHaveText(['Generic broadleaf', 'Generic conifer']);
+  await expect(species.locator('optgroup[label="Trees: Broadleaf"] option[value="oak"]')).toHaveText('Oak');
 
   await style.selectOption('realistic');
   await species.selectOption('oak');
@@ -89,14 +90,14 @@ test('pick a Species and a Style, switch Style keeping shape edits, undo; reload
 
   await page.getByLabel('Trunk length').fill('6.5');
   await page.getByLabel('Trunk length').press('Enter');
-  await expect.poll(async () => (await waitForEditor(page)).state?.definition.trunk.length).toBe(6.5);
+  await expect.poll(async () => (await waitForEditor(page)).state?.definition.tree.trunk.length).toBe(6.5);
   const edited = (await waitForEditor(page)).state!;
 
   await style.selectOption('stylized');
   await expect.poll(async () => (await waitForEditor(page)).state?.source).toBe('oak/stylized');
   const switched = await waitForEditor(page);
   expect(switched.status).toBe('rendered');
-  expect(switched.state?.definition).toMatchObject({ species: 'oak', trunk: { length: 6.5 }, materials: { shading: 'toon' }, leaves: { shape: 'puff' } });
+  expect(switched.state?.definition).toMatchObject({ species: 'oak', tree: { trunk: { length: 6.5 } }, materials: { shading: 'toon' }, leaves: { shape: 'puff' } });
   await expect(species).toHaveValue('oak');
   await expect(page.getByLabel('Trunk length')).toHaveValue('6.5');
 
@@ -132,21 +133,21 @@ test('?start=<species>/painterly: switch away and back keeps the Painterly size,
   const style = page.getByLabel('Style', { exact: true });
   await expect(style).toHaveValue('painterly');
   const painterly = start.state!.definition;
-  expect(painterly.trunk.length).toBeLessThan(2.5); // a ~14 m oak drawn about 3 m tall
+  expect(painterly.tree.trunk.length).toBeGreaterThan(3); // drawn at real size: no Style shrinks a Plant (ADR 0028)
 
   await style.selectOption('realistic');
   await expect.poll(async () => (await waitForEditor(page)).state?.source).toBe('oak/realistic');
   const realistic = await waitForEditor(page);
   expect(realistic.status).toBe('rendered');
-  expect(realistic.state?.definition).toMatchObject({ materials: { shading: 'standard' }, trunk: { length: painterly.trunk.length } });
+  expect(realistic.state?.definition).toMatchObject({ materials: { shading: 'standard' }, tree: { trunk: { length: painterly.tree.trunk.length } } });
   await style.selectOption('painterly');
   await expect.poll(async () => (await waitForEditor(page)).state?.source).toBe('oak/painterly');
-  expect((await waitForEditor(page)).state?.definition.trunk.length).toBe(painterly.trunk.length);
+  expect((await waitForEditor(page)).state?.definition.tree.trunk.length).toBe(painterly.tree.trunk.length);
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
   const exported = parseDefinition(await readFile((await (await downloading).path())!, 'utf8'));
-  expect(exported).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, trunk: { length: painterly.trunk.length, radius: painterly.trunk.radius } });
+  expect(exported).toMatchObject({ species: 'oak', materials: { shading: 'painted' }, tree: { trunk: { length: painterly.tree.trunk.length, radius: painterly.tree.trunk.radius } } });
 });
 
 test('imports a JSON Tree Definition (older schema versions migrate)', async ({ page }) => {
@@ -157,12 +158,12 @@ test('imports a JSON Tree Definition (older schema versions migrate)', async ({ 
   await expect.poll(async () => (await waitForEditor(page)).state?.source).toBe('old.json');
   const { status, state } = await waitForEditor(page);
   expect(status).toBe('rendered');
-  expect(state?.definition).toMatchObject({ schemaVersion: CURRENT_SCHEMA_VERSION, trunk: { length: 3.5, radius: 0.3 } });
+  expect(state?.definition).toMatchObject({ schemaVersion: CURRENT_SCHEMA_VERSION, habit: 'tree', tree: { trunk: { length: 3.5, radius: 0.3 } } });
   await expect(page.getByLabel('Trunk length')).toHaveValue('3.5');
   await expect(page.getByLabel('Species', { exact: true })).toHaveValue('imported');
 
   await page.locator('#import-json').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"schemaVersion": 2, "trunk": {"length": -1}}') });
-  await expect(page.locator('#status')).toContainText('trunk.length');
+  await expect(page.locator('#status')).toContainText('tree.trunk.length');
   expect((await waitForEditor(page)).state?.source).toBe('old.json');
 });
 
@@ -171,7 +172,7 @@ test('Growth and Season sliders update the preview live; Seed regenerates', asyn
   const before = await waitForEditor(page);
   const readTree = () =>
     page.evaluate(() => {
-      const tree = window.treeEditor.preview!.tree!;
+      const tree = window.treeEditor.preview!.branching!;
       return { id: tree.id, growth: tree.growth, season: tree.season, seed: tree.seed };
     });
 
@@ -179,7 +180,7 @@ test('Growth and Season sliders update the preview live; Seed regenerates', asyn
   await page.getByLabel('Growth', { exact: true }).fill('0.4');
   await page.getByLabel('Season', { exact: true }).fill('0.7');
   await waitForEditor(page);
-  expect(await readTree()).toMatchObject({ id: before.treeId, growth: 0.4, season: 0.7 }); // uniforms only
+  expect(await readTree()).toMatchObject({ id: before.plantId, growth: 0.4, season: 0.7 }); // uniforms only
   expect(await page.locator('#preview canvas').screenshot()).not.toEqual(screenshotBefore);
   await expect(page.locator('#preview canvas')).toHaveScreenshot('growth-0.4-season-0.7.png');
 
@@ -187,7 +188,7 @@ test('Growth and Season sliders update the preview live; Seed regenerates', asyn
   await waitForEditor(page);
   const regenerated = await readTree();
   expect(regenerated).toMatchObject({ seed: 7, growth: 0.4, season: 0.7 });
-  expect(regenerated.id).not.toBe(before.treeId);
+  expect(regenerated.id).not.toBe(before.plantId);
 });
 
 /** The JSON chunk of a .glb. */
@@ -217,7 +218,7 @@ test('exports a Baked Tree glTF of the current Seed, Growth and Season', async (
   expect(json.materials.every((m: { pbrMetallicRoughness?: object }) => m.pbrMetallicRoughness)).toBe(true);
 
   // Same Baked Tree as the library makes in Node from the same Definition, Seed, Growth and Season.
-  const baked = bakeTree(createTree(state!.definition, { seed: 3 }), { growth: 0.9, season: 0.62 });
+  const baked = bakePlant(createTree(state!.definition, { seed: 3 }), { growth: 0.9, season: 0.62 });
   const counts = Object.fromEntries(
     json.nodes
       .filter((n: { mesh?: number }) => n.mesh !== undefined)
@@ -263,7 +264,7 @@ test('Copy code: read-only preview that follows edits, three.js and React tabs, 
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(await preview.inputValue());
   expect(copied).toContain("import { Tree } from '@casmo/tree.js/react';");
-  const literal = /const definition = ([\s\S]*?) satisfies TreeDefinitionInput;/.exec(copied)![1]!;
+  const literal = /const definition = ([\s\S]*?) satisfies PlantDefinitionInput;/.exec(copied)![1]!;
   const { state } = await waitForEditor(page);
   expect(parseDefinition(new Function(`return (${literal});`)())).toEqual(state!.definition);
 });

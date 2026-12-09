@@ -2,18 +2,18 @@
 // the Crown Volume's normal. Off (absent or 0), the materials are exactly today's.
 import { describe, expect, it } from 'vitest';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { createForest, createTree, extendDefinition, hashTreeData, parseDefinition, type Shading, type TreeDefinition } from '../src/index';
-import { generateTree } from '../src/generator';
+import { createForest, createTree, extendDefinition, hashPlantData, parseDefinition, type Shading, type PlantDefinition } from '../src/index';
+import { generatePlant } from '../src/generator';
 import { oak } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 
 const SHADINGS: Shading[] = ['flat', 'standard', 'toon'];
 
-const define = (shading: Shading, crownNormals?: number): TreeDefinition =>
+const define = (shading: Shading, crownNormals?: number): PlantDefinition =>
   extendDefinition(lowPoly.apply(oak), { materials: { shading, leaf: crownNormals === undefined ? {} : { crownNormals } } });
 
 /** The leaf, bark and Fruit materials of a Tree and of the first Variant of a Forest. */
-function materials(definition: TreeDefinition) {
+function materials(definition: PlantDefinition) {
   const tree = createTree(definition, { seed: 3 });
   const forest = createForest(definition, [{ position: [0, 0, 0] }], { variants: 1, seed: 3 });
   const variant = forest.variants[0]!;
@@ -56,7 +56,7 @@ describe.each(SHADINGS)('Crown Normals in %s shading', (shading) => {
 
 describe('Crown Normals and the Generator', () => {
   it('changing the amount does not change the generated tree (no regeneration needed)', () => {
-    const hash = (crownNormals?: number) => hashTreeData(generateTree(define('standard', crownNormals), 5));
+    const hash = (crownNormals?: number) => hashPlantData(generatePlant(define('standard', crownNormals), 5));
     expect(hash(0.3)).toBe(hash());
     expect(hash(1)).toBe(hash());
   });

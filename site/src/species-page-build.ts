@@ -11,14 +11,14 @@ import { VIEWER_DEFAULTS } from './viewer-state';
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Path (inside the site) of a Species' page. */
-export const speciesPagePath = (id: string) => `trees/${id}/index.html`;
+export const speciesPagePath = (id: string) => `plants/${id}/index.html`;
 
 /** Every Species Page (paths inside the site), one per Species in the Species data. */
 export const SPECIES_PAGES: string[] = SPECIES_NAMES.map(speciesPagePath);
 
 /** The Species whose page lives at `pagePath` (path inside the site, leading slash allowed), or undefined. */
 export function speciesOfPage(pagePath: string): SpeciesName | undefined {
-  const match = /^\/*trees\/([^/]+)\/index\.html$/.exec(pagePath);
+  const match = /^\/*plants\/([^/]+)\/index\.html$/.exec(pagePath);
   return SPECIES_NAMES.find((id) => id === match?.[1]);
 }
 
@@ -30,7 +30,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     .map(({ label, value }) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`)
     .join('');
   const content = [
-    `<p class="species-back"><a href="../" data-site-link><span aria-hidden="true">← </span>All trees</a></p>`,
+    `<p class="species-back"><a href="../" data-site-link><span aria-hidden="true">← </span>All plants</a></p>`,
     '<header class="species-head">',
     '<div class="species-names">',
     `<h1>${escape(species.name)}</h1>`,
@@ -41,7 +41,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     '</header>',
     '<div class="species-layout">',
     // The Viewer mounts in the stage, its controls under it; until it is ready (or without 3D) the image fills it.
-    `<div class="species-viewer" data-fruit="${species.fruit !== undefined}">`,
+    `<div class="species-viewer" data-habit="${species.habit}" data-fruit="${species.fruit !== undefined}" data-flowers="${species.flowers !== undefined}">`,
     '<div id="species-stage" class="species-stage">',
     `<img class="species-image" src="${speciesImagePath(id, style)}" alt="${escape(`${species.name} in the ${styleLabel(style)} Style`)}" width="400" height="400" decoding="async" />`,
     '</div>',
@@ -52,7 +52,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     '<section class="species-snippet" aria-labelledby="species-snippet-heading">',
     '<div class="snippet-head"><h2 id="species-snippet-heading">Grow it in your scene</h2>',
     '<span class="snippet-status" role="status"></span><button class="snippet-copy" type="button">Copy code</button></div>',
-    `<pre><code>${escape(speciesSnippet({ species: id, style, seed: SPECIES_PAGE_SEED }))}</code></pre>`,
+    `<pre><code>${escape(speciesSnippet({ species: id, habit: species.habit, style, seed: SPECIES_PAGE_SEED }))}</code></pre>`,
     '</section>',
     '</div>',
     '</div>',

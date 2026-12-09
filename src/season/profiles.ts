@@ -26,8 +26,6 @@ export const SEASON_PROFILES = {
       { t: 0.96, value: 0 },
       { t: 1, value: 0.4 },
     ],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#f7c6d9',
   },
   evergreen: {
     leafColor: [
@@ -39,7 +37,5 @@ export const SEASON_PROFILES = {
       { t: 1, value: '#3f7a35' },
     ],
     leafCoverage: [{ t: 0, value: 1 }],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#f7c6d9',
   },
 } satisfies Record<string, SeasonProfileDefinition>;

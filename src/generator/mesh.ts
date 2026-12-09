@@ -1,6 +1,6 @@
 import type { PartSeason } from '../season/profile';
 import { cos, sin } from '../math';
-import { createAttributes, writePart, type PartInfo } from './attributes';
+import { createAttributes, RIDE_ATTRIBUTES, writePart, type PartInfo } from './attributes';
 import { branchFrames, pathLength, type Frame } from './frames';
 import type { GeometryBuffers, GrowthWindow, SkeletonBranch, Vec3 } from './types';
 import { BASE_SINK, FLARE_WIDTH, FLARE_ZONE } from './trunk';
@@ -32,7 +32,7 @@ export function sweepBranch(
   branch: SkeletonBranch,
   sides: number,
   random: number,
-  season: PartSeason = { shift: 0, coverageRank: 0, blossomRank: 0 },
+  season: PartSeason = { shift: 0, coverageRank: 0, flowerRank: 0 },
   growth: GrowthWindow = { start: 0, end: 0 },
   sway?: PartSway,
   stem?: StemSweep,
@@ -142,12 +142,17 @@ function flaredRings(branch: SkeletonBranch, { flare, sections }: StemSweep): Ri
 export function mergeBuffers(parts: GeometryBuffers[]): GeometryBuffers {
   const vertexCount = parts.reduce((n, p) => n + p.positions.length / 3, 0);
   const indexCount = parts.reduce((n, p) => n + p.indices.length, 0);
+  const attributes = createAttributes(vertexCount);
+  // A riding Climber's ride attributes (ADR 0025), when any part has them: 0 (not riding) on the others.
+  if (parts.some((p) => p.attributes.aHostGrowth)) {
+    for (const name of RIDE_ATTRIBUTES) attributes[name] = { array: new Float32Array(vertexCount * 3), itemSize: 3 };
+  }
   const out: GeometryBuffers = {
     positions: new Float32Array(vertexCount * 3),
     normals: new Float32Array(vertexCount * 3),
     uvs: new Float32Array(vertexCount * 2),
     indices: new Uint32Array(indexCount),
-    attributes: createAttributes(vertexCount),
+    attributes,
   };
   let v = 0;
   let i = 0;
@@ -156,7 +161,8 @@ export function mergeBuffers(parts: GeometryBuffers[]): GeometryBuffers {
     out.normals.set(part.normals, v * 3);
     out.uvs.set(part.uvs, v * 2);
     for (const [name, attribute] of Object.entries(out.attributes)) {
-      attribute.array.set(part.attributes[name]!.array, v * attribute.itemSize);
+      const source = part.attributes[name];
+      if (source) attribute.array.set(source.array, v * attribute.itemSize);
     }
     for (let k = 0; k < part.indices.length; k++) out.indices[i + k] = part.indices[k]! + v;
     v += part.positions.length / 3;

@@ -6,7 +6,7 @@ import { createAttributes, createLeafAttributes, leafPartGrowth, writePart, type
 import { massLeafGeometry } from './leaf-masses';
 import { leafGeometry } from './leaves';
 import type { GeometryBuffers, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
-import { leafSway, NO_SWAY, type PartSway } from './wind';
+import { LEAF_FLUTTER, type PartSway } from './wind';
 import { add, cross, dot, normalize, scale, sub } from './vec';
 
 /**
@@ -94,7 +94,8 @@ const TEMPLATES: Record<SolidShape, SolidTemplate> = {
 
 /**
  * The leaf mesh for a Definition's `leaves` (its shape: cards, solids or Leaf Masses), for the placed
- * `leaves` with their Growth windows and Wind sway.
+ * `leaves` with their Growth windows and Wind sway. `cling` (a Climber's: the Host normal where each leaf clings,
+ * null where it hangs free) makes Leaf Masses hug the Host (ADR 0028).
  */
 export function shapedLeafGeometry(
   leaves: SkeletonLeaf[],
@@ -103,12 +104,13 @@ export function shapedLeafGeometry(
   seed: number,
   variation: Pick<VariationDefinition, 'season'>,
   growth: LeafGrowth[],
-  branchSway: ReadonlyMap<string, PartSway>,
+  sway: readonly PartSway[],
+  cling?: readonly (Vec3 | null)[],
 ): GeometryBuffers {
   const { shape } = definition;
-  if (shape === 'card') return leafGeometry(leaves, level, seed, variation, growth, branchSway);
-  if (shape === 'mass') return massLeafGeometry(leaves, { count: definition.masses ?? DEFAULT_LEAF_MASSES, layering: definition.massLayering ?? 1 }, level, seed, variation, growth, branchSway);
-  return solidLeafGeometry(leaves, shape, level, seed, variation, growth, branchSway);
+  if (shape === 'card') return leafGeometry(leaves, level, seed, variation, growth, sway);
+  if (shape === 'mass') return massLeafGeometry(leaves, { count: definition.masses ?? DEFAULT_LEAF_MASSES, layering: definition.massLayering ?? 1 }, level, seed, variation, growth, sway, cling);
+  return solidLeafGeometry(leaves, shape, level, seed, variation, growth, sway);
 }
 
 /** The leaf shapes drawn as one small closed mesh per leaf. */
@@ -136,7 +138,7 @@ export function solidLeafGeometry(
   seed: number,
   variation: Pick<VariationDefinition, 'season'> = { season: 0 },
   growth: LeafGrowth[] = [],
-  branchSway: ReadonlyMap<string, PartSway> = new Map(),
+  sway: readonly PartSway[] = [],
 ): GeometryBuffers {
   return solidGeometry(TEMPLATES[shape], leaves, (leaf, l) => ({
     level,
@@ -145,7 +147,7 @@ export function solidLeafGeometry(
     origin: leaf.position,
     season: leafSeasonAttribute(seed, variation, leaf.id),
     ...leafPartGrowth(growth[l], leaf.position),
-    sway: leafSway(branchSway.get(leaf.branch) ?? NO_SWAY, leaf.attach),
+    sway: sway[l] ?? LEAF_FLUTTER,
   }));
 }
 

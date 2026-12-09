@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, type BufferGeometry } from 'three/webgpu';
 import {
-  bakeTree,
+  bakePlant,
   createForest,
   createTree,
   hexToLinear,
   parseDefinition,
-  TreeDefinitionError,
+  DefinitionError,
   type LeafPalette,
-  type Tree,
-  type TreeDefinitionInput,
+  type Plant,
+  type PlantDefinitionInput,
 } from '../src/index';
 
 // A small tree keeps generation fast; leaves green in spring, brown in autumn.
-const base: TreeDefinitionInput = {
-  schemaVersion: 2,
-  branches: [{ count: 3 }],
+const base: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 3 },
   variation: { color: 0, growth: 0, season: 0 },
   season: {
@@ -28,8 +31,6 @@ const base: TreeDefinitionInput = {
       { t: 0.7, value: 1 },
       { t: 0.8, value: 0 },
     ],
-    blossom: [{ t: 0, value: 0 }],
-    blossomColor: '#ffffff',
   },
 };
 
@@ -39,11 +40,11 @@ const PALETTES: LeafPalette[] = [
   { leafColor: [{ t: 0, value: '#ffff00' }, { t: 0.6, value: '#888800' }], accent: '#00ffff' },
 ];
 
-const withPalettes: TreeDefinitionInput = { ...base, season: { ...base.season, leafPalettes: PALETTES } };
+const withPalettes: PlantDefinitionInput = { ...base, season: { ...base.season, leafPalettes: PALETTES } };
 
 /** The baked leaves' vertex colours (linear), one `r,g,b` string per vertex, rounded. */
-function bakedLeafColors(tree: Tree, season: number): string[] {
-  const group = bakeTree(tree, { season });
+function bakedLeafColors(tree: Plant, season: number): string[] {
+  const group = bakePlant(tree, { season });
   const leaves = group.getObjectByName('leaves');
   if (!(leaves instanceof Mesh)) return [];
   const color = (leaves.geometry as BufferGeometry).getAttribute('color');
@@ -68,13 +69,13 @@ describe('Leaf Palettes in the Definition', () => {
 
   it('rejects a Leaf Palette without an accent or with unsorted keyframes', () => {
     const noAccent = { ...base, season: { ...base.season, leafPalettes: [{ leafColor: [{ t: 0, value: '#ff0000' }] }] } };
-    expect(() => parseDefinition(noAccent as TreeDefinitionInput)).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition(noAccent as PlantDefinitionInput)).toThrow(DefinitionError);
     const unsorted = {
       ...base,
       season: { ...base.season, leafPalettes: [{ leafColor: [{ t: 0.5, value: '#ff0000' }, { t: 0.1, value: '#00ff00' }], accent: '#ffffff' }] },
     };
-    expect(() => parseDefinition(unsorted as TreeDefinitionInput)).toThrow(/season\.leafPalettes\[0\]\.leafColor\[1\]\.t/);
-    expect(() => parseDefinition({ ...base, season: { ...base.season, leafPalettes: [] } })).toThrow(TreeDefinitionError);
+    expect(() => parseDefinition(unsorted as PlantDefinitionInput)).toThrow(/season\.leafPalettes\[0\]\.leafColor\[1\]\.t/);
+    expect(() => parseDefinition({ ...base, season: { ...base.season, leafPalettes: [] } })).toThrow(DefinitionError);
   });
 });
 

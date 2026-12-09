@@ -6,13 +6,13 @@
 // whole drag becomes ONE store change - one undo step - when the pointer is released. Escape cancels.
 // Picking uses the generated mesh, i.e. the tree's fully grown shape without Wind.
 import * as THREE from 'three/webgpu';
-import type { TreeDefinition, Vec3 } from '@casmo/tree.js';
+import type { PlantDefinition, Vec3 } from '@casmo/tree.js';
 import type { PanelContext } from '../panels/types';
 import type { EditorState } from '../store';
 import { brushBranches, dragTurn, nearestBranch } from './pick';
-import { deleteBranch, inSubtree, moveBranch, paintLeaves } from './sculpts';
+import { cutBranch, inSubtree, moveBranch, paintLeaves } from './sculpts';
 
-export type SculptTool = 'none' | 'move' | 'delete' | 'paint';
+export type SculptTool = 'none' | 'move' | 'cut' | 'paint';
 
 interface Hit {
   /** Branch path under the pointer (a leaf counts as its branch). */
@@ -24,8 +24,8 @@ interface Hit {
 }
 
 type Stroke =
-  | { tool: 'move'; path: string; base: Vec3; from: Vec3; plane: THREE.Plane; edited: TreeDefinition | null }
-  | { tool: 'paint'; painted: Set<string>; edited: TreeDefinition | null };
+  | { tool: 'move'; path: string; base: Vec3; from: Vec3; plane: THREE.Plane; edited: PlantDefinition | null }
+  | { tool: 'paint'; painted: Set<string>; edited: PlantDefinition | null };
 
 const HIGHLIGHT = '#ff7a1a';
 
@@ -84,7 +84,7 @@ export class SculptViewport {
   /** What is under the client point (x, y), or null. */
   pick(clientX: number, clientY: number): Hit | null {
     const { preview } = this.context;
-    const tree = preview.tree;
+    const tree = preview.branching;
     if (!tree) return null;
     const rect = this.element.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
@@ -114,15 +114,15 @@ export class SculptViewport {
     event.preventDefault();
     const { store } = this.context;
     const { seed, definition } = store.state;
-    if (this.tool === 'delete') {
-      this.commit(deleteBranch(definition, seed, hit.path));
+    if (this.tool === 'cut') {
+      this.commit(cutBranch(definition, seed, hit.path));
       this.showHighlight([]);
       return;
     }
     this.element.setPointerCapture(event.pointerId);
     this.shown = store.state;
     if (this.tool === 'move') {
-      const branch = this.context.preview.tree!.data.skeleton.branches.find((b) => b.path === hit.path)!;
+      const branch = this.context.preview.branching!.data.skeleton.branches.find((b) => b.path === hit.path)!;
       const normal = this.context.preview.camera.getWorldDirection(new THREE.Vector3());
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.world);
       this.stroke = { tool: 'move', path: hit.path, base: branch.points[0]!.position, from: hit.point, plane, edited: null };
@@ -156,7 +156,7 @@ export class SculptViewport {
     }
     const { store } = this.context;
     if (stroke.tool === 'move') {
-      const tree = this.context.preview.tree!;
+      const tree = this.context.preview.branching!;
       const rect = this.element.getBoundingClientRect();
       const ndc = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
       this.raycaster.setFromCamera(ndc, this.context.preview.camera);
@@ -211,7 +211,7 @@ export class SculptViewport {
     this.showHighlight([]);
   }
 
-  private commit(definition: TreeDefinition): void {
+  private commit(definition: PlantDefinition): void {
     try {
       this.context.store.set({ definition });
       this.context.report(null);
@@ -222,26 +222,27 @@ export class SculptViewport {
   }
 
   /** Shows `definition` in the preview without touching the store (during a stroke). */
-  private showEdited(definition: TreeDefinition): void {
+  private showEdited(definition: PlantDefinition): void {
     const next = { ...this.context.store.state, definition };
     this.context.preview.show(next, this.shown);
     this.shown = next;
   }
 
   private brushTargets(hit: Hit): string[] {
-    const tree = this.context.preview.tree;
+    const tree = this.context.preview.branching;
     if (!tree) return [];
-    return brushBranches(tree.data.skeleton.branches, tree.definition.branches.length, hit.point, this.brushSize);
+    const { branches } = tree.definition.habit === 'tree' ? tree.definition.tree : tree.definition.shrub;
+    return brushBranches(tree.data.skeleton.branches, branches.length, hit.point, this.brushSize);
   }
 
   private subtree(path: string): string[] {
-    const branches = this.context.preview.tree?.data.skeleton.branches ?? [];
+    const branches = this.context.preview.branching?.data.skeleton.branches ?? [];
     return branches.filter((b) => inSubtree(b.path, path)).map((b) => b.path);
   }
 
   /** Outlines the centre lines of the given branches (drawn on top of the tree). */
   private showHighlight(paths: readonly string[]): void {
-    const tree = this.context.preview.tree;
+    const tree = this.context.preview.branching;
     const wanted = new Set(paths);
     const positions: number[] = [];
     if (tree) {

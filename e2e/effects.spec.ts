@@ -16,7 +16,8 @@ async function shot(page: Page, query: string): Promise<Buffer> {
 
 /**
  * Compares two screenshots under the tree mask (decoded in the page): how many non-tree pixels
- * differ at all, and how many tree pixels differ visibly.
+ * differ at all (`otherChanged`) or by more than 1/255 rounding (`otherVisible`), and how many tree
+ * pixels differ visibly.
  */
 async function compare(page: Page, before: Buffer, after: Buffer, mask: Buffer) {
   return page.evaluate(
@@ -32,6 +33,7 @@ async function compare(page: Page, before: Buffer, after: Buffer, mask: Buffer) 
       let treePixels = 0;
       let treeChanged = 0;
       let otherChanged = 0;
+      let otherVisible = 0;
       let otherMaxDiff = 0;
       for (let i = 0; i < pm.length; i += 4) {
         const diff = Math.max(Math.abs(pa[i]! - pb[i]!), Math.abs(pa[i + 1]! - pb[i + 1]!), Math.abs(pa[i + 2]! - pb[i + 2]!));
@@ -40,10 +42,11 @@ async function compare(page: Page, before: Buffer, after: Buffer, mask: Buffer) 
           if (diff > 2) treeChanged++;
         } else if (diff > 0) {
           otherChanged++;
+          if (diff > 1) otherVisible++;
           otherMaxDiff = Math.max(otherMaxDiff, diff);
         }
       }
-      return { treePixels, treeChanged, otherChanged, otherMaxDiff };
+      return { treePixels, treeChanged, otherChanged, otherVisible, otherMaxDiff };
     },
     [before.toString('base64'), after.toString('base64'), mask.toString('base64')] as const,
   );
@@ -68,8 +71,10 @@ for (const backend of backends) {
         const image = await shot(page, `${base}&effects=${effect}`);
         const result = await compare(page, none, image, mask);
         expect(result.treePixels, 'the tree is in view').toBeGreaterThan(2000);
-        expect(result, `${effect}: non-tree pixels unchanged`).toMatchObject({ otherChanged: 0 });
-        expect(result.treeChanged, `${effect}: changes the tree`).toBeGreaterThan(300);
+        // Unchanged but for 1/255 rounding (a pixel at the foot of the real-size Painterly trunk, ADR 0028).
+        expect(result, `${effect}: non-tree pixels unchanged`).toMatchObject({ otherVisible: 0 });
+        // (250: the Leaf Glow on the sparse real-size realistic broadleaf changes about 290 pixels.)
+        expect(result.treeChanged, `${effect}: changes the tree`).toBeGreaterThan(250);
         await expect(page.locator('canvas')).toHaveScreenshot(`${style}-${effect}-${backend.name}.png`);
       }
     });
@@ -93,7 +98,7 @@ test('Tree Effects compose with a hand-built pipeline and the user\'s own effect
   const result = await compare(page, none, image, mask);
   // The vignette is compiled into a different shader in each case, so a pixel may round 1/255 apart.
   expect(result.otherMaxDiff).toBeLessThanOrEqual(1);
-  expect(result.otherChanged).toBeLessThan(10);
+  expect(result.otherVisible).toBe(0);
   expect(result.treeChanged).toBeGreaterThan(300);
   await expect(page.locator('canvas')).toHaveScreenshot('stylized-custom-pipeline-webgpu.png');
 });
@@ -149,8 +154,8 @@ async function onlyIn(page: Page, a: Buffer, b: Buffer): Promise<Buffer> {
 
 for (const style of pickStyles) for (const backend of backends) {
   test(`the Tree ID channel gives every Tree and Forest tree its own ID, read back under a point (${style}, ${backend.name})`, async ({ page }) => {
-    await shot(page, `style=${style}&view=treeId${backend.query}`);
-    const reads = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    await shot(page, `style=${style}&view=plantId${backend.query}`);
+    const reads = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(reads.map((r) => r.name)).toEqual(['tree', 'second', 'f0', 'f1']);
     for (const read of reads) {
       expect(read.id, `${read.name}: its own ID under its trunk`).toBe(read.expected);
@@ -160,12 +165,12 @@ for (const style of pickStyles) for (const backend of backends) {
     if (backend.name === 'webgl2') await expect(page.locator('canvas')).toHaveScreenshot(`${style}-tree-id-webgl2.png`);
     // A tree that is no longer drawn leaves no ID behind (the integer target is cleared every frame).
     await page.evaluate(() => window.effectsExample.hideTree!());
-    const after = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    const after = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(after[0]!.id, "nothing is drawn under the hidden tree's trunk").toBe(0);
     expect(after.slice(1)).toEqual(reads.slice(1));
     // A frame in which nothing is drawn at all leaves no IDs behind either.
     await page.evaluate(() => window.effectsExample.hideAll!());
-    const empty = await page.evaluate(() => window.effectsExample.readTreeIds!());
+    const empty = await page.evaluate(() => window.effectsExample.readPlantIds!());
     expect(empty.map((r) => r.id), 'no tree is drawn').toEqual([0, 0, 0, 0]);
   });
 }
@@ -180,7 +185,7 @@ for (const style of pickStyles) for (const backend of backends) {
   });
 }
 
-test('outline.betweenTrees draws the outline between overlapping Trees and Forest trees', async ({ page }) => {
+test('outline.betweenPlants draws the outline between overlapping Trees and Forest trees', async ({ page }) => {
   const mask = await shot(page, 'style=low-poly&overlap=plain&view=mask');
   const plain = await shot(page, 'style=low-poly&overlap=plain&effects=outline');
   const between = await shot(page, 'style=low-poly&overlap=between&effects=outline');
@@ -191,7 +196,7 @@ test('outline.betweenTrees draws the outline between overlapping Trees and Fores
 });
 
 for (const depth of ['reversed', 'log']) {
-  test(`betweenTrees and Inner Lines look the same with a ${depth} depth buffer`, async ({ page }) => {
+  test(`betweenPlants and Inner Lines look the same with a ${depth} depth buffer`, async ({ page }) => {
     for (const query of ['style=low-poly&overlap=between&effects=outline', 'style=low-poly&effects=inner-lines']) {
       const mask = await shot(page, `${query}&view=mask`);
       const standard = await shot(page, query);
@@ -209,7 +214,8 @@ for (const style of styles) {
     const none = await shot(page, `style=${style}&effects=none`);
     const image = await shot(page, `style=${style}&effects=inner-lines`);
     const result = await compare(page, none, image, mask);
-    expect(result, 'non-tree pixels unchanged').toMatchObject({ otherChanged: 0 });
+    // Unchanged but for 1/255 rounding (a pixel at the foot of the real-size Painterly trunk, ADR 0028).
+    expect(result, 'non-tree pixels unchanged').toMatchObject({ otherVisible: 0 });
     expect(result.treeChanged, 'lines inside the tree').toBeGreaterThan(300);
     await expect(page.locator('canvas')).toHaveScreenshot(`${style}-inner-lines-webgpu.png`);
   });

@@ -3,15 +3,18 @@
 // values reach the Impostors without a rebake.
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { createForest, type Forest, type ForestPlacement, type TreeDefinitionInput } from '../src/index';
+import { createForest, type Forest, type ForestPlacement, type PlantDefinitionInput } from '../src/index';
 
-const base: TreeDefinitionInput = {
-  schemaVersion: 3,
-  trunk: { length: 5, lengthVariation: 0, bend: 0 },
-  branches: [{ count: 3 }],
+const base: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, lengthVariation: 0, bend: 0 },
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
 };
-const withMaterials = (materials: TreeDefinitionInput['materials']): TreeDefinitionInput => ({ ...base, materials });
+const withMaterials = (materials: PlantDefinitionInput['materials']): PlantDefinitionInput => ({ ...base, materials });
 const translucency = { strength: 0.6, edge: 0.4, ambient: 0.3 };
 const placements: ForestPlacement[] = Array.from({ length: 12 }, (_, i) => ({ id: i, position: [(i % 4) * 4, 0, Math.floor(i / 4) * 4], rotation: i }));
 
@@ -24,7 +27,7 @@ function fakeRenderer() {
 }
 
 /** A lod Forest drawn once on WebGPU, with its Impostors baked. */
-async function baked(definition: TreeDefinitionInput) {
+async function baked(definition: PlantDefinitionInput) {
   const forest = createForest(definition, placements, { variants: 2, seed: 3, lod: { light: 10, impostor: 40 } });
   const renderer = fakeRenderer();
   forest.traverse((o) => {

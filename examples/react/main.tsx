@@ -1,4 +1,4 @@
-// React Three Fiber example: a built-in Style (low-poly unless ?style) loaded with useTreeStyle (Suspense), <Tree> and <Wind>;
+// React Three Fiber example: a built-in Style (low-poly unless ?style) loaded with useStyle (Suspense), <Tree> and <Wind>;
 // with ?scene=forest a <Forest> whose trees are planted and cut by changing its placements.
 // Query parameters (used by the Playwright tests):
 //   ?style=low-poly|stylized|realistic|painterly  the Style of the trees, the Species tree and the pipeline
@@ -7,7 +7,7 @@
 //   ?scene=species  one Species tree: <Tree species={oak} style={lowPoly} seed={7} />
 //   ?scene=pipeline  stylized trees rendered through <ScenePipeline style="stylized" sun={sun} /> (or ?style's)
 //   ?scene=weather  two low-poly trees, with setters for <SnowCover>, <Wetness>, a <Tree shaderHooks>,
-//                   a Wind Burst (useWindBurst) and a foliage-only <TreeEffect> in a <ScenePipeline>
+//                   a Wind Burst (useWindBurst) and a foliage-only <PlantEffect> in a <ScenePipeline>
 //   ?backend=webgl  force WebGPURenderer's WebGL2 fallback
 //   ?growth=<0..1>  Growth of the trees (default 1)
 //   ?season=<0..1>  Season (default 0.37, summer)
@@ -22,15 +22,15 @@ import {
   ScenePipeline,
   SnowCover,
   Tree,
-  TreeEffect,
+  PlantEffect,
   Wetness,
   Wind,
   useScenePipeline,
-  useTreeStyle,
+  useStyle,
   useWindBurst,
-  type CustomTreeEffect,
-  type ForestTreePlacement,
-  type TreeShaderHooks,
+  type CustomPlantEffect,
+  type ForestPlantPlacement,
+  type PlantShaderHooks,
   type WindBurstOptions,
 } from '@casmo/tree.js/react';
 import { STYLE_NAMES, type Forest as ForestObject, type StyleName } from '@casmo/tree.js';
@@ -46,7 +46,7 @@ declare global {
       /** ?scene=forest: the Forest object, and setters for its placements (React state). */
       forest?: ForestObject;
       cutTree?: (id: string) => void;
-      plantTree?: (placement: ForestTreePlacement) => void;
+      plantTree?: (placement: ForestPlantPlacement) => void;
       /** ?scene=pipeline: the Scene Effects the pipeline renders with (once it is built). */
       sceneEffects?: string[];
       /** ?scene=weather: the weather and effects to show (React state), and the Wind clock. */
@@ -68,7 +68,7 @@ const pipelineStyle = styleParam ?? 'stylized';
 const scene = (['forest', 'species', 'pipeline', 'weather'] as const).find((name) => name === params.get('scene')) ?? 'trees';
 
 function Trees({ growth, styleName = styleParam ?? 'low-poly' }: { growth: number; styleName?: StyleName }) {
-  const style = useTreeStyle(styleName);
+  const style = useStyle(styleName);
   const season = Number(params.get('season') ?? 0.37);
   return (
     <>
@@ -80,13 +80,13 @@ function Trees({ growth, styleName = styleParam ?? 'low-poly' }: { growth: numbe
 
 /** A Species in a Style: an English oak, drawn low-poly (or in ?style). */
 function SpeciesTree({ growth }: { growth: number }) {
-  const style = useTreeStyle(styleParam ?? 'low-poly');
+  const style = useStyle(styleParam ?? 'low-poly');
   return <Tree species={oak} style={style} seed={7} growth={growth} season={Number(params.get('season') ?? 0.37)} scale={0.55} />;
 }
 
 /** A 7 x 7 grid; the middle row grows younger (per-tree Growth). */
-function initialPlacements(): ForestTreePlacement[] {
-  const out: ForestTreePlacement[] = [];
+function initialPlacements(): ForestPlantPlacement[] {
+  const out: ForestPlantPlacement[] = [];
   for (let row = 0; row < 7; row++) {
     for (let col = 0; col < 7; col++) {
       out.push({
@@ -102,7 +102,7 @@ function initialPlacements(): ForestTreePlacement[] {
 }
 
 function Woods({ growth }: { growth: number }) {
-  const lowPoly = useTreeStyle('low-poly');
+  const lowPoly = useStyle('low-poly');
   const season = Number(params.get('season') ?? 0.37);
   const [placements, setPlacements] = useState(initialPlacements);
   const [forest, setForest] = useState<ForestObject | null>(null);
@@ -123,7 +123,7 @@ function Woods({ growth }: { growth: number }) {
       season={season}
       onClick={(e) => {
         e.stopPropagation();
-        const tree = forest?.treeAt(e);
+        const tree = forest?.plantAt(e);
         if (tree) window.reactExample.cutTree!(tree.key);
       }}
     />
@@ -138,15 +138,15 @@ interface WeatherState {
   wetness?: number;
   /** A Tree Shader Hook that tints the leaves of the right tree only (<Tree shaderHooks>). */
   tint?: boolean;
-  /** A foliage-only custom Tree Effect (<TreeEffect> in a bare <ScenePipeline>) at this strength. */
+  /** A foliage-only custom Tree Effect (<PlantEffect> in a bare <ScenePipeline>) at this strength. */
   effect?: number;
 }
 
 // A plain Tree Shader Hook: the right tree's leaves turn orange. Module scope: one stable hook.
-const tinted: TreeShaderHooks = { leaves: ({ color: base }) => mix(base, vec3(1, 0.35, 0), 0.8) };
+const tinted: PlantShaderHooks = { leaves: ({ color: base }) => mix(base, vec3(1, 0.35, 0), 0.8) };
 
 /** The bare foliage-only custom Tree Effect: leaf pixels turn magenta by `strength` (mask.g is leaves only). */
-const foliage: CustomTreeEffect<{ strength: number }> = {
+const foliage: CustomPlantEffect<{ strength: number }> = {
   build(input, options) {
     const strength = uniform(options.strength);
     const node = vec4(mix(input.color.rgb, color('#ff00ff'), input.mask.g.mul(strength)), input.color.a);
@@ -155,7 +155,7 @@ const foliage: CustomTreeEffect<{ strength: number }> = {
 };
 
 function WeatherScene({ weather }: { weather: WeatherState }) {
-  const lowPoly = useTreeStyle('low-poly');
+  const lowPoly = useStyle('low-poly');
   const burst = useWindBurst();
   useEffect(() => {
     window.reactExample.burst = burst;
@@ -168,7 +168,7 @@ function WeatherScene({ weather }: { weather: WeatherState }) {
       {weather.wetness !== undefined && <Wetness amount={weather.wetness} />}
       {weather.effect !== undefined && (
         <ScenePipeline>
-          <TreeEffect effect={foliage} options={{ strength: weather.effect }} />
+          <PlantEffect effect={foliage} options={{ strength: weather.effect }} />
         </ScenePipeline>
       )}
     </>

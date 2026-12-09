@@ -2,15 +2,18 @@
 // does the leaf material get a translucent lighting model; bark and Fruit never do.
 import { describe, expect, it } from 'vitest';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { createForest, createTree, type Shading, type TreeDefinitionInput } from '../src/index';
+import { createForest, createTree, type Shading, type PlantDefinitionInput } from '../src/index';
 
 const SHADINGS: Shading[] = ['flat', 'standard', 'toon', 'whimsical', 'enchanted'];
 const TRANSLUCENCY = { strength: 0.6, edge: 0.7, ambient: 0.3 };
 
 /** A small tree with Fruit, in one shading, optionally with Leaf Translucency. */
-const definition = (shading: Shading, translucency?: typeof TRANSLUCENCY): TreeDefinitionInput => ({
-  schemaVersion: 3,
-  branches: [{ count: 3 }],
+const definition = (shading: Shading, translucency?: typeof TRANSLUCENCY): PlantDefinitionInput => ({
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    branches: [{ count: 3 }],
+  },
   leaves: { count: 2 },
   fruit: { type: 'round', count: 2, size: 0.12, hang: 0.7 },
   materials: { shading, leaf: translucency ? { translucency } : {} },
@@ -24,7 +27,7 @@ const isTranslucent = (material: MeshStandardNodeMaterial): boolean =>
   (lightingModel(material) as { isLeafTranslucencyModel?: boolean }).isLeafTranslucencyModel === true;
 
 /** The Tree's and a Forest Variant's bark, leaf and Fruit materials. */
-function materials(input: TreeDefinitionInput) {
+function materials(input: PlantDefinitionInput) {
   const tree = createTree(input, { seed: 3 });
   const forest = createForest(input, [{ position: [0, 0, 0] }], { variants: 1, seed: 3 });
   const variant = forest.variants[0]!;

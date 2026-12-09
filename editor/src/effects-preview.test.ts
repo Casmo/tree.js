@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DEFINITION } from '@casmo/tree.js';
-import { SUGGESTED_TREE_EFFECTS, type TreeEffectsSettings } from '@casmo/tree.js/effects';
+import { SUGGESTED_PLANT_EFFECTS, type PlantEffectsSettings } from '@casmo/tree.js/effects';
 import { SUGGESTED_SCENE_EFFECTS, type SceneEffectsSettings } from '@casmo/tree.js/scene';
 import { createEditorStore } from './store';
 import { createEffectsPreview, FOG_REFERENCE_DISTANCE, framesFor, SETTLE_FRAMES, TRAA_FRAMES, type EffectsPreviewTarget } from './effects-preview';
@@ -31,15 +31,15 @@ function setup(source = 'stylized/broadleaf') {
       for (const listener of framed) listener();
     },
   };
-  const pipelines: { settings: TreeEffectsSettings | null; scene: SceneEffectsSettings | null; disposed: boolean }[] = [];
+  const pipelines: { settings: PlantEffectsSettings | null; scene: SceneEffectsSettings | null; disposed: boolean }[] = [];
   const store = createEditorStore({ definition: DEFAULT_DEFINITION, source });
   const effects = createEffectsPreview(preview, store, {
     create: () => {
-      const pipeline = { settings: null as TreeEffectsSettings | null, scene: null as SceneEffectsSettings | null, disposed: false };
+      const pipeline = { settings: null as PlantEffectsSettings | null, scene: null as SceneEffectsSettings | null, disposed: false };
       pipelines.push(pipeline);
       return {
         set: (choice) => {
-          pipeline.settings = choice.treeEffects;
+          pipeline.settings = choice.plantEffects;
           pipeline.scene = choice.sceneEffects;
           sun.shadowsWhenSet = sun.shadows;
         },
@@ -87,7 +87,7 @@ describe('Tree Effects preview', () => {
     expect(effects.toggles).toEqual({ grade: true, glow: false, innerLines: true, outline: true });
     expect(effects.scene).toEqual({ toggles: { toneMapping: true, ao: true, bloom: false, fog: true, godrays: false, motionBlur: false }, antialias: 'smaa' });
     expect(draw()).toBe('effects:grade+innerLines+outline|scene:toneMapping+ao+fog+antialias');
-    expect(pipelines.at(-1)!.settings).toEqual(SUGGESTED_TREE_EFFECTS['low-poly']);
+    expect(pipelines.at(-1)!.settings).toEqual(SUGGESTED_PLANT_EFFECTS['low-poly']);
     // At the reference framing the fog is the suggestion's own.
     expect(pipelines.at(-1)!.scene).toEqual(SUGGESTED_SCENE_EFFECTS['low-poly']);
   });
@@ -97,7 +97,7 @@ describe('Tree Effects preview', () => {
     effects.toggle('outline', true);
     store.loadDefinition(DEFAULT_DEFINITION, 'stylized/conifer');
     expect(effects.style).toBe('stylized');
-    expect(pipelines.at(-1)!.settings).toEqual({ outline: SUGGESTED_TREE_EFFECTS.stylized.outline });
+    expect(pipelines.at(-1)!.settings).toEqual({ outline: SUGGESTED_PLANT_EFFECTS.stylized.outline });
     // An imported file has no Style: keep the last one.
     store.loadDefinition(DEFAULT_DEFINITION, 'oak.tree.json');
     expect(effects.style).toBe('stylized');
@@ -108,7 +108,7 @@ describe('Tree Effects preview', () => {
     expect(effects.style).toBe('low-poly'); // no Style known: the first built-in one
     effects.setStyle('realistic');
     effects.applySuggested();
-    expect(pipelines.at(-1)!.settings).toEqual(SUGGESTED_TREE_EFFECTS.realistic);
+    expect(pipelines.at(-1)!.settings).toEqual(SUGGESTED_PLANT_EFFECTS.realistic);
   });
 
   it('reuses one pipeline and disposes it with the preview effects', () => {

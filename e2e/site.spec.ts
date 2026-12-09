@@ -9,7 +9,7 @@ const SITE = 'https://example.test/tree.js/';
 
 const ROUTES = [
   { path: '', heading: 'Procedural trees for three.js', current: 'Home' },
-  { path: 'trees/', heading: 'Trees', current: 'Trees' },
+  { path: 'plants/', heading: 'Plants', current: 'Plants' },
   { path: 'styles/', heading: 'Styles', current: 'Styles' },
   { path: 'getting-started/', heading: 'Getting started', current: 'Getting started' },
 ];
@@ -30,7 +30,7 @@ for (const { path, heading, current } of ROUTES) {
     await sitePage(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
     const nav = page.getByRole('navigation', { name: 'Main' });
-    for (const name of ['Home', 'Trees', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm']) {
+    for (const name of ['Home', 'Plants', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm']) {
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
     }
     await expect(nav.locator('[aria-current="page"]')).toHaveText(current);
@@ -82,7 +82,7 @@ test.describe('root forwarding to the Tree Editor', () => {
 test.describe('remembered Style', () => {
   test('is Realistic by default and internal links carry it', async ({ page }) => {
     await serveStatic(page, { [SITE]: dist });
-    await page.goto(`${SITE}trees/`);
+    await page.goto(`${SITE}plants/`);
     expect((await sitePage(page)).style).toBe('realistic');
     await expect(page.getByRole('navigation').getByRole('link', { name: 'Styles' })).toHaveAttribute('href', '../styles/?style=realistic');
     await expect(page.getByRole('navigation').getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/Casmo/tree.js');
@@ -90,7 +90,7 @@ test.describe('remembered Style', () => {
 
   test('an explicit ?style= wins and holds across pages', async ({ page }) => {
     await serveStatic(page, { [SITE]: dist });
-    await page.goto(`${SITE}trees/?style=painterly`);
+    await page.goto(`${SITE}plants/?style=painterly`);
     expect((await sitePage(page)).style).toBe('painterly');
 
     await page.getByRole('navigation').getByRole('link', { name: 'Styles' }).click();
@@ -106,7 +106,7 @@ test.describe('remembered Style', () => {
     // A new explicit ?style= overrides it.
     await page.goto(`${SITE}?style=low-poly`);
     expect((await sitePage(page)).style).toBe('low-poly');
-    await page.goto(`${SITE}trees/`);
+    await page.goto(`${SITE}plants/`);
     expect((await sitePage(page)).style).toBe('low-poly');
   });
 });
@@ -123,29 +123,29 @@ test.describe('nav keyboard and small screens', () => {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
     }
-    expect(order).toEqual(['tree.js', 'Home', 'Trees', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm']);
+    expect(order).toEqual(['tree.js', 'Home', 'Plants', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm']);
   });
 
   test('on a phone the links fold behind a Menu button that opens and closes by keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 700 });
     await serveStatic(page, { [SITE]: dist });
-    await page.goto(`${SITE}trees/`);
+    await page.goto(`${SITE}plants/`);
     await sitePage(page);
     const menu = page.getByRole('button', { name: 'Menu' });
-    const trees = page.getByRole('navigation').getByRole('link', { name: 'Trees' });
+    const plants = page.getByRole('navigation').getByRole('link', { name: 'Plants' });
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
-    await expect(trees).toBeHidden();
+    await expect(plants).toBeHidden();
 
     await menu.focus();
     await page.keyboard.press('Enter');
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
-    await expect(trees).toBeVisible();
+    await expect(plants).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('navigation').getByRole('link', { name: 'Home' })).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(menu).toBeFocused();
-    await expect(trees).toBeHidden();
+    await expect(plants).toBeHidden();
   });
 });

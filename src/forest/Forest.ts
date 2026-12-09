@@ -1,12 +1,10 @@
 import {
-  BufferAttribute,
   BufferGeometry,
   DynamicDrawUsage,
   Euler,
   InstancedBufferAttribute,
   InstancedInterleavedBuffer,
   InstancedMesh,
-  InterleavedBuffer,
   InterleavedBufferAttribute,
   Matrix4,
   Quaternion,
@@ -17,36 +15,43 @@ import {
   type Node,
   type Renderer,
   type Scene,
+  type UniformNode,
 } from 'three/webgpu';
-import { and, positionGeometry, varying } from 'three/tsl';
-import type { InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, TreeDefinition } from '../definition';
-import { generateLightTree, generateTree, trunkHeight, type GeometryBuffers, type TreeData } from '../generator';
-import { createBarkMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
+import { and, float, positionGeometry, uniform, varying } from 'three/tsl';
+import type { BranchingDefinition, InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition } from '../definition';
+import { DefinitionError } from '../definition';
+import { generateLightPlant, generatePlant, lightDefinition, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
+import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
-import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type ShaderHookTarget, type TreeShaderHooks } from '../materials/shader-hooks';
+import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type ShaderHookTarget, type PlantShaderHooks } from '../materials/shader-hooks';
 import { webgpuRenderer } from '../renderer';
-import { applySeasonToLeafMaterial, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette } from '../season';
+import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette } from '../season';
 import { checkedSeason } from '../season/check';
 import { clampGrowth } from '../growth';
 import { textureReady, type TextureOptions } from '../textures';
 import { sceneWind, Wind, WindBinding, WindResponse, type WindSource } from '../wind';
+import { checkedDressing, dressedVariants, VariantClimber, type ClimberPartSource, type Dressing, type ForestDressing } from './dressing';
+import { interleavedGeometry, shareGeometry } from './geometry';
 import { impostorBounds, VariantImpostor } from './impostor';
 import { impostorHookTarget } from './impostor-material';
 import { ForestLod } from './forest-lod';
 import { VariantLevels, type DetailLevelUniforms, type LevelPart } from './levels';
 import { DetailLevel, resolveForestLod, type ForestLodOptions, type ForestLodSettings, type ForestLodUpdate } from './lod';
-import { INSTANCE_ATTRIBUTES, INSTANCE_STRIDE, forestPosition, instanceRotate, instanceState, instanceTreeBase, levelVisible } from './nodes';
+import { INSTANCE_ATTRIBUTES, INSTANCE_STRIDE, forestPosition, instanceRotate, instanceState, instancePlantBase, levelVisible } from './nodes';
 import {
   delayedGrowth,
-  forestTreeKey,
-  forestTreeTraits,
+  forestPlantKey,
+  forestPlantTraits,
   placementPosition,
   shiftedSeason,
   variantSeed,
   type ForestPlacement,
-  type ForestTreeTraits,
+  type ForestPlantTraits,
 } from './placement';
+
+/** The Definition of a Forest: one Plant Definition of Habit Tree or Shrub (ADR 0032), never mixed. */
+export type ForestDefinition = BranchingDefinition;
 
 /** Options of {@link createForest}. */
 export interface ForestOptions {
@@ -70,7 +75,15 @@ export interface ForestOptions {
    */
   lod?: boolean | ForestLodOptions;
   /** The Tree Shader Hook per tree part (see {@link Forest.shaderHooks}). Default: none. */
-  shaderHooks?: TreeShaderHooks;
+  shaderHooks?: PlantShaderHooks;
+  /**
+   * Dresses a share of the Variants with a Climber Species (Dressed Variants, ADR 0032): each one's Climber
+   * is routed once on that Variant's tree (or Shrub) and drawn instanced with every Plant drawn from it.
+   * Placing, moving, adding or removing Plants never re-routes it. Default: no dressing.
+   */
+  dress?: ForestDressing;
+  /** The Forest-wide Climber Growth the Dressed Variants' Climbers start at, 0..1 (see {@link Forest.climberGrowth}). Default 1. */
+  climberGrowth?: number;
 }
 
 /** What the GPU draws one tree with (after its offsets). */
@@ -89,7 +102,7 @@ const WIND_BOUNDS = 0.35;
  * only. `growth` and `season` are what the app sets on this tree; the tree draws them with its
  * offsets applied (see {@link Forest.instanceState}).
  */
-export class ForestTree implements ForestTreeTraits {
+export class ForestPlant implements ForestPlantTraits {
   /** The tree's id as a string, or `@x,y,z` (position in mm) when it was placed without an id. */
   readonly key: string;
   readonly placement: Readonly<ForestPlacement>;
@@ -104,13 +117,13 @@ export class ForestTree implements ForestTreeTraits {
   private growthValue: number;
   private seasonValue: number;
 
-  /** @internal Use {@link Forest.addTree}. */
+  /** @internal Use {@link Forest.addPlant}. */
   constructor(
     key: string,
     placement: ForestPlacement,
-    traits: ForestTreeTraits,
+    traits: ForestPlantTraits,
     state: { growth: number; season: number },
-    private readonly onChange: (tree: ForestTree) => void,
+    private readonly onChange: (tree: ForestPlant) => void,
   ) {
     this.key = key;
     this.placement = placement;
@@ -143,56 +156,15 @@ export class ForestTree implements ForestTreeTraits {
   }
 }
 
-/** Packs generator buffers into one interleaved vertex buffer, so a Variant takes a single vertex buffer slot. */
-function interleavedGeometry(buffers: GeometryBuffers, boundsMargin: number): BufferGeometry {
-  const parts: [string, Float32Array, number][] = [
-    ['position', buffers.positions, 3],
-    ['normal', buffers.normals, 3],
-    ['uv', buffers.uvs, 2],
-  ];
-  if (buffers.colors) parts.push(['color', buffers.colors, 3]);
-  for (const [name, { array, itemSize }] of Object.entries(buffers.attributes)) parts.push([name, array, itemSize]);
-
-  const count = buffers.positions.length / 3;
-  const stride = parts.reduce((sum, [, , size]) => sum + size, 0);
-  const data = new Float32Array(count * stride);
-  const interleaved = new InterleavedBuffer(data, stride);
-  const geometry = new BufferGeometry();
-  let offset = 0;
-  for (const [name, array, size] of parts) {
-    for (let v = 0; v < count; v++) {
-      for (let c = 0; c < size; c++) data[v * stride + offset + c] = array[v * size + c]!;
-    }
-    geometry.setAttribute(name, new InterleavedBufferAttribute(interleaved, size, offset));
-    offset += size;
-  }
-  geometry.setIndex(new BufferAttribute(buffers.indices, 1));
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  geometry.boundingSphere!.radius += boundsMargin;
-  geometry.boundingBox!.expandByScalar(boundsMargin);
-  return geometry;
-}
-
-/** Copies a geometry's attributes into a new geometry (shares the vertex data). */
-function shareGeometry(source: BufferGeometry): BufferGeometry {
-  const geometry = new BufferGeometry();
-  for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
-  geometry.setIndex(source.getIndex());
-  geometry.boundingBox = source.boundingBox!.clone();
-  geometry.boundingSphere = source.boundingSphere!.clone();
-  return geometry;
-}
-
 /**
  * One Variant of a Forest: one Seed's tree, drawn once per tree that uses it with an instanced
- * wood mesh, an instanced leaf mesh and, when the Definition has Fruit, an instanced fruit mesh
- * (one draw call per material). All three share one instance matrix buffer.
+ * wood mesh, an instanced leaf mesh and, when the Definition has Fruit or Flowers, an instanced fruit
+ * and flowers mesh (one draw call per material). All of them share one instance matrix buffer.
  */
 export class ForestVariant {
   readonly index: number;
   readonly seed: number;
-  readonly data: TreeData;
+  readonly data: PlantData<TreeSkeleton | ShrubSkeleton>;
   /** This Variant's response to the Wind (trunk height from its Seed; each tree has its own phase). */
   readonly windResponse: WindResponse;
   /** The Leaf Palette this Variant's Seed picked (as `Tree.leafPalette`); null without Leaf Palettes. */
@@ -203,16 +175,22 @@ export class ForestVariant {
   readonly leafMaterial: MeshStandardNodeMaterial;
   /** Fruit material, null when the Definition has no Fruit. */
   readonly fruitMaterial: MeshStandardNodeMaterial | null;
+  /** Flower material, null when the Definition has no Flowers. */
+  readonly flowerMaterial: MeshStandardNodeMaterial | null;
+  /** The Climber this Variant is dressed with (a Dressed Variant, ADR 0032); null when it is not dressed. */
+  readonly climber: VariantClimber | null;
   /** The trees drawn as this Variant, in instance order. */
-  readonly trees: ForestTree[] = [];
+  readonly plants: ForestPlant[] = [];
   private woodMesh!: InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>;
   private leafMesh!: InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>;
   private fruitMesh: InstancedMesh<BufferGeometry, MeshStandardNodeMaterial> | null = null;
+  private flowerMesh: InstancedMesh<BufferGeometry, MeshStandardNodeMaterial> | null = null;
   private instanceData!: InstancedInterleavedBuffer;
   private readonly woodSource: BufferGeometry;
   private readonly leafSource: BufferGeometry;
   private readonly fruitSource: BufferGeometry | null;
-  private readonly definition: TreeDefinition;
+  private readonly flowerSource: BufferGeometry | null;
+  private readonly definition: ForestDefinition;
   /** @internal The Detail Levels this Variant draws its trees with; null until they are drawn (lod set, on WebGPU). */
   levels: VariantLevels | null = null;
   /** Vertex data of the Light level (null until Detail Levels are drawn). */
@@ -224,19 +202,21 @@ export class ForestVariant {
 
   constructor(
     private readonly forest: Forest,
-    definition: TreeDefinition,
+    definition: ForestDefinition,
     index: number,
     seed: number,
     private readonly wind: WindSource,
     capacity: number,
     private readonly textures?: TextureOptions,
+    dressing: Dressing | null = null,
+    climberGrowth: Node<'float'> = float(1),
   ) {
     this.index = index;
     this.seed = seed;
     this.leafPalette = pickLeafPalette(definition, seed);
     // What this Seed's tree is drawn with (materials, Impostor): the Definition with its Leaf Palette's colours.
     this.definition = definition = definitionForSeed(definition, seed);
-    this.data = generateTree(definition, seed);
+    this.data = generatePlant(definition, seed);
     const height = trunkHeight(this.data.skeleton);
     this.windResponse = new WindResponse(definition.wind, { height, phase: 0 });
 
@@ -279,6 +259,29 @@ export class ForestVariant {
       this.fruitMaterial = null;
       this.fruitSource = null;
     }
+    if (this.data.flowers.indices.length > 0) {
+      // As Fruit, from the flower tracks (ADR 0026).
+      const flowerSeason = createFlowerSeasonNodes(definition.season, instanceState().season, positionGeometry);
+      this.flowerMaterial = createFlowerMaterial(definition);
+      this.flowerMaterial.colorNode = flowerSeason.color;
+      this.flowerMaterial.positionNode = forestPosition(wind, this.windResponse, flowerSeason.position, definition.flowers?.type === 'raceme');
+      this.flowerSource = interleavedGeometry(this.data.flowers, height * WIND_BOUNDS);
+    } else {
+      this.flowerMaterial = null;
+      this.flowerSource = null;
+    }
+    this.climber = dressing
+      ? new VariantClimber(dressing.climber, dressing, {
+          index,
+          seed,
+          wood: this.data.wood,
+          windResponse: this.windResponse,
+          wind,
+          climberGrowth,
+          boundsMargin: height * WIND_BOUNDS,
+          textures,
+        })
+      : null;
     this.allocate(capacity);
   }
 
@@ -297,9 +300,17 @@ export class ForestVariant {
     return this.fruitMesh;
   }
 
-  /** The Variant's meshes: wood, leaves and (with Fruit) fruit. */
+  /** Instanced mesh of the Flowers (null when the Definition has no Flowers). Replaced along with {@link wood}. */
+  get flowers(): InstancedMesh<BufferGeometry, MeshStandardNodeMaterial> | null {
+    return this.flowerMesh;
+  }
+
+  /**
+   * The Variant's meshes: wood, leaves, (with Fruit) fruit and (with Flowers) flowers, then on a Dressed
+   * Variant its Climber's (see {@link VariantClimber.meshes}).
+   */
   get meshes(): InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>[] {
-    return this.fruitMesh ? [this.woodMesh, this.leafMesh, this.fruitMesh] : [this.woodMesh, this.leafMesh];
+    return [this.woodMesh, this.leafMesh, this.fruitMesh, this.flowerMesh, ...(this.climber?.meshes ?? [])].filter((mesh) => mesh !== null);
   }
 
   get capacity(): number {
@@ -307,33 +318,35 @@ export class ForestVariant {
   }
 
   /**
-   * @internal What Tree Shader Hooks shade on this Variant: its bark, leaf and Fruit materials (which draw
+   * @internal What Tree Shader Hooks shade on this Variant: its bark, leaf, Fruit and Flower materials (which draw
    * every Detail Level but Impostor), with each tree's own Season, Growth and position.
    */
   hookTargets(): ShaderHookTarget[] {
     const { season, growth } = instanceState();
-    const inputs = () => ({ season: varying(season) as Node<'float'>, growth: varying(growth) as Node<'float'>, treeBase: instanceTreeBase() });
+    const inputs = () => ({ habit: this.definition.habit, season: varying(season) as Node<'float'>, growth: varying(growth) as Node<'float'>, plantBase: instancePlantBase() });
     const targets = [partHookTarget('bark', this.barkMaterial, this.woodSource, inputs()), partHookTarget('leaves', this.leafMaterial, this.leafSource, inputs())];
     if (this.fruitMaterial && this.fruitSource) targets.push(partHookTarget('fruit', this.fruitMaterial, this.fruitSource, inputs()));
+    if (this.flowerMaterial && this.flowerSource) targets.push(partHookTarget('flowers', this.flowerMaterial, this.flowerSource, inputs()));
+    if (this.climber) targets.push(...this.climber.hookTargets());
     return targets;
   }
 
   /** @internal */
-  add(tree: ForestTree): void {
-    if (this.trees.length === this.capacity) this.allocate(this.capacity * 2);
-    tree.slot = this.trees.length;
+  add(tree: ForestPlant): void {
+    if (this.plants.length === this.capacity) this.allocate(this.capacity * 2);
+    tree.slot = this.plants.length;
     tree.owner = this;
-    this.trees.push(tree);
+    this.plants.push(tree);
     this.write(tree);
     this.setCount();
   }
 
   /** @internal Swap-removes a tree: the last tree takes its slot. */
-  remove(tree: ForestTree): void {
-    const last = this.trees.pop()!;
+  remove(tree: ForestPlant): void {
+    const last = this.plants.pop()!;
     if (last !== tree) {
       last.slot = tree.slot;
-      this.trees[last.slot] = last;
+      this.plants[last.slot] = last;
       this.write(last);
     }
     tree.slot = -1;
@@ -342,7 +355,7 @@ export class ForestVariant {
   }
 
   /** @internal Writes one tree's transform and state into its instance slot. */
-  write(tree: ForestTree): void {
+  write(tree: ForestPlant): void {
     const i = tree.slot;
     const { placement } = tree;
     const position = new Vector3(...placementPosition(placement));
@@ -374,7 +387,7 @@ export class ForestVariant {
   }
 
   /** @internal */
-  state(tree: ForestTree): ForestInstanceState {
+  state(tree: ForestPlant): ForestInstanceState {
     const o = tree.slot * INSTANCE_STRIDE;
     const array = this.instanceData.array as Float32Array;
     return { growth: array[o + 5]!, season: array[o + 6]!, windPhase: array[o + 7]! };
@@ -393,7 +406,7 @@ export class ForestVariant {
   ): void {
     if (this.levels) return;
     const levels = new VariantLevels(this.capacity, uniforms, setupMesh);
-    const parts = (level: string, wood: BufferGeometry, leaves: BufferGeometry, fruit: BufferGeometry | null): LevelPart[] => {
+    const parts = (level: string, wood: BufferGeometry, leaves: BufferGeometry, fruit: BufferGeometry | null, flowers: BufferGeometry | null = null): LevelPart[] => {
       const list: LevelPart[] = [
         { name: `forest wood ${this.index} ${level}`, geometry: wood, material: this.barkMaterial },
         { name: `forest leaves ${this.index} ${level}`, geometry: leaves, material: this.leafMaterial },
@@ -401,40 +414,53 @@ export class ForestVariant {
       if (fruit && this.fruitMaterial) {
         list.push({ name: `forest fruit ${this.index} ${level}`, geometry: fruit, material: this.fruitMaterial });
       }
+      if (flowers && this.flowerMaterial) {
+        list.push({ name: `forest flowers ${this.index} ${level}`, geometry: flowers, material: this.flowerMaterial });
+      }
       return list;
     };
-    levels.setLevel(DetailLevel.Full, parts('full', this.woodSource, this.leafSource, this.fruitSource));
+    // A Dressed Variant's Climber draws with each level (ADR 0032); Impostors bake it in.
+    const climber = (level: string, sources: readonly ClimberPartSource[]): LevelPart[] =>
+      sources.map((part) => ({ name: `${part.name} ${this.index} ${level}`, geometry: part.source, material: part.material }));
+    levels.setLevel(DetailLevel.Full, [...parts('full', this.woodSource, this.leafSource, this.fruitSource, this.flowerSource), ...climber('full', this.climber?.parts ?? [])]);
 
-    const light = generateLightTree(this.definition, this.seed, settings.lightDefinition ?? undefined);
+    const override = settings.lightDefinition ?? undefined;
+    const light = generateLightPlant(this.definition, this.seed, override);
     const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
-    this.lightSources = [light.wood, light.leaves, light.fruit].map((buffers) => interleavedGeometry(buffers, margin));
-    const [wood, leaves, fruit] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry];
-    levels.setLevel(DetailLevel.Light, parts('light', wood, leaves, this.fruitSource ? fruit : null));
+    this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
+    const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];
+    // About half the Flowers, coarser (ADR 0026); Impostors draw none, they tint by flower rank.
+    // The Light Climber: the same routing, thinned, without what clings to the branch level the Light tree drops.
+    const kept = lightDefinition(this.definition, override);
+    const climberLight = this.climber?.lightParts(kept.habit === 'tree' ? kept.tree.branches.length : kept.shrub.branches.length) ?? [];
+    levels.setLevel(DetailLevel.Light, [...parts('light', wood, leaves, this.fruitSource ? fruit : null, this.flowerSource ? flowers : null), ...climber('light', climberLight)]);
 
     // The Impostor card is set up now (its draw arguments too), but only drawn once baked (`farthest`).
     this.impostor = new VariantImpostor({
       definition: this.definition,
       sources: { wood: this.woodSource, leaves: this.leafSource },
-      bounds: impostorBounds([this.data.wood, this.data.leaves]),
+      bounds: impostorBounds([this.data.wood, this.data.leaves, ...(this.climber ? [this.climber.data.wood, this.climber.data.leaves] : [])]),
       atlas: settings.impostorAtlas,
       name: `forest impostor ${this.index}`,
       textures: this.textures,
       features: features ? { nodes: features, crown: this.data.crown } : null,
       wind: { source: this.wind, response: this.windResponse },
       innerGlow: this.glowUniforms && { strength: this.glowUniforms, crown: this.data.crown },
+      // A Dressed Variant's Climber is baked in at the Climber Growth of the bake (ADR 0032).
+      climber: this.climber && { definition: this.climber.definition, data: this.climber.data, growth: () => this.forest.climberGrowth },
     });
     levels.setLevel(DetailLevel.Impostor, [this.impostor.part]);
     this.forest.addShaderHookTargets([impostorHookTarget(this.impostor.part.material as MeshStandardNodeMaterial)]);
 
     // Every level draws only its share of a tree in a cross-fade.
-    for (const material of [this.barkMaterial, this.leafMaterial, this.fruitMaterial]) {
+    for (const material of [this.barkMaterial, this.leafMaterial, this.fruitMaterial, this.flowerMaterial, ...(this.climber?.materials ?? [])]) {
       if (!material) continue;
       material.maskNode = material.maskNode ? and(material.maskNode as Node<'bool'>, levelVisible()) : levelVisible();
       material.needsUpdate = true;
     }
     this.levels = levels;
-    for (const tree of this.trees) this.write(tree);
-    levels.count = this.trees.length;
+    for (const tree of this.plants) this.write(tree);
+    levels.count = this.plants.length;
     for (const mesh of this.meshes) mesh.visible = false;
     this.forest.add(...levels.meshes);
   }
@@ -452,14 +478,17 @@ export class ForestVariant {
     this.woodSource.dispose();
     this.leafSource.dispose();
     this.fruitSource?.dispose();
+    this.flowerSource?.dispose();
     this.barkMaterial.dispose();
     this.leafMaterial.dispose();
     this.fruitMaterial?.dispose();
+    this.flowerMaterial?.dispose();
+    this.climber?.dispose();
   }
 
   private setCount(): void {
-    for (const mesh of this.meshes) mesh.count = this.trees.length;
-    if (this.levels) this.levels.count = this.trees.length;
+    for (const mesh of this.meshes) mesh.count = this.plants.length;
+    if (this.levels) this.levels.count = this.plants.length;
   }
 
   /**
@@ -485,7 +514,7 @@ export class ForestVariant {
         geometry.setAttribute(attribute, new InterleavedBufferAttribute(instanceData, 4, offset));
       }
       const instanced = new InstancedMesh(geometry, material, capacity);
-      instanced.instanceMatrix = matrices; // wood, leaves and fruit share one matrix buffer
+      instanced.instanceMatrix = matrices; // every part shares one matrix buffer
       instanced.name = `${name} ${this.index}`;
       instanced.castShadow = true;
       instanced.receiveShadow = true;
@@ -497,6 +526,8 @@ export class ForestVariant {
     this.woodMesh = mesh('forest wood', this.woodSource, this.barkMaterial);
     this.leafMesh = mesh('forest leaves', this.leafSource, this.leafMaterial);
     if (this.fruitSource && this.fruitMaterial) this.fruitMesh = mesh('forest fruit', this.fruitSource, this.fruitMaterial);
+    if (this.flowerSource && this.flowerMaterial) this.flowerMesh = mesh('forest flowers', this.flowerSource, this.flowerMaterial);
+    if (this.climber) this.climber.instanced = this.climber.parts.map((part) => mesh(part.name, part.source, part.material));
     this.setCount();
     this.forest.add(...this.meshes);
   }
@@ -518,14 +549,16 @@ export class ForestVariant {
  */
 export class Forest extends ShaderHookedGroup {
   readonly isForest = true;
-  readonly definition: TreeDefinition;
+  /** The one Definition every Plant of this Forest grows from: Habit Tree or Shrub (ADR 0032). */
+  readonly definition: ForestDefinition;
   /** The forest seed. */
   readonly seed: number;
   readonly variants: readonly ForestVariant[];
   /** Resolves once every texture has loaded (at once without textures); rejects if one fails. */
   readonly ready: Promise<void>;
-  private readonly byKey = new Map<string, ForestTree>();
+  private readonly byKey = new Map<string, ForestPlant>();
   private readonly windBinding: WindBinding;
+  private readonly climberGrowthUniform: UniformNode<'float', number>;
   private growthValue: number;
   private seasonValue: number;
   private readonly features: LiveMaterialFeatures;
@@ -542,8 +575,10 @@ export class Forest extends ShaderHookedGroup {
    */
   readonly lodReady: Promise<void>;
 
-  constructor(definition: TreeDefinition, placements: readonly ForestPlacement[] = [], options: ForestOptions = {}) {
+  constructor(definition: PlantDefinition, placements: readonly ForestPlacement[] = [], options: ForestOptions = {}) {
     super();
+    // Climbers never form a Forest of their own (ADR 0032): they only join one by dressing its Variants.
+    if (definition.habit === 'climber') throw new DefinitionError('habit', `must be "tree" or "shrub" for a Forest, got "${definition.habit}" (a Climber dresses a Forest's Variants instead)`);
     const count = options.variants ?? 4;
     if (!Number.isInteger(count) || count < 1) throw new RangeError(`Forest variants must be an integer >= 1, got ${count}`);
     this.name = 'Forest';
@@ -553,10 +588,14 @@ export class Forest extends ShaderHookedGroup {
     this.growthValue = clampGrowth(options.growth ?? 1);
     this.seasonValue = checkedSeason(options.season ?? 0);
 
+    const dressing = checkedDressing(options.dress);
+    const dressed = dressing ? dressedVariants(this.seed, count, dressing.share) : [];
+    this.climberGrowthUniform = uniform(clampGrowth(options.climberGrowth ?? 1));
     const capacity = Math.max(MIN_CAPACITY, 2 ** Math.ceil(Math.log2(Math.max(1, (placements.length / count) * 1.25))));
     this.variants = Array.from(
       { length: count },
-      (_, i) => new ForestVariant(this, definition, i, variantSeed(this.seed, i), this.windBinding, capacity, options.textures),
+      (_, i) =>
+        new ForestVariant(this, definition, i, variantSeed(this.seed, i), this.windBinding, capacity, options.textures, dressed[i] ? dressing : null, this.climberGrowthUniform),
     );
     // Material Features: one set of values for the whole forest; each Variant has its own Crown Volume and
     // baked `aOcclusion`. The Crown Volume is in tree space: its normal turns with the instance (uniform
@@ -565,7 +604,7 @@ export class Forest extends ShaderHookedGroup {
       definition,
       this.variants.map((v): MaterialFeatureTarget => ({
         leaf: v.leafMaterial,
-        materials: [v.barkMaterial, v.leafMaterial, v.fruitMaterial],
+        materials: [v.barkMaterial, v.leafMaterial, v.fruitMaterial, v.flowerMaterial],
         crown: v.data.crown,
         growth: instanceState().growth,
         toObject: (normal) => instanceRotate(normal),
@@ -583,11 +622,11 @@ export class Forest extends ShaderHookedGroup {
     this.tallestTrunk = Math.max(...this.variants.map((v) => trunkHeight(v.data.skeleton)));
     const lod = this.resolveLod(options.lod);
     this.detailLevels = lod
-      ? new ForestLod(lod, { object: this, variants: this.variants, texturesReady: this.ready, features: this.features.nodes })
+      ? new ForestLod(lod, { object: this, variants: this.variants, texturesReady: this.ready, features: this.features.nodes, climberGrowth: () => this.climberGrowth })
       : null;
     this.lodReady = this.detailLevels?.ready ?? Promise.resolve();
 
-    for (const placement of placements) this.addTree(placement);
+    for (const placement of placements) this.addPlant(placement);
   }
 
   /**
@@ -653,7 +692,7 @@ export class Forest extends ShaderHookedGroup {
   }
 
   /** Every tree, in the order they were added. */
-  get trees(): readonly ForestTree[] {
+  get plants(): readonly ForestPlant[] {
     return [...this.byKey.values()];
   }
 
@@ -662,8 +701,8 @@ export class Forest extends ShaderHookedGroup {
     return this.byKey.size;
   }
 
-  /** The tree with this key (its id as a string, or `ForestTree.key`). */
-  get(key: string | number): ForestTree | undefined {
+  /** The tree with this key (its id as a string, or `ForestPlant.key`). */
+  get(key: string | number): ForestPlant | undefined {
     return this.byKey.get(String(key));
   }
 
@@ -671,8 +710,8 @@ export class Forest extends ShaderHookedGroup {
    * Plants a tree. Throws if a tree with the same id (or, without ids, the same position) exists.
    * It starts at the forest's current Growth and Season.
    */
-  addTree(placement: ForestPlacement): ForestTree {
-    const key = forestTreeKey(placement);
+  addPlant(placement: ForestPlacement): ForestPlant {
+    const key = forestPlantKey(placement);
     if (this.byKey.has(key)) {
       throw new Error(
         placement.id !== undefined
@@ -680,13 +719,13 @@ export class Forest extends ShaderHookedGroup {
           : `Forest already has a tree at position ${key.slice(1)} (mm); give the trees an id to place them on the same spot`,
       );
     }
-    const traits = forestTreeTraits(this.seed, key, this.variants.length, this.definition.variation);
+    const traits = forestPlantTraits(this.seed, key, this.variants.length, this.definition.variation);
     const frozen = {
       ...placement,
       position: placementPosition(placement),
       rotation: Array.isArray(placement.rotation) ? [...(placement.rotation as number[])] : placement.rotation,
     } as ForestPlacement;
-    const tree = new ForestTree(key, Object.freeze(frozen), traits, { growth: this.growthValue, season: this.seasonValue }, (t) =>
+    const tree = new ForestPlant(key, Object.freeze(frozen), traits, { growth: this.growthValue, season: this.seasonValue }, (t) =>
       this.variants[t.variant]!.write(t),
     );
     this.byKey.set(key, tree);
@@ -695,7 +734,7 @@ export class Forest extends ShaderHookedGroup {
   }
 
   /** Cuts a tree (by key or object). Returns false if it is not in this forest. Other trees keep their look. */
-  removeTree(tree: ForestTree | string | number): boolean {
+  removePlant(tree: ForestPlant | string | number): boolean {
     const found = typeof tree === 'object' ? this.byKey.get(tree.key) : this.get(tree);
     if (!found || (typeof tree === 'object' && found !== tree)) return false;
     this.byKey.delete(found.key);
@@ -704,13 +743,13 @@ export class Forest extends ShaderHookedGroup {
   }
 
   /** The tree drawn by instance `instanceId` of a Variant mesh, e.g. from a raycast intersection. */
-  treeAt(intersection: { object: unknown; instanceId?: number }): ForestTree | undefined {
+  plantAt(intersection: { object: unknown; instanceId?: number }): ForestPlant | undefined {
     const variant = this.variants.find((v) => v.meshes.includes(intersection.object as InstancedMesh<BufferGeometry, MeshStandardNodeMaterial>));
-    return variant && intersection.instanceId !== undefined ? variant.trees[intersection.instanceId] : undefined;
+    return variant && intersection.instanceId !== undefined ? variant.plants[intersection.instanceId] : undefined;
   }
 
   /** What the GPU draws a tree with: its Growth and Season after its offsets, and its Wind phase. */
-  instanceState(tree: ForestTree | string | number): ForestInstanceState {
+  instanceState(tree: ForestPlant | string | number): ForestInstanceState {
     const found = typeof tree === 'object' ? tree : this.get(tree);
     if (!found || found.slot < 0) throw new Error(`No tree "${String(typeof tree === 'object' ? tree.key : tree)}" in this Forest`);
     return this.variants[found.variant]!.state(found);
@@ -724,6 +763,21 @@ export class Forest extends ShaderHookedGroup {
   set growth(value: number) {
     this.growthValue = clampGrowth(value);
     for (const tree of this.byKey.values()) tree.growth = this.growthValue;
+  }
+
+  /**
+   * The Forest-wide Climber Growth, 0..1 (clamped; ADR 0032): every Dressed Variant's Climber grows at each
+   * Plant's Growth times this, so ivy can creep over a grown Forest. Only writes a uniform.
+   */
+  get climberGrowth(): number {
+    return this.climberGrowthUniform.value;
+  }
+
+  set climberGrowth(value: number) {
+    const growth = clampGrowth(value);
+    if (growth === this.climberGrowthUniform.value) return;
+    this.climberGrowthUniform.value = growth;
+    this.detailLevels?.climberGrowthChanged();
   }
 
   /** Season of the whole forest: setting it sets every tree's Season (and that of trees planted later). */

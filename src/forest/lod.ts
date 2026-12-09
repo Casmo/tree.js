@@ -1,7 +1,7 @@
 // Forest Detail Levels (ADR 0010): the options, their validation and defaults, and the pure
 // level selection that the GPU compute pass mirrors. No three.js at runtime.
 import type { Camera } from 'three/webgpu';
-import type { TreeDefinitionInput } from '../definition';
+import type { DefinitionPatch } from '../definition';
 
 /** A Forest tree's Detail Level (GLOSSARY): Full (as without Detail Levels), Light (fewer faces and leaves) or Impostor (one card). */
 export const DetailLevel = { Full: 0, Light: 1, Impostor: 2 } as const;
@@ -30,7 +30,7 @@ export interface ForestLodOptions {
   /** Impostor atlas resolution. Default 12 × 12 directions at 2048². */
   impostorAtlas?: ImpostorAtlasOptions;
   /** Partial Definition merged over the automatic Light reduction of every Variant. */
-  lightDefinition?: Omit<TreeDefinitionInput, 'schemaVersion'>;
+  lightDefinition?: DefinitionPatch;
   /** The camera whose distance picks every tree's level. Default: the first non-shadow camera that draws the Forest in a frame. */
   camera?: Camera | null;
 }
@@ -41,7 +41,7 @@ export interface ForestLodSettings {
   impostor: number;
   fade: number;
   impostorAtlas: Required<ImpostorAtlasOptions>;
-  lightDefinition: Omit<TreeDefinitionInput, 'schemaVersion'> | null;
+  lightDefinition: DefinitionPatch | null;
   /** null: the first non-shadow camera that draws the Forest in a frame. */
   camera: Camera | null;
 }

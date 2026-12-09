@@ -1,16 +1,16 @@
-// @casmo/tree.js/styles/stylized: soft toon shading, rounded leaf clumps, blossom in early spring, no image files.
+// @casmo/tree.js/styles/stylized: soft toon shading, rounded leaf clumps, pink blossom Flowers in early spring, no image files.
 // Pure data plus `apply` (shared with the other Styles), fetched only when imported.
 import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
-import type { TreeStyle } from '../types';
+import type { PlantStyle } from '../types';
 
 /**
- * Deciduous with blossom: bright, saturated colours for the toon look. Pink blossom covers
- * most of the crown in early spring (Season 0 .. ~0.12, opening in the last days of winter),
- * then the leaves take over: fresh green, summer green, orange and red, bare in winter.
- * Drop the blossom with `extendDefinition(broadleaf, { season: { blossom: [{ t: 0, value: 0 }] } })`.
+ * Deciduous with blossom: bright, saturated colours for the toon look. Pink blossom Flowers cover
+ * the crown in early spring (Season 0 .. ~0.12, opening in the last days of winter; the track wraps
+ * across the year's end), then the leaves take over: fresh green, summer green, orange and red, bare in
+ * winter. The broadleaf without Flowers: `const { flowers, ...plain } = broadleaf`.
  */
 const blossoming: SeasonProfileDefinition = {
   leafColor: [
@@ -23,14 +23,14 @@ const blossoming: SeasonProfileDefinition = {
     { t: 1, value: '#a5d65a' },
   ],
   leafCoverage: SEASON_PROFILES.deciduous.leafCoverage,
-  blossom: [
+  flowers: [
     { t: 0, value: 0.75 },
     { t: 0.08, value: 0.75 },
     { t: 0.15, value: 0 },
     { t: 0.95, value: 0 },
     { t: 1, value: 0.75 },
   ],
-  blossomColor: '#ffb3d1',
+  flowerColor: [{ t: 0, value: '#ffb3d1' }],
 };
 
 /** Evergreen in toon colours: full all year, a little darker in winter. */
@@ -44,8 +44,6 @@ const evergreen: SeasonProfileDefinition = {
     { t: 1, value: '#4f9a4a' },
   ],
   leafCoverage: [{ t: 0, value: 1 }],
-  blossom: [{ t: 0, value: 0 }],
-  blossomColor: '#ffb3d1',
 };
 
 /**
@@ -55,12 +53,17 @@ const evergreen: SeasonProfileDefinition = {
 export const broadleaf: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized broadleaf',
-  trunk: { length: 3.2, radius: 0.24, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.25, flareSections: 3 },
-  branches: [
-    { count: 6, start: 0.45, end: 0.9, angle: 48, angleVariation: 0.2, spiral: 137.5, length: 0.5, lengthVariation: 0.2, radius: 0.55, taper: 0.5, sides: 8, sections: 5, bend: 0.25, gravity: 0.05 },
-    { count: 3, start: 0.4, end: 1, angle: 40, angleVariation: 0.25, spiral: 120, length: 0.5, lengthVariation: 0.25, radius: 0.6, taper: 0.45, sides: 6, sections: 3, bend: 0.2, gravity: 0 },
-  ],
+  habit: 'tree',
+  tree: {
+    trunk: { length: 3.2, radius: 0.24, taper: 0.55, sides: 10, sections: 8, lengthVariation: 0.15, bend: 0.25, flareSections: 3 },
+    branches: [
+      { count: 6, start: 0.45, end: 0.9, angle: 48, angleVariation: 0.2, spiral: 137.5, length: 0.5, lengthVariation: 0.2, radius: 0.55, taper: 0.5, sides: 8, sections: 5, bend: 0.25, gravity: 0.05 },
+      { count: 3, start: 0.4, end: 1, angle: 40, angleVariation: 0.25, spiral: 120, length: 0.5, lengthVariation: 0.25, radius: 0.6, taper: 0.45, sides: 6, sections: 3, bend: 0.2, gravity: 0 },
+    ],
+    sculpts: [],
+  },
   leaves: { count: 2, shape: 'puff', size: 1.1, sizeVariation: 0.3, start: 0.6, angle: 30 },
+  flowers: { type: 'blossom', count: 4, size: 0.3, sizeVariation: 0.25 },
   materials: {
     shading: 'toon',
     bark: { color: '#8a5a3b', roughness: 1, map: null, normalMap: null },
@@ -69,7 +72,6 @@ export const broadleaf: TreeDefinition = {
   season: blossoming,
   wind: { trunk: 0.15, branches: 0.45, leaves: 0.6, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /**
@@ -80,12 +82,16 @@ export const broadleaf: TreeDefinition = {
 export const conifer: TreeDefinition = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized conifer',
-  trunk: { length: 5, radius: 0.2, taper: 0.2, sides: 8, sections: 6, lengthVariation: 0.15, bend: 0.05, flareSections: 3 },
-  branches: [
-    { count: 18, start: 0.15, end: 0.97, angle: 85, angleVariation: 0.1, spiral: 137.5, length: 0.5, lengthVariation: 0.1, radius: 0.4, taper: 0.35, sides: 5, sections: 3, bend: 0.1, gravity: 0.05,
-      // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
-      lengthProfile: coneCurve(0.15) },
-  ],
+  habit: 'tree',
+  tree: {
+    trunk: { length: 5, radius: 0.2, taper: 0.2, sides: 8, sections: 6, lengthVariation: 0.15, bend: 0.05, flareSections: 3 },
+    branches: [
+      { count: 18, start: 0.15, end: 0.97, angle: 85, angleVariation: 0.1, spiral: 137.5, length: 0.5, lengthVariation: 0.1, radius: 0.4, taper: 0.35, sides: 5, sections: 3, bend: 0.1, gravity: 0.05,
+        // Crown Shape: a cone, full length at the lowest whorl, a tenth of it at the top.
+        lengthProfile: coneCurve(0.15) },
+    ],
+    sculpts: [],
+  },
   leaves: { count: 4, shape: 'puff', size: 0.6, sizeVariation: 0.2, start: 0.1, angle: 20 },
   materials: {
     shading: 'toon',
@@ -95,9 +101,8 @@ export const conifer: TreeDefinition = {
   season: evergreen,
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-  sculpts: [],
 };
 
 /** The stylized Style. */
-const stylized: TreeStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides) => applyStyle('stylized', source, overrides) };
+const stylized: PlantStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('stylized', source, overrides, options) };
 export default stylized;

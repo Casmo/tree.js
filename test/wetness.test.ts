@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { createForest, createTree, setSceneShaderHooks, stackShaderHooks, type TreeShaderHook } from '../src/index';
+import { createForest, createTree, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '../src/index';
 import { pear } from '../src/species';
 import stylized from '../src/styles/stylized';
 import { sceneWetness, Wetness, wetnessHooks } from '../src/weather';
@@ -29,9 +29,9 @@ describe('the Wetness amount', () => {
 });
 
 describe('the Wetness hooks', () => {
-  it('shade bark, leaves and fruit, each returning a roughness (the sheen)', () => {
+  it('shade bark, leaves, fruit and flowers, each returning a roughness (the sheen)', () => {
     const tree = createTree(stylized.apply(pear), { seed: 2 });
-    const roughness = () => [tree.wood, tree.leaves, tree.fruit].map((mesh) => (mesh.material as MeshStandardNodeMaterial).roughnessNode);
+    const roughness = () => [tree.wood, tree.leaves, tree.fruit, tree.flowers].map((mesh) => (mesh.material as MeshStandardNodeMaterial).roughnessNode);
     const before = roughness();
     tree.shaderHooks = wetnessHooks();
     roughness().forEach((node, i) => expect(node).not.toBe(before[i]));
@@ -41,9 +41,9 @@ describe('the Wetness hooks', () => {
   });
 
   it('run before the app’s own hooks on every part, whatever order they are stacked in', () => {
-    for (const [part, mesh] of [['bark', 'wood'], ['leaves', 'leaves'], ['fruit', 'fruit']] as const) {
+    for (const [part, mesh] of [['bark', 'wood'], ['leaves', 'leaves'], ['fruit', 'fruit'], ['flowers', 'flowers']] as const) {
       const seen: Node[] = [];
-      const app: TreeShaderHook = ({ color, roughness }) => {
+      const app: PlantShaderHook = ({ color, roughness }) => {
         seen.push(roughness);
         return color;
       };
@@ -58,7 +58,7 @@ describe('the Wetness hooks', () => {
 describe('the Wetness settings', () => {
   it('start at the defaults and change live, without rebuilding a material', () => {
     const hooks = wetnessHooks({ darkening: 0.5 });
-    expect(hooks.settings).toMatchObject({ slope: 140, softness: 60, darkening: 0.5, sheen: 0.6, strength: { bark: 1, leaves: 0.8, fruit: 0.5 } });
+    expect(hooks.settings).toMatchObject({ slope: 140, softness: 60, darkening: 0.5, sheen: 0.6, strength: { bark: 1, leaves: 0.8, fruit: 0.5, flowers: 0.5 } });
     expect(hooks.wetness).toBe(sceneWetness);
     const tree = createTree(stylized.apply(pear), { seed: 2, shaderHooks: hooks });
     const versions = () => [tree.wood, tree.leaves, tree.fruit].map((mesh) => mesh.material.version);

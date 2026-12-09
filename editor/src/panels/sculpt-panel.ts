@@ -1,24 +1,44 @@
 // Sculpt tools (ADR 0003): pick a tool for the viewport, set the leaf brush, and review the Sculpts
 // of the current Seed (remove one, or clear them). Sculpts made on other Seeds are listed with a
-// button to go to their Seed.
-import type { Sculpt } from '@casmo/tree.js';
+// button to go to their Seed. On a Climber (ADR 0031) the tools work on its Strands on the Preview Host, and
+// its Dormant Sculpts (not reached on this Host) are listed greyed out.
+import type { ClimberSkeleton, Habit, PlantDefinition, Sculpt } from '@casmo/tree.js';
 import { seedGuard } from '../sculpt/seed-dialog';
-import { clearSculpts, removeSculpt } from '../sculpt/sculpts';
+import { allSculpts, clearSculpts, removeSculpt } from '../sculpt/sculpts';
+import { StrandSculptViewport } from '../sculpt/strand-viewport';
 import { SculptViewport, type SculptTool } from '../sculpt/viewport';
 import type { Panel, PanelContext } from './types';
 
-const TOOLS: { tool: SculptTool; label: string; hint: string }[] = [
+const TOOLS: { tool: SculptTool; label: string; hint: string; climber?: { label: string; hint: string } }[] = [
   { tool: 'none', label: 'Orbit', hint: 'Drag to orbit the camera.' },
-  { tool: 'move', label: 'Move', hint: 'Drag a branch to turn it about its base (hold Shift to also stretch it).' },
-  { tool: 'delete', label: 'Delete', hint: 'Click a branch to delete it and everything on it.' },
-  { tool: 'paint', label: 'Paint leaves', hint: 'Brush over the crown to set its leaf coverage.' },
+  {
+    tool: 'move',
+    label: 'Move',
+    hint: 'Drag a branch to turn it about its base (hold Shift to also stretch it).',
+    climber: { label: 'Move', hint: 'Drag a free part of a Strand (a Curtain) to turn it about its last cling (hold Shift to also stretch it).' },
+  },
+  {
+    tool: 'cut',
+    label: 'Cut',
+    hint: 'Click a branch to cut it off, with everything on it.',
+    climber: { label: 'Cut', hint: 'Click a Strand to cut it off there, with the Side Strands past that point.' },
+  },
+  {
+    tool: 'paint',
+    label: 'Paint leaves',
+    hint: 'Brush over the crown to set its leaf coverage.',
+    climber: { label: 'Leaves', hint: 'Click a Strand to set its leaf coverage from there on.' },
+  },
 ];
+
+const isClimber = (habit: Habit) => habit === 'climber';
 
 export const sculptPanel: Panel = {
   id: 'sculpt',
   title: 'Sculpt',
   render(context) {
     const viewport = new SculptViewport(context);
+    const strands = new StrandSculptViewport(context);
     const root = document.createElement('div');
 
     const tools = document.createElement('div');
@@ -27,7 +47,6 @@ export const sculptPanel: Panel = {
     tools.setAttribute('aria-label', 'Sculpt tool');
     const hint = document.createElement('p');
     hint.className = 'hint';
-    const brush = brushControls(viewport);
     const buttons = TOOLS.map(({ tool, label, hint: text }) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -37,12 +56,29 @@ export const sculptPanel: Panel = {
       button.addEventListener('click', () => select(tool));
       return button;
     });
+    // A Climber's tools work on its Strands; the other Habits' on branches.
+    let current: SculptTool = 'none';
     const select = (tool: SculptTool): void => {
-      viewport.setTool(tool);
-      TOOLS.forEach((entry, i) => buttons[i]!.setAttribute('aria-pressed', String(entry.tool === tool)));
-      hint.textContent = TOOLS.find((entry) => entry.tool === tool)!.hint;
+      current = tool;
+      const climber = isClimber(context.store.state.definition.habit);
+      viewport.setTool(climber ? 'none' : tool);
+      strands.setTool(climber ? tool : 'none');
+      TOOLS.forEach((entry, i) => {
+        const shown = (climber && entry.climber) || entry;
+        buttons[i]!.textContent = shown.label;
+        buttons[i]!.title = shown.hint;
+        buttons[i]!.setAttribute('aria-pressed', String(entry.tool === tool));
+      });
+      const entry = TOOLS.find((e) => e.tool === tool)!;
+      hint.textContent = ((climber && entry.climber) || entry).hint;
       brush.hidden = tool !== 'paint';
+      brushSize.hidden = climber;
     };
+    const brush = brushControls(viewport, strands);
+    const brushSize = brush.querySelector<HTMLElement>('#sculpt-brush')!.parentElement!;
+    context.store.subscribe((state, previous) => {
+      if (isClimber(state.definition.habit) !== isClimber(previous.definition.habit)) select(current);
+    });
     tools.append(...buttons);
     select('none');
 
@@ -70,18 +106,27 @@ function rangeInput(id: string, label: string, min: number, max: number, step: n
   return row;
 }
 
-function brushControls(viewport: SculptViewport): HTMLElement {
+function brushControls(viewport: SculptViewport, strands: StrandSculptViewport): HTMLElement {
   const root = document.createElement('div');
   root.append(
-    rangeInput('sculpt-coverage', 'Leaf coverage', 0, 1, 0.05, viewport.coverage, (value) => (viewport.coverage = value)),
+    rangeInput('sculpt-coverage', 'Leaf coverage', 0, 1, 0.05, viewport.coverage, (value) => {
+      viewport.coverage = value;
+      strands.coverage = value;
+    }),
     rangeInput('sculpt-brush', 'Brush size', 0.1, 4, 0.1, viewport.brushSize, (value) => (viewport.brushSize = value)),
   );
   return root;
 }
 
 function describe(sculpt: Sculpt): string {
+  if ('strand' in sculpt) {
+    const where = `strand ${sculpt.strand} at ${sculpt.distance.toFixed(2)} m`;
+    if (sculpt.action === 'cut') return `Cut ${where}`;
+    if (sculpt.action === 'move') return `Move ${where}${sculpt.scale !== 1 ? ` (× ${sculpt.scale.toFixed(2)})` : ''}`;
+    return `Leaves ${Math.round(sculpt.coverage * 100)}% on ${where}`;
+  }
   const where = sculpt.path === '0' ? 'trunk' : sculpt.path.includes('.') ? `branch ${sculpt.path}` : `stem ${sculpt.path}`;
-  if (sculpt.action === 'delete') return `Delete ${where}`;
+  if (sculpt.action === 'cut') return `Cut ${where}`;
   if (sculpt.action === 'move') return `Move ${where}${sculpt.scale !== 1 ? ` (× ${sculpt.scale.toFixed(2)})` : ''}`;
   return `Leaves ${Math.round(sculpt.coverage * 100)}% on ${where}`;
 }
@@ -98,12 +143,22 @@ function sculptList(context: PanelContext): HTMLElement {
     const list = document.createElement('ul');
     list.className = 'sculpts';
     let count = 0;
-    definition.sculpts.forEach((sculpt, index) => {
+    // A Climber's Dormant Sculpts on the routing on show: kept, but not reached on this Host.
+    const plant = context.preview.plant;
+    const shows = (shown: PlantDefinition) =>
+      shown.habit === 'climber' && definition.habit === 'climber' && JSON.stringify(shown.climber.sculpts) === JSON.stringify(definition.climber.sculpts);
+    const dormant = new Set(plant && shows(plant.definition) ? (plant.data.skeleton as ClimberSkeleton).dormant : []);
+    allSculpts(definition).forEach((sculpt, index) => {
       if (sculpt.seed !== seed) return;
       count++;
       const item = document.createElement('li');
       const text = document.createElement('span');
       text.textContent = describe(sculpt);
+      if (dormant.has(index)) {
+        item.className = 'dormant';
+        item.title = 'Dormant: not reached on this Host. It acts again once the Strand reaches its point.';
+        text.textContent += ' (not reached on this Host)';
+      }
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'remove';
@@ -124,7 +179,7 @@ function sculptList(context: PanelContext): HTMLElement {
       children.push(list, clear);
     }
     const others = new Map<number, number>();
-    for (const sculpt of definition.sculpts) if (sculpt.seed !== seed) others.set(sculpt.seed, (others.get(sculpt.seed) ?? 0) + 1);
+    for (const sculpt of allSculpts(definition)) if (sculpt.seed !== seed) others.set(sculpt.seed, (others.get(sculpt.seed) ?? 0) + 1);
     for (const [other, n] of [...others].sort((a, b) => a[0] - b[0])) {
       const row = document.createElement('p');
       row.className = 'hint';
@@ -139,8 +194,10 @@ function sculptList(context: PanelContext): HTMLElement {
     root.replaceChildren(...children);
   };
   store.subscribe((state, previous) => {
-    if (state.definition.sculpts !== previous.definition.sculpts || state.seed !== previous.seed) render();
+    if (allSculpts(state.definition) !== allSculpts(previous.definition) || state.seed !== previous.seed) render();
   });
+  // A new routing (a fresh Climber, a Re-route) may wake or put Sculpts to sleep.
+  context.preview.onPlant(render);
   render();
   return root;
 }

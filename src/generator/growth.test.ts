@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { extendDefinition, parseDefinition } from '../definition';
-import { generateTree } from './index';
+import { generatePlant } from './index';
 
 const def = parseDefinition({ schemaVersion: 2 });
 
 describe('Growth timing (per part)', () => {
-  const data = generateTree(def, 3);
-  /** Parts with their Growth window (TreeData.growth is parallel to the skeleton arrays). */
+  const data = generatePlant(def, 3);
+  /** Parts with their Growth window (PlantData.growth is parallel to the skeleton arrays). */
   const timed = (d: typeof data) => ({
     branches: d.skeleton.branches.map((b, i) => ({ ...b, growth: d.growth.branches[i]! })),
     leaves: d.skeleton.leaves.map((l, i) => ({ ...l, growth: d.growth.leaves[i]! })),
@@ -35,7 +35,7 @@ describe('Growth timing (per part)', () => {
       expect(branch.growth.start).toBeGreaterThanOrEqual(parent.growth.end);
     }
     // Without Seed timing variation, a lower side sibling never starts after a higher one (a Tip Branch starts first, tip-branches.test.ts).
-    const exact = generateTree(extendDefinition(def, { variation: { growth: 0 } }), 3);
+    const exact = generatePlant(extendDefinition(def, { variation: { growth: 0 } }), 3);
     const siblings = timed(exact).branches.filter((b) => b.parent === '0' && !b.tip).sort((a, b) => a.attach - b.attach);
     for (let i = 1; i < siblings.length; i++) {
       expect(siblings[i]!.growth.start).toBeGreaterThanOrEqual(siblings[i - 1]!.growth.start);
@@ -48,15 +48,15 @@ describe('Growth timing (per part)', () => {
       expect(leaf.growth.end).toBe(1);
     }
     expect(leaves.some((leaf) => leaf.growth.start < byPath.get(leaf.branch)!.growth.end)).toBe(true);
-    const late = generateTree(extendDefinition(def, { leaves: { growthStart: 0.7 } }), 3);
+    const late = generatePlant(extendDefinition(def, { leaves: { growthStart: 0.7 } }), 3);
     for (const w of late.growth.leaves) expect(w.start).toBeGreaterThanOrEqual(0.7);
     // Leaf Start moves only the leaves: the branches keep their windows.
     expect(late.growth.branches).toEqual(data.growth.branches);
   });
 
   it("lets the Seed shift timing only within the Definition's variation.growth range", () => {
-    const still = generateTree(extendDefinition(def, { variation: { growth: 0 } }), 5);
-    const varied = generateTree(extendDefinition(def, { variation: { growth: 0.1 } }), 5);
+    const still = generatePlant(extendDefinition(def, { variation: { growth: 0 } }), 5);
+    const varied = generatePlant(extendDefinition(def, { variation: { growth: 0.1 } }), 5);
     expect(varied.wood.positions).toEqual(still.wood.positions); // shape is not affected
     const a = [...still.growth.branches, ...still.growth.leaves];
     const b = [...varied.growth.branches, ...varied.growth.leaves];
@@ -70,7 +70,7 @@ describe('Growth timing (per part)', () => {
 });
 
 describe('aGrowth attribute', () => {
-  const data = generateTree(def, 8);
+  const data = generatePlant(def, 8);
   for (const [mesh, buffers] of [
     ['wood', data.wood],
     ['leaves', data.leaves],
@@ -86,7 +86,7 @@ describe('aGrowth attribute', () => {
         expect(end).toBeLessThanOrEqual(1);
         expect(radius).toBeGreaterThanOrEqual(0);
         if (mesh === 'leaves') expect(radius).toBe(0);
-        else expect(radius).toBeLessThanOrEqual(def.trunk.radius + 1e-6);
+        else expect(radius).toBeLessThanOrEqual(def.tree.trunk.radius + 1e-6);
       }
     });
   }
@@ -95,7 +95,7 @@ describe('aGrowth attribute', () => {
 describe('aGrowth on solid leaf shapes', () => {
   for (const shape of ['clump', 'needle'] as const) {
     it(`${shape}: every leaf vertex carries its leaf's Growth window (from Leaf Start) and its twig's`, () => {
-      const data = generateTree(extendDefinition(def, { leaves: { shape } }), 2);
+      const data = generatePlant(extendDefinition(def, { leaves: { shape } }), 2);
       const { aGrowth, aTwigGrowth, aTwigOrigin } = data.leaves.attributes;
       expect(aGrowth.array.length).toBe(data.leaves.positions.length);
       expect(aTwigGrowth!.array.length).toBe((data.leaves.positions.length / 3) * 2);

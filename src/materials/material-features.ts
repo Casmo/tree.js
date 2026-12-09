@@ -1,6 +1,6 @@
 import { uniform } from 'three/tsl';
 import type { MeshStandardNodeMaterial, Node, NodeMaterial, UniformNode } from 'three/webgpu';
-import type { MaterialFeatures, TranslucencyDefinition, TreeDefinition } from '../definition';
+import type { MaterialFeatures, TranslucencyDefinition, PlantDefinition } from '../definition';
 import type { CrownVolume } from '../generator';
 import { materialFeaturesOf } from '../styles/material-features';
 import { applyCrownNormals } from './crown-normals';
@@ -16,7 +16,7 @@ export interface MaterialFeatureTarget {
   leaf: MeshStandardNodeMaterial;
   /** Every material of the tree: bark, leaf and Fruit (Structural Occlusion). */
   materials: readonly (NodeMaterial | null)[];
-  /** The tree's Crown Volume (`TreeData.crown`). */
+  /** The tree's Crown Volume (`PlantData.crown`). */
   crown: CrownVolume;
   /** The Growth node the materials' `positionNode` grows with. */
   growth: Node<'float'>;
@@ -47,7 +47,7 @@ export class LiveMaterialFeatures {
   private readonly translucencyValues: { strength: FloatUniform; edge: FloatUniform; ambient: FloatUniform } | null;
   private readonly occlusion: FloatUniform | null;
 
-  constructor(definition: TreeDefinition, targets: readonly MaterialFeatureTarget[]) {
+  constructor(definition: PlantDefinition, targets: readonly MaterialFeatureTarget[]) {
     const { crownNormals, translucency, occlusion } = materialFeaturesOf(definition);
     this.crown = crownNormals ? uniform(crownNormals) : null;
     this.translucencyValues = translucency

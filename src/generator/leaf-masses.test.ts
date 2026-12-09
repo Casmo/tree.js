@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generateLightTree, generateTree, hashTreeData } from './index';
+import { generateLightPlant, generatePlant, hashPlantData } from './index';
 
 const massTree = (masses?: number) =>
   parseDefinition({
@@ -17,7 +17,7 @@ function distinct(array: Float32Array, itemSize: number, component: number): Set
 
 describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
   it('draws every leaf as one square spray card (4 vertices, 2 triangles, full 0..1 UVs)', () => {
-    const { skeleton, leaves } = generateTree(massTree(), 3);
+    const { skeleton, leaves } = generatePlant(massTree(), 3);
     const n = skeleton.leaves.length;
     expect(n).toBeGreaterThan(50);
     expect(leaves.positions.length).toBe(n * 4 * 3);
@@ -27,13 +27,13 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
 
   it('groups the cards into `leaves.masses` Leaf Masses (one paint random per mass)', () => {
     for (const masses of [3, 6]) {
-      const { leaves } = generateTree(massTree(masses), 3);
+      const { leaves } = generatePlant(massTree(masses), 3);
       expect(distinct(leaves.attributes.aPaint!.array, 4, 3).size).toBe(masses);
     }
   });
 
   it('gives each vertex the outward normal of its Leaf Mass (aMass) and paint values in 0..1 (aPaint)', () => {
-    const { leaves, crown } = generateTree(massTree(), 3);
+    const { leaves, crown } = generatePlant(massTree(), 3);
     const mass = leaves.attributes.aMass!.array;
     const paint = leaves.attributes.aPaint!.array;
     let outward = 0;
@@ -53,7 +53,7 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
   });
 
   it('paints the bottom of the crown low and the top high (aPaint.x = height in the crown)', () => {
-    const { leaves } = generateTree(massTree(), 3);
+    const { leaves } = generatePlant(massTree(), 3);
     const paint = leaves.attributes.aPaint!.array;
     const count = leaves.positions.length / 3;
     const ys = Array.from({ length: count }, (_, v) => leaves.positions[v * 3 + 1]!);
@@ -64,7 +64,7 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
   });
 
   it('sways each Leaf Mass as one: every card of a mass has the same branch sway, so Wind never tears a mass apart (#116)', () => {
-    const { leaves } = generateTree(massTree(), 3);
+    const { leaves } = generatePlant(massTree(), 3);
     const paint = leaves.attributes.aPaint!.array;
     const wind = leaves.attributes.aWind!.array;
     const sway = new Map<number, Set<number>>();
@@ -83,7 +83,7 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
 
   it('turns the outside of each Leaf Mass first through the year: warm autumn tips over a greener inside (#116)', () => {
     const definition = parseDefinition({ ...massTree(), variation: { color: 0.1, growth: 0.1, season: 0 } }); // no Season variation of its own
-    const { leaves } = generateTree(definition, 3);
+    const { leaves } = generatePlant(definition, 3);
     const paint = leaves.attributes.aPaint!.array;
     const shift = leaves.attributes.aSeason!.array;
     const outer: number[] = [];
@@ -106,8 +106,8 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
   });
 
   it('is deterministic, and the Light Detail Level draws Leaf Masses too', () => {
-    expect(hashTreeData(generateTree(massTree(), 7))).toBe(hashTreeData(generateTree(massTree(), 7)));
-    const light = generateLightTree(massTree(), 7);
+    expect(hashPlantData(generatePlant(massTree(), 7))).toBe(hashPlantData(generatePlant(massTree(), 7)));
+    const light = generateLightPlant(massTree(), 7);
     expect(light.leaves.attributes.aPaint).toBeDefined();
     expect(light.leaves.positions.length).toBe(light.skeleton.leaves.length * 4 * 3);
   });
@@ -123,7 +123,7 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
         leaves: { count: 30, shape: 'mass', size: 0.4, masses: 8, ...(massLayering === undefined ? {} : { massLayering }) },
       });
     const flatness = (massLayering?: number) => {
-      const { leaves } = generateTree(conifer(massLayering), 3);
+      const { leaves } = generatePlant(conifer(massLayering), 3);
       const paint = leaves.attributes.aPaint!.array;
       const byMass = new Map<number, number[][]>();
       for (let v = 0; v < leaves.positions.length / 3; v++) {
