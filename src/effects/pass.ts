@@ -2,6 +2,7 @@ import { UnsignedByteType, type Camera, type Object3D, type PassNode, type Scene
 import { mrt, output, pass } from 'three/tsl';
 import { PLANT_MASK, plantMaskMRT, type PlantEffectInput } from './mask';
 import { PLANT_ID, plantIdMRT, plantIdTexture } from './plant-id';
+import { PLANT_PART, plantPartMRT, plantPartTexture } from './plant-part';
 import { PLANT_NORMAL, plantNormalMRT } from './inner-lines';
 
 /**
@@ -14,6 +15,11 @@ export interface PlantEffectsChannels {
    * off on the scene pass (see `plantIdTexture`).
    */
   plantId?: boolean;
+  /**
+   * The part-and-Habit target (`plantPartMRT`): which part of a Plant of which Habit each pixel shows, to tell
+   * a Climber riding a Host Tree from the Tree it shares its Plant ID with. Turns MSAA off as well.
+   */
+  plantPart?: boolean;
   /** The view normal target (`plantNormalMRT`, RGBA8, the 'color' encoding), for Inner Lines. */
   normal?: boolean;
 }
@@ -38,6 +44,7 @@ export function plantEffectsPass(
   const scenePass = pass(scene, camera);
   let outputs = mrt({ output }).merge(plantMaskMRT(selection));
   if (channels.plantId) outputs = outputs.merge(plantIdMRT());
+  if (channels.plantPart) outputs = outputs.merge(plantPartMRT());
   if (channels.normal) outputs = outputs.merge(plantNormalMRT());
   scenePass.setMRT(outputs);
   scenePass.getTexture(PLANT_MASK).type = UnsignedByteType;
@@ -51,6 +58,10 @@ export function plantEffectsPass(
   if (channels.plantId) {
     plantIdTexture(scenePass);
     input.plantId = scenePass.getTextureNode(PLANT_ID);
+  }
+  if (channels.plantPart) {
+    plantPartTexture(scenePass);
+    input.plantPart = scenePass.getTextureNode(PLANT_PART);
   }
   if (channels.normal) {
     scenePass.getTexture(PLANT_NORMAL).type = UnsignedByteType;

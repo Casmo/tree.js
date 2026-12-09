@@ -12,6 +12,9 @@ import bostonIvyData from './data/climber/boston-ivy.json';
 import cedarData from './data/tree/cedar.json';
 import cherryData from './data/tree/cherry.json';
 import chestnutData from './data/tree/chestnut.json';
+import chineseWisteriaData from './data/climber/chinese-wisteria.json';
+import clematisMontanaData from './data/climber/clematis-montana.json';
+import climbingRoseData from './data/climber/climbing-rose.json';
 import commonIvyData from './data/climber/common-ivy.json';
 import douglasFirData from './data/tree/douglas-fir.json';
 import elmData from './data/tree/elm.json';
@@ -66,6 +69,15 @@ export const cherry = cherryData as Extract<SpeciesDefinition, { habit: 'tree' }
 
 /** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
 export const chestnut = chestnutData as Extract<SpeciesDefinition, { habit: 'tree' }>;
+
+/** Chinese Wisteria, Wisteria sinensis (climber). A vigorous stem Twiner that winds anticlockwise round posts, wires and trellis, and flops over and sprawls where it finds nothing thin to climb. Long lilac racemes hang from its bare wood in spring, followed by velvety pods that last into winter. */
+export const chineseWisteria = chineseWisteriaData as Extract<SpeciesDefinition, { habit: 'climber' }>;
+
+/** Clematis montana, Clematis montana (climber). A leaf-stalk Twiner that runs along wires and thin twigs, hooking them with its curling leaf stalks, and sprawls where it finds nothing thin to hold. It is covered in pink or white four-petalled flowers in late spring, then silky seedheads. */
+export const clematisMontana = clematisMontanaData as Extract<SpeciesDefinition, { habit: 'climber' }>;
+
+/** Climbing Rose 'New Dawn', Rosa 'New Dawn' (climber). A vigorous climbing rose that scrambles: its long, arching canes lean on walls and fences, arch over their tops and are tied in to hold them up. Shell-pink cup flowers come in a heavy flush in June and again through summer into autumn, followed by red hips among glossy compound leaves. */
+export const climbingRose = climbingRoseData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
 /** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. Its adult shoots, high up, flower in yellow-green umbels in autumn and carry black berries through winter into spring. */
 export const commonIvy = commonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
@@ -154,6 +166,9 @@ export const SPECIES_BY_NAME = {
   'cedar': cedar,
   'cherry': cherry,
   'chestnut': chestnut,
+  'chinese-wisteria': chineseWisteria,
+  'clematis-montana': clematisMontana,
+  'climbing-rose': climbingRose,
   'common-ivy': commonIvy,
   'douglas-fir': douglasFir,
   'elm': elm,

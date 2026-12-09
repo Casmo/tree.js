@@ -88,7 +88,7 @@ describe("the README's Species section", () => {
     expect(text).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 34 Species', () => {
+  it('lists all 37 Species', () => {
     for (const id of ALL_SPECIES) expect(text, id).toContain(`\`${camelCase(id)}\``);
   });
 

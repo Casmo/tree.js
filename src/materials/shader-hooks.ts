@@ -16,7 +16,7 @@ import {
   vertexColor,
 } from 'three/tsl';
 import { Group, type BufferGeometry, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import type { Shading } from '../definition';
+import type { Habit, Shading } from '../definition';
 import { PLANT_PARTS, type PlantPart } from '../effects/mask';
 import { setWindMotion, windMotionOf } from '../wind/motion';
 
@@ -24,6 +24,12 @@ import { setWindMotion, windMotionOf } from '../wind/motion';
 export interface PlantShaderInput {
   /** The plant part the hook shades: 'bark', 'leaves', 'fruit' or 'flowers'. */
   part: PlantPart;
+  /**
+   * The Habit of the Plant the hook shades: 'tree', 'climber' or 'shrub' (ADR 0036). A constant, not a node:
+   * branch on it in the hook (`habit === 'climber' ? ... : ...`), e.g. to shade ivy apart from the trunk it
+   * climbs (its Strands are `bark` and its leaves `leaves`, as a Tree's).
+   */
+  habit: Habit;
   /**
    * The tree's shading model (its Style): 'flat' (low-poly), 'toon' (stylized), 'standard' (realistic),
    * 'painted' (painterly), 'whimsical' (whimsical), 'enchanted' (enchanted) or 'stylized-painted' (stylized
@@ -45,11 +51,16 @@ export interface PlantShaderInput {
   normal: Node<'vec3'>;
   /** The fragment's world position (after Wind and Growth). */
   position: Node<'vec3'>;
-  /** The tree's own world position (its origin, at the foot of the trunk). */
+  /**
+   * Where the Plant roots, in world space: the foot of a Tree's trunk, the centre of a Shrub's clump, a
+   * Climber's Rooting Point (also when it Rides a Tree, and at the top of a wall in `trail` mode).
+   */
   plantPosition: Node<'vec3'>;
-  /** The tree's Season (0..1). */
+  /**
+   * The Season the Plant is drawn with (0..1): a riding Climber's is its Host Tree's unless overridden.
+   */
   season: Node<'float'>;
-  /** The tree's Growth (0..1). */
+  /** The Growth the Plant is drawn at (0..1): a riding Climber's is capped by its Host Tree's. */
   growth: Node<'float'>;
 }
 
@@ -163,6 +174,8 @@ export interface ShaderHookTarget {
   partWeight?: (part: PlantPart) => Node<'float'>;
   /** Whether the material multiplies in per-vertex colours (the Seed's tint): `vertexColors` and a `color` attribute. */
   vertexColors: boolean;
+  /** The Habit of the Plant(s) the material draws (the hook input `habit`). */
+  habit: Habit;
   season: Node<'float'>;
   growth: Node<'float'>;
   /** The tree's world position (a node the fragment stage can read). Default: see `plantBase`. */
@@ -188,7 +201,7 @@ export function partHookTarget(
   part: PlantPart,
   material: MeshStandardNodeMaterial,
   geometry: BufferGeometry,
-  inputs: Pick<ShaderHookTarget, 'season' | 'growth' | 'plantBase'>,
+  inputs: Pick<ShaderHookTarget, 'habit' | 'season' | 'growth' | 'plantBase' | 'plantPosition'>,
 ): ShaderHookTarget {
   return { parts: [part], material, vertexColors: material.vertexColors && geometry.hasAttribute('color'), ...inputs };
 }
@@ -348,7 +361,7 @@ export class LiveShaderHooks {
       let partColor: Node<'vec3'> = tinted.rgb;
       let partRoughness: Node<'float'> = roughness;
       for (const hook of this.stacks[part]) {
-        const input = { part, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
+        const input = { part, habit: target.habit, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
         Object.defineProperties(input, {
           normal: { get: normal, enumerable: true },
           plantPosition: { get: plantPosition, enumerable: true },

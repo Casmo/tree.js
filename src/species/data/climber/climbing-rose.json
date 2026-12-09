@@ -1,0 +1,105 @@
+{
+  "id": "climbing-rose",
+  "habit": "climber",
+  "speciesVersion": 1,
+  "name": "Climbing Rose 'New Dawn'",
+  "scientificName": "Rosa 'New Dawn'",
+  "description": "A vigorous climbing rose that scrambles: its long, arching canes lean on walls and fences, arch over their tops and are tied in to hold them up. Shell-pink cup flowers come in a heavy flush in June and again through summer into autumn, followed by red hips among glossy compound leaves.",
+  "climber": {
+    "climbs": "scramble",
+    "reach": [3, 4.5],
+    "leaders": 4,
+    "sideSpacing": 0.35,
+    "density": 0.55,
+    "hang": 0.6,
+    "leaderLag": 0.15,
+    "climbingTendency": 0.5,
+    "leafLift": 45,
+    "leafSpacing": 0.12,
+    "adultFrom": 0.25,
+    "radius": 0.009
+  },
+  "foliage": {
+    "type": "compound",
+    "density": 0.6,
+    "size": 0.11,
+    "sizeVariation": 0.2,
+    "start": 0.1,
+    "angle": 50
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#5f6b3a"
+  },
+  "flowers": {
+    "type": "cup",
+    "count": 2.5,
+    "size": 0.07,
+    "sizeVariation": 0.2,
+    "floweringGrowth": 0.5,
+    "palettes": [
+      { "flowerColor": [{ "t": 0, "value": "#f6d6d2" }] }
+    ]
+  },
+  "fruit": {
+    "type": "round",
+    "count": 1,
+    "size": 0.02,
+    "sizeVariation": 0.2,
+    "hang": 0.3
+  },
+  "season": {
+    "leafColor": [
+      { "t": 0, "value": "#7a5a3a" },
+      { "t": 0.08, "value": "#8a6a3e" },
+      { "t": 0.15, "value": "#3d6a2c" },
+      { "t": 0.6, "value": "#3d6a2c" },
+      { "t": 0.68, "value": "#b59a3a" },
+      { "t": 1, "value": "#b59a3a" }
+    ],
+    "leafCoverage": [
+      { "t": 0, "value": 0 },
+      { "t": 0.05, "value": 0 },
+      { "t": 0.15, "value": 1 },
+      { "t": 0.65, "value": 1 },
+      { "t": 0.75, "value": 0 }
+    ],
+    "flowers": [
+      { "t": 0, "value": 0 },
+      { "t": 0.21, "value": 0 },
+      { "t": 0.25, "value": 1 },
+      { "t": 0.33, "value": 1 },
+      { "t": 0.38, "value": 0.3 },
+      { "t": 0.45, "value": 0.6 },
+      { "t": 0.52, "value": 0.35 },
+      { "t": 0.59, "value": 0.5 },
+      { "t": 0.67, "value": 0 }
+    ],
+    "fruit": [
+      { "t": 0, "value": 0.5 },
+      { "t": 0.1, "value": 0 },
+      { "t": 0.5, "value": 0 },
+      { "t": 0.57, "value": 1 },
+      { "t": 0.85, "value": 1 },
+      { "t": 1, "value": 0.5 }
+    ],
+    "fruitColor": [
+      { "t": 0, "value": "#8f2a1c" },
+      { "t": 0.52, "value": "#7ea03a" },
+      { "t": 0.62, "value": "#d0451f" },
+      { "t": 0.85, "value": "#b8301c" },
+      { "t": 1, "value": "#8f2a1c" }
+    ]
+  },
+  "wind": {
+    "trunk": 0,
+    "branches": 0.5,
+    "leaves": 0.7,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.12,
+    "season": 0.05
+  }
+}

@@ -19,7 +19,7 @@ import { GLTFExporter, type GLTFExporterPlugin, type GLTFWriter } from 'three/ad
 import { CURRENT_SCHEMA_VERSION, DEFAULT_LEAF_MASSES, isPaintedShading, type InnerGlowDefinition, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import { crownDistance, crownNormal, type CrownVolume, type GeometryBuffers } from '../generator';
 import { clampGrowth, growPositions, growthOptionsOf, rideGrowPositions, treeScale } from '../growth';
-import { groundTintAmount } from '../materials/ground-tint';
+import { groundTintAmount, groundTintOf } from '../materials/ground-tint';
 import { BARK_REPEAT } from '../materials/maps';
 import { pow, smoothstep } from '../math';
 import { paintsLeafMasses } from '../materials';
@@ -337,7 +337,8 @@ function area2(p: Float32Array, a: number, b: number, c: number): number {
  */
 function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, at: BakedGrowth, occlusion: BakedOcclusion): BufferGeometry | null {
   const flat = isFlatShading(definition.materials.shading);
-  const { color, groundTint } = definition.materials.bark;
+  const { color } = definition.materials.bark;
+  const groundTint = groundTintOf(definition);
   const positions = at.grow(wood);
   let colors: Float32Array | null = null;
   if (!flat || groundTint) {
@@ -658,7 +659,7 @@ function bakeOne(tree: Plant, options: BakeOptions, hostGrowth: number | null, b
     const stripes = stripesBark(definition) ? candyStripesMap(definition) : null;
     const material = new MeshStandardMaterial({
       name: 'bark',
-      color: new Color(bark.groundTint || stripes ? 0xffffff : bark.color),
+      color: new Color(groundTintOf(definition) || stripes ? 0xffffff : bark.color),
       roughness: bark.roughness,
       metalness: 0,
       vertexColors: woodGeometry.hasAttribute('color'),

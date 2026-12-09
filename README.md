@@ -43,7 +43,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Plant export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 34 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 37 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -295,11 +295,11 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
 - **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
-- **Climber**: `bostonIvy`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers); not in the gallery images yet, which need a Demo Host)
+- **Climber**: `bostonIvy`, `chineseWisteria`, `clematisMontana`, `climbingRose`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers), [Twiners](#twiners) and [Scramblers](#scramblers); not in the gallery images yet, which need a Demo Host)
 
 `style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
-importing two doesn't bundle the other 29.
+importing two doesn't bundle the other 35.
 
 ```ts
 import { createForest, createTree } from '@casmo/tree.js';
@@ -319,7 +319,7 @@ const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 }
 scene.add(tallFir, orchard, birch);
 ```
 
-`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 34).
+`SPECIES_BY_NAME` maps every id to its Species (for a picker that lists them all; it bundles all 37).
 Every Species also carries its `scientificName` (e.g. `'Quercus robur'`) and a short `description` to show in
 your app; `Style.apply` keeps both on the Definition, and they never change the tree.
 Every Species has a `habit` (`'tree'`, `'shrub'` or `'climber'`) and a `speciesVersion` (`1`, apart from a Definition's
@@ -430,10 +430,11 @@ const host = { objects: [wall], points: attachmentPointsFrom(gltf.scene), clear:
 const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter] }, mode: 'trail' });
 ```
 
-The `climber` Habit Block holds `climbs` (`'cling'`), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`,
-`density`, `hang`, `leaderLag`, `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the
-juvenile/adult split, a fraction of the Reach), `radius`, `sides` (the Style's polygon detail) and `sculpts`.
-`plant.data.skeleton` (narrow it on `habit === 'climber'`) has the routed `strands` with their nodes.
+The `climber` Habit Block holds `climbs` (`'cling'`, `'twine'` or `'scramble'`), `twining` (Twiners only, see
+[Twiners](#twiners)), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`, `density`, `hang`, `leaderLag`,
+`climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the juvenile/adult split, a fraction of the
+Reach), `radius`, `sides` (the Style's polygon detail) and `sculpts`. `plant.data.skeleton` (narrow it on
+`habit === 'climber'`) has the routed `strands` with their nodes.
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
 
@@ -444,6 +445,61 @@ about half the Flowers and Fruit), the others Full, so the far end of a long ivy
 stays full. The levels switch without a cross-fade. `plant.lod = { light, camera }` changes them live; without
 `lod` nothing changes, and on WebGPURenderer's WebGL2 fallback it is ignored with one console warning. For
 example `createPlant(ivy, { host, lod: { light: 15 } })`.
+
+### Twiners
+
+Chinese Wisteria (`chineseWisteria`) and *Clematis montana* (`clematisMontana`) are **Twiners** (`climbs: 'twine'`):
+they climb by winding round thin **Supports**, never by clinging to a surface. Nothing in your scene needs tagging:
+where a Strand touches the Host it measures it (a ray across for the thickness, rays along for the axis), and
+anything thinner than the Species' **Max Support** is a Support: slats, wires, posts, poles, pipes, a Tree's branches.
+
+```ts
+import { createPlant, loadStyle } from '@casmo/tree.js';
+import { chineseWisteria } from '@casmo/tree.js/species';
+import { CylinderGeometry, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+
+const post = new Mesh(new CylinderGeometry(0.05, 0.05, 2.5), new MeshStandardNodeMaterial()); // 10 cm: a Support
+post.position.set(0, 1.25, -0.2);
+const wisteria = createPlant((await loadStyle('realistic')).apply(chineseWisteria), { seed: 3, host: { objects: [post] } });
+scene.add(post, wisteria);
+```
+
+- A Twiner roots in the ground at its own position. A free tip searches within its Reach for the nearest Support
+  above it and grows to it.
+- A **stem** Twiner (wisteria) winds its shoot round the Support as a helix, by its **Twining Hand** (`'anticlockwise'`
+  seen from above for *W. sinensis*) and **Pitch** (metres per turn). A **leaf-stalk** Twiner (clematis) runs along the
+  Support and hooks it with curled leaf stalks (`skeleton.hooks`).
+- On a level Support (a wire, a beam) a Leader follows it for a while, then lets go to look for one higher up. Past
+  the top of a Support, shoots flop over as Curtains. Side Strands hang as Curtains by Hang, or twine a Support of their own.
+- With **no Support in Reach** it leans up a short free length, flops over and sprawls on the ground, still searching.
+  It never climbs a bare wall and is never tied in: give it a trellis, wires or a post.
+
+`climber.twining` holds `type` (`'stem'` or `'leafStalk'`), `hand` (`'anticlockwise'` or `'clockwise'`), `pitch`
+(metres) and `maxSupport` (a diameter, metres: about 0.2 for wisteria, 0.03 for clematis); a Twiner without it gets
+`DEFAULT_TWINING`, and any other Climber with it is refused. A Target Height scales the Pitch but not the Max
+Support (the Host keeps its size).
+
+### Scramblers
+
+A Climber whose Species `climbs: 'scramble'` is a **Scrambler**, like the climbing rose 'New Dawn'
+(`climbingRose`). It neither clings nor twines. Its stiff canes stand up from the ground at the Plant's own
+position (the Rooting Point), fanned toward the nearest Host surface, and lean on the Host where they touch it,
+sliding up it but never sticking: past the top edge a cane springs over and arches down the far side (as a
+Curtain, by Hang). Attachment Points are its tie-in points: a cane that reaches one holds fast there and stands
+up again from it, so a rose on a tall wall needs them to climb it. With no Host its canes arch over and sprawl on
+the ground. Parts leaning on the Host ride it in the Wind; standing and arching canes sway. In Climber Mode
+`climb` a cane stops at the top edge instead of arching over. 'New Dawn' has shell-pink `cup` Flowers in a heavy
+June flush and again through summer, red round hips and `compound` leaves.
+
+```ts
+import { createPlant, loadStyle } from '@casmo/tree.js';
+import { climbingRose } from '@casmo/tree.js/species';
+import type { Object3D } from 'three/webgpu';
+
+declare const fence: Object3D;
+const points = [1, 1.8, 2.5].map((y, i) => ({ name: `tie${i}`, position: [0, y, -0.3] as [number, number, number] }));
+const rose = createPlant((await loadStyle('realistic')).apply(climbingRose), { seed: 2, host: { objects: [fence], points } });
+```
 
 ### Riding a Tree
 
@@ -682,7 +738,8 @@ towards `color` by `strength` (0..1); the blend fades smoothly to nothing `heigh
 It works in every shading model (standard, flat, toon), is measured on the grown tree (a sapling's tint
 reaches as high, in metres, as a grown tree's) and is baked into the wood's vertex colours of a Baked Tree.
 A partial block is filled from `DEFAULT_GROUND_TINT` (height 0.5 m); absent means none, and no Species sets
-one. It is not part of a Style's look, so `Style.apply` on a Definition keeps it:
+one. Climbers draw without it (a Climber's height above its Rooting Point says nothing about the ground);
+Shrubs keep it. It is not part of a Style's look, so `Style.apply` on a Definition keeps it:
 
 ```ts
 import { createTree, DEFAULT_GROUND_TINT, extendDefinition } from '@casmo/tree.js';
@@ -1150,9 +1207,20 @@ roughness:
 | `color` | The base colour (linear rgb): after Season, Ground Tint, textures and the Seed's tint, before lighting |
 | `roughness` | The part's roughness before the hook |
 | `normal` | The world-space normal the fragment is lit with, after Wind and Growth (and Crown Normals, the bark normal map) |
-| `position`, `plantPosition` | The fragment's world position, and the tree's own (the foot of its trunk) |
-| `season`, `growth` | The tree's Season and Growth (0..1) |
-| `part`, `shading` | The tree part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `position`, `plantPosition` | The fragment's world position, and where the plant roots (the foot of a Tree's trunk, a Shrub's clump centre, a Climber's Rooting Point, also when it Rides a Tree) |
+| `season`, `growth` | The Season and Growth (0..1) the plant is drawn with: a riding Climber's Season is its Host Tree's unless overridden, its Growth capped by the Host's |
+| `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `habit` | The plant's Habit: `'tree'`, `'climber'` or `'shrub'`. A plain string, not a node: branch on it in the hook |
+
+A Climber's Strands are `bark` and its leaves `leaves`, as a Tree's, so one scene-wide hook shades both; branch
+on `habit` to shade the ivy apart from the trunk it climbs:
+
+```ts
+import type { PlantShaderHook } from '@casmo/tree.js';
+import { vec3 } from 'three/tsl';
+
+const mossyIvy: PlantShaderHook = ({ color, habit }) => (habit === 'climber' ? color.mul(vec3(0.8, 1.05, 0.8)) : color);
+```
 
 ```ts
 import { createTree, type PlantShaderHook } from '@casmo/tree.js';
@@ -1376,7 +1444,10 @@ mask with `scenePass.getTextureNode(PLANT_MASK)`.
 
 To tell trees apart on screen (GPU picking, your own per-tree effects), add the opt-in **Tree ID**
 channel: an extra MRT target in which every tree writes its own number. Each Tree has one ID for all
-its parts (wood, leaves, Fruit), and each tree of a Forest has its own. Nothing else changes: the tree
+its parts (wood, leaves, Fruit), and each tree of a Forest has its own. A Climber riding a Host Tree writes
+its Host's ID (it is drawn, picked and highlighted as part of that Tree), and outlining a selected Host
+outlines its riders too; a standalone Climber and a Shrub each have their own ID. To tell the ivy from its
+Host, read the part and Habit (below). Nothing else changes: the tree
 mask, its format and the `plantEffectsPass` default stay as they are.
 
 ```ts
@@ -1444,6 +1515,29 @@ switching between settings that need the same channels keeps it. When the channe
 for it), so read `effects.scenePass` again after such a `set()` instead of keeping the old one. In your own pipeline,
 `plantEffectsPass(scene, camera, selection, { plantId: true })` adds the channel and fills in the
 effects' `plantId` input.
+
+#### The part and Habit at a pixel
+
+A riding Climber shares its Host Tree's ID, so `pick` returns the Tree for the ivy too. To tell them apart,
+turn on the opt-in part channel with `plantPart: true` (it keeps the Tree ID on as well) and pick with
+`pickPart`, which also says which part of a Plant of which Habit the pixel shows:
+
+```ts
+import { createPlantEffects } from '@casmo/tree.js/effects';
+
+const effects = createPlantEffects(renderer, scene, camera, { effects: 'stylized', plantPart: true });
+renderer.domElement.addEventListener('click', async (event) => {
+  const hit = await effects.pickPart(event.offsetX, event.offsetY); // or undefined where no plant is drawn
+  if (hit?.habit === 'climber') console.log('the ivy on', hit.plant); // hit.part: 'bark', 'leaves', 'fruit' or 'flowers'
+});
+```
+
+`ScenePipeline` has the same `plantPart` option and `pickPart`. It is another `r32uint` target (`PLANT_PART`,
+0 = no plant), with the same no-MSAA and WebGL2 notes as the Tree ID. Without it `pickPart` rejects with an
+error that names the option. In your own pipeline: merge `plantPartMRT()`, call `plantPartTexture(scenePass)`,
+read with `readPlantPart(renderer, scenePass, x, y)`, or decode a texel you load yourself with `plantPixelOf`;
+`plantEffectsPass(..., { plantPart: true })` adds it and fills in the effects' `plantPart` input. An
+Impostor's pixels say `bark` or `leaves` per texel.
 
 #### Outline between overlapping trees
 

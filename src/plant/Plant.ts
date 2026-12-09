@@ -12,7 +12,7 @@ import {
   Matrix4,
   Vector3,
 } from 'three/webgpu';
-import { select, uniform } from 'three/tsl';
+import { modelWorldMatrix, select, uniform, vec3, vec4 } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
 import type { ClimberLevels, GeometryBuffers, PlantData, SkeletonOf } from '../generator';
 import { clampGrowth, growthOptionsOf, growthPosition, rideGrowthPosition } from '../growth';
@@ -287,8 +287,11 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.features = new LiveMaterialFeatures(definition, [
       { leaf, materials: [bark, leaf, fruit, flowers], crown: data.crown, growth },
     ]);
-    // Hooks get the Season and Growth the Plant is drawn with (ADR 0036).
-    const inputs = { season: seasonNode, growth };
+    // Hooks get the Season and Growth the Plant is drawn with, and where it roots (ADR 0036): a Climber's
+    // Rooting Point is settled on its Host, so it is not the Plant's origin.
+    const rooting = data.skeleton.habit === 'climber' ? new Vector3(...data.skeleton.rootingPoint) : null;
+    const plantPosition = rooting ? (modelWorldMatrix.mul(vec4(vec3(rooting), 1)).xyz as Node<'vec3'>) : undefined;
+    const inputs = { habit: definition.habit, season: seasonNode, growth, plantPosition };
     this.hooks = new LiveShaderHooks(
       [
         partHookTarget('bark', bark, this.wood.geometry, inputs),
