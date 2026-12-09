@@ -16,7 +16,8 @@ const strandOf = (plant: Plant, id: string) => skeletonOf(plant).strands.find((s
 /** A Strand's length from its own start, metres. */
 const lengthOf = (strand: ClimberStrand) => strand.nodes[strand.nodes.length - 1]!.distance - strand.nodes[0]!.distance;
 
-const ivy = (sculpts: unknown[] = []) => ({ schemaVersion: 4, habit: 'climber', climber: { sculpts: sculpts as ClimberSculpt[] } }) as const;
+const ivy = (sculpts: unknown[] = [], block: { reach?: [number, number] } = {}) =>
+  ({ schemaVersion: 4, habit: 'climber', climber: { ...block, sculpts: sculpts as ClimberSculpt[] } }) as const;
 
 describe('Climber Sculpts in the Definition (ADR 0031)', () => {
   it('save and load in the climber Habit Block', () => {
@@ -112,6 +113,58 @@ describe('Climber Sculpts on a Climber (ADR 0031)', () => {
     expect(leavesOf(repainted).filter((l) => l.branch === '0' && along(repainted, l) >= 2).length).toBeGreaterThan(0);
     expect(leavesOf(repainted).filter((l) => l.branch === '0' && along(repainted, l) >= at && along(repainted, l) < 2)).toEqual([]);
     expect(skeletonOf(bare).strands).toEqual(skeletonOf(plain).strands);
+  });
+
+  describe('Move', () => {
+    // A low wall and a long Reach: Strands spill over the top as Curtains.
+    const curtains = (sculpts: ClimberSculpt[]) => createPlant(ivy(sculpts, { reach: [5, 6] }), { seed: SEED, host: { objects: [wall(2)] } });
+    const hanging = curtains([]);
+    const clings = (node: { normal: unknown; free: number }) => node.normal !== null || node.free === 0;
+    const dist = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+
+    it('rotates and scales a free part about its last cling, with its Side Strands, and leaves clinging parts in place', () => {
+      const curtain = strandOf(hanging, '0')!;
+      const firstFree = curtain.nodes.findIndex((n) => !clings(n));
+      expect(firstFree).toBeGreaterThan(0);
+      expect(curtain.nodes.slice(firstFree).every((n) => !clings(n))).toBe(true);
+      const pivot = curtain.nodes[firstFree - 1]!.position;
+      const distance = curtain.nodes[firstFree + 4]!.distance - curtain.nodes[0]!.distance;
+      const moved = curtains([{ seed: SEED, strand: '0', distance, action: 'move', rotation: [0, 0.6, 0.3], scale: 0.7 }]);
+      expect(skeletonOf(moved).dormant).toEqual([]);
+      const after = strandOf(moved, '0')!;
+      expect(after.nodes.slice(0, firstFree)).toEqual(curtain.nodes.slice(0, firstFree));
+      after.nodes.slice(firstFree).forEach((node, k) => {
+        const before = curtain.nodes[firstFree + k]!;
+        expect(dist(node.position, pivot)).toBeCloseTo(0.7 * dist(before.position, pivot), 9);
+        expect(node.free).toBe(before.free); // it still sways from that cling
+      });
+      expect(dist(after.nodes.at(-1)!.position, curtain.nodes.at(-1)!.position)).toBeGreaterThan(0.1);
+      // Side Strands growing off the moved part move with it; every other Strand stays.
+      const offPart = skeletonOf(hanging).strands.filter((s) => s.parent === '0' && s.nodes[0]!.distance > curtain.nodes[firstFree - 1]!.distance);
+      expect(offPart.length).toBeGreaterThan(0);
+      for (const side of skeletonOf(hanging).strands.filter((s) => s.id !== '0')) {
+        const now = strandOf(moved, side.id)!;
+        if (offPart.includes(side)) now.nodes.forEach((n, k) => expect(dist(n.position, pivot)).toBeCloseTo(0.7 * dist(side.nodes[k]!.position, pivot), 9));
+        else expect(now).toEqual(side);
+      }
+    });
+
+    it('is Dormant on a clinging part, and on a free part held again further on (cling wins)', () => {
+      const leader = strandOf(hanging, '0')!;
+      const onWall = curtains([{ seed: SEED, strand: '0', distance: 0.5, action: 'move', rotation: [0, 0, 1], scale: 1 }]);
+      expect(clings(leader.nodes[10]!)).toBe(true);
+      expect(skeletonOf(onWall).dormant).toEqual([0]);
+      expect(hashPlantData(onWall.data)).toBe(hashPlantData(hanging.data));
+      // A free stretch that clings again later: moving it would pull the ivy off where it holds again.
+      const held = skeletonOf(hanging).strands.find((s) => {
+        const free = s.nodes.findIndex((n) => !clings(n));
+        return free > 0 && s.nodes.slice(free).some(clings);
+      })!;
+      const free = held.nodes.findIndex((n) => !clings(n));
+      const strung = curtains([{ seed: SEED, strand: held.id, distance: held.nodes[free]!.distance - held.nodes[0]!.distance, action: 'move', rotation: [0, 0, 1], scale: 1 }]);
+      expect(skeletonOf(strung).dormant).toEqual([0]);
+      expect(hashPlantData(strung.data)).toBe(hashPlantData(hanging.data));
+    });
   });
 
   it('only acts on the Seed it was made on', () => {

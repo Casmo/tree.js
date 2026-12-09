@@ -68,7 +68,7 @@ export function sculptLeaves(leaves: SkeletonLeaf[], sculpts: TreeSculpt[], seed
 }
 
 /** The rotation of a three.js `Euler(x, y, z, 'XYZ')` (matrix Rx * Ry * Rz) as a function on vectors. */
-function eulerXYZ([x, y, z]: Vec3): (v: Vec3) => Vec3 {
+export function eulerXYZ([x, y, z]: Vec3): (v: Vec3) => Vec3 {
   const [a, b, c, d, e, f] = [cos(x), sin(x), cos(y), sin(y), cos(z), sin(z)];
   const [ae, af, be, bf] = [a * e, a * f, b * e, b * f];
   const m = [c * e, -c * f, d, af + be * d, ae - bf * d, -b * c, bf - ae * d, be + af * d, a * c];

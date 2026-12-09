@@ -1,5 +1,7 @@
-import type { ClimberSculpt } from '../definition';
-import type { ClimberStrand } from './types';
+import type { ClimberMoveSculpt, ClimberSculpt } from '../definition';
+import { eulerXYZ } from './sculpt';
+import type { ClimberStrand, StrandNode, Vec3 } from './types';
+import { add, scale, sub } from './vec';
 
 /** How far a Sculpt's point may lie past a Strand's last node and still be on it, metres (rounding only). */
 const EPSILON = 1e-9;
@@ -35,6 +37,11 @@ export function sculptStrands(strands: ClimberStrand[], sculpts: readonly Climbe
       return;
     }
     if (sculpt.action === 'cut') out = cut(out, strand, at);
+    else if (sculpt.action === 'move') {
+      const moved = move(out, strand, at, sculpt);
+      if (moved) out = moved;
+      else dormant.push(index);
+    }
     else if (sculpt.action === 'leaves') {
       const sides = new Set(out.filter((s) => growsPast(s, strand, at)).map((s) => s.id));
       painted.push({ strand: strand.id, at, sides, coverage: sculpt.coverage });
@@ -69,4 +76,36 @@ function cut(strands: ClimberStrand[], strand: ClimberStrand, at: number): Climb
     else if (nodes.length >= 2) out.push({ ...strand, nodes });
   }
   return out;
+}
+
+/** True where a Strand holds on: it clings to the Host, or is tied in or wound on (no free length). Free parts sway. */
+const holds = (node: StrandNode) => node.normal !== null || node.free === 0;
+
+/**
+ * Move: rotates and scales the free part at the point about its last cling (lengths along it stay, so it
+ * grows and sways as before), with the Side Strands growing off that part. Cling wins: null (Dormant) when
+ * the point clings, or anything that would move holds on (the part clings again further on, or one of its
+ * Side Strands does).
+ */
+function move(strands: ClimberStrand[], strand: ClimberStrand, at: number, sculpt: ClimberMoveSculpt): ClimberStrand[] | null {
+  const { nodes } = strand;
+  const point = nodes.findIndex((node) => node.distance >= at - EPSILON);
+  if (holds(nodes[point]!)) return null;
+  // Its last cling: the node before the free part (a Side Strand free from its start turns about its first node).
+  let pivot = point;
+  while (pivot > 0 && !holds(nodes[pivot - 1]!)) pivot--;
+  pivot = Math.max(pivot - 1, 0);
+  if (nodes.slice(pivot + 1).some(holds)) return null;
+  const from = nodes[pivot]!.distance;
+  const sides = strands.filter((s) => s.parent === strand.id && s.nodes[0]!.distance > from + EPSILON);
+  // A Side Strand's first node is its Leader's.
+  if (sides.some((side) => side.nodes.slice(1).some(holds))) return null;
+  const base = nodes[pivot]!.position;
+  const rotate = eulerXYZ(sculpt.rotation);
+  const place = (p: Vec3) => add(base, rotate(scale(sub(p, base), sculpt.scale)));
+  const turn = (node: StrandNode): StrandNode => ({ ...node, position: place(node.position), heading: rotate(node.heading) });
+  return strands.map((s) => {
+    if (s === strand) return { ...s, nodes: nodes.map((node, k) => (k > pivot ? turn(node) : node)) };
+    return sides.includes(s) ? { ...s, nodes: s.nodes.map(turn) } : s;
+  });
 }
