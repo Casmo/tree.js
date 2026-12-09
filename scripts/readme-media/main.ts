@@ -29,9 +29,27 @@ import realistic from '@casmo/tree.js/styles/realistic';
 import painterly from '@casmo/tree.js/styles/painterly';
 import whimsical from '@casmo/tree.js/styles/whimsical';
 import enchanted from '@casmo/tree.js/styles/enchanted';
-import { bostonIvy, chineseWisteria, commonIvy, hydrangea, oak, rugosaRose } from '@casmo/tree.js/species';
+import {
+  ash,
+  beech,
+  birch,
+  bostonIvy,
+  chestnut,
+  chineseWisteria,
+  commonIvy,
+  douglasFir,
+  elm,
+  hydrangea,
+  maple,
+  oak,
+  pine,
+  rugosaRose,
+  spruce,
+  walnut,
+} from '@casmo/tree.js/species';
 import { demoHost } from '../../site/src/demo-hosts';
 import { framingBox } from '../../examples/framing';
+import { realisticLook } from '../readme-hero/look';
 import { EXTREME_CORKSCREW, followTwistTree, TWIST_STYLE_TREES } from './twist-trees';
 
 declare global {
@@ -146,37 +164,63 @@ function onDemoHost(scene: THREE.Scene, kind: 'wall' | 'trellis', definition: Pa
 }
 
 const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
-  /** Every Habit in one garden: an oak with ivy riding it, Boston ivy on a wall, wisteria on a trellis and Shrubs. */
-  async plants({ scene, camera }) {
+  /**
+   * Every Habit in one garden, realistic: an oak with ivy riding it, Boston ivy on a wall, wisteria on a trellis
+   * and Shrubs, under the README hero's sky, low sun and Scene Pipeline (scripts/readme-hero/look.ts).
+   */
+  async plants({ scene, camera, renderer }) {
+    const style = realistic;
     // The ivy roots at its own origin, half a metre in front of the oak; move them together as one group.
     const riding = new THREE.Group();
     scene.add(riding);
-    const oakTree = createPlant(stylized.apply(oak), { seed: 3, season: 0.3 });
+    const oakTree = createPlant(style.apply(oak), { seed: 3, season: 0.3 });
     oakTree.position.set(0, 0, -0.5);
     riding.add(oakTree);
     riding.updateMatrixWorld(true);
-    const ivy = createPlant(stylized.apply(commonIvy), { seed: 7, season: 0.3, host: { objects: [oakTree] } });
+    const ivy = createPlant(style.apply(commonIvy), { seed: 7, season: 0.3, host: { objects: [oakTree] } });
     riding.add(ivy);
     riding.position.set(-0.6, 0, -2);
-    const wall = onDemoHost(scene, 'wall', stylized.apply(bostonIvy), 4, 0.58);
+    const wall = onDemoHost(scene, 'wall', style.apply(bostonIvy), 4, 0.58);
     wall.group.position.set(3.4, 0, 0);
-    const trellis = onDemoHost(scene, 'trellis', stylized.apply(chineseWisteria), 3, 0.2);
+    const trellis = onDemoHost(scene, 'trellis', style.apply(chineseWisteria), 3, 0.2);
     trellis.group.position.set(-4.4, 0, 0);
     const shrubs = [
       [hydrangea, 1, 1.2, 2.2],
       [rugosaRose, 2, -1.8, 2.6],
       [rugosaRose, 6, 5.6, 2.0],
     ] as const;
+    const plants = [oakTree, ivy, wall.climber, trellis.climber];
     for (const [species, seed, x, z] of shrubs) {
-      const shrub = createPlant(stylized.apply(species), { seed, season: 0.3 });
+      const shrub = createPlant(style.apply(species), { seed, season: 0.3 });
       shrub.position.set(x, 0, z);
       scene.add(shrub);
+      plants.push(shrub);
     }
-    await Promise.all([oakTree.ready, ivy.ready, wall.climber.ready, trellis.climber.ready]);
-    ground({ scene } as Stage, 60);
+    // A backdrop of realistic Species behind the garden, fading into the haze.
+    const backdrop = [beech, birch, maple, spruce, chestnut, pine, ash, douglasFir, walnut, elm];
+    backdrop.forEach((species, i) => {
+      const tree = createPlant(style.apply(species), { seed: 11 + i, season: 0.3 });
+      tree.position.set(-27 + i * 6 + (i % 2) * 1.2, 0, -17 - (i % 3) * 4);
+      scene.add(tree);
+      plants.push(tree);
+    });
+    await Promise.all(plants.map((plant) => plant.ready));
+    ground({ scene } as Stage, 120).userData.ground = true;
     camera.position.set(0, 1.9, 11.5);
     camera.lookAt(0, 3.2, 0);
-    return { frames: 1 };
+    camera.far = 600;
+    camera.updateProjectionMatrix();
+    const { pipeline } = realisticLook(renderer, scene, camera, { sunDir: new THREE.Vector3(0.7, 0.55, 0.6), shadowExtent: 16, fog: [18, 120] });
+    return {
+      frames: 1,
+      async render() {
+        // The pipeline builds its passes on first use: draw a few frames.
+        for (let i = 0; i < 4; i++) {
+          pipeline.render();
+          await new Promise(requestAnimationFrame);
+        }
+      },
+    };
   },
 
   /** Shrubs: Hydrangea and Rugosa Rose in flower, stylized and realistic. */
@@ -466,7 +510,7 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
 };
 
 async function main(): Promise<void> {
-  const name = params.get('shot') ?? 'hero';
+  const name = params.get('shot') ?? 'plants';
   const setup = SHOTS[name];
   if (!setup) throw new Error(`Unknown shot "${name}"`);
 

@@ -1,6 +1,6 @@
 // Captures the README's screenshots and GIFs into docs/images/.
 //   npm run build && npm run readme-media            # everything
-//   npm run readme-media -- hero wind                # only these outputs
+//   npm run readme-media -- plants wind              # only these outputs
 //   README_MEDIA_PORT=5271 npm run readme-media -- styles   # another dev server port
 // Renders headless with SwiftShader (like the e2e tests), so it runs without a GPU. Needs ffmpeg on
 // the PATH for the GIFs and side-by-side images, and the built library (dist/) for the CDN example.
@@ -21,7 +21,7 @@ const BASE = `http://localhost:${PORT}`;
 const shot = (name, width, height, extra = '') => ({ url: `/scripts/readme-media/?shot=${name}${extra}`, width, height, ready: 'readmeShot' });
 
 const JOBS = {
-  hero: { ...shot('hero', 720, 300), gif: { fps: 10, colors: 96, dither: 'none' } },
+  // The hero is a 60 fps video now: npm run readme-hero (scripts/readme-hero/).
   'quick-start': shot('quick-start', 720, 405),
   // 1.0 Plants: every Habit together, Shrubs in flower, Climbers growing over a wall and up a trellis.
   plants: shot('plants', 1280, 480),

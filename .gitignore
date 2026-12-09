@@ -12,3 +12,6 @@ species-renders/
 scripts/promo-garden/assets/
 /garden-*.png
 /garden-*.mp4
+
+# README hero stills (npm run readme-hero -- --stills ...)
+/hero-*.png
