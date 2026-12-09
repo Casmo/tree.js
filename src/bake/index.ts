@@ -78,12 +78,12 @@ export interface BakeOptions {
   climbers?: boolean;
   /**
    * Also write per-vertex Wind weights as glTF custom attributes on every mesh, so another engine can sway the
-   * Plant (a riding Climber also carries its Host Tree's): see {@link WIND_ATTRIBUTES}. Default false.
+   * Plant (a riding Climber also carries its Host Tree's): see `windAttributes` below and the README. Default false.
    */
   windAttributes?: boolean;
   /**
    * Bake the full-grown geometry (Growth 1, and Host Growth 1 for a riding Climber) with per-vertex Growth data as
-   * glTF custom attributes, so another engine can replay Growth: see {@link GROWTH_ATTRIBUTES}. Default false.
+   * glTF custom attributes, so another engine can replay Growth: see `growthAttributes` below and the README. Default false.
    */
   growthAttributes?: boolean;
 }
