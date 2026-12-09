@@ -2219,7 +2219,8 @@ function Park({ snow, rain }: { snow: number; rain: number }) {
 
 The package is plain ES modules, so it runs straight from a CDN with an
 [import map](https://developer.mozilla.org/docs/Web/HTML/Element/script/type/importmap). Map `three`'s
-entry points and the library (with a trailing-slash entry for its subpaths):
+entry points, `three-mesh-bvh` (the Host queries of Climbers) and the library (with a trailing-slash entry for its
+subpaths):
 
 ```html
 <script type="importmap">
@@ -2229,6 +2230,7 @@ entry points and the library (with a trailing-slash entry for its subpaths):
       "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
       "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
       "@casmo/tree.js": "https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/index.js",
       "@casmo/tree.js/": "https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/"
     }

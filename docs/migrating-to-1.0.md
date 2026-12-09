@@ -314,6 +314,12 @@ The development examples renamed their URL parameters: `?treeEffects=` is `?plan
 `?view=treeId` is `?view=plantId`. The vanilla example's new `?host=wall|trellis` and `?points=1` put a Climber
 on its Demo Host.
 
+### Import maps (no bundler)
+
+1.0 depends on `three-mesh-bvh` (the Host queries of Climbers). A page that loads the library through an import
+map needs an entry for it too, e.g. `"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js"`
+(see the README's CDN example). Bundlers install it with the package.
+
 ## 6. New in 1.0 (nothing to migrate)
 
 These are additions; no 0.x code has to change for them. See the README for each.

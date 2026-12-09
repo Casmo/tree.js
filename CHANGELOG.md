@@ -32,6 +32,7 @@ hard-coded string and Tree Site / Tree Editor change.
 - `createPlantAsync`: `createPlant` with a Climber's first route in its Worker, abortable with `signal`.
 - React: `<Plant>` takes the Climber options (`host`, `reach`, `mode`, `lod`, `watchHost`, `transition`, `worker`),
   `<Forest>` takes `dress` and `climberGrowth`.
+- New dependency `three-mesh-bvh`: an import map (no bundler) needs an entry for it.
 - Examples: the vanilla example shows a Climber on its Demo Host (`?species=common-ivy`, `&host=wall|trellis`,
   `&points=1`).
 - Tree Editor: every Habit, Climbers on a Preview Host (Wall, Trellis, Tree, None or an own glTF) with a Climber

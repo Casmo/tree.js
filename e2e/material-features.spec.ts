@@ -46,7 +46,8 @@ for (const style of ['low-poly', 'stylized', 'realistic', 'painterly']) {
 
 test('a Forest with the suggested Material Features on', async ({ page }) => {
   const { result, errors } = await render(page, 'forest/?trees=100&style=stylized&features=suggested', 'forestExample');
-  expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * 2 + 2 });
+  // The stylized broadleaf blossoms (ADR 0026): wood, leaves and Flowers per Variant.
+  expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * 3 + 2 });
   expect(errors).toEqual([]);
   await expect(page.locator('canvas')).toHaveScreenshot('forest-stylized-features-suggested.png', mask(page));
 });

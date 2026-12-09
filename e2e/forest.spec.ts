@@ -65,7 +65,9 @@ for (const [style, form] of [
   test(`a ${style} ${form} forest (Style materials and textures, instanced)`, async ({ page }) => {
     const { result, errors } = await render(page, `trees=100&style=${style}&form=${form}`);
     expect(errors).toEqual([]);
-    expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * 2 + 2 });
+    // The stylized broadleaf blossoms (ADR 0026): a third mesh (Flowers) per Variant.
+    const meshes = style === 'stylized' ? 3 : 2;
+    expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * meshes + 2 });
     await expect(page.locator('canvas')).toHaveScreenshot(`forest-${style}-${form}-webgpu.png`, mask(page));
   });
 }

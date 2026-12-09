@@ -33,7 +33,7 @@ test.describe('the built @casmo/tree.js/species package', () => {
         branches: tree.data.skeleton.branches.length,
         names: SPECIES_NAMES,
         loaded: loaded.map((s) => s.id),
-        unknown: await loadSpecies('baobab').then(() => 'resolved', (e) => e.message),
+        unknown: await loadSpecies('no-such-plant').then(() => 'resolved', (e) => e.message),
       }));
     `);
     const result = JSON.parse(out) as { species: string; branches: number; names: string[]; loaded: string[]; unknown: string };
@@ -41,7 +41,7 @@ test.describe('the built @casmo/tree.js/species package', () => {
     expect(result.branches).toBeGreaterThan(10);
     expect(result.names).toEqual(ids);
     expect(result.loaded).toEqual(ids);
-    expect(result.unknown).toMatch(/Unknown tree\.js Species "baobab"/);
+    expect(result.unknown).toMatch(/Unknown tree\.js Species "no-such-plant"/);
   });
 
   test('ships every Species as a plain JSON file, equal to its named export', () => {
@@ -114,16 +114,19 @@ for (const style of ['low-poly', 'stylized', 'realistic', 'painterly', 'whimsica
 }
 
 test.describe('examples/species: a Species x Style picker', () => {
-  test('lists every Species (grouped by Form) and every Style, and starts with the one in the URL', async ({ page }) => {
+  // Climbers need a Host, so this picker leaves them out (the vanilla example shows them on their Demo Host).
+  test('lists every Tree (grouped by Form) and Shrub Species and every Style, and starts with the one in the URL', async ({ page }) => {
     await page.goto('/examples/species/?species=birch&style=stylized');
     expect(await rendered(page, 'speciesExample')).toMatchObject({ status: 'rendered', species: 'birch', style: 'stylized' });
     const species = page.getByLabel('Species');
     await expect(species).toHaveValue('birch');
     await expect(page.getByLabel('Style')).toHaveValue('stylized');
-    expect(await species.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value).sort())).toEqual(ids);
+    const standalone = ids.filter((id) => habitOf.get(id) !== 'climber');
+    expect(await species.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value).sort())).toEqual(standalone);
     expect(await species.locator('optgroup').evaluateAll((groups) => groups.map((g) => (g as HTMLOptGroupElement).label))).toEqual([
       'Broadleaf',
       'Conifer',
+      'Shrub',
     ]);
     expect(await page.getByLabel('Style').locator('option').allTextContents()).toEqual(['low-poly', 'stylized', 'realistic', 'painterly', 'whimsical', 'enchanted', 'stylized-painterly']);
   });
