@@ -17,6 +17,7 @@ export type {
   TwiningHand,
   TwiningType,
   ShrubDefinition,
+  BranchingDefinition,
   ShrubDefinitionInput,
   ShrubBlock,
   ShrubSculpt,

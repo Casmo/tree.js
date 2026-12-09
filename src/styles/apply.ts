@@ -25,6 +25,7 @@ import {
   type Habit,
   type TreeDefinition,
 } from '../definition/types';
+import { present, speciesHabitBlock, type SpeciesHabitBlock } from '../species/habit-block';
 import { parseSpecies } from '../species/parse';
 import type { SpeciesBarkDefinition, SpeciesDefinition, SpeciesDefinitionInput, SpeciesFoliageDefinition } from '../species/types';
 import { styleOfShading, styleShading, type StyleName } from './names';
@@ -272,19 +273,10 @@ export type StyledDefinition<S> = S extends { habit: infer H extends Habit }
     ? DefinitionOf<S>
     : TreeDefinition;
 
-/** `{ [key]: value }` for an optional block that is present, `{}` when it is absent (to spread). */
-function present<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
-  return value === undefined ? {} : ({ [key]: value } as { [P in K]?: V });
-}
-
 /** The Style-neutral content of a source: every non-look field, plus foliage and bark. */
 interface Neutral {
   /** Definition fields that pass through (the Habit Block with its shape and Sculpts, Season, Wind, Flowers, Fruit, ...). */
-  base: Record<string, unknown> & (
-    | { habit: 'tree'; tree: { trunk: object; branches: object[]; roots?: object; sculpts: object[] } }
-    | { habit: 'climber'; climber: object }
-    | { habit: 'shrub'; shrub: { stems: object; branches: object[]; sculpts: object[] } }
-  );
+  base: Record<string, unknown> & SpeciesHabitBlock;
   foliage: SpeciesFoliageDefinition;
   /** A Definition's Ground Tint passes through too: it is not part of a Style's look. */
   bark: SpeciesBarkDefinition & Pick<BarkMaterialDefinition, 'groundTint'>;
@@ -299,12 +291,7 @@ interface Neutral {
 function fromSpecies(species: SpeciesDefinition): Neutral {
   const { id, name, scientificName, description, season, wind, variation, flowers, fruit, foliage, bark } = species;
   // The Habit Block: the Species' own shape, with no Sculpts yet.
-  const block =
-    species.habit === 'tree'
-      ? { habit: species.habit, tree: { trunk: species.trunk, branches: species.branches, sculpts: [], ...present('roots', species.roots) } }
-      : species.habit === 'climber'
-        ? { habit: species.habit, climber: { ...species.climber, sculpts: [] } }
-        : { habit: species.habit, shrub: { stems: species.stems, branches: species.branches, sculpts: [] } };
+  const block = speciesHabitBlock(species);
   return {
     base: {
       schemaVersion: CURRENT_SCHEMA_VERSION,

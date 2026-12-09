@@ -3,6 +3,7 @@
 import { flowersForBlossom } from '../definition/migrations';
 import { DefinitionError, isObject, validateDefinition } from '../definition/schema';
 import { BARK_TYPES, CURRENT_SCHEMA_VERSION, LEAF_TYPES } from '../definition/types';
+import { present, speciesHabitBlock } from './habit-block';
 import type { SpeciesDefinition } from './types';
 
 /** The Species Version this library writes and reads (`speciesVersion`); a separate number from a Definition's `schemaVersion`. */
@@ -137,26 +138,17 @@ function validate(species: Raw, fail: (field: string, message: string) => never)
   }
   // The shape, Season, Wind, variation and Fruit follow the Plant Definition's rules: check them as the
   // Definition the Species becomes (with a placeholder polygon detail), and name the Species' field.
-  const detail = { sides: 3, sections: 1 };
-  const withDetail = (part: unknown) => (isObject(part) ? { ...part, ...detail } : part);
-  const levels = Array.isArray(branches) ? branches.map(withDetail) : branches;
-  const block =
-    habit === 'tree'
-      ? { tree: { trunk: withDetail(trunk), branches: levels, ...(roots === undefined ? {} : { roots }), sculpts: [] } }
-      : habit === 'climber'
-        ? { climber: isObject(climber) ? { ...climber, sides: 3, sculpts: [] } : climber }
-        : { shrub: { stems: withDetail(stems), branches: levels, sculpts: [] } };
+  const block = speciesHabitBlock(species, { sides: 3, sections: 1 }, { sides: 3 });
   try {
     validateDefinition({
       schemaVersion: CURRENT_SCHEMA_VERSION,
-      habit,
       name,
       ...block,
       season: species.season,
       wind: species.wind,
       variation: species.variation,
-      ...(species.flowers === undefined ? {} : { flowers: species.flowers }),
-      ...(species.fruit === undefined ? {} : { fruit: species.fruit }),
+      ...present('flowers', species.flowers),
+      ...present('fruit', species.fruit),
     });
   } catch (error) {
     if (!(error instanceof DefinitionError)) throw error;
