@@ -1,0 +1,116 @@
+{
+  "id": "clematis-montana",
+  "habit": "climber",
+  "speciesVersion": 1,
+  "name": "Clematis montana",
+  "scientificName": "Clematis montana",
+  "description": "A leaf-stalk Twiner that runs along wires and thin twigs, hooking them with its curling leaf stalks, and sprawls where it finds nothing thin to hold. It is covered in pink or white four-petalled flowers in late spring, then silky seedheads.",
+  "climber": {
+    "climbs": "twine",
+    "twining": {
+      "type": "leafStalk",
+      "hand": "anticlockwise",
+      "pitch": 0.6,
+      "maxSupport": 0.03
+    },
+    "reach": [3, 6],
+    "leaders": 4,
+    "sideSpacing": 0.2,
+    "density": 0.7,
+    "hang": 0.3,
+    "leaderLag": 0.2,
+    "climbingTendency": 0.8,
+    "leafLift": 0,
+    "leafSpacing": 0.1,
+    "adultFrom": 0.3,
+    "radius": 0.005
+  },
+  "foliage": {
+    "type": "compound",
+    "density": 0.7,
+    "size": 0.09,
+    "sizeVariation": 0.2,
+    "start": 0,
+    "angle": 60
+  },
+  "bark": {
+    "type": "fibrous",
+    "color": "#6e5c44"
+  },
+  "flowers": {
+    "type": "blossom",
+    "count": 6,
+    "size": 0.06,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.5,
+    "palettes": [
+      {
+        "flowerColor": [{ "t": 0, "value": "#f0c3d6" }]
+      },
+      {
+        "flowerColor": [{ "t": 0, "value": "#e79fbe" }]
+      },
+      {
+        "flowerColor": [{ "t": 0, "value": "#f6f1ee" }]
+      }
+    ]
+  },
+  "fruit": {
+    "type": "seedhead",
+    "count": 3,
+    "size": 0.04,
+    "sizeVariation": 0.2,
+    "hang": 0
+  },
+  "season": {
+    "leafColor": [
+      { "t": 0, "value": "#7d8f4a" },
+      { "t": 0.1, "value": "#86a457" },
+      { "t": 0.25, "value": "#4d7530" },
+      { "t": 0.55, "value": "#58763a" },
+      { "t": 0.64, "value": "#a59a4a" }
+    ],
+    "leafCoverage": [
+      { "t": 0, "value": 0 },
+      { "t": 0.05, "value": 0 },
+      { "t": 0.15, "value": 1 },
+      { "t": 0.62, "value": 1 },
+      { "t": 0.7, "value": 0 },
+      { "t": 1, "value": 0 }
+    ],
+    "flowers": [
+      { "t": 0, "value": 0 },
+      { "t": 0.12, "value": 0 },
+      { "t": 0.17, "value": 1 },
+      { "t": 0.25, "value": 1 },
+      { "t": 0.3, "value": 0 },
+      { "t": 1, "value": 0 }
+    ],
+    "fruit": [
+      { "t": 0, "value": 0 },
+      { "t": 0.33, "value": 0 },
+      { "t": 0.4, "value": 1 },
+      { "t": 0.7, "value": 1 },
+      { "t": 0.78, "value": 0 },
+      { "t": 1, "value": 0 }
+    ],
+    "fruitColor": [
+      { "t": 0, "value": "#d8d2bc" },
+      { "t": 0.4, "value": "#c9c0a0" },
+      { "t": 0.55, "value": "#e6e0cc" },
+      { "t": 0.7, "value": "#cfc6aa" },
+      { "t": 1, "value": "#d8d2bc" }
+    ]
+  },
+  "wind": {
+    "trunk": 0,
+    "branches": 0.6,
+    "leaves": 0.7,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.08,
+    "growth": 0.1,
+    "season": 0.04
+  }
+}

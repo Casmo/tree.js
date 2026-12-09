@@ -13,6 +13,9 @@ export type SpeciesName =
   | 'cedar'
   | 'cherry'
   | 'chestnut'
+  | 'chinese-wisteria'
+  | 'clematis-montana'
+  | 'climbing-rose'
   | 'common-ivy'
   | 'douglas-fir'
   | 'elm'
@@ -50,6 +53,9 @@ export const SPECIES_HABITS = {
   'cedar': 'tree',
   'cherry': 'tree',
   'chestnut': 'tree',
+  'chinese-wisteria': 'climber',
+  'clematis-montana': 'climber',
+  'climbing-rose': 'climber',
   'common-ivy': 'climber',
   'douglas-fir': 'tree',
   'elm': 'tree',
@@ -88,6 +94,9 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'cedar': () => import('./data/tree/cedar.json'),
   'cherry': () => import('./data/tree/cherry.json'),
   'chestnut': () => import('./data/tree/chestnut.json'),
+  'chinese-wisteria': () => import('./data/climber/chinese-wisteria.json'),
+  'clematis-montana': () => import('./data/climber/clematis-montana.json'),
+  'climbing-rose': () => import('./data/climber/climbing-rose.json'),
   'common-ivy': () => import('./data/climber/common-ivy.json'),
   'douglas-fir': () => import('./data/tree/douglas-fir.json'),
   'elm': () => import('./data/tree/elm.json'),
