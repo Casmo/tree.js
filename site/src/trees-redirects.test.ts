@@ -1,6 +1,6 @@
-import { SPECIES_NAMES } from '@casmo/tree.js/species';
+import { SPECIES_NAMES, speciesNames } from '@casmo/tree.js/species';
 import { describe, expect, it } from 'vitest';
-import { redirectPage, TREES_REDIRECTS } from './trees-redirects';
+import { redirectPage, TREES_REDIRECTS, treesThumbnails } from './trees-redirects';
 
 describe('the old /trees/ URLs', () => {
   it('forward the Catalogue and every Species Page to their /plants/ page, relative to the old page', () => {
@@ -18,5 +18,15 @@ describe('the old /trees/ URLs', () => {
     expect(html).toContain('<a href="../../plants/oak/">');
     expect(html).toContain('<meta name="robots" content="noindex" />');
     expect(html.indexOf('<script>')).toBeLessThan(html.indexOf('<noscript>'));
+  });
+
+  it('keeps the old Catalogue thumbnail URLs of the Tree Species as copies (an image cannot redirect on static hosting)', () => {
+    const thumbnails = [
+      { source: 'docs/species/images/oak-low-poly.jpg', file: 'plants/thumbnails/oak-low-poly.jpg' },
+      { source: 'docs/species/images/common-ivy-low-poly.jpg', file: 'plants/thumbnails/common-ivy-low-poly.jpg' },
+    ];
+    // Only Trees were ever in the /trees/ Catalogue.
+    expect(treesThumbnails(thumbnails)).toEqual([{ source: 'docs/species/images/oak-low-poly.jpg', file: 'trees/thumbnails/oak-low-poly.jpg' }]);
+    expect(speciesNames('tree')).toContain('oak');
   });
 });

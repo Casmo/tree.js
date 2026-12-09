@@ -8,7 +8,8 @@
 // started pages are prerendered too (src/content-build.ts). Every Species gets a prerendered Species
 // Page at plants/<species-id>/index.html, made from src/species-page.html. Every Species' data is published
 // at species/<habit>/<id>.json (ADR 0035), the same public URL as in the library's dist/. The old
-// trees/ and trees/<species-id>/ URLs are static redirect pages to their plants/ page (src/trees-redirects.ts).
+// trees/ and trees/<species-id>/ URLs are static redirect pages to their plants/ page (src/trees-redirects.ts), and
+// the old trees/thumbnails/ images of the Tree Species are copied there too.
 import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, runnerImport, type Plugin } from 'vite';
@@ -50,8 +51,10 @@ function content(build: ContentBuild): Plugin {
 }
 
 /** Prerenders the Catalogue page and serves (dev) or copies (build) the thumbnails of every Species in every Style. */
-function catalogue(build: CatalogueBuild): Plugin {
-  const thumbnails = build.catalogueThumbnails();
+function catalogue(build: CatalogueBuild, redirects: TreesRedirects): Plugin {
+  // The old /trees/thumbnails/ URLs stay as copies: an image cannot redirect on static hosting.
+  const plants = build.catalogueThumbnails();
+  const thumbnails = [...plants, ...redirects.treesThumbnails(plants)];
   return {
     name: 'tree-site-catalogue',
     transformIndexHtml(html, ctx) {
@@ -142,7 +145,7 @@ export default defineConfig(async ({ command }) => ({
   resolve: { alias: packageAliases },
   plugins: [
     siteNav(),
-    catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts')),
+    catalogue(await loadSiteModule<CatalogueBuild>('src/catalogue-build.ts'), await loadSiteModule<TreesRedirects>('src/trees-redirects.ts')),
     content(await loadSiteModule<ContentBuild>('src/content-build.ts')),
     speciesPages(speciesPageBuild),
     treesRedirects(await loadSiteModule<TreesRedirects>('src/trees-redirects.ts')),
