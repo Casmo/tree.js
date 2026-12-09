@@ -6,6 +6,7 @@
 // Definition data that `draw` passes through).
 import type {
   BranchLevelDefinition,
+  ClimberDefinition,
   HexColor,
   InnerGlowDefinition,
   Keyframe,
@@ -39,6 +40,11 @@ export interface FantasyTwistRecipe {
   level1: FantasyLevelTwist;
   /** Every deeper branch level. */
   deeper: FantasyLevelTwist;
+  /**
+   * A Climber's Strands (ADR 0028), its `twists` counted per metre: taken fully by their free parts, while
+   * clinging parts stay on the Host (a Snake wanders along it, a Corkscrew lies straight).
+   */
+  strand: FantasyTwist;
 }
 
 /**
@@ -146,13 +152,16 @@ export function applyFantasy<D extends PlantDefinition>(recipe: FantasyRecipe, d
 
 /**
  * Writes only a Twist recipe onto a Definition: the Twist per depth for the tree's Form on the trunk and
- * every branch level (overwriting the source's Twist). Every other field is kept. Pure. Used by the Fantasy
+ * every branch level (a Shrub's Stems and branch levels, a Climber's Strands), overwriting the source's Twist. Every other field is kept. Pure. Used by the Fantasy
  * Styles and by Stylized Painterly, which takes Enchanted's Twist but keeps its own colours.
  */
 export function applyTwist<D extends PlantDefinition>(recipe: Record<TreeForm, FantasyTwistRecipe>, definition: D, form: TreeForm): D {
-  // A Climber's Twist (on its free parts only, ADR 0028) comes with the per-Habit Style detail.
-  if (definition.habit === 'climber') return definition;
   const twist = recipe[form];
+  // A Climber's Strands take the Strand recipe; cling wins, so only their free parts twist fully (ADR 0028).
+  if (definition.habit === 'climber') {
+    const { climber } = definition as ClimberDefinition;
+    return { ...definition, climber: { ...climber, ...twist.strand } };
+  }
   const levels = (branches: BranchLevelDefinition[]) => branches.map((level, i): BranchLevelDefinition => ({ ...level, ...(i === 0 ? twist.level1 : twist.deeper) }));
   // A Shrub's Stems take the trunk's Twist, its branch levels the branches' (the full recipe, ADR 0028).
   if (definition.habit === 'shrub') {

@@ -7,6 +7,9 @@ const snake = { twistStyle: 'snake', spin: 'random', twistCurve: 0 } as const;
 const trunk = (twist: number): FantasyTwist => ({ ...snake, twist, twists: 3 });
 const level = (twist: number, twists: number): FantasyLevelTwist => ({ ...snake, twist, twists, followTwist: false });
 
+/** A Climber's Strands snake: through the air where free, sideways along the Host where they cling (ADR 0028). */
+const strand: FantasyTwist = { ...snake, twist: 0.7, twists: 2 };
+
 /** Three close variants (teal, cyan, blue-violet) that turn magenta / violet in autumn. */
 const DECIDUOUS: FantasyPalette[] = [
   { spring: '#8ff0dc', summer: '#1fd0b4', autumn: '#e33fc8', accent: '#5cf7e0' },
@@ -28,8 +31,8 @@ const EVERGREEN: FantasyPalette[] = [
  */
 export const ENCHANTED: FantasyRecipe = {
   twist: {
-    broadleaf: { trunk: trunk(0.5), level1: level(0.8, 4), deeper: level(0.6, 3) },
-    conifer: { trunk: trunk(0.3), level1: level(0.8, 4), deeper: level(0.6, 3) },
+    broadleaf: { trunk: trunk(0.5), level1: level(0.8, 4), deeper: level(0.6, 3), strand },
+    conifer: { trunk: trunk(0.3), level1: level(0.8, 4), deeper: level(0.6, 3), strand },
   },
   barkColor: '#2c2458',
   palettes: (evergreen) => (evergreen ? EVERGREEN : DECIDUOUS),
