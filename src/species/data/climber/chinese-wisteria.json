@@ -1,0 +1,118 @@
+{
+  "id": "chinese-wisteria",
+  "habit": "climber",
+  "speciesVersion": 1,
+  "name": "Chinese Wisteria",
+  "scientificName": "Wisteria sinensis",
+  "description": "A vigorous stem Twiner that winds anticlockwise round posts, wires and trellis, and flops over and sprawls where it finds nothing thin to climb. Long lilac racemes hang from its bare wood in spring, followed by velvety pods that last into winter.",
+  "climber": {
+    "climbs": "twine",
+    "twining": {
+      "type": "stem",
+      "hand": "anticlockwise",
+      "pitch": 0.3,
+      "maxSupport": 0.2
+    },
+    "reach": [4, 8],
+    "leaders": 3,
+    "sideSpacing": 0.35,
+    "density": 0.6,
+    "hang": 0.7,
+    "leaderLag": 0.25,
+    "climbingTendency": 0.8,
+    "leafLift": 0,
+    "leafSpacing": 0.2,
+    "adultFrom": 0.35,
+    "radius": 0.016
+  },
+  "foliage": {
+    "type": "compound",
+    "density": 0.7,
+    "size": 0.22,
+    "sizeVariation": 0.2,
+    "start": 0,
+    "angle": 60
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#7a7266"
+  },
+  "flowers": {
+    "type": "raceme",
+    "count": 1.2,
+    "size": 0.22,
+    "sizeVariation": 0.25,
+    "floweringGrowth": 0.55,
+    "palettes": [
+      {
+        "flowerColor": [{ "t": 0, "value": "#9d8ad6" }]
+      },
+      {
+        "flowerColor": [{ "t": 0, "value": "#b7a3e0" }]
+      },
+      {
+        "flowerColor": [{ "t": 0, "value": "#eee8f2" }]
+      }
+    ]
+  },
+  "fruit": {
+    "type": "pod",
+    "count": 0.6,
+    "size": 0.12,
+    "sizeVariation": 0.2,
+    "hang": 1
+  },
+  "season": {
+    "leafColor": [
+      { "t": 0, "value": "#8fb85a" },
+      { "t": 0.17, "value": "#9cc466" },
+      { "t": 0.3, "value": "#5f8a3a" },
+      { "t": 0.52, "value": "#6a8c3c" },
+      { "t": 0.6, "value": "#c9b44a" },
+      { "t": 0.66, "value": "#b89a3c" }
+    ],
+    "leafCoverage": [
+      { "t": 0, "value": 0 },
+      { "t": 0.12, "value": 0 },
+      { "t": 0.22, "value": 1 },
+      { "t": 0.62, "value": 1 },
+      { "t": 0.7, "value": 0 },
+      { "t": 1, "value": 0 }
+    ],
+    "flowers": [
+      { "t": 0, "value": 0 },
+      { "t": 0.12, "value": 0 },
+      { "t": 0.17, "value": 1 },
+      { "t": 0.22, "value": 1 },
+      { "t": 0.28, "value": 0 },
+      { "t": 1, "value": 0 }
+    ],
+    "fruit": [
+      { "t": 0, "value": 0.3 },
+      { "t": 0.08, "value": 0 },
+      { "t": 0.3, "value": 0 },
+      { "t": 0.38, "value": 1 },
+      { "t": 0.8, "value": 1 },
+      { "t": 0.92, "value": 0.5 },
+      { "t": 1, "value": 0.3 }
+    ],
+    "fruitColor": [
+      { "t": 0, "value": "#8a7a5a" },
+      { "t": 0.33, "value": "#7c8c52" },
+      { "t": 0.55, "value": "#8f8a5c" },
+      { "t": 0.7, "value": "#9a8462" },
+      { "t": 1, "value": "#8a7a5a" }
+    ]
+  },
+  "wind": {
+    "trunk": 0,
+    "branches": 0.5,
+    "leaves": 0.6,
+    "frequency": 0.9
+  },
+  "variation": {
+    "color": 0.08,
+    "growth": 0.1,
+    "season": 0.04
+  }
+}

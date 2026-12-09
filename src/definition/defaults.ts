@@ -3,6 +3,7 @@ import {
   type BranchLevelDefinition,
   type ClimberBlock,
   type ClimberDefinition,
+  type TwiningDefinition,
   type FlowersDefinition,
   type FruitDefinition,
   type GroundTintDefinition,
@@ -155,6 +156,14 @@ export const DEFAULT_DEFINITION: TreeDefinition = {
   },
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.8, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
+};
+
+/** The documented defaults of a Twiner's `climber.twining`: a stem Twiner like Chinese Wisteria. */
+export const DEFAULT_TWINING: TwiningDefinition = {
+  type: 'stem',
+  hand: 'anticlockwise',
+  pitch: 0.3,
+  maxSupport: 0.2,
 };
 
 /** The documented defaults of a `climber` Habit Block: a clinging, ivy-like Climber. */

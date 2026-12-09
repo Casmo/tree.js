@@ -1,6 +1,7 @@
 import {
   DEFAULT_BRANCH_LEVEL,
   DEFAULT_CLIMBER_DEFINITION,
+  DEFAULT_TWINING,
   DEFAULT_DEFINITION,
   DEFAULT_SHRUB_DEFINITION,
   DEFAULT_FLOWERS,
@@ -24,9 +25,12 @@ import {
   MAX_TIP_BRANCHES,
   MAX_INNER_GLOW,
   SHADINGS,
+  TWINING_HANDS,
+  TWINING_TYPES,
   type BarkMaterialDefinition,
   type BranchLevelDefinition,
   type ClimberBlock,
+  type TwiningDefinition,
   type CutSculpt,
   type FlowerPalette,
   type FlowersDefinition,
@@ -267,6 +271,10 @@ const treeBlockFields: { [K in keyof TreeBlock]-?: Schema<TreeBlock[K]> } = {
 /** The `climber` Habit Block (ADR 0024, ADR 0029): how its Strands grow over a Host. */
 const climberBlockFields: { [K in keyof ClimberBlock]-?: Schema<ClimberBlock[K]> } = {
   climbs: oneOf(...CLIMBING_WAYS),
+  twining: optionalBlock<TwiningDefinition>(
+    obj<TwiningDefinition>({ type: oneOf(...TWINING_TYPES), hand: oneOf(...TWINING_HANDS), pitch: positive, maxSupport: positive }),
+    DEFAULT_TWINING,
+  ),
   reach: refine(
     leaf<[number, number]>('[min, max] numbers > 0', (v) => Array.isArray(v) && v.length === 2 && v.every((x) => isNum(x) && x > 0)),
     ([min, max]) => (max < min ? ['1', `must be >= the minimum Reach (${min}), got ${max}`] : null),
@@ -285,6 +293,17 @@ const climberBlockFields: { [K in keyof ClimberBlock]-?: Schema<ClimberBlock[K]>
   sculpts: refine(arr(leaf<never>('a Climber Sculpt', () => true)), (list) =>
     list.length > 0 ? ['0', 'is a Climber Sculpt, which this version of @casmo/tree.js does not grow yet'] : null,
   ),
+};
+
+/**
+ * The whole `climber` Habit Block: its Twining fields are for Twiners only, so a Twiner without them gets
+ * {@link DEFAULT_TWINING} and any other Climber with them is refused.
+ */
+const climberBlock: Schema<ClimberBlock> = (value, fallback, path) => {
+  const block = obj<ClimberBlock>(climberBlockFields)(value, fallback, path);
+  if (block.climbs === 'twine') block.twining ??= { ...DEFAULT_TWINING };
+  else if (block.twining) throw new DefinitionError(join(path, 'twining'), `is for Twiners only (climbs "twine"), but this Climber climbs "${block.climbs}"`);
+  return block;
 };
 
 /** Stem count range `[min, max]`: integers, 1 <= min <= max. */
@@ -405,9 +424,11 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
  * Each Habit's Habit Block: its fields (so a field left at the top level can be named) and the defaults
  * of a whole Definition of that Habit. A new Habit adds its entry here and its name to HABITS.
  */
-const HABIT_BLOCKS: { [H in Habit]: { fields: Record<string, Schema<unknown>>; defaults: Extract<PlantDefinition, { habit: H }> } } = {
+const HABIT_BLOCKS: {
+  [H in Habit]: { fields: Record<string, Schema<unknown>>; defaults: Extract<PlantDefinition, { habit: H }>; block?: Schema<unknown> };
+} = {
   tree: { fields: treeBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_DEFINITION },
-  climber: { fields: climberBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_CLIMBER_DEFINITION },
+  climber: { fields: climberBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_CLIMBER_DEFINITION, block: climberBlock as Schema<unknown> },
   shrub: { fields: shrubBlockFields as Record<string, Schema<unknown>>, defaults: DEFAULT_SHRUB_DEFINITION },
 };
 /** Habit Block names of Habits still to come (ADR 0035), refused with a clear message instead of "not a known field" (none now). */
@@ -420,7 +441,7 @@ const RESERVED_BLOCKS: string[] = [];
 const plantDefinition: Schema<PlantDefinition> = (value, _fallback, path) => {
   if (!isObject(value)) throw new DefinitionError(path, `must be an object, got ${show(value)}`);
   const habit = oneOf(...HABITS)(value.habit, undefined, join(path, 'habit'));
-  const { fields, defaults } = HABIT_BLOCKS[habit];
+  const { fields, defaults, block } = HABIT_BLOCKS[habit];
   for (const name of [...HABITS, ...RESERVED_BLOCKS]) {
     if (name !== habit && value[name] !== undefined) {
       throw new DefinitionError(join(path, name), `is a Habit Block, but this Plant's Habit is "${habit}"`);
@@ -436,7 +457,7 @@ const plantDefinition: Schema<PlantDefinition> = (value, _fallback, path) => {
     schemaVersion: literal(CURRENT_SCHEMA_VERSION),
     habit: literal(habit),
     ...aboutFields,
-    [habit]: obj(fields),
+    [habit]: block ?? obj(fields),
     ...lookFields,
   } as { [key: string]: Schema<unknown> });
   return definition(value, defaults as unknown as Record<string, unknown>, path) as unknown as PlantDefinition;
