@@ -35,7 +35,7 @@ import { crownAt } from '../materials/crown-nodes';
 import { applyLeafTranslucencyTerm } from '../materials/leaf-translucency-model';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import type { ShaderHookTarget } from '../materials/shader-hooks';
-import { setPlantLeafMask, type PlantPart } from '../effects/mask';
+import { setPlantClimberMask, setPlantLeafMask, type PlantPart } from '../effects/mask';
 import { leafFlowerNode, leafSeasonNode, seasonLeafColorNode } from '../season';
 import { objectWindDirection, treeSwayOffset, type WindResponse, type WindSource } from '../wind';
 import { SEASON_SHIFT_SCALE } from './impostor-season';
@@ -353,7 +353,7 @@ export function createImpostorMaterial(
   const climberFlower = dressed ? flowersOf(climber) : null;
   const maxShift = Math.max(definition.variation.season, dressed ? climber.variation.season : 0);
   const glows = glow !== null && GLOW_CHANNEL in atlases.textures;
-  const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null; flowers: Node<'vec4'> }>();
+  const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null; flowers: Node<'vec4'>; climber: Node<'vec4'> | null }>();
   const frameState = (frame: ImpostorFrame) => {
     let state = frameStates.get(frame);
     if (!state) {
@@ -387,12 +387,15 @@ export function createImpostorMaterial(
       // How much of the texel is leaves that are not shown now: that share is the wood layer's.
       const dropped = flag.mul(select(shownLeaf, float(0), float(1))).toVar();
       const shown = vec4(texel.rgb.mul(mix(vec3(1), leafColor, flag)), texel.a);
+      const color = mix(shown, frame.sample(WOOD_COLOR_CHANNEL), dropped);
       state = {
-        color: mix(shown, frame.sample(WOOD_COLOR_CHANNEL), dropped),
+        color,
         normal: mix(normal, frame.sample(WOOD_NORMAL_CHANNEL), dropped),
         glow: glows ? mix(frame.sample(GLOW_CHANNEL), frame.sample(WOOD_GLOW_CHANNEL), dropped) : null,
         // The texel's open flower share, premultiplied like the samples (never dropped, so it stays leaf).
         flowers: vec4(flower ? normal.a.mul(select(flower.open, float(1), float(0))) : float(0), 0, 0, 0),
+        // The texel's Climber share, premultiplied like the samples: where a leaf dropped the wood layer shows, which is the Host's.
+        climber: isClimber ? vec4(color.a.mul(select(isClimber, float(1), float(0))).mul(float(1).sub(dropped)), 0, 0, 0) : null,
       };
       frameStates.set(frame, state);
     }
@@ -427,6 +430,10 @@ export function createImpostorMaterial(
   material.userData.plantPart = 'leaves';
   material.userData.plantHabit = definition.habit;
   setPlantLeafMask(material, leaf);
+  // A Dressed Variant (ADR 0036): how much of the fragment its riding Climber drew, for the part and Habit at a
+  // pixel (so a click on far ivy tells it from its tree) and the hook input `habit`.
+  const climberShare = dressed ? view.blend((frame) => frameState(frame).climber!).x.div(covered).clamp(0, 1) : undefined;
+  if (climberShare) setPlantClimberMask(material, climberShare);
   // The share of open flower texels (0 without Flowers): part of `leaf`.
   const flowers = hostFlower || climberFlower ? view.blend((frame) => frameState(frame).flowers).x.div(covered).clamp(0, 1).min(leaf) : null;
   const weights: Record<PlantPart, () => Node<'float'>> = {
@@ -443,6 +450,7 @@ export function createImpostorMaterial(
     partWeight: (part) => weights[part](),
     vertexColors: false,
     habit: definition.habit,
+    ...(climberShare && { climber: climberShare }),
     season: treeSeason,
     growth: varying(instanceState().growth) as Node<'float'>,
     plantPosition: varying(modelWorldMatrix.mul(vec4(levelPlantPosition(), 1)).xyz) as Node<'vec3'>,

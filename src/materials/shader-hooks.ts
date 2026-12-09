@@ -4,6 +4,7 @@ import {
   float,
   Fn,
   materialColor,
+  mix,
   materialRoughness,
   modelWorldMatrix,
   normalWorld,
@@ -27,7 +28,9 @@ export interface PlantShaderInput {
   /**
    * The Habit of the Plant the hook shades: 'tree', 'climber' or 'shrub' (ADR 0036). A constant, not a node:
    * branch on it in the hook (`habit === 'climber' ? ... : ...`), e.g. to shade ivy apart from the trunk it
-   * climbs (its Strands are `bark` and its leaves `leaves`, as a Tree's).
+   * climbs (its Strands are `bark` and its leaves `leaves`, as a Tree's). On the Impostor of a Forest Variant
+   * dressed with a Climber, the hook is called once with the Host's Habit and once with 'climber', and
+   * each texel takes the result of the plant that drew it.
    */
   habit: Habit;
   /**
@@ -176,6 +179,12 @@ export interface ShaderHookTarget {
   vertexColors: boolean;
   /** The Habit of the Plant(s) the material draws (the hook input `habit`). */
   habit: Habit;
+  /**
+   * Per fragment, how much of it a riding Climber drew (0..1), for a material that pictures a Host with
+   * the Climber riding it (a Dressed Variant's Impostor card, ADR 0032): hooks run once more with `habit`
+   * 'climber', and the fragment takes that result by this share. Absent: every fragment is of `habit`.
+   */
+  climber?: Node<'float'>;
   season: Node<'float'>;
   growth: Node<'float'>;
   /** The tree's world position (a node the fragment stage can read). Default: see `plantBase`. */
@@ -357,11 +366,12 @@ export class LiveShaderHooks {
     let color: Node<'vec3'> = vec3(0);
     let rough: Node<'float'> = float(0);
     let roughnessChanged = false;
-    for (const part of target.parts) {
+    // The part's stack, run for a Plant of `habit`.
+    const shade = (part: PlantPart, habit: Habit): { color: Node<'vec3'>; roughness: Node<'float'> } => {
       let partColor: Node<'vec3'> = tinted.rgb;
       let partRoughness: Node<'float'> = roughness;
       for (const hook of this.stacks[part]) {
-        const input = { part, habit: target.habit, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
+        const input = { part, habit, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
         Object.defineProperties(input, {
           normal: { get: normal, enumerable: true },
           plantPosition: { get: plantPosition, enumerable: true },
@@ -374,6 +384,15 @@ export class LiveShaderHooks {
           roughnessChanged = true;
         }
       }
+      return { color: partColor, roughness: partRoughness };
+    };
+    for (const part of target.parts) {
+      const own = shade(part, target.habit);
+      // A picture of a Host with its riding Climber (a Dressed Variant's Impostor): the stack runs for each
+      // Habit, and each fragment takes the Climber's by its Climber share.
+      const rider = target.climber && target.habit !== 'climber' ? shade(part, 'climber') : null;
+      const partColor = rider ? mix(own.color, rider.color, target.climber!) : own.color;
+      const partRoughness = rider ? mix(own.roughness, rider.roughness, target.climber!) : own.roughness;
       if (target.parts.length === 1) {
         color = partColor;
         rough = partRoughness;
