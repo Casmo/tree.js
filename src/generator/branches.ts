@@ -6,9 +6,8 @@ import { branchFrames, pathLength, sampleBranch, type BranchSample, type Frame }
 import { buildStems } from './trunk';
 import { twistPath, type CorkscrewAlong } from './twist';
 import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
-import { add, length, lerp, normalize, scale, sub } from './vec';
+import { add, DEG, length, lerp, normalize, scale, sub } from './vec';
 
-const DEG = Math.PI / 180;
 /** How far `gravity` = ±1 turns a branch over its whole length (sum of per-section pulls). */
 const GRAVITY_PER_BRANCH = 1.5;
 

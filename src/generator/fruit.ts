@@ -8,9 +8,8 @@ import { branchFrames, sampleBranch } from './frames';
 import { clumpTemplate, orient, solidGeometry, type SolidTemplate } from './leaf-shapes';
 import type { GeometryBuffers, GrowthWindow, SkeletonBranch, SkeletonFruit, Vec3 } from './types';
 import { NO_SWAY, type PartSway } from './wind';
-import { add, cross, dot, length, lerp, normalize, perpendicular, scale } from './vec';
+import { add, cross, DEG, dot, length, lerp, normalize, perpendicular, scale } from './vec';
 
-const DEG = Math.PI / 180;
 /** Angle between twig and Fruit when it does not hang (`hang` 0), degrees. */
 const FRUIT_TILT = 60;
 /** Fruit sits on the outer part of its twig: from this fraction of the twig length to its tip. */

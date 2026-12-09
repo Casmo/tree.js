@@ -19,7 +19,7 @@ import type { PartSeason } from '../season/profile';
 
 export { growthTiming } from './growth';
 export type { ClimberLevel, ClimberLevels, IndexRange, PlantPart, StrandChunks } from './climber-levels';
-export { generateLightTree, lightDefinition } from './light';
+export { generateLightPlant, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export { trunkHeight } from './tree';
 export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSample, type SurfaceHit } from './host-surface';

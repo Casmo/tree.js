@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Mesh, type Object3D } from 'three/webgpu';
 import { createForest, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type PlantDefinition, type TreeDefinition } from '../../src/index';
-import { generateLightTree, generatePlant } from '../../src/generator';
+import { generateLightPlant, generatePlant } from '../../src/generator';
 import { PaintedNodeMaterial } from '../../src/materials';
 import { loadSpecies, speciesNames } from '../../src/species';
 
@@ -75,7 +75,7 @@ describe('painterly Impostors', () => {
 describe('painterly in a Forest costs about what stylized does', () => {
   /** Triangles of one tree at the Full and the Light Detail Level. */
   const triangles = (definition: TreeDefinition) =>
-    [generatePlant(definition, 42), generateLightTree(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
+    [generatePlant(definition, 42), generateLightPlant(definition, 42)].map((d) => (d.wood.indices.length + d.leaves.indices.length + d.fruit.indices.length) / 3);
 
   it.each(SPECIES_NAMES)('%s: triangles per tree at the Full and Light Detail Levels within 1.3x of stylized', async (id) => {
     const species = await loadSpecies(id);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition, type TreeSpeciesDefinition, type TreeDefinition } from '../src/index';
-import { generateLightTree, generatePlant, hashPlantData, lightDefinition, type GeometryBuffers } from '../src/generator';
+import { generateLightPlant, generatePlant, hashPlantData, lightDefinition, type GeometryBuffers } from '../src/generator';
 import * as collection from '../src/species';
 import lowPoly from '../src/styles/low-poly';
 import stylized from '../src/styles/stylized';
@@ -86,10 +86,10 @@ const bundled: [string, TreeDefinition][] = collection.speciesNames('tree').flat
   return [lowPoly, stylized, realistic].map((style) => [`${id} (${style.name})`, style.apply(species)] as [string, TreeDefinition]);
 });
 
-describe('generateLightTree', () => {
+describe('generateLightPlant', () => {
   it.each(bundled)('%s: Light wood, leaves and Fruit have fewer triangles than Full', (_, definition) => {
     const full = generatePlant(definition, 7);
-    const light = generateLightTree(definition, 7);
+    const light = generateLightPlant(definition, 7);
     expect(triangles(light.wood)).toBeLessThan(triangles(full.wood));
     expect(triangles(light.leaves)).toBeLessThan(triangles(full.leaves));
     if (triangles(full.fruit) > 0) expect(triangles(light.fruit)).toBeLessThan(triangles(full.fruit));
@@ -100,8 +100,8 @@ describe('generateLightTree', () => {
   const fir = realistic.apply(collection.douglasFir);
 
   it('is deterministic per Definition and Seed', () => {
-    expect(hashPlantData(generateLightTree(oak, 3))).toBe(hashPlantData(generateLightTree(oak, 3)));
-    expect(hashPlantData(generateLightTree(oak, 3))).not.toBe(hashPlantData(generateLightTree(oak, 4)));
+    expect(hashPlantData(generateLightPlant(oak, 3))).toBe(hashPlantData(generateLightPlant(oak, 3)));
+    expect(hashPlantData(generateLightPlant(oak, 3))).not.toBe(hashPlantData(generateLightPlant(oak, 4)));
   });
 
   it.each([
@@ -109,7 +109,7 @@ describe('generateLightTree', () => {
     ['douglas fir', fir],
   ])('%s: every surviving branch starts where it does in the Full tree; only the deepest level is gone', (_, definition) => {
     const full = generatePlant(definition, 11).skeleton.branches;
-    const light = generateLightTree(definition, 11).skeleton.branches;
+    const light = generateLightPlant(definition, 11).skeleton.branches;
     const deepest = definition.tree.branches.length;
     const kept = definition.tree.branches.length >= 2 ? full.filter((b) => b.level < deepest) : full;
     expect(light.map((b) => b.path)).toEqual(kept.map((b) => b.path));
@@ -135,7 +135,7 @@ describe('generateLightTree', () => {
         ],
       },
     });
-    const light = generateLightTree(sculpted, 11).skeleton;
+    const light = generateLightPlant(sculpted, 11).skeleton;
     expect(light.branches.map((b) => b.path)).toEqual(['0', '0.0', '0.2', '0.3']);
     expect(new Set(light.leaves.map((l) => l.branch))).toEqual(new Set(['0.2', '0.3']));
   });
@@ -145,7 +145,7 @@ describe('generateLightTree', () => {
     ['douglas fir with Structural Occlusion', parseDefinition({ ...fir, materials: { ...fir.materials, occlusion: { strength: 0.7 } } })],
   ])('%s: carries the same per-vertex attributes as the Full tree', (_, definition) => {
     const full = generatePlant(definition, 5);
-    const light = generateLightTree(definition, 5);
+    const light = generateLightPlant(definition, 5);
     for (const part of ['wood', 'leaves', 'fruit'] as const) {
       expect(Object.keys(light[part].attributes).sort()).toEqual(Object.keys(full[part].attributes).sort());
       for (const [name, attribute] of Object.entries(light[part].attributes)) {
@@ -157,7 +157,7 @@ describe('generateLightTree', () => {
 
   it('grows, sways and changes with the Season like the Full tree: the trunk carries the same Growth, Wind and Season values', () => {
     const full = generatePlant(oak, 5);
-    const light = generateLightTree(oak, 5);
+    const light = generateLightPlant(oak, 5);
     expect(light.growth.branches.slice(0, light.skeleton.branches.length)).toEqual(
       full.growth.branches.filter((_, i) => full.skeleton.branches[i]!.level < oak.tree.branches.length),
     );
@@ -181,7 +181,7 @@ describe('generateLightTree', () => {
 
   it('keeps a stable half of the Full Flowers, where they are in Full, drawn coarser', () => {
     const full = generatePlant(cherry, 9);
-    const light = generateLightTree(cherry, 9);
+    const light = generateLightPlant(cherry, 9);
     const fullFlowers = full.skeleton.flowers;
     expect(fullFlowers.length).toBeGreaterThan(100);
     const share = light.skeleton.flowers.length / fullFlowers.length;
@@ -194,21 +194,21 @@ describe('generateLightTree', () => {
       expect(flower).toEqual(fullFlowers[at]);
       expect(light.growth.flowers[i]).toEqual(full.growth.flowers[at]);
     });
-    expect(generateLightTree(cherry, 9).skeleton.flowers.map((f) => f.id)).toEqual(light.skeleton.flowers.map((f) => f.id));
+    expect(generateLightPlant(cherry, 9).skeleton.flowers.map((f) => f.id)).toEqual(light.skeleton.flowers.map((f) => f.id));
     // Coarser: fewer triangles per Flower.
     expect(triangles(light.flowers) / light.skeleton.flowers.length).toBeLessThan(triangles(full.flowers) / fullFlowers.length);
     expect(Object.keys(light.flowers.attributes).sort()).toEqual(Object.keys(full.flowers.attributes).sort());
   });
 
   it('draws no Flowers for a Plant without them', () => {
-    const light = generateLightTree(oak, 5);
+    const light = generateLightPlant(oak, 5);
     expect(light.skeleton.flowers).toEqual([]);
     expect(triangles(light.flowers)).toBe(0);
   });
 
   it('respects the lightDefinition override', () => {
-    const plain = generateLightTree(oak, 5);
-    const finer = generateLightTree(oak, 5, { tree: { trunk: { sides: 12 } }, leaves: { count: 1 } });
+    const plain = generateLightPlant(oak, 5);
+    const finer = generateLightPlant(oak, 5, { tree: { trunk: { sides: 12 } }, leaves: { count: 1 } });
     expect(triangles(finer.wood)).toBeGreaterThan(triangles(plain.wood));
     expect(finer.skeleton.leaves.length).toBeLessThan(plain.skeleton.leaves.length);
     expect(finer.skeleton.branches.map((b) => b.points[0]!.position)).toEqual(plain.skeleton.branches.map((b) => b.points[0]!.position));

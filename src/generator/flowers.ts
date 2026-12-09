@@ -8,9 +8,8 @@ import { branchFrames, sampleBranch } from './frames';
 import { orient, solidGeometry, type SolidTemplate } from './leaf-shapes';
 import type { GeometryBuffers, GrowthWindow, SkeletonBranch, SkeletonFlower, Vec3 } from './types';
 import { NO_SWAY, type PartSway } from './wind';
-import { add, cross, dot, length, normalize, perpendicular, scale } from './vec';
+import { add, cross, DEG, dot, length, normalize, perpendicular, scale } from './vec';
 
-const DEG = Math.PI / 180;
 /** Angle between twig and a Flower that faces out, before it turns up, degrees. */
 const FLOWER_TILT = 60;
 /** How far a Flower that faces out turns up (0 = out .. 1 = straight up), a range the Seed picks in. */

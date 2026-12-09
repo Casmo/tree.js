@@ -3,16 +3,13 @@ import { cos, pow, sin } from '../math';
 import type { RandomStream } from '../random';
 import { GROUND, type HostSurface, type SurfaceHit } from './host-surface';
 import type { StrandNode, TwinedSupport, TwineState, Vec3 } from './types';
-import { add, cross, dot, length, normalize, perpendicular, rotate, scale, sub } from './vec';
+import { add, cross, DEG, dot, length, normalize, perpendicular, randomUnit, rotate, scale, sub, UP } from './vec';
 
 // The Twiner's Strand step (ADR 0037). A Twiner never clings to a surface: where a Strand touches its Host it
 // measures it (one ray across for the thickness, rays along for the axis), and anything thinner than its Max
 // Support is a Support it winds round (stem) or runs along and hooks (leaf stalk). A free tip searches within
 // Reach for the nearest Support above it; with none, a shoot leans up a short free length, flops over and
 // sprawls on the ground, still searching. It is never tied in.
-
-const UP: Vec3 = [0, 1, 0];
-const DEG = Math.PI / 180;
 
 /** Weights of a free Twiner step: its own heading, the random wander, the lean up, and the pull to a Support found. */
 const MOMENTUM = 0.6;
@@ -59,6 +56,11 @@ const LET_GO_RISE = 0.1;
 const TAKE_HOLD = 0.06;
 /** A held Strand looks for its Support this far off the Support's surface (and finds it within four times that), metres. */
 const HELD_PROBE = 0.003;
+/**
+ * A Leader takes hold of no Support in its first this many metres: it stands up and fans out from its Rooting
+ * Point first, which may sit on a Support (otherwise every Leader would grip it at once and wind the same way).
+ */
+const LEADER_HOLD_OFF = 0.1;
 /** A Side Strand takes hold of no Support in its first this many metres (it grows away from its Leader's). */
 const SIDE_HOLD_OFF = 0.15;
 /** A leaf-stalk Twiner's stem wanders round its Support this much per step, radians (either way). */
@@ -95,12 +97,12 @@ export function twinerSurface(host: HostSurface | undefined): HostSurface {
 /** How far a shoot of this Twiner stands free before it bends over, metres. */
 const standLength = (rules: TwinerRules) => Math.min(Math.max(rules.radius * STAND_PER_RADIUS, STAND_RANGE[0]), STAND_RANGE[1]);
 
-/** The first node of Leader `k` of `count`: rooted in the ground at the Plant's origin, standing up, fanned round. */
-export function twinerLeader(k: number, count: number, random: RandomStream, rules: TwinerRules): StrandNode {
+/** The first node of Leader `k` of `count`: at the Rooting Point `root`, standing up, fanned round. */
+export function twinerLeader(k: number, count: number, random: RandomStream, rules: TwinerRules, root: Vec3): StrandNode {
   const angle = ((k + 0.5 + random.range(-0.4, 0.4)) / count) * Math.PI * 2;
   const heading = normalize([cos(angle) * LEADER_LEAN, 1, sin(angle) * LEADER_LEAN]);
-  const twining: TwineState = { support: null, leader: true, along: 0, above: null, target: null, searched: null, holdFrom: 0 };
-  return { position: [0, rules.clearance, 0], heading, normal: null, distance: 0, free: 0, released: false, state: random.state, twining };
+  const twining: TwineState = { support: null, leader: true, along: 0, above: null, target: null, searched: null, holdFrom: LEADER_HOLD_OFF };
+  return { position: root, heading, normal: null, distance: 0, free: 0, released: false, state: random.state, twining };
 }
 
 /**
@@ -408,10 +410,3 @@ function searchSupport(node: StrandNode, rules: TwinerRules, host: HostSurface, 
   return best;
 }
 
-/** A random unit vector from the stream. */
-function randomUnit(random: RandomStream): Vec3 {
-  const z = random.range(-1, 1);
-  const a = random.range(0, Math.PI * 2);
-  const r = Math.sqrt(1 - z * z);
-  return [r * cos(a), z, r * sin(a)];
-}

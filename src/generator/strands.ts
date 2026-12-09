@@ -1,11 +1,11 @@
 import type { ClimberBlock } from '../definition';
-import { cos, pow, sin } from '../math';
+import { pow } from '../math';
 import { randomStream, resumeRandom, seedRandom, type RandomStream } from '../random';
 import { entersZone, GROUND, type ClearZone, type HostPoint, type HostSurface, type SurfaceHit } from './host-surface';
 import { twinerEnds, twinerLeader, twinerReach, twinerSide, twineStep, type TwinerRules } from './twining';
 import { caneEnds, caneHeading, LEAN_HEIGHT, LEAN_RADIUS, scrambleStep, withGround } from './scrambling';
 import type { ClimberStrand, StrandNode, Vec3 } from './types';
-import { add, cross, dot, length, normalize, perpendicular, rotate, scale, sub } from './vec';
+import { add, cross, DEG, dot, length, normalize, perpendicular, randomUnit, rotate, scale, sub, UP } from './vec';
 
 // A clean-room Luft-style Strand step (research #183): momentum, random with a light upward bias,
 // adhesion as "turn onto the surface" with a constant step length, gravity growing with free length.
@@ -48,9 +48,6 @@ const SAG = 0.25;
 const AHEAD = -0.2;
 /** How long a Curtain may hang in Climber Mode trail, metres. */
 const TRAIL_CURTAIN = 3;
-
-const DEG = Math.PI / 180;
-const UP: Vec3 = [0, 1, 0];
 
 /**
  * A Climber Mode (ADR 0024), picked by the app: `auto` climbs, then spills over and trails; `climb` never lets
@@ -142,14 +139,14 @@ export interface Replay {
 /** A {@link routeSteps} result: the routing, and the Strands that grew anew from the distance they were cut at. */
 export interface RouteResult {
   routing: Routing;
-  /** Strand id → distance from the Rooting Point where it was cut and regrown; absent for Strands kept whole. */
+  /** Strand id → distance from the Rooting Point where it was cut and grown anew; absent for Strands kept whole. */
   cuts: Record<string, number>;
 }
 
 /**
  * {@link routeClimber} one Strand at a time: it yields after every Strand, so a caller can spread the work
  * over frames. With a `replay` it is a per-Strand replay (ADR 0029): every Strand keeps its nodes up to the
- * first one whose Host queries could reach the changed region and regrows from there with its stored random
+ * first one whose Host queries could reach the changed region and grows on from there with its stored random
  * state, and Side Strands spawned past that node grow anew; the result equals a fresh route on the new Host.
  */
 export function* routeSteps(rules: StrandRules, seed: number, host: HostSurface | undefined, replay?: Replay): Generator<void, RouteResult> {
@@ -159,7 +156,7 @@ export function* routeSteps(rules: StrandRules, seed: number, host: HostSurface 
   const previous = replay && replay.routing.groundCover === root.groundCover ? new Map(replay.routing.strands.map((s) => [s.id, s])) : null;
   const touches = replay ? touching(replay.change, rules) : () => true;
   const cuts: Record<string, number> = {};
-  const regrow = (id: string, first: StrandNode, reach: number): StrandNode[] => {
+  const replayStrand = (id: string, first: StrandNode, reach: number): StrandNode[] => {
     const old = previous?.get(id);
     if (!old || !sameNode(old.nodes[0]!, first)) {
       cuts[id] = first.distance;
@@ -173,10 +170,10 @@ export function* routeSteps(rules: StrandRules, seed: number, host: HostSurface 
   const strands: ClimberStrand[] = [];
   for (let k = 0; k < root.leaders.length; k++) {
     const id = String(k);
-    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: regrow(id, root.leaders[k]!, rules.reach) };
+    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: replayStrand(id, root.leaders[k]!, rules.reach) };
     strands.push(leader);
     yield;
-    for (const side of sideStrands(leader, rules, seed, regrow)) {
+    for (const side of sideStrands(leader, rules, seed, replayStrand)) {
       strands.push(side);
       yield;
     }
@@ -196,13 +193,13 @@ interface Root {
 function rootOf(rules: StrandRules, seed: number, host: HostSurface | undefined): Root {
   if (rules.block.climbs === 'twine') return twinerRoot(rules, seed, host);
   if (rules.block.climbs === 'scramble') return scramblerRoot(rules, seed, host);
-  const near = host?.closest([0, 0, 0], rules.reach);
+  const near = nearestToRoot(host, rules);
   const points = rules.points ?? [];
   // Points and no surface within Reach: strung through the air from the Plant's own position.
   const strung = !near && points.length > 0;
   const surface = near ? host! : strung ? (host ?? NOTHING) : GROUND;
-  const root = near ?? GROUND.closest([0, 0, 0], Infinity)!;
-  const rootingPoint: Vec3 = strung ? [0, 0, 0] : settle(root, rules.clearance, [0, 0, 0]);
+  const root = near ?? GROUND.closest(ORIGIN, Infinity)!;
+  const rootingPoint: Vec3 = strung ? [0, 0, 0] : settleRoot(root, rules);
   const weights = weightsOf(rules);
   const leaders: StrandNode[] = [];
   for (let k = 0; k < rules.block.leaders; k++) {
@@ -214,15 +211,17 @@ function rootOf(rules: StrandRules, seed: number, host: HostSurface | undefined)
 }
 
 /**
- * Where a Twiner starts (ADR 0037): rooted in the ground at the Plant's origin (it never settles on a wall),
- * its Leaders stand up from there and search for Supports; without any it sprawls over the ground plane.
+ * Where a Twiner starts (ADR 0037): at its Rooting Point, settled as a Clinger's on the nearest Host surface
+ * within Reach or else on the ground; its Leaders stand up from there and search for Supports (it never
+ * clings to that surface), and without any they sprawl over the ground plane.
  */
 function twinerRoot(rules: StrandRules, seed: number, host: HostSurface | undefined): Root {
   const { leaders } = rules.block;
   const twiner = twinerRules(rules);
+  const rootingPoint = settleRoot(nearestToRoot(host, rules) ?? GROUND.closest(ORIGIN, Infinity)!, rules);
   const firsts: StrandNode[] = [];
-  for (let k = 0; k < leaders; k++) firsts.push(twinerLeader(k, leaders, randomStream(seed, `strand/${k}`), twiner));
-  return { rootingPoint: firsts[0]!.position, groundCover: !host, surface: host, leaders: firsts };
+  for (let k = 0; k < leaders; k++) firsts.push(twinerLeader(k, leaders, randomStream(seed, `strand/${k}`), twiner, rootingPoint));
+  return { rootingPoint, groundCover: !host, surface: host, leaders: firsts };
 }
 
 /** What the Twiner step reads (a Twiner's Definition always has its `twining` block). */
@@ -231,24 +230,36 @@ function twinerRules({ block, reach, clearance }: StrandRules): TwinerRules {
 }
 
 /**
- * Where a Scrambler starts: its canes stand up from the ground at the Plant's own position (the Rooting
- * Point), fanned toward the Host surface nearest them, lean on it and arch over; without a Host they arch
- * over and sprawl on the ground.
+ * Where a Scrambler starts: its canes stand up from its Rooting Point (settled as a Clinger's on the nearest
+ * Host surface within Reach, else in the ground at the Plant's own position), fanned toward the Host surface
+ * nearest them, lean on it and arch over; without a Host they arch over and sprawl on the ground.
  */
 function scramblerRoot(rules: StrandRules, seed: number, host: HostSurface | undefined): Root {
-  const near = host?.closest([0, LEAN_HEIGHT, 0], rules.reach);
+  const base = nearestToRoot(host, rules);
+  const rootingPoint: Vec3 = base ? settleRoot(base, rules) : [0, 0, 0];
+  const near = host?.closest(add(rootingPoint, [0, LEAN_HEIGHT, 0]), rules.reach);
   const points = rules.points ?? [];
-  const nearest = points.length > 0 ? points.reduce((a, b) => (length(b.position) < length(a.position) ? b : a)).position : null;
+  const away = (point: HostPoint) => length(sub(point.position, rootingPoint));
+  const nearest = points.length > 0 ? points.reduce((a, b) => (away(b) < away(a) ? b : a)).position : null;
   const lean = near?.point ?? nearest;
   const climb = weightsOf(rules).climb;
   const leaders: StrandNode[] = [];
   for (let k = 0; k < rules.block.leaders; k++) {
     const random = randomStream(seed, `strand/${k}`);
-    const heading = caneHeading(k, rules.block.leaders, random, lean, climb);
-    leaders.push({ position: [0, 0, 0], heading, normal: null, distance: 0, free: 0, released: false, state: random.state });
+    const heading = caneHeading(k, rules.block.leaders, random, lean && sub(lean, rootingPoint), climb);
+    leaders.push({ position: rootingPoint, heading, normal: null, distance: 0, free: 0, released: false, state: random.state });
   }
-  return { rootingPoint: [0, 0, 0], groundCover: !near && points.length === 0, surface: host ?? NOTHING, leaders };
+  return { rootingPoint, groundCover: !near && points.length === 0, surface: host ?? NOTHING, leaders };
 }
+
+/** The Plant's own position, where every Climber's Rooting Point starts before it settles. */
+const ORIGIN: Vec3 = [0, 0, 0];
+
+/** The Host surface nearest the Plant's own position within the Reach: what its Rooting Point settles on. */
+const nearestToRoot = (host: HostSurface | undefined, rules: StrandRules) => host?.closest(ORIGIN, rules.reach) ?? null;
+
+/** The Rooting Point settled on `hit`: a Strand's clearance off it, toward the Plant's own position. */
+const settleRoot = (hit: SurfaceHit, rules: StrandRules): Vec3 => settle(hit, rules.clearance, ORIGIN);
 
 /** True when two nodes are exactly the same (so growing on from either gives the same Strand). */
 function sameNode(a: StrandNode, b: StrandNode): boolean {
@@ -438,14 +449,6 @@ function attach(node: StrandNode, point: HostPoint, rules: StrandRules, host: Ho
     attachment: point.name,
     state: random.state,
   };
-}
-
-/** A random unit vector from the stream. */
-function randomUnit(random: RandomStream): Vec3 {
-  const z = random.range(-1, 1);
-  const a = random.range(0, Math.PI * 2);
-  const r = Math.sqrt(1 - z * z);
-  return [r * cos(a), z, r * sin(a)];
 }
 
 /** Without the part of `v` along the unit `normal`. */

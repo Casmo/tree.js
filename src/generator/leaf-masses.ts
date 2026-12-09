@@ -9,7 +9,7 @@ import { createRandom, seedRandom, type Random } from '../random';
 import { createLeafAttributes, leafPartGrowth, writePart } from './attributes';
 import type { GeometryBuffers, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
 import { LEAF_FLUTTER, type PartSway } from './wind';
-import { add, cross, dot, normalize, perpendicular, scale, sub } from './vec';
+import { add, cross, dot, normalize, perpendicular, scale, sub, UP } from './vec';
 
 /** One Leaf Mass: an ellipsoid in plant space, axis-aligned unless it has its own `axes`. */
 export interface LeafMass {
@@ -60,7 +60,6 @@ const CUSHION_DEPTH = 0.3;
 const HOST_BEND = 1;
 /** A free Climber mass's width, at most this share of its (hanging) length. */
 const DROOP_WIDTH = 0.55;
-const UP: Vec3 = [0, 1, 0];
 
 /**
  * Groups points (leaf centres) into at most `k` Leaf Masses: farthest-point seeds from the highest point,
