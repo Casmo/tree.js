@@ -139,9 +139,11 @@ html:not(.js) .catalogue-filters, html:not(.js) .catalogue-bar { display: none; 
 .viewer-controls { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .viewer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .viewer-style { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 600; }
-.viewer-style select, .viewer-new-seed { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.viewer-picker { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.viewer-climber { gap: 10px 20px; }
+.viewer-style select, .viewer-picker select, .viewer-new-seed { font: inherit; font-size: 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
 .viewer-new-seed { cursor: pointer; }
-.viewer-new-seed:hover, .viewer-style select:hover { border-color: var(--muted); }
+.viewer-new-seed:hover, .viewer-style select:hover, .viewer-picker select:hover { border-color: var(--muted); }
 .viewer-seed { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 6.5em; }
 .viewer-slider-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 .viewer-slider-head label { font-weight: 600; }

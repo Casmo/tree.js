@@ -2,6 +2,7 @@
 // the controls, the URL, the remembered Style and the test handle (`window.treeSite.viewer`) in step.
 // Without WebGPU or WebGL2 the pre-rendered image stays, with a "needs a modern browser" note; if the
 // Viewer fails later (a tree cannot be loaded or generated) the image comes back, with a note saying so.
+import type { Habit } from '@casmo/tree.js';
 import type { SpeciesName } from '@casmo/tree.js/species';
 import { prefersReducedMotion, supports3D } from './browser';
 import { browserStorage, linkStyle } from './page';
@@ -30,6 +31,17 @@ export interface ViewerHandle {
   readonly treeSeason: number | undefined;
   /** Whether the live tree's Fruit part is shown (undefined before the first tree). */
   readonly fruitVisible: boolean | undefined;
+  /** Whether the live plant's Flowers part is shown (undefined before the first plant). */
+  readonly flowersVisible: boolean | undefined;
+  /** The Host the live Climber grows over ('wall', 'trellis', 'tree'), or null (no Climber yet, another Habit). */
+  readonly host: ViewerState['host'] | null;
+  /** Whether the live Climber Rides a Tree (the Catalogue Oak of the Tree Host). */
+  readonly ridesTree: boolean;
+  /**
+   * A fingerprint of the live Climber's route (the sum of its Strand nodes' coordinates; 0 for other Habits),
+   * which a new Host or Climber Mode changes.
+   */
+  readonly route: number;
   /** The Viewer's Wind strength (0 = the Wind toggle is off) and Snow Cover amount. */
   readonly windStrength: number;
   readonly snowAmount: number;
@@ -57,8 +69,12 @@ export interface SpeciesViewerOptions {
   stage: HTMLElement;
   /** Where the controls go (under the stage). */
   controlsParent: HTMLElement;
+  /** The Species' Habit: a Climber gets the Host and Climber Mode pickers. */
+  habit: Habit;
   /** Whether the Species bears Fruit (the Fruit toggle is only shown then). */
   fruit: boolean;
+  /** Whether the Species bears Flowers (the Flowers toggle is only shown then). */
+  flowers: boolean;
   /** The page's handle, which gains `viewer`. */
   handle: { viewer?: ViewerHandle };
   /** Called with the state whenever the Style or Seed changes (and once at the start): the page shows the snippet. */
@@ -83,13 +99,29 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
       return live.viewer?.generations ?? 0;
     },
     get treeGrowth() {
-      return live.viewer?.tree?.growth;
+      return live.viewer?.plant?.growth;
     },
     get treeSeason() {
-      return live.viewer?.tree?.season;
+      return live.viewer?.plant?.season;
     },
     get fruitVisible() {
-      return live.viewer?.tree?.fruit.visible;
+      return live.viewer?.plant?.fruit.visible;
+    },
+    get flowersVisible() {
+      return live.viewer?.plant?.flowers.visible;
+    },
+    get host() {
+      return live.viewer?.host?.kind ?? null;
+    },
+    get ridesTree() {
+      return (live.viewer?.plant?.hostTree ?? null) !== null;
+    },
+    get route() {
+      const skeleton = live.viewer?.plant?.data.skeleton;
+      if (!skeleton || !('strands' in skeleton)) return 0;
+      let sum = 0;
+      for (const strand of skeleton.strands) for (const { position } of strand.nodes) sum += position[0] + position[1] + position[2];
+      return sum;
     },
     get windStrength() {
       return live.viewer?.wind.strength ?? 0;
@@ -118,6 +150,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
   stage.classList.add('viewer-loading');
   const viewer = new Viewer(stage, {
     autoRotate: !prefersReducedMotion(),
+    habit: options.habit,
     onStatus: (status, error) => {
       if (failed) return;
       viewerHandle.status = status;
@@ -177,7 +210,7 @@ export async function startSpeciesViewer(options: SpeciesViewerOptions): Promise
     clearTimeout(urlTimer);
     urlTimer = setTimeout(writeUrl, URL_DELAY);
   };
-  const controls = createViewerControls(state, change, { fruit: options.fruit });
+  const controls = createViewerControls(state, change, { fruit: options.fruit, flowers: options.flowers, climber: options.habit === 'climber' });
   options.controlsParent.append(controls.element);
   viewer.show(state);
   // The URL now says exactly what is on show (the Style included), ready to share.

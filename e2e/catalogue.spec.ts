@@ -25,16 +25,19 @@ const search = (page: Page) => page.getByRole('searchbox', { name: 'Search by na
 const chip = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
 
-test('shows all 29 Species as image cards, grouped by Habit, with broadleaf and conifer inside Trees', async ({ page }) => {
+test('shows all 37 Species as image cards, grouped by Habit, with broadleaf and conifer inside Trees', async ({ page }) => {
   const requested = await openCatalogue(page);
-  await expect(cards(page)).toHaveCount(29);
-  // Every Species is a Tree for now: one Habit group (empty Habits are left out), Form subgroups inside it.
-  await expect(page.locator('.catalogue-group')).toHaveCount(1);
+  await expect(cards(page)).toHaveCount(37);
+  // Trees, Climbers and Shrubs, with the Form subgroups inside Trees only.
+  await expect(page.locator('.catalogue-group')).toHaveCount(3);
   await expect(group(page, 'Trees').locator('.card')).toHaveCount(29);
+  await expect(group(page, 'Climbers').locator('.card')).toHaveCount(6);
+  await expect(group(page, 'Shrubs').locator('.card')).toHaveCount(2);
+  await expect(group(page, 'Climbers').getByRole('heading', { level: 3 })).toHaveCount(0);
   await expect(group(page, 'Trees').getByRole('heading', { level: 3 })).toHaveText(['Broadleaf 21', 'Conifer 8']);
   await expect(group(page, 'Broadleaf').locator('.card')).toHaveCount(21);
   await expect(group(page, 'Conifer').locator('.card-name')).toHaveText(['Cedar', 'Douglas Fir', 'Hemlock', 'Juniper', 'Pine', 'Redwood', 'Sequoia', 'Spruce']);
-  await expect(page.getByRole('status')).toHaveText('29 plants');
+  await expect(page.getByRole('status')).toHaveText('37 plants');
   // Each card is one link to its Species Page carrying the Style, with its English and Scientific Name.
   const oak = page.getByRole('link', { name: /^Oak Quercus robur/ });
   await expect(oak).toHaveAttribute('href', 'oak/?style=realistic');
@@ -54,33 +57,34 @@ test('Leaf Type chips narrow the cards (any chosen type) and are kept in the URL
   await expect.poll(() => names(page)).toEqual(['Douglas Fir', 'Hemlock', 'Pine', 'Redwood', 'Spruce']);
   await expect(group(page, 'Broadleaf')).toHaveCount(0);
   await chip(page, 'Lobed').click();
-  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak', 'Douglas Fir', 'Hemlock', 'Pine', 'Redwood', 'Spruce']);
+  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak', 'Douglas Fir', 'Hemlock', 'Pine', 'Redwood', 'Spruce', 'Boston Ivy', 'Common Ivy']);
   expect(params(page)).toMatchObject({ leaf: 'lobed,needle' });
   await chip(page, 'Needle').click();
-  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak']);
+  await expect.poll(() => names(page)).toEqual(['Oak', 'Red Oak', 'White Oak', 'Boston Ivy', 'Common Ivy']);
 });
 
 test('the Habit filter narrows the cards to the chosen Habits and is kept in the URL', async ({ page }) => {
   await openCatalogue(page);
   // A chip per Habit that has Species.
-  await expect(page.getByRole('group', { name: 'Habit' }).getByRole('button')).toHaveText(['Trees']);
-  await chip(page, 'Trees').click();
-  await expect(chip(page, 'Trees')).toHaveAttribute('aria-pressed', 'true');
-  await expect(cards(page)).toHaveCount(29);
-  expect(params(page)).toMatchObject({ habit: 'tree' });
+  await expect(page.getByRole('group', { name: 'Habit' }).getByRole('button')).toHaveText(['Trees', 'Climbers', 'Shrubs']);
+  await chip(page, 'Climbers').click();
+  await expect(chip(page, 'Climbers')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => names(page)).toEqual(['Boston Ivy', 'Chinese Wisteria', 'Clematis montana', "Climbing Rose 'New Dawn'", 'Common Ivy', 'Virginia Creeper']);
+  expect(params(page)).toMatchObject({ habit: 'climber' });
   await expect(page.locator('.filters-toggle')).toHaveText('Filters (1)');
-  // A Habit without Species in the URL leaves nothing to show.
-  await openCatalogue(page, '?habit=shrub');
-  await expect(cards(page)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'No plants match these filters' })).toBeVisible();
+  // Climber cards show the Climber on the wall Demo Host (the gallery's renders).
+  await expect(page.getByRole('link', { name: /^Common Ivy/ }).locator('img')).toHaveAttribute('src', 'thumbnails/common-ivy-realistic.jpg');
+  await openCatalogue(page, '?habit=tree,shrub');
+  await expect(cards(page)).toHaveCount(31);
+  await expect(group(page, 'Climbers')).toHaveCount(0);
 });
 
 test('the Fruit chip shows only Species that bear Fruit', async ({ page }) => {
   await openCatalogue(page);
   await chip(page, 'Bears Fruit').click();
-  await expect(cards(page)).toHaveCount(23);
+  await expect(cards(page)).toHaveCount(30);
   const shown = await names(page);
-  for (const bare of ['Ash', 'Beech', 'Birch', 'Elm', 'Maple', 'Teak']) expect(shown).not.toContain(bare);
+  for (const bare of ['Ash', 'Beech', 'Birch', 'Elm', 'Maple', 'Teak', 'Hydrangea']) expect(shown).not.toContain(bare);
   expect(params(page)).toMatchObject({ fruit: '1' });
 });
 
@@ -100,7 +104,7 @@ test('a filtered URL restores the filters', async ({ page }) => {
   await expect(chip(page, 'Bears Fruit')).toHaveAttribute('aria-pressed', 'true');
   await expect(search(page)).toHaveValue('a');
   await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue('painterly');
-  await expect.poll(() => names(page)).toEqual(['Hickory', 'Mahogany', 'Walnut']);
+  await expect.poll(() => names(page)).toEqual(['Hickory', 'Mahogany', 'Walnut', 'Chinese Wisteria', 'Clematis montana', "Climbing Rose 'New Dawn'", 'Rugosa Rose']);
   await expect(page.locator('.card-thumb').first()).toHaveAttribute('src', 'thumbnails/hickory-painterly.jpg');
 });
 
@@ -113,7 +117,7 @@ test('when nothing matches, an empty state offers to reset the filters', async (
   await expect(empty).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('0 plants');
   await page.locator('#catalogue-empty').getByRole('button', { name: 'Reset filters' }).click();
-  await expect(cards(page)).toHaveCount(29);
+  await expect(cards(page)).toHaveCount(37);
   await expect(empty).toBeHidden();
   await expect(search(page)).toHaveValue('');
   await expect(chip(page, 'Scale')).toHaveAttribute('aria-pressed', 'false');
@@ -124,7 +128,7 @@ test('the Style filter swaps every thumbnail, and becomes the remembered Style',
   await openCatalogue(page);
   await page.getByRole('combobox', { name: 'Style' }).selectOption('low-poly');
   const thumbs = page.locator('.card-thumb');
-  await expect(thumbs).toHaveCount(29);
+  await expect(thumbs).toHaveCount(37);
   const sources = await thumbs.evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')));
   expect(sources.every((src) => /^thumbnails\/[a-z-]+-low-poly\.jpg$/.test(src!)), sources.join()).toBe(true);
   await expect(page.getByRole('link', { name: /^Pine/ })).toHaveAttribute('href', 'pine/?style=low-poly');
@@ -152,8 +156,10 @@ test('chips, the search field and cards are reachable by keyboard', async ({ pag
   await search(page).focus();
   await page.keyboard.press('Tab');
   await expect(chip(page, 'Trees')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(chip(page, 'Broad')).toBeFocused();
+  for (const next of ['Climbers', 'Shrubs', 'Broad']) {
+    await page.keyboard.press('Tab');
+    await expect(chip(page, next)).toBeFocused();
+  }
   await page.keyboard.press('Space');
   await expect(chip(page, 'Broad')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: /^Almond/ }).focus();
