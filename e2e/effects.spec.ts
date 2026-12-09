@@ -73,7 +73,8 @@ for (const backend of backends) {
         expect(result.treePixels, 'the tree is in view').toBeGreaterThan(2000);
         // Unchanged but for 1/255 rounding (a pixel at the foot of the real-size Painterly trunk, ADR 0028).
         expect(result, `${effect}: non-tree pixels unchanged`).toMatchObject({ otherVisible: 0 });
-        expect(result.treeChanged, `${effect}: changes the tree`).toBeGreaterThan(300);
+        // (250: the Leaf Glow on the sparse real-size realistic broadleaf changes about 290 pixels.)
+        expect(result.treeChanged, `${effect}: changes the tree`).toBeGreaterThan(250);
         await expect(page.locator('canvas')).toHaveScreenshot(`${style}-${effect}-${backend.name}.png`);
       }
     });

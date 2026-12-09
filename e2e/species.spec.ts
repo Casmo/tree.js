@@ -14,6 +14,8 @@ const habitOf = new Map(
   readdirSync(resolve(root, 'src/species/data')).flatMap((habit) => readdirSync(resolve(root, 'src/species/data', habit)).map((f) => [f.replace(/\.json$/, ''), habit] as const)),
 );
 const ids = [...habitOf.keys()].sort();
+/** The Species examples/species offers: every one but the Climbers, which need a Host (the vanilla example has them). */
+const standalone = ids.filter((id) => habitOf.get(id) !== 'climber');
 
 /** Runs an ES module snippet with Node from the package root, so `@casmo/tree.js/...` resolves through package.json exports. */
 const runNode = (source: string) => execFileSync('node', ['--input-type=module', '-e', source], { cwd: root, encoding: 'utf8' });
@@ -121,7 +123,6 @@ test.describe('examples/species: a Species x Style picker', () => {
     const species = page.getByLabel('Species');
     await expect(species).toHaveValue('birch');
     await expect(page.getByLabel('Style')).toHaveValue('stylized');
-    const standalone = ids.filter((id) => habitOf.get(id) !== 'climber');
     expect(await species.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value).sort())).toEqual(standalone);
     expect(await species.locator('optgroup').evaluateAll((groups) => groups.map((g) => (g as HTMLOptGroupElement).label))).toEqual([
       'Broadleaf',
@@ -154,7 +155,7 @@ test.describe('examples/species: a Species x Style picker', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/examples/species/?species=oak&style=painterly');
     expect(await rendered(page, 'speciesExample')).toMatchObject({ status: 'rendered', species: 'oak', style: 'painterly', shading: 'painted' });
-    for (const id of ids.filter((id) => id !== 'oak')) {
+    for (const id of standalone.filter((id) => id !== 'oak')) {
       await page.getByLabel('Species').selectOption(id);
       await expect.poll(() => rendered(page, 'speciesExample'), { message: id, timeout: 30_000 }).toMatchObject({ status: 'rendered', species: id, style: 'painterly', shading: 'painted', trees: 1 });
     }
