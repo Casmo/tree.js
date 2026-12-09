@@ -6,6 +6,7 @@ import { climberPanel } from './climber-panel';
 import { effectsPanel } from './effects-panel';
 import { exportPanel } from './export-panel';
 import { flowersPanel } from './flowers-panel';
+import { hostPanel } from './host-panel';
 import { fruitPanel } from './fruit-panel';
 import { leavesPanel, materialsPanel, treePanel, trunkPanel, variationPanel } from './parameter-panels';
 import { previewPanel } from './preview-panel';
@@ -22,6 +23,7 @@ export type { Panel, PanelContext } from './types';
 export const PANELS: Panel[] = [
   startPanel,
   previewPanel,
+  hostPanel,
   sculptPanel,
   effectsPanel,
   treePanel,

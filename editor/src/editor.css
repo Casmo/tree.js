@@ -22,6 +22,8 @@ button { margin: 4px 4px 4px 0; }
 #preview canvas { display: block; position: absolute; inset: 0; }
 #preview .routing-badge { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 12px; background: rgb(20 30 20 / 75%); color: #fff; font-size: 12px; pointer-events: none; }
 #preview .routing-badge[hidden] { display: none; }
+#preview .settle-now { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; }
+#preview .settle-now[hidden] { display: none; }
 .control.wide input, .control.wide select { grid-column: span 2; }
 .control.slider { grid-template-columns: 7.5em 1fr 4.5em; }
 .control.slider input[type='number'] { width: 100%; box-sizing: border-box; }
@@ -68,3 +70,8 @@ fieldset.leaf-palette legend, fieldset.flower-palette legend { font-weight: 600;
 #replace-work h2 { font-size: 14px; margin: 0 0 10px; }
 #replace-work form { display: flex; justify-content: flex-end; gap: 6px; }
 .control[hidden] { display: none; }
+.host-items { list-style: none; padding: 0; margin: 6px 0; }
+.host-items li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
+.host-items input[type='number'] { width: 4.6em; }
+.host-items input[type='text'] { flex: 1; min-width: 6em; }
+.sculpts li.dormant { opacity: 0.5; }

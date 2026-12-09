@@ -6,16 +6,28 @@
 // off the main thread (createPlantAsync), with the old one on show and a "routing…" badge until it is ready.
 // Switching the Preview Host is a real Re-route (setHost, with its transition), except to or from the Tree,
 // which needs a fresh Climber (it Rides the Tree).
+// Editing the Host's Attachment Points or Clear Zones is a Host change too: the Climber's Host takes them in place
+// and a Re-route replays the Strands they touch, with its transition ("Settle now" skips it).
 // Rendering is on demand (one frame per change, while the camera moves, or while a Re-route plays).
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createPlant, createPlantAsync, type ClimberDefinition, type Plant, type PlantDefinition, type StyleName } from '@casmo/tree.js';
+import {
+  createPlant,
+  createPlantAsync,
+  type AttachmentPoint,
+  type ClimberDefinition,
+  type Host,
+  type Plant,
+  type PlantDefinition,
+  type StyleName,
+} from '@casmo/tree.js';
+import { HostOverlay } from './host-overlay';
 import { previewHostScene, type PreviewHostScene } from './preview-host';
 import { parseStartId } from './starts';
 import { framingBox } from './framing';
 import { liveInnerGlowChange } from './inner-glow';
 import { liveMaterialFeatureChange } from './material-features';
-import type { EditorState, EditorStore } from './store';
+import type { EditorPoint, EditorState, EditorStore } from './store';
 
 /** How long a field edit waits for the next one before a fresh Climber is routed, milliseconds. */
 export const CLIMBER_DEBOUNCE_MS = 250;
@@ -52,6 +64,10 @@ export class Preview {
   host: PreviewHostScene | null = null;
   /** True while a fresh Climber is being routed (the old one stays on show, with the "routing…" badge). */
   routing = false;
+  /** The markers of the Attachment Points and the Clear Zone boxes (the Climber's `host.clear`). */
+  readonly overlay = new HostOverlay();
+  /** The Host the Climber on show was given: the Preview Host's, with the editor's points and Clear Zones. */
+  liveHost: Host | undefined = undefined;
   /** The preview's sun (casts shadows only while asked to, see {@link setSunShadows}). */
   readonly sun = new THREE.DirectionalLight('#ffffff', 2.5);
   /** The camera's distance from the framed tree (see {@link frame}), in metres. */
@@ -79,7 +95,11 @@ export class Preview {
   private ready = false;
   private unsubscribe: () => void = () => {};
   private readonly framedListeners = new Set<() => void>();
+  private readonly hostListeners = new Set<() => void>();
   private readonly badge: HTMLElement;
+  private readonly settleButton: HTMLButtonElement;
+  /** The points and Clear Zones the Climber's Host holds now. */
+  private applied: Pick<EditorState, 'points' | 'clearZones'> | null = null;
   private store: EditorStore | null = null;
   /** The state a Climber should show (the latest), and what the Climber on show was made for. */
   private desired: EditorState | null = null;
@@ -107,6 +127,16 @@ export class Preview {
     this.badge.textContent = 'routing…';
     this.badge.hidden = true;
     container.appendChild(this.badge);
+    this.settleButton = document.createElement('button');
+    this.settleButton.type = 'button';
+    this.settleButton.id = 'settle-now';
+    this.settleButton.className = 'settle-now';
+    this.settleButton.textContent = 'Settle now';
+    this.settleButton.title = 'Skip the Re-route transition: show the Climber as it settles on the changed Host';
+    this.settleButton.hidden = true;
+    this.settleButton.addEventListener('click', () => this.settleNow());
+    container.appendChild(this.settleButton);
+    this.overlay.group.visible = false;
     this.renderFrame = () => this.renderer.render(this.scene, this.camera);
 
     this.scene.background = new THREE.Color('#cfe3f0');
@@ -118,7 +148,7 @@ export class Preview {
       new THREE.MeshStandardNodeMaterial({ color: '#7da05a' }),
     );
     ground.name = 'ground';
-    this.scene.add(ground);
+    this.scene.add(ground, this.overlay.group);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.addEventListener('change', () => this.requestRender());
@@ -136,6 +166,24 @@ export class Preview {
   /** The tree or Shrub on show (null while a Climber is): what the branch Sculpt tools work on. */
   get tree(): Plant<Exclude<PlantDefinition, { habit: 'climber' }>> | null {
     return this.plant && this.plant.definition.habit !== 'climber' ? (this.plant as Plant<Exclude<PlantDefinition, { habit: 'climber' }>>) : null;
+  }
+
+  /** True while a Re-route transition plays (or its routing runs) after a Host change. */
+  get rerouting(): boolean {
+    return this.animating > 0;
+  }
+
+  /**
+   * The Attachment Points of the Preview Host as the editor shows them: the edited ones, else the ones the
+   * Preview Host brings (empty until it is in).
+   */
+  get points(): readonly EditorPoint[] {
+    return this.desired?.points ?? this.host?.presets ?? [];
+  }
+
+  /** Settle now: skips the Re-route transition, so the Climber shows at once as it settles on its Host. */
+  settleNow(): void {
+    if (this.plant?.definition.habit === 'climber') this.plant.settleNow();
   }
 
   /** Shows the store's state now and follows every change. */
@@ -210,6 +258,9 @@ export class Preview {
     this.building?.abort();
     this.building = null;
     this.made = null;
+    this.applied = null;
+    this.liveHost = undefined;
+    this.overlay.group.visible = false;
     if (this.host) this.setHostScene(null);
   }
 
@@ -218,6 +269,7 @@ export class Preview {
     if (old?.object) this.scene.remove(old.object);
     this.host = host;
     if (host?.object) this.scene.add(host.object);
+    for (const listener of this.hostListeners) listener();
     // The old Host is disposed once the Climber no longer reads it (after setHost, or a fresh Climber).
     if (old) queueMicrotask(() => old.dispose());
   }
@@ -271,6 +323,39 @@ export class Preview {
     }
   }
 
+  /**
+   * The Climber's Host for `state` on the Preview Host `scene`: its objects, the editor's points (or the ones it
+   * brings) and the Clear Zone boxes; undefined when there is nothing (ground cover).
+   */
+  private buildHost(state: EditorState, scene: PreviewHostScene): Host | undefined {
+    const points: readonly AttachmentPoint[] | undefined =
+      state.points === null ? scene.host?.points : state.points.map(({ name, position }) => ({ name, position: [...position] as const }));
+    const clear = [...this.overlay.zones];
+    if (!scene.host && !points?.length && clear.length === 0) return undefined;
+    return { ...scene.host, ...(points?.length && { points }), ...(clear.length && { clear }) };
+  }
+
+  /** The markers and Clear Zone boxes of `state` (on the Preview Host on show). */
+  private syncOverlay(state: EditorState): void {
+    this.overlay.group.visible = true;
+    this.overlay.setPoints(state.points ?? this.host?.presets ?? []);
+    this.overlay.setZones(state.clearZones);
+  }
+
+  /** A Host edit (points, Clear Zones): the Climber's Host takes it in place and a Re-route follows. */
+  private applyHostEdits(plant: Plant, state: EditorState, scene: PreviewHostScene): void {
+    const next = this.buildHost(state, scene);
+    const live = this.liveHost;
+    if (live && next) {
+      live.points = next.points;
+      live.clear = next.clear;
+      plant.hostChanged();
+    } else {
+      this.liveHost = next;
+      plant.setHost(next);
+    }
+  }
+
   private async reconcileOnce(): Promise<void> {
     const state = this.desired;
     if (!state || state.definition.habit !== 'climber') return;
@@ -300,15 +385,22 @@ export class Preview {
       if (ridesChange) this.made = null;
     }
     const host = this.host!;
+    this.syncOverlay(state);
+    const edited = !this.applied || this.applied.points !== state.points || this.applied.clearZones !== state.clearZones;
     // 2. The Climber.
     const plant = this.plant?.definition.habit === 'climber' ? this.plant : null;
     const key = climberKey(state);
     if (plant && this.made && sameKey(this.made.key, key)) {
       if (hostSwitched) {
         // A real Re-route, with its shrink-back/grow-out transition.
-        plant.setHost(host.host);
+        this.liveHost = this.buildHost(state, host);
+        plant.setHost(this.liveHost);
+        this.animateUntil(plant.settled);
+      } else if (edited) {
+        this.applyHostEdits(plant, state, host);
         this.animateUntil(plant.settled);
       }
+      this.applied = { points: state.points, clearZones: state.clearZones };
       this.applyClimberUniforms(state);
       return;
     }
@@ -326,12 +418,13 @@ export class Preview {
     this.building = controller;
     this.buildingKey = key;
     let fresh: Plant<ClimberDefinition>;
+    const liveHost = this.buildHost(state, host);
     try {
       fresh = await createPlantAsync(state.definition as ClimberDefinition, {
         seed: state.seed,
         growth: state.growth,
         season: state.season,
-        host: host.host,
+        host: liveHost,
         mode: state.climberMode,
         ...(state.reach !== null && { reach: state.reach }),
         signal: controller.signal,
@@ -354,6 +447,13 @@ export class Preview {
     const reframe = !this.made || this.made.source !== latest.source || hostSwitched;
     this.swapPlant(fresh);
     this.made = { key, source: latest.source };
+    this.liveHost = liveHost;
+    this.applied = { points: state.points, clearZones: state.clearZones };
+    // Edits made while it was routed follow as a new Host: its Host Watch may have seen the moved boxes already.
+    if (latest.points !== state.points || latest.clearZones !== state.clearZones) {
+      this.liveHost = undefined;
+      this.again = true;
+    }
     this.applyClimberUniforms(latest);
     // With the Demo Host or Tree in view (an own model may be a whole scene: the Climber only).
     if (reframe) this.frame(fresh, host.kind === 'gltf' ? null : host.object);
@@ -367,9 +467,11 @@ export class Preview {
   /** Draws frame after frame until `until` resolves (a Re-route and its transition). */
   private animateUntil(until: Promise<void>): void {
     this.animating++;
+    this.settleButton.hidden = false;
     this.requestRender();
     void until.finally(() => {
       this.animating--;
+      this.settleButton.hidden = this.animating === 0;
       this.requestRender();
     });
   }
@@ -427,6 +529,12 @@ export class Preview {
     this.framed = box;
     if (this.sun.castShadow) this.fitSunShadow();
     for (const listener of this.framedListeners) listener();
+  }
+
+  /** Calls `listener` whenever another Preview Host scene is on show (or none); returns the unsubscribe. */
+  onHostScene(listener: () => void): () => void {
+    this.hostListeners.add(listener);
+    return () => void this.hostListeners.delete(listener);
   }
 
   /** Calls `listener` after every {@link frame}; returns the unsubscribe. */
