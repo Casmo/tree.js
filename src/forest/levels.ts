@@ -105,6 +105,8 @@ export class VariantLevels {
   private readonly listNode: StorageBufferNode<'uint'>;
   private readonly ditherNode: StorageBufferNode<'float'>;
   private readonly countNode = uniform(0, 'uint');
+  /** The farthest level this Variant's trees may draw at (below the Forest's `farthest`), see `cap`. */
+  private readonly capNode = uniform(DetailLevel.Impostor, 'uint');
   private readonly levelOf = new WeakMap<object, DetailLevel>();
   private computeNodes: ComputeNode[];
   /** Bumped whenever the trees change (data, count, capacity): the levels must be selected again. */
@@ -156,6 +158,20 @@ export class VariantLevels {
 
   set count(value: number) {
     this.countNode.value = value;
+    this.version++;
+  }
+
+  /**
+   * The farthest Detail Level this Variant's trees draw at, on top of the Forest's `farthest`: a Dressed
+   * Variant draws Light instead of an Impostor while the Forest's Climber Growth animates (ADR 0032).
+   */
+  get cap(): DetailLevel {
+    return this.capNode.value as DetailLevel;
+  }
+
+  set cap(level: DetailLevel) {
+    if (this.capNode.value === level) return;
+    this.capNode.value = level;
     this.version++;
   }
 
@@ -350,8 +366,9 @@ export class VariantLevels {
             amount.assign(0);
           });
         // Nothing beyond the farthest level that can be drawn (no Impostors yet: Light, not faded).
-        If(level.greaterThanEqual(farthest), () => {
-          level.assign(farthest);
+        const limit = select(farthest.lessThan(this.capNode), farthest, this.capNode);
+        If(level.greaterThanEqual(limit), () => {
+          level.assign(limit);
           amount.assign(0);
         });
         const nearer = float(1).sub(amount);

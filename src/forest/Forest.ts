@@ -439,13 +439,15 @@ export class ForestVariant {
     this.impostor = new VariantImpostor({
       definition: this.definition,
       sources: { wood: this.woodSource, leaves: this.leafSource },
-      bounds: impostorBounds([this.data.wood, this.data.leaves]),
+      bounds: impostorBounds([this.data.wood, this.data.leaves, ...(this.climber ? [this.climber.data.wood, this.climber.data.leaves] : [])]),
       atlas: settings.impostorAtlas,
       name: `forest impostor ${this.index}`,
       textures: this.textures,
       features: features ? { nodes: features, crown: this.data.crown } : null,
       wind: { source: this.wind, response: this.windResponse },
       innerGlow: this.glowUniforms && { strength: this.glowUniforms, crown: this.data.crown },
+      // A Dressed Variant's Climber is baked in at the Climber Growth of the bake (ADR 0032).
+      climber: this.climber && { definition: this.climber.definition, data: this.climber.data, growth: () => this.forest.climberGrowth },
     });
     levels.setLevel(DetailLevel.Impostor, [this.impostor.part]);
     this.forest.addShaderHookTargets([impostorHookTarget(this.impostor.part.material as MeshStandardNodeMaterial)]);
@@ -620,7 +622,7 @@ export class Forest extends ShaderHookedGroup {
     this.tallestTrunk = Math.max(...this.variants.map((v) => trunkHeight(v.data.skeleton)));
     const lod = this.resolveLod(options.lod);
     this.detailLevels = lod
-      ? new ForestLod(lod, { object: this, variants: this.variants, texturesReady: this.ready, features: this.features.nodes })
+      ? new ForestLod(lod, { object: this, variants: this.variants, texturesReady: this.ready, features: this.features.nodes, climberGrowth: () => this.climberGrowth })
       : null;
     this.lodReady = this.detailLevels?.ready ?? Promise.resolve();
 
@@ -772,7 +774,10 @@ export class Forest extends ShaderHookedGroup {
   }
 
   set climberGrowth(value: number) {
-    this.climberGrowthUniform.value = clampGrowth(value);
+    const growth = clampGrowth(value);
+    if (growth === this.climberGrowthUniform.value) return;
+    this.climberGrowthUniform.value = growth;
+    this.detailLevels?.climberGrowthChanged();
   }
 
   /** Season of the whole forest: setting it sets every tree's Season (and that of trees planted later). */

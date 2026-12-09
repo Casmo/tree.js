@@ -1,6 +1,6 @@
 // Forests of every Habit (ADR 0032): Shrub Forests, and Forests dressed with a Climber.
 import { describe, expect, it, vi } from 'vitest';
-import { InstancedMesh, Mesh, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { InstancedMesh, Mesh, PerspectiveCamera, type MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { createForest, createPlant, DefinitionError, DetailLevel, hashPlantData, type Forest, type ForestOptions, type ForestPlacement, type PlantDefinitionInput, type PlantShaderHook } from '../src/index';
 
 /** A small rose-like Shrub: a clump of thin arching Stems carrying two branch levels. */
@@ -233,5 +233,104 @@ describe('Dressed Variants at the Light level', () => {
     expect(triangles(climberMeshes(thinned, index, 'light'))).toBeLessThan(triangles(climberMeshes(kept, index, 'light')));
     // Full is not touched.
     expect(triangles(climberMeshes(thinned, index, 'full'))).toBe(triangles(climberMeshes(kept, index, 'full')));
+  });
+});
+
+/** The bake renders, per Variant in order: the tree layer and the wood layer (target channel names and meshes). */
+function bakes(renderer: ReturnType<typeof fakeRenderer>, from = 0) {
+  const targets = renderer.setRenderTarget.mock.calls.map(([t]) => t).filter((t) => t) as { textures: { name: string }[] }[];
+  const renders = renderer.render.mock.calls.slice(from).map(([scene], i) => ({
+    channels: targets[from + i]!.textures.map((t) => t.name),
+    meshes: (scene as { children: InstancedMesh[] }).children,
+  }));
+  const variants: (typeof renders)[] = [];
+  for (let i = 0; i < renders.length; i += 2) variants.push(renders.slice(i, i + 2));
+  return variants;
+}
+
+/** Draws every Detail Level mesh once in frame `frame` (their onBeforeRender), as the renderer would. */
+function drawFrame(forest: Forest, renderer: ReturnType<typeof fakeRenderer>, frame: number): void {
+  renderer.info.frame = frame;
+  for (const mesh of levelMeshes(forest)) (mesh.onBeforeRender as (...args: unknown[]) => void)(renderer, {}, new PerspectiveCamera(), mesh.geometry, mesh.material, null);
+}
+
+/** The largest distance of a geometry's vertices from the origin. */
+function extent(geometry: { getAttribute(name: string): { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number } }): number {
+  const position = geometry.getAttribute('position');
+  let max = 0;
+  for (let i = 0; i < position.count; i++) max = Math.max(max, Math.hypot(position.getX(i), position.getY(i), position.getZ(i)));
+  return max;
+}
+
+describe('Dressed Variants as Impostors', () => {
+  const lod = { light: 10, impostor: 40, impostorAtlas: { frames: 4, size: 256 } };
+
+  it('bake the Climber in, its Strands with the wood and its leaves with the leaves, and which plant drew each texel', async () => {
+    const forest = dressed({ lod });
+    const renderer = await drawn(forest);
+    bakes(renderer).forEach(([tree, wood], i) => {
+      const climber = forest.variants[i]!.climber;
+      if (climber) {
+        expect(tree!.channels).toEqual(['output', 'normal', 'season', 'climber']);
+        expect(tree!.meshes).toHaveLength(4); // wood, leaves, Strands, Climber leaves
+        expect(wood!.meshes).toHaveLength(2); // wood, Strands
+      } else {
+        expect(tree!.channels).toEqual(['output', 'normal', 'season']);
+        expect(tree!.meshes).toHaveLength(2);
+        expect(wood!.meshes).toHaveLength(1);
+      }
+    });
+  });
+
+  it('are baked at the current Climber Growth', async () => {
+    const grown = bakes(await drawn(dressed({ lod })));
+    const young = bakes(await drawn(dressed({ lod, climberGrowth: 0.3 })));
+    const index = dressed().variants.findIndex((v) => v.climber);
+    const strands = (variants: ReturnType<typeof bakes>) => variants[index]![0]!.meshes[2]!.geometry;
+    expect(extent(strands(young))).toBeLessThan(extent(strands(grown)));
+    // The tree itself is baked fully grown, as always.
+    expect(extent(young[index]![0]!.meshes[0]!.geometry)).toBe(extent(grown[index]![0]!.meshes[0]!.geometry));
+  });
+
+  it('keep dressed far Plants at Light while Climber Growth animates, and rebake lazily once it settles', async () => {
+    const renderer = fakeRenderer(1);
+    const forest = dressed({ lod });
+    await drawn(forest, renderer);
+    const first = renderer.render.mock.calls.length;
+    expect(first).toBe(8);
+    const caps = () => forest.variants.map((v) => v.levels!.cap);
+    const dressedOnes = forest.variants.map((v) => v.climber !== null);
+    expect(caps().every((c) => c === DetailLevel.Impostor)).toBe(true);
+
+    // Animating: a change every frame. Dressed Variants stay at Light, nothing is rebaked.
+    for (let frame = 2; frame <= 4; frame++) {
+      forest.climberGrowth = 0.2 * frame;
+      expect(caps()).toEqual(dressedOnes.map((d) => (d ? DetailLevel.Light : DetailLevel.Impostor)));
+      drawFrame(forest, renderer, frame);
+      await settled(Promise.resolve());
+      expect(renderer.render.mock.calls.length).toBe(first);
+    }
+    // A frame without a change: settled. Each Dressed Variant is rebaked once, at the new Climber Growth.
+    drawFrame(forest, renderer, 5);
+    await settled(Promise.resolve());
+    expect(renderer.render.mock.calls.length).toBe(first + 2 * 2);
+    expect(bakes(renderer, first)).toHaveLength(2);
+    expect(caps().every((c) => c === DetailLevel.Impostor)).toBe(true);
+    drawFrame(forest, renderer, 6);
+    drawFrame(forest, renderer, 7);
+    await settled(Promise.resolve());
+    expect(renderer.render.mock.calls.length).toBe(first + 4);
+  });
+
+  it('do not rebake on a Forest without Dressed Variants', async () => {
+    const renderer = fakeRenderer(1);
+    const forest = createForest(tree, placements, { variants: 2, lod });
+    await drawn(forest, renderer);
+    forest.climberGrowth = 0.4;
+    drawFrame(forest, renderer, 2);
+    drawFrame(forest, renderer, 3);
+    await settled(Promise.resolve());
+    expect(renderer.render).toHaveBeenCalledTimes(4);
+    expect(forest.variants.every((v) => v.levels!.cap === DetailLevel.Impostor)).toBe(true);
   });
 });

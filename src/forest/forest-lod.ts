@@ -18,6 +18,8 @@ export interface ForestLodHost {
   readonly texturesReady: Promise<void>;
   /** The Forest's live Material Feature uniforms (the Impostor cards use them too). */
   readonly features: MaterialFeatureNodes | null;
+  /** The Forest's Climber Growth now (Dressed Variants' Impostors are baked at it). */
+  climberGrowth(): number;
 }
 
 /**
@@ -40,6 +42,14 @@ export class ForestLod {
   private backend: 'unknown' | 'webgpu' | 'webgl' = 'unknown';
   private resolveReady: () => void = () => {};
   private disposed = false;
+  /** The Climber Growth changed and the Dressed Variants' Impostors wait for it to settle (ADR 0032). */
+  private climberPending = false;
+  /** The Climber Growth changed since the last frame (it is still animating). */
+  private climberMoved = false;
+  /** The frame the Detail Levels were last drawn in. */
+  private frame: number | null = null;
+  /** The first bake is done (later bakes are rebakes of Dressed Variants). */
+  private baked = false;
 
   constructor(
     settings: ForestLodSettings,
@@ -123,6 +133,19 @@ export class ForestLod {
     return counts;
   }
 
+  /**
+   * The Forest's Climber Growth changed (ADR 0032): while it animates the Dressed Variants' far trees draw
+   * Light; once a frame passes without a change their Impostors are rebaked (lazily, once per Variant) at
+   * the new Climber Growth, and then drawn again.
+   */
+  climberGrowthChanged(): void {
+    const dressed = this.host.variants.filter((v) => v.climber);
+    if (dressed.length === 0) return;
+    this.climberPending = true;
+    this.climberMoved = true;
+    for (const variant of dressed) if (variant.levels) variant.levels.cap = DetailLevel.Light;
+  }
+
   /** Stops what is pending (the Detail Level meshes, the bake) and resolves `ready`: nothing is left to wait for. */
   dispose(): void {
     this.disposed = true;
@@ -134,7 +157,10 @@ export class ForestLod {
     const setupMesh = (mesh: Mesh) => {
       mesh.onBeforeRender = (renderer, scene, camera) => this.select(webgpuRenderer(renderer), scene, camera);
     };
-    for (const variant of this.host.variants) variant.enableDetailLevels(this.uniforms, this.settings, setupMesh, this.host.features);
+    for (const variant of this.host.variants) {
+      variant.enableDetailLevels(this.uniforms, this.settings, setupMesh, this.host.features);
+      if (this.climberPending && variant.climber) variant.levels!.cap = DetailLevel.Light;
+    }
   }
 
   /**
@@ -148,6 +174,7 @@ export class ForestLod {
       if (this.disposed) return;
       for (const variant of this.host.variants) variant.impostor!.bake(renderer);
       this.uniforms.farthest.value = DetailLevel.Impostor;
+      this.baked = true;
     } catch (error) {
       console.error('tree.js: baking the Forest Impostors failed; far trees draw Light.', error);
     } finally {
@@ -156,10 +183,41 @@ export class ForestLod {
   }
 
   /**
+   * Once per frame: when the Climber Growth changed but not since the last frame (it has settled), rebakes
+   * the Dressed Variants' Impostors that show another Climber Growth (after this render, as the first bake),
+   * then lets their far trees draw as Impostors again.
+   */
+  private settleClimberGrowth(renderer: Renderer): void {
+    const frame = (renderer.info as { frame?: number } | undefined)?.frame ?? null;
+    if (frame === this.frame) return;
+    this.frame = frame;
+    if (!this.climberPending || !this.baked) return;
+    if (this.climberMoved) {
+      this.climberMoved = false;
+      return;
+    }
+    this.climberPending = false;
+    queueMicrotask(() => {
+      if (this.disposed || this.climberPending) return;
+      try {
+        for (const variant of this.host.variants) {
+          const impostor = variant.impostor;
+          if (!variant.climber || !impostor || !variant.levels) continue;
+          if (impostor.bakedClimberGrowth !== this.host.climberGrowth()) impostor.bake(renderer);
+          variant.levels.cap = DetailLevel.Impostor;
+        }
+      } catch (error) {
+        console.error('tree.js: rebaking the dressed Forest Impostors failed; their far trees draw Light.', error);
+      }
+    });
+  }
+
+  /**
    * Before a Detail Level mesh is drawn: the first time in a frame, picks every tree's level for the
    * camera that picks the levels, on the GPU (shadow passes and other cameras reuse that frame's levels).
    */
   private select(renderer: Renderer, scene: Scene | null, camera: Camera | null): void {
+    this.settleClimberGrowth(renderer);
     const levels = this.host.variants.map((v) => v.levels!);
     this.selection.prepare(renderer, scene, camera, this.settings.camera, this.host.object, levels);
   }
