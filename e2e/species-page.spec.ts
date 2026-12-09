@@ -12,6 +12,7 @@ const SITE = 'https://example.test/tree.js/';
 interface SpeciesData {
   id: string;
   name: string;
+  habit: 'tree' | 'climber' | 'shrub';
   scientificName: string;
   description: string;
 }
@@ -41,12 +42,23 @@ test.describe('the static HTML, before any JS runs', () => {
       await expect(page.locator('.species-scientific')).toHaveText(species.scientificName);
       await expect(page.locator('.species-description')).toHaveText(species.description);
       await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', species.description);
-      await expect(page.locator('.species-facts dt')).toHaveText(['Form', 'Leaf Type', 'Bark Type', 'Fruit Type']);
+      // A Tree's first fact is its Form, a Climber's how it climbs, a Shrub's its Habit.
+      const first = { tree: 'Form', climber: 'How it climbs', shrub: 'Habit' }[species.habit];
+      await expect(page.locator('.species-facts dt')).toHaveText([first, 'Leaf Type', 'Bark Type', 'Fruit Type']);
       await expect(page.locator('.species-image')).toHaveAttribute('src', `../thumbnails/${species.id}-realistic.jpg`);
       await expect(page.locator('.species-image')).toHaveAttribute('alt', `${species.name} in the Realistic Style`);
       await expect(page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]')).toHaveText('Plants');
     });
   }
+
+  test("a Climber's page says how it climbs, and its snippet grows it over a wall", async ({ page }) => {
+    await serveStatic(page, { [SITE]: dist });
+    for (const [id, climbs] of [['common-ivy', 'Clings'], ['chinese-wisteria', 'Twines'], ['climbing-rose', 'Scrambles']]) {
+      await page.goto(`${SITE}plants/${id}/`);
+      await expect(page.locator('.species-facts div').first()).toHaveText(`How it climbs${climbs}`);
+    }
+    await expect(snippet(page)).toContainText('createPlant(realistic.apply(climbingRose), { seed: 1, host: { objects: [wall] } });');
+  });
 
   test('the facts and the snippet are in the HTML', async ({ page }) => {
     await serveStatic(page, { [SITE]: dist });
