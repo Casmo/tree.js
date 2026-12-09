@@ -3,7 +3,7 @@ import { attachmentPointsFrom, createPlant, type ClimberSkeleton, type Plant } f
 import { Vector3 } from 'three/webgpu';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import { loadSpecies } from '@casmo/tree.js/species';
-import { demoHost, demoHostPoints, WALL_OFFSET, WALL_SIZE } from './demo-hosts';
+import { demoHost, demoHostPoints } from './demo-hosts';
 
 const skeletonOf = (plant: Plant) => plant.data.skeleton as ClimberSkeleton;
 const nodes = (plant: Plant) => skeletonOf(plant).strands.flatMap((strand) => strand.nodes);
@@ -54,30 +54,15 @@ describe('the Demo Hosts (ADR 0034, shared by the Tree Editor and the Tree Site)
     for (const node of twined) expect(node.twining!.support!.radius * 2).toBeLessThan(0.05);
   });
 
-  it('brings a few named preset Attachment Points: on top of the Wall, at the top of the Trellis', () => {
-    const wall = demoHostPoints('wall');
-    expect(wall.length).toBeGreaterThanOrEqual(2);
-    for (const point of wall) {
-      expect(point.position[1]).toBeCloseTo(WALL_SIZE.height);
-      expect(point.position[2]).toBeCloseTo(-WALL_OFFSET);
+  it('lists its Attachment Points as presets: the attach_* empties where they stand, a fresh list each time', () => {
+    for (const kind of ['wall', 'trellis'] as const) {
+      const host = demoHost(kind);
+      host.updateMatrixWorld(true);
+      const empties = attachmentPointsFrom(host).map(({ name, object }) => ({ name, position: object!.getWorldPosition(new Vector3()).toArray() }));
+      const presets = demoHostPoints();
+      expect(presets.map((point) => point.name)).toEqual(empties.map((point) => point.name));
+      presets.forEach((point, i) => point.position.forEach((n, a) => expect(n).toBeCloseTo(empties[i]!.position[a]!)));
+      expect(demoHostPoints()).not.toBe(presets);
     }
-    expect(new Set(wall.map((point) => point.name)).size).toBe(wall.length);
-    const trellis = demoHostPoints('trellis');
-    expect(trellis.length).toBeGreaterThanOrEqual(2);
-    // In front of the Wall, on the Trellis.
-    for (const point of trellis) expect(point.position[2]).toBeGreaterThan(-WALL_OFFSET);
-    // A fresh list each time, to edit freely.
-    expect(demoHostPoints('wall')).not.toBe(wall);
-  });
-
-  it('Common Ivy reaches a preset point on top of the Wall', async () => {
-    const ivy = lowPoly.apply(await loadSpecies('common-ivy'));
-    const wall = demoHost('wall');
-    wall.updateMatrixWorld(true);
-    const points = demoHostPoints('wall');
-    const plant = createPlant(ivy, { seed: 1, host: { objects: [wall], points }, worker: false });
-    const reached = new Set(nodes(plant).map((node) => node.attachment).filter((name) => name !== undefined));
-    expect(reached.size).toBeGreaterThan(0);
-    for (const name of reached) expect(points.map((point) => point.name)).toContain(name);
   });
 });

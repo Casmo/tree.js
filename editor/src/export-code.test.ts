@@ -116,8 +116,8 @@ describe('Copy code snippet', () => {
     it("three.js: the Host's Attachment Points (the Demo Host's presets until edited) and Clear Zones", async () => {
       const presets = plantCodeSnippet(await climber(), 'three');
       expect(presets).toContain('  objects: [wall],');
-      expect(presets).toContain("    { name: 'left', position: [-0.9, 1.8, -0.1] },");
-      expect(presets).toContain("    { name: 'middle', position: [0, 1.8, -0.1] },");
+      expect(presets).toContain("    { name: 'top-1', position: [-1.2, 1.8, -0.1] },");
+      expect(presets).toContain("    { name: 'top-3', position: [0, 1.8, -0.1] },");
       expect(presets).not.toContain('clear');
       const edited = plantCodeSnippet(
         await climber({
@@ -128,7 +128,7 @@ describe('Copy code snippet', () => {
       );
       expect(edited).toContain("import * as THREE from 'three/webgpu';");
       expect(edited).toContain(`    { name: "Tom's nail", position: [0.123, 1.2, -0.1] },`);
-      expect(edited).not.toContain("'left'");
+      expect(edited).not.toContain("'top-1'");
       expect(edited).toContain('  clear: [clearZone([0, 1, -0.05], [0.6, 0.8, 0.4])],');
       expect(edited).toMatch(/^function clearZone\(position: \[number, number, number\], size: \[number, number, number\]\)/m);
       // No points at all: none written.

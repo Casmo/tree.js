@@ -335,11 +335,10 @@ export class Preview {
    * brings) and the Clear Zone boxes; undefined when there is nothing (ground cover).
    */
   private buildHost(state: EditorState, scene: PreviewHostScene): Host | undefined {
-    const points: readonly AttachmentPoint[] | undefined =
-      state.points === null ? scene.host?.points : state.points.map(({ name, position }) => ({ name, position: [...position] as const }));
+    const points: AttachmentPoint[] = (state.points ?? scene.presets).map(({ name, position }) => ({ name, position: [...position] as const }));
     const clear = [...this.overlay.zones];
-    if (!scene.host && !points?.length && clear.length === 0) return undefined;
-    return { ...scene.host, ...(points?.length && { points }), ...(clear.length && { clear }) };
+    if (!scene.host && points.length === 0 && clear.length === 0) return undefined;
+    return { ...scene.host, ...(points.length && { points }), ...(clear.length && { clear }) };
   }
 
   /** The markers and Clear Zone boxes of `state` (on the Preview Host on show). */

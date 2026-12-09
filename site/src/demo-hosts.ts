@@ -63,14 +63,10 @@ export function demoHost(kind: DemoHostKind): THREE.Group {
 }
 
 /**
- * A Demo Host's preset Attachment Points (ADR 0038), in the space around the Rooting Point: three on top of the
- * Wall's front edge, or three at the top of the Trellis. A fresh list each call.
+ * The Demo Hosts' Attachment Points as presets (ADR 0038): the `attach_top-*` empties on the Wall's top (both Demo
+ * Hosts have them) as `{ name, position }` around the Rooting Point, named as `attachmentPointsFrom` names them. A
+ * fresh list each call.
  */
-export function demoHostPoints(kind: DemoHostKind): (AttachmentPoint & { position: [number, number, number] })[] {
-  const [y, z] = kind === 'wall' ? [WALL_SIZE.height, -WALL_OFFSET] : [1.7, -WALL_OFFSET + 0.06];
-  return [
-    { name: 'left', position: [-0.9, y, z] },
-    { name: 'middle', position: [0, y, z] },
-    { name: 'right', position: [0.9, y, z] },
-  ];
+export function demoHostPoints(): (AttachmentPoint & { position: [number, number, number] })[] {
+  return TOP_POINTS.map((x, i) => ({ name: `top-${i + 1}`, position: [x, WALL_SIZE.height, -WALL_OFFSET] }));
 }

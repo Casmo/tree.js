@@ -41,7 +41,7 @@ const quoted = (text: string): string => (text.includes("'") ? JSON.stringify(te
 function pointsOf(state: CodeSnippetState): readonly EditorPoint[] | null {
   if (state.points) return state.points;
   const kind = state.previewHost ?? 'wall';
-  return kind === 'wall' || kind === 'trellis' ? demoHostPoints(kind) : kind === 'gltf' ? null : [];
+  return kind === 'wall' || kind === 'trellis' ? demoHostPoints() : kind === 'gltf' ? null : [];
 }
 
 /** The `host` object literal: its objects (an expression, or none), points and Clear Zones. */

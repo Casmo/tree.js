@@ -46,7 +46,7 @@ export async function previewHostScene(kind: PreviewHostKind, style: StyleName):
     case 'wall':
     case 'trellis': {
       const object = demoHost(kind);
-      return { kind, object, host: { objects: [object] }, presets: demoHostPoints(kind), tree: null, style: null, dispose: () => disposeObject(object) };
+      return { kind, object, host: { objects: [object] }, presets: demoHostPoints(), tree: null, style: null, dispose: () => disposeObject(object) };
     }
     case 'tree': {
       const oak = await loadStart(`oak/${style}`);

@@ -93,18 +93,20 @@ test('Attachment Points: presets, a click on the Host and in the air, a name, th
   await expect(page.locator('#panel-host')).toBeVisible();
   // The Wall brings its preset points, on top of it.
   expect(start.state.points).toBeNull();
-  expect(start.points.map((point) => point.name)).toEqual(['left', 'middle', 'right']);
-  await expect(page.getByLabel('Attachment Point 1 name')).toHaveValue('left');
+  expect(start.points.map((point) => point.name)).toEqual(['top-1', 'top-2', 'top-3', 'top-4', 'top-5']);
+  await expect(page.getByLabel('Attachment Point 1 name')).toHaveValue('top-1');
   const reroutes = await watchReroutes(page);
   let count = 0;
-  /** Waits for the Re-route of an edit: the same Climber (not a fresh one), with a transition, and a new shape. */
-  const rerouted = async (before: { uuid?: string; shape: string }) => {
+  /** Waits for the Re-route of an edit: the same Climber (not a fresh one), with a transition (and a new shape). */
+  const rerouted = async (before: { uuid?: string; shape: string }, reshaped = true) => {
     const seen = await reroutes.next(count);
     count = seen.length;
     expect(seen.every(Boolean)).toBe(true);
     const after = await waitForEditor(page);
     expect(after.uuid).toBe(before.uuid);
-    expect(after.shape).not.toBe(before.shape);
+    if (reshaped) expect(after.shape).not.toBe(before.shape);
+    // The Climber's Host holds the points as listed.
+    expect(await page.evaluate(() => window.treeEditor.preview!.liveHost!.points!.map((point) => point.name))).toEqual(after.points.map((point) => point.name));
     return after;
   };
 
@@ -114,54 +116,55 @@ test('Attachment Points: presets, a click on the Host and in the air, a name, th
   const onWall = await screenOf(page, [-0.6, 0.6, -0.1]);
   await page.mouse.click(onWall.x, onWall.y);
   const added = await rerouted(start);
-  expect(added.state.points).toHaveLength(4);
-  const point = added.state.points![3]!;
+  expect(added.state.points).toHaveLength(6);
+  const point = added.state.points![5]!;
   expect(point.name).toBe('point 1');
   expect(point.position[2]).toBeCloseTo(-0.1, 2);
   expect(point.position[0]).toBeCloseTo(-0.6, 1);
   expect(point.position[1]).toBeCloseTo(0.6, 1);
 
   // A name.
-  await page.getByLabel('Attachment Point 4 name').fill('nail');
-  await page.getByLabel('Attachment Point 4 name').press('Enter');
-  await expect.poll(async () => (await waitForEditor(page)).state.points?.[3]?.name).toBe('nail');
+  await page.getByLabel('Attachment Point 6 name').fill('nail');
+  await page.getByLabel('Attachment Point 6 name').press('Enter');
+  await expect.poll(async () => (await waitForEditor(page)).state.points?.[5]?.name).toBe('nail');
 
   // Typed where it is.
   const named = await waitForEditor(page);
-  await page.getByLabel('Attachment Point 4 y').fill('1.2');
-  await page.getByLabel('Attachment Point 4 y').press('Enter');
+  await page.getByLabel('Attachment Point 6 y').fill('1.2');
+  await page.getByLabel('Attachment Point 6 y').press('Enter');
   const typed = await rerouted(named);
-  expect(typed.state.points![3]).toEqual({ name: 'nail', position: [point.position[0], 1.2, point.position[2]] });
+  expect(typed.state.points![5]).toEqual({ name: 'nail', position: [point.position[0], 1.2, point.position[2]] });
 
   // The gizmo (on the point just added): drag its centre handle sideways.
   await expect(page.getByRole('button', { name: 'Move Attachment Point nail with the gizmo' })).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  const handle = await screenOf(page, typed.state.points![3]!.position);
+  const handle = await screenOf(page, typed.state.points![5]!.position);
   await page.mouse.move(handle.x, handle.y);
   await page.mouse.down();
   await page.mouse.move(handle.x + 30, handle.y, { steps: 5 });
   await page.mouse.move(handle.x + 60, handle.y, { steps: 5 });
   await page.mouse.up();
   const dragged = await rerouted(typed);
-  expect(dragged.state.points![3]!.name).toBe('nail');
-  expect(dragged.state.points![3]!.position[0]).toBeGreaterThan(typed.state.points![3]!.position[0] + 0.1);
+  expect(dragged.state.points![5]!.name).toBe('nail');
+  expect(dragged.state.points![5]!.position[0]).toBeGreaterThan(typed.state.points![5]!.position[0] + 0.1);
   await page.getByRole('button', { name: 'Move Attachment Point nail with the gizmo' }).click();
 
   // In the air: above the Wall, nothing of the Host under the pointer.
   await page.getByRole('button', { name: 'Add point' }).click();
   const air = await screenOf(page, [0.8, 2.6, 0.4]);
   await page.mouse.click(air.x, air.y);
-  const inAir = await rerouted(dragged);
-  expect(inAir.state.points).toHaveLength(5);
-  expect(inAir.state.points![4]!.name).toBe('point 1');
-  expect(inAir.state.points![4]!.position[1]).toBeGreaterThan(1.9);
+  // (no Strand may come near it: the Climber need not change)
+  const inAir = await rerouted(dragged, false);
+  expect(inAir.state.points).toHaveLength(7);
+  expect(inAir.state.points![6]!.name).toBe('point 1');
+  expect(inAir.state.points![6]!.position[1]).toBeGreaterThan(1.9);
 
   // A preset can be removed.
-  await page.getByRole('button', { name: 'Remove Attachment Point left' }).click();
+  await page.getByRole('button', { name: 'Remove Attachment Point top-1' }).click();
   const removed = await rerouted(inAir);
-  expect(removed.state.points!.map((p) => p.name)).toEqual(['middle', 'right', 'nail', 'point 1']);
+  expect(removed.state.points!.map((p) => p.name)).toEqual(['top-2', 'top-3', 'top-4', 'top-5', 'nail', 'point 1']);
   // The Definition holds none of it.
-  expect(JSON.stringify(removed.state.definition)).not.toMatch(/nail|middle|points/);
+  expect(JSON.stringify(removed.state.definition)).not.toMatch(/nail|top-2|points/);
 });
 
 test('Clear Zones: add, size, move and remove a box; the Climber stops at it; Settle now skips the transition', async ({ page }) => {
@@ -222,20 +225,20 @@ test('points and Clear Zones survive a reload and are in the exported host snipp
   test.setTimeout(180_000);
   await page.goto('/editor/?start=common-ivy/low-poly&seed=2');
   await waitForEditor(page);
-  await page.getByRole('button', { name: 'Remove Attachment Point middle' }).click();
+  await page.getByRole('button', { name: 'Remove Attachment Point top-3' }).click();
   await page.getByLabel('Attachment Point 1 name').fill('hook');
   await page.getByLabel('Attachment Point 1 name').press('Enter');
   await page.getByRole('button', { name: 'Add Clear Zone' }).click();
   await page.getByLabel('Clear Zone 1 y').fill('1.5');
   await page.getByLabel('Clear Zone 1 y').press('Enter');
   const edited = await waitForEditor(page);
-  expect(edited.state.points!.map((p) => p.name)).toEqual(['hook', 'right']);
+  expect(edited.state.points!.map((p) => p.name)).toEqual(['hook', 'top-2', 'top-4', 'top-5']);
   expect(edited.state.clearZones[0]!.position[1]).toBe(1.5);
 
   const code = page.locator('#export-code');
-  await expect(code).toHaveValue(/\{ name: 'hook', position: \[-0\.9, 1\.8, -0\.1\] \},/);
+  await expect(code).toHaveValue(/\{ name: 'hook', position: \[-1\.2, 1\.8, -0\.1\] \},/);
   await expect(code).toHaveValue(/clear: \[clearZone\(\[[-\d., ]+\], \[0\.6, 0\.6, 0\.6\]\)\]/);
-  await expect(code).not.toHaveValue(/'middle'/);
+  await expect(code).not.toHaveValue(/'top-3'/);
 
   await page.reload();
   const reloaded = await waitForEditor(page);
