@@ -106,6 +106,23 @@ describe('Re-route on a Host change (ADR 0030)', () => {
     expect(hash(plant)).toBe(fresh(zoned, { seed: 2 }));
   });
 
+  it('follows an Attachment Point that moves with its object', async () => {
+    const bracket = new Group();
+    bracket.position.set(0.8, 1.6, -0.125);
+    const { world, host, plant } = scene();
+    world.add(bracket);
+    const pointed: Host = { ...host, points: [{ name: 'nail', position: [0, 0, 0], object: bracket }] };
+    plant.setHost(pointed);
+    await plant.settled;
+    const before = hash(plant);
+    bracket.position.set(-0.6, 2, -0.125);
+    frame(plant);
+    expect(plant.rerouting).toBe(true);
+    await plant.settled;
+    expect(hash(plant)).not.toBe(before);
+    expect(hash(plant)).toBe(fresh(pointed, { seed: 2 }));
+  });
+
   it('coalesces overlapping changes into one follow-up and settles on the last Host state', async () => {
     const { wall: w, host, plant } = scene();
     frame(plant);
@@ -155,6 +172,12 @@ describe('Re-route on a Host change (ADR 0030)', () => {
     tree.growth = 0.3;
     frame(plant);
     expect(plant.rerouting).toBe(false);
+
+    // The Tree moves against the Climber: a plain Host change.
+    tree.position.x += 0.2;
+    frame(plant);
+    await plant.settled;
+    expect(hash(plant)).toBe(hashPlantData(createPlant(ivy, { seed: 3, host }).data));
 
     tree.replaceData(generatePlant(parseDefinition(oak()), 7));
     frame(plant);
