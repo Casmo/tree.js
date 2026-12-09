@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3, type Object3D } from 'three/webgpu';
+import { Box3, BoxGeometry, BufferAttribute, Mesh, MeshBasicMaterial, Vector3, type Object3D } from 'three/webgpu';
 import { bakePlant, createPlant, createTree, type ClimberDefinitionInput } from '../src/index';
 import { loadSpecies } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
@@ -94,3 +94,59 @@ describe('bakePlant: the root', () => {
     expect(host(rider)).toMatchObject({ host: 'tree', hostGrowth: 0.7 });
   });
 });
+
+/** The world-space bounds of what a group draws. */
+const boundsOf = (object: Object3D) => {
+  object.updateWorldMatrix(true, true);
+  return new Box3().setFromObject(object);
+};
+
+describe('bakePlant: Climbers and their Host', () => {
+  it('bakes a Climber in its own space, lined up with the live one, without Host meshes', () => {
+    const host = wall();
+    const plant = createPlant(ivy, { seed: 11, host: { objects: [host] } });
+    plant.position.set(1, 0, 2);
+    const baked = bakePlant(plant);
+    expect(baked.children.every((c) => c instanceof Mesh && c.name !== host.name && c.geometry !== host.geometry)).toBe(true);
+    // Placed where the live Climber stands, the bake covers what the live one draws.
+    baked.position.copy(plant.position);
+    const strands = baked.getObjectByName('strands')!;
+    plant.updateMatrixWorld(true);
+    const live = new Box3().setFromBufferAttribute(new BufferAttribute(plant.data.wood.positions, 3)).applyMatrix4(plant.matrixWorld);
+    expectBoxClose(boundsOf(strands), live);
+  });
+
+  it('carries the Climbers riding a Tree as named child groups where they stand, and climbers: false drops them', () => {
+    const tree = hostTree();
+    const rider = createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    const baked = bakePlant(tree);
+    const group = baked.getObjectByName('Test Ivy')!;
+    expect(group.parent).toBe(baked);
+    expect(parts(group)).toMatchObject({ strands: 'wood', climberLeaves: 'leaves' });
+    expect(group.userData).toMatchObject({ habit: 'climber', host: 'tree', hostGrowth: 1 });
+    // Placed where the live Tree stands, the riding ivy sits where the live (and the separately baked) Climber is.
+    baked.position.copy(tree.position);
+    expectBoxClose(boundsOf(group), boundsOf(bakePlant(rider)));
+    expect(baked.getObjectByName('leaves')!.parent).toBe(baked);
+
+    expect(bakePlant(tree, { climbers: false }).getObjectByName('Test Ivy')).toBeUndefined();
+    rider.dispose();
+    expect(bakePlant(tree).getObjectByName('Test Ivy')).toBeUndefined();
+  });
+
+  it("bakes a riding Climber's Host Growth away: a young Tree carries young ivy, at the Tree's baked Growth", () => {
+    const tree = hostTree();
+    createPlant(ivy, { seed: 1, host: { objects: [tree] } });
+    const young = bakePlant(tree, { growth: 0.4 }).getObjectByName('Test Ivy')!;
+    expect(young.userData).toMatchObject({ hostGrowth: 0.4, growth: 1 });
+    const full = bakePlant(tree).getObjectByName('Test Ivy')!;
+    const height = (o: Object3D) => boundsOf(o).getSize(new Vector3()).y;
+    expect(height(young)).toBeLessThan(height(full) * 0.8);
+  });
+});
+
+function expectBoxClose(actual: Box3, expected: Box3) {
+  for (const key of ['min', 'max'] as const) {
+    for (const axis of ['x', 'y', 'z'] as const) expect(actual[key][axis]).toBeCloseTo(expected[key][axis], 3);
+  }
+}
