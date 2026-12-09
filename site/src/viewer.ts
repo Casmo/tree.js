@@ -1,15 +1,17 @@
-// The Viewer on a Species Page: one live tree on WebGPURenderer (WebGL2 fallback built in), orbit
+// The Viewer on a Species Page: one live plant on WebGPURenderer (WebGL2 fallback built in), orbit
 // and zoom, a slow auto-rotate until the visitor first touches it. `show(state)` brings it up to date:
-// a new Style or Seed regenerates the tree; Growth, Season, Time of Day, Wind, Fruit and Snow Cover
-// only write live properties and uniforms. Drawn on demand (one frame per change) except while it
-// auto-rotates, the camera glides or the tree sways in the Wind.
+// a new Style or Seed regenerates the plant, and so does a Climber's Host or Climber Mode (a Climber is
+// grown afresh over the Wall, the Trellis or a Catalogue Oak, ADR 0034: no live Re-route); Growth, Season,
+// Time of Day, Wind, Fruit, Flowers and Snow Cover only write live properties and uniforms. Drawn on demand
+// (one frame per change) except while it auto-rotates, the camera glides or the plant sways in the Wind.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createTree, loadStyle, Wind, type Plant } from '@casmo/tree.js';
+import { createPlantAsync, loadStyle, Wind, type Habit, type Plant } from '@casmo/tree.js';
 import { loadSpecies } from '@casmo/tree.js/species';
 import { Snow, snowCoverHooks } from '@casmo/tree.js/weather';
 import { gpuBackend, type GpuBackend } from './browser';
 import { timeOfDay } from './time-of-day';
+import { viewerHostScene, type ViewerHostScene } from './viewer-host';
 import type { ViewerState } from './viewer-state';
 
 export type ViewerStatus = 'loading' | 'ready' | 'error';
@@ -29,7 +31,10 @@ export interface ViewerOptions {
   onStatus?: (status: ViewerStatus, error?: Error) => void;
   /** Slowly turn around the tree until the first touch (off for reduced motion). Default true. */
   autoRotate?: boolean;
+  /** The Species' Habit: a Climber grows over the state's Host, in its Climber Mode. Default 'tree'. */
+  habit?: Habit;
 }
+
 
 export class Viewer {
   readonly renderer: THREE.WebGPURenderer;
@@ -44,9 +49,11 @@ export class Viewer {
   readonly wind = new Wind({ direction: [1, 0, 0.4], strength: 0 });
   /** The Snow Cover amount (the Snow slider), followed by the tree's Snow Cover hooks. */
   readonly snow = new Snow();
-  /** The tree on show (replaced when the Style or Seed changes). */
-  tree: Plant | null = null;
-  /** Trees generated so far: Growth and Season never add one, a Style or Seed change does. */
+  /** The plant on show (replaced when the Style or Seed changes, or a Climber's Host or Climber Mode). */
+  plant: Plant | null = null;
+  /** The Host the Climber on show grows over (null for the other Habits). */
+  host: ViewerHostScene | null = null;
+  /** Plants generated so far: Growth and Season never add one, a Style or Seed change does. */
   generations = 0;
   /** Frames drawn so far. */
   renders = 0;
@@ -61,6 +68,10 @@ export class Viewer {
   private shown: ViewerState | null = null;
   /** Bumped by every regeneration, so a slow Style download never replaces a newer tree. */
   private generation = 0;
+  /** The Style the Tree Host was grown in. */
+  private hostStyle: ViewerState['style'] | null = null;
+  /** Aborts the Climber route of a regeneration a newer one has overtaken. */
+  private building: AbortController | null = null;
   private loading = false;
   private dirty = false;
   private started = false;
@@ -108,26 +119,50 @@ export class Viewer {
   dispose(): void {
     this.started = false;
     this.generation++;
+    this.building?.abort();
     this.renderer.setAnimationLoop(null);
     this.controls.dispose();
-    this.tree?.dispose();
-    this.tree = null;
+    this.plant?.dispose();
+    this.plant = null;
+    this.host?.dispose();
+    this.host = null;
     this.renderer.domElement.remove();
     this.renderer.dispose();
   }
 
-  /** Brings the Viewer up to date with `state`: regenerates for a new Species, Style or Seed, else only sets live properties. */
+  /** Whether the Species on show is a Climber. */
+  get climber(): boolean {
+    return this.options.habit === 'climber';
+  }
+
+  /**
+   * Brings the Viewer up to date with `state`: regenerates for a new Species, Style or Seed (and a Climber's
+   * Host or Climber Mode), else only sets live properties.
+   */
   show(state: ViewerState): void {
     const previous = this.shown;
     this.shown = state;
     this.setEnvironment(state);
-    if (!previous || state.species !== previous.species || state.style !== previous.style || state.seed !== previous.seed) {
-      void this.regenerate(state);
-    } else if (this.tree) {
-      this.tree.growth = state.growth;
-      this.tree.season = state.season;
-      this.tree.fruit.visible = state.fruit;
+    const regrow =
+      !previous ||
+      state.species !== previous.species ||
+      state.style !== previous.style ||
+      state.seed !== previous.seed ||
+      (this.climber && (state.host !== previous.host || state.mode !== previous.mode));
+    if (regrow) void this.regenerate(state);
+    else if (this.plant) this.setLive(this.plant, state);
+  }
+
+  /** Growth, Season, Fruit and Flowers on the plant (and Growth and Season on its Host Tree). */
+  private setLive(plant: Plant, state: ViewerState): void {
+    for (const shown of [plant, this.host?.tree]) {
+      if (!shown) continue;
+      shown.growth = state.growth;
+      shown.season = state.season;
     }
+    plant.fruit.visible = state.fruit;
+    plant.flowers.visible = state.flowers;
+    this.dirty = true;
   }
 
   /** Time of Day (sun or moon, sky, background), Wind and Snow Cover: scene-wide, kept across trees. */
@@ -154,33 +189,61 @@ export class Viewer {
 
   private async regenerate(state: ViewerState): Promise<void> {
     const generation = ++this.generation;
+    this.building?.abort();
+    const building = (this.building = new AbortController());
     this.setLoading(true);
+    /** The Host scene made for this regeneration, until it is on show. */
+    let host: ViewerHostScene | null = null;
     try {
       const [style, species] = await Promise.all([loadStyle(state.style), loadSpecies(state.species)]);
       if (generation !== this.generation) return;
       // Growth and Season as they are now: the visitor may have moved a slider while the Style loaded.
-      const now = this.shown!;
-      const tree = createTree(style.apply(species), {
+      const look = () => ({ growth: this.shown!.growth, season: this.shown!.season, wind: this.wind, shaderHooks: this.snowCover });
+      if (species.habit === 'climber') {
+        // The Host on show is kept when it is the same (a new Seed or Climber Mode); the Tree only in the same Style.
+        const current = this.host;
+        const same = current && current.kind === state.host && (state.host !== 'tree' || this.hostStyle === state.style);
+        host = same ? current : await viewerHostScene(state.host, style, look());
+        if (generation !== this.generation) return;
+      }
+      const plant = await createPlantAsync(style.apply(species), {
         seed: state.seed,
-        growth: now.growth,
-        season: now.season,
-        wind: this.wind,
-        shaderHooks: this.snowCover,
+        ...look(),
+        ...(host && { host: host.host, mode: state.mode, watchHost: false }),
+        signal: building.signal,
       });
-      tree.fruit.visible = now.fruit;
-      const first = !this.tree;
-      this.tree?.dispose();
-      this.tree = tree;
+      if (generation !== this.generation) {
+        plant.dispose();
+        return;
+      }
+      const now = this.shown!;
+      const first = !this.plant;
+      this.plant?.dispose();
+      this.plant = plant;
+      if (host !== this.host) {
+        if (this.host) {
+          this.scene.remove(this.host.object);
+          this.host.dispose();
+        }
+        if (host) this.scene.add(host.object);
+        this.host = host;
+        this.hostStyle = state.style;
+      }
+      host = null; // on show now: disposed with the next one
+      this.setLive(plant, now);
       this.generations++;
-      this.scene.add(tree);
-      // Frame the camera on the first tree, and when a new Style changes the tree's size a lot (painterly).
-      this.frame(tree, first);
-      await tree.ready;
+      this.scene.add(plant);
+      // Frame the camera on the first plant, and when a new Style changes the plant's size a lot (painterly).
+      this.frame(plant, first);
+      await plant.ready;
       if (generation !== this.generation) return;
       this.setLoading(false);
     } catch (error) {
       if (generation !== this.generation) return;
       this.options.onStatus?.('error', error instanceof Error ? error : new Error(String(error)));
+    } finally {
+      // A Host scene made for a regeneration that was overtaken (or failed) never goes on show.
+      if (host && host !== this.host) host.dispose();
     }
   }
 
@@ -190,13 +253,16 @@ export class Viewer {
     if (loading) this.options.onStatus?.('loading');
   }
 
-  /** Points the camera at the whole tree; keeps the visitor's viewing angle unless `reset`. */
-  private frame(tree: Plant, reset: boolean): void {
-    const box = framingBox(tree);
+  /** Points the camera at the whole plant (a Climber with its whole Host); keeps the visitor's viewing angle unless `reset`. */
+  private frame(plant: Plant, reset: boolean): void {
+    const box = framingBox(plant);
+    if (this.host) box.union(framingBox(this.host.object));
     const size = box.getSize(new THREE.Vector3());
     const centre = box.getCenter(new THREE.Vector3());
     const distance = (Math.max(size.x, size.y, size.z) / 2 / Math.tan((this.camera.fov * Math.PI) / 360)) * 1.25;
-    const direction = reset ? new THREE.Vector3(1, 0.3, 1).normalize() : this.camera.position.clone().sub(this.controls.target).normalize();
+    // A Climber is seen from the front of its Host, a little to the side.
+    const start = this.climber ? new THREE.Vector3(0.5, 0.3, 1) : new THREE.Vector3(1, 0.3, 1);
+    const direction = reset ? start.normalize() : this.camera.position.clone().sub(this.controls.target).normalize();
     this.camera.position.copy(centre).addScaledVector(direction, distance);
     this.camera.near = distance / 100;
     this.camera.far = distance * 10;
@@ -230,7 +296,7 @@ export class Viewer {
     this.controls.update();
     // Swaying in the Wind (and an Inner Glow's pulse, on the Wind clock) needs every frame.
     if (this.wind.strength > 0) this.dirty = true;
-    if (!this.dirty || !this.tree) return;
+    if (!this.dirty || !this.plant) return;
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);
     this.renders++;
