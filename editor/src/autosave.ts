@@ -5,7 +5,8 @@
 // wrapper, or a save that cannot be read) is kept under AUTOSAVE_KEPT_KEY, never overwritten, and the
 // editor starts fresh with a notice.
 // `source` keeps the Species and Style started from ("oak/realistic") or the imported file name.
-// The editing session a Climber adds (Preview Host, Climber Mode, Reach limit, Follow Host Season) is kept in
+// The editing session a Climber adds (Preview Host, its Attachment Points, Clear Zones, Climber Mode, Reach limit,
+// Follow Host Season) is kept in
 // `state` too, beside (never in) the Definition (ADR 0038); an own glTF's file is in IndexedDB (gltf-store.ts).
 import { parseDefinition } from '@casmo/tree.js';
 import { parseStartId } from './starts';
@@ -20,12 +21,15 @@ const AUTOSAVE_VERSION = 2;
 
 interface SavedEditor {
   version: typeof AUTOSAVE_VERSION;
-  state: Pick<EditorState, 'definition' | 'seed' | 'growth' | 'season' | 'source' | 'previewHost' | 'climberMode' | 'reach' | 'followHostSeason'>;
+  state: Pick<EditorState, 'definition' | 'seed' | 'growth' | 'season' | 'source' | 'previewHost' | 'climberMode' | 'reach' | 'followHostSeason' | 'points' | 'clearZones'>;
 }
 
 function save(storage: Storage, state: EditorState): void {
-  const { definition, seed, growth, season, source, previewHost, climberMode, reach, followHostSeason } = state;
-  const saved: SavedEditor = { version: AUTOSAVE_VERSION, state: { definition, seed, growth, season, source, previewHost, climberMode, reach, followHostSeason } };
+  const { definition, seed, growth, season, source, previewHost, climberMode, reach, followHostSeason, points, clearZones } = state;
+  const saved: SavedEditor = {
+    version: AUTOSAVE_VERSION,
+    state: { definition, seed, growth, season, source, previewHost, climberMode, reach, followHostSeason, points, clearZones },
+  };
   try {
     storage.setItem(AUTOSAVE_KEY, JSON.stringify(saved));
   } catch (error) {
@@ -68,6 +72,9 @@ function readWrapper(json: string): EditorStoreInit {
     climberMode: state.climberMode as EditorStoreInit['climberMode'],
     reach: number(state.reach) ?? null,
     followHostSeason: typeof state.followHostSeason === 'boolean' ? state.followHostSeason : undefined,
+    // Unreadable Attachment Points and Clear Zones are dropped by the store.
+    points: state.points as EditorStoreInit['points'],
+    clearZones: state.clearZones as EditorStoreInit['clearZones'],
   };
 }
 

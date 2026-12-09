@@ -15,11 +15,13 @@ describe('the sidebar shows only the panels a Habit has (ADR 0038)', () => {
     expect(shown('shrub')).not.toContain('roots');
   });
 
-  it('a Climber: the Climber panel, no Trunk, Roots, Stems or branch levels (and no branch Sculpt tools)', () => {
-    expect(shown('climber')).toEqual(expect.arrayContaining(['climber', 'preview', 'leaves', 'flowers', 'fruit', 'season', 'export']));
-    for (const id of ['trunk', 'roots', 'stems', 'branches', 'sculpt']) expect(shown('climber')).not.toContain(id);
-    expect(shown('tree')).not.toContain('climber');
-    expect(shown('shrub')).not.toContain('climber');
+  it('a Climber: the Climber and Host panels and Sculpt (on Strands), no Trunk, Roots, Stems or branch levels', () => {
+    expect(shown('climber')).toEqual(expect.arrayContaining(['climber', 'host', 'preview', 'sculpt', 'leaves', 'flowers', 'fruit', 'season', 'export']));
+    for (const id of ['trunk', 'roots', 'stems', 'branches']) expect(shown('climber')).not.toContain(id);
+    for (const id of ['climber', 'host']) {
+      expect(shown('tree')).not.toContain(id);
+      expect(shown('shrub')).not.toContain(id);
+    }
   });
 
   it('Flowers sit next to Fruit, and Stems take the place of Trunk', () => {
@@ -29,6 +31,6 @@ describe('the sidebar shows only the panels a Habit has (ADR 0038)', () => {
   });
 
   it('every Habit-free panel shows for every Habit', () => {
-    for (const habit of ['tree', 'shrub'] as const) expect(shown(habit)).toEqual(expect.arrayContaining(['start', 'preview', 'sculpt', 'materials', 'wind', 'export']));
+    for (const habit of ['tree', 'shrub', 'climber'] as const) expect(shown(habit)).toEqual(expect.arrayContaining(['start', 'preview', 'sculpt', 'materials', 'wind', 'export']));
   });
 });
