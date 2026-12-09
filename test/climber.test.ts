@@ -262,7 +262,7 @@ describe('Virginia Creeper and Boston Ivy', () => {
   const parthenocissus = { 'virginia-creeper': virginiaCreeper, 'boston-ivy': bostonIvy };
 
   it('ship next to Common Ivy as Clingers', () => {
-    expect(speciesNames('climber')).toEqual(expect.arrayContaining(['boston-ivy', 'common-ivy', 'virginia-creeper']));
+    expect(speciesNames('climber')).toEqual(['boston-ivy', 'chinese-wisteria', 'clematis-montana', 'climbing-rose', 'common-ivy', 'virginia-creeper']);
     expect(virginiaCreeper.scientificName).toBe('Parthenocissus quinquefolia');
     expect(bostonIvy.scientificName).toBe('Parthenocissus tricuspidata');
   });

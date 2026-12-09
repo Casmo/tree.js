@@ -603,11 +603,12 @@ export interface TreeBlock {
 
 /**
  * How a Climber climbs (GLOSSARY.md): `cling` sticks to any surface (ivy); `twine` winds round thin
- * Supports (a Twiner: wisteria, clematis, ADR 0037). Scramblers (`scramble`) join later.
+ * Supports (a Twiner: wisteria, clematis, ADR 0037); `scramble` leans on its Host, arches over edges and
+ * tops and holds fast only where an Attachment Point ties it in (a Scrambler: the climbing rose).
  */
-export type ClimbingWay = 'cling' | 'twine';
+export type ClimbingWay = 'cling' | 'twine' | 'scramble';
 /** Every way of climbing this version of the library grows. */
-export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling', 'twine'];
+export const CLIMBING_WAYS: readonly ClimbingWay[] = ['cling', 'twine', 'scramble'];
 
 /**
  * Twining Type (GLOSSARY.md): how a Twiner holds its Support. `stem`: the shoot itself winds round as a
@@ -649,7 +650,7 @@ export type ClimberSculpt = never;
  * is never part of the Definition: the app gives it at `createPlant`.
  */
 export interface ClimberBlock {
-  /** How it climbs: `'cling'` (any surface, like ivy) or `'twine'` (round thin Supports, a Twiner). */
+  /** How it climbs: `'cling'` (any surface, like ivy), `'twine'` (round thin Supports, a Twiner) or `'scramble'` (leans and arches, tied in at Attachment Points, like a climbing rose). */
   climbs: ClimbingWay;
   /** How a Twiner twines: present exactly when `climbs` is `'twine'` (filled from DEFAULT_TWINING when left out). */
   twining?: TwiningDefinition;

@@ -14,6 +14,7 @@ import cherryData from './data/tree/cherry.json';
 import chestnutData from './data/tree/chestnut.json';
 import chineseWisteriaData from './data/climber/chinese-wisteria.json';
 import clematisMontanaData from './data/climber/clematis-montana.json';
+import climbingRoseData from './data/climber/climbing-rose.json';
 import commonIvyData from './data/climber/common-ivy.json';
 import douglasFirData from './data/tree/douglas-fir.json';
 import elmData from './data/tree/elm.json';
@@ -74,6 +75,9 @@ export const chineseWisteria = chineseWisteriaData as Extract<SpeciesDefinition,
 
 /** Clematis montana, Clematis montana (climber). A leaf-stalk Twiner that runs along wires and thin twigs, hooking them with its curling leaf stalks, and sprawls where it finds nothing thin to hold. It is covered in pink or white four-petalled flowers in late spring, then silky seedheads. */
 export const clematisMontana = clematisMontanaData as Extract<SpeciesDefinition, { habit: 'climber' }>;
+
+/** Climbing Rose 'New Dawn', Rosa 'New Dawn' (climber). A vigorous climbing rose that scrambles: its long, arching canes lean on walls and fences, arch over their tops and are tied in to hold them up. Shell-pink cup flowers come in a heavy flush in June and again through summer into autumn, followed by red hips among glossy compound leaves. */
+export const climbingRose = climbingRoseData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
 /** Common Ivy, Hedera helix (climber). An evergreen clinger that climbs walls and trees with short roots along its stems, and creeps over the ground where it finds nothing to climb. Its glossy, lobed leaves stay dark green all year. Its adult shoots, high up, flower in yellow-green umbels in autumn and carry black berries through winter into spring. */
 export const commonIvy = commonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
@@ -164,6 +168,7 @@ export const SPECIES_BY_NAME = {
   'chestnut': chestnut,
   'chinese-wisteria': chineseWisteria,
   'clematis-montana': clematisMontana,
+  'climbing-rose': climbingRose,
   'common-ivy': commonIvy,
   'douglas-fir': douglasFir,
   'elm': elm,
