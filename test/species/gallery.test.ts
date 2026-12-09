@@ -44,9 +44,7 @@ describe('the Species gallery page', () => {
       for (const style of STYLES) expect(files, `${id} summer in ${style}`).toContain(`images/${id}-${style}.jpg`);
       expect(files).toContain(`../../src/species/data/${species.habit}/${id}.json`);
       expect(text).toContain(`import { ${camelCase(id)} } from '@casmo/tree.js/species';`);
-      // A Tree with its createTree shortcut, any other Habit with createPlant.
-      const create = species.habit === 'tree' ? 'createTree' : 'createPlant';
-      expect(text).toMatch(new RegExp(`${create}\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
+      expect(text).toMatch(new RegExp(`createPlant\\(\\w+\\.apply\\(${camelCase(id)}\\)`));
     });
   }
 

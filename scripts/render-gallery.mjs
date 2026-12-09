@@ -92,7 +92,7 @@ export function galleryPage(list) {
     '',
     `All ${list.length} Species of \`@casmo/tree.js/species\` in the built-in Styles ${STYLES.join(', ')} (Seed ${SEED}, summer = Season ${SUMMER}),`,
     'plus a shot with ripe Fruit for Species with seasonal Fruit and an autumn shot for the deciduous broadleaves. Each Species is',
-    'plain JSON; any Style turns it into a Plant Definition: `createTree(lowPoly.apply(oak), { seed: 1 })`, `createPlant(lowPoly.apply(hydrangea), { seed: 1 })`.',
+    'plain JSON; any Style turns it into a Plant Definition: `createPlant(lowPoly.apply(oak), { seed: 1 })`.',
     'Images are rendered by `npm run gallery` with the same renderer as the e2e tests (SwiftShader WebGPU).',
     'Try them live in [`examples/species`](../../examples/species/main.ts) or start from one in the Tree Editor.',
     '',
@@ -112,8 +112,6 @@ export function galleryPage(list) {
       return `| ${all.find((x) => x.shot === shot).label} | ${cells.join(' | ')} |`;
     });
     const name = exportName(species.id);
-    // A Tree has its shortcut; every other Habit is created with createPlant.
-    const create = species.habit === 'tree' ? 'createTree' : 'createPlant';
     const variable = species.habit === 'tree' ? 'tree' : species.habit;
     out.push(
       '',
@@ -126,11 +124,11 @@ export function galleryPage(list) {
       ...rows,
       '',
       '```ts',
-      `import { ${create} } from '@casmo/tree.js';`,
+      "import { createPlant } from '@casmo/tree.js';",
       `import { ${name} } from '@casmo/tree.js/species';`,
       "import lowPoly from '@casmo/tree.js/styles/low-poly';",
       '',
-      `const ${variable} = ${create}(lowPoly.apply(${name}), { seed: ${SEED} });`,
+      `const ${variable} = createPlant(lowPoly.apply(${name}), { seed: ${SEED} });`,
       '```',
     );
   }

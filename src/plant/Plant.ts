@@ -102,9 +102,13 @@ export interface PlantRide {
   toClimber: Matrix4;
 }
 
+/** What a Climber grows over (see {@link Plant.hostKind}). */
+export type PlantHostKind = 'tree' | 'objects' | 'points' | 'none';
+
 /** A riding Climber's link to its Host Tree, on the GPU. */
 interface Riding extends RideFrame {
   tree: Plant;
+  toClimber: UniformNode<'mat4', Matrix4>;
   /** The Tree's base point in the Climber's space. */
   base: UniformNode<'vec3', Vector3>;
   /** 1 while the Climber follows the Tree's Season, 0 once the app overrides it. */
@@ -155,6 +159,14 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
    */
   readonly hostTree: Plant | null;
   private readonly riding: Riding | null;
+  /** The Climbers riding this Tree (ADR 0025), in the order they were created; removed when disposed. */
+  private readonly riderSet = new Set<Plant>();
+  /**
+   * @internal What this Climber grows over (ADR 0033 `host` in a Baked Plant's root): `tree` when it Rides a
+   * Host Tree, else `objects` (Host objects given), `points` (Attachment Points only) or `none`. Set by
+   * `createPlant`; always `none` for other Habits.
+   */
+  hostKind: PlantHostKind = 'none';
   /** The Growth this Plant is drawn at (a riding Climber's, capped by its Host Tree's). */
   private readonly effectiveGrowthNode: Node<'float'>;
   private readonly features: LiveMaterialFeatures;
@@ -181,6 +193,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.growthUniform = uniform(clampGrowth(options.growth ?? 1));
     this.riding = ride ? ridingOf(ride) : null;
     this.hostTree = ride?.tree ?? null;
+    ride?.tree.riderSet.add(this);
     // A riding Climber's own Growth is capped by its Host Tree's (ADR 0025).
     const growth = this.riding ? this.growthUniform.min(this.riding.tree.growthUniform) : this.growthUniform;
     this.effectiveGrowthNode = growth;
@@ -445,8 +458,22 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     return this.riding ? Math.min(this.growth, this.riding.tree.growth) : this.growth;
   }
 
+  /** @internal The Climbers riding this Tree (ADR 0025), in the order they were created. Empty for other Plants. */
+  get riders(): readonly Plant[] {
+    return [...this.riderSet];
+  }
+
+  /**
+   * @internal Where this riding Climber's Host Tree sits: Tree space → Climber space, as routed (ADR 0025). null
+   * without a Host Tree.
+   */
+  get hostTreeMatrix(): Matrix4 | null {
+    return this.riding?.toClimber.value.clone() ?? null;
+  }
+
   /** Frees the GPU resources (geometries and materials) of this tree and removes it from its parent. */
   override dispose(): void {
+    this.hostTree?.riderSet.delete(this);
     this.hooks.dispose();
     this.strandLevels?.dispose();
     this.traverse((object) => {

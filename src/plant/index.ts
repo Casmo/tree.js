@@ -4,7 +4,7 @@ import { hostContext, hostTreeMatrix, riddenTree, type Host } from '../host';
 import { Plant, type PlantOptions } from './Plant';
 import { resolveClimberLod, type ClimberLodOptions } from './strand-levels';
 
-export { Plant, type PlantOptions } from './Plant';
+export { Plant, type PlantHostKind, type PlantOptions } from './Plant';
 export type { AttachmentPoint, Host } from '../host';
 export type { ClimberMode } from '../generator';
 export { DEFAULT_CLIMBER_LIGHT, type ClimberLodOptions, type ClimberLodSettings } from './strand-levels';
@@ -75,13 +75,16 @@ export function createPlant<I extends PlantDefinitionInput | PlantDefinition>(de
     shaderHooks: options.shaderHooks,
   };
   const lod = climber ? resolveClimberLod(options.lod) : null;
+  let plant: Plant;
   if (parsed.habit === 'climber' && lod) {
     const levels = generateClimberLevels(parsed, seed, context);
-    const plant = new Plant(parsed, levels.full.data, plantOptions, ride);
+    plant = new Plant(parsed, levels.full.data, plantOptions, ride);
     plant.useStrandDetailLevels(levels, lod);
-    return plant as unknown as Plant<DefinitionOf<I>>;
+  } else {
+    plant = new Plant(parsed, generatePlant(parsed, seed, context), plantOptions, ride);
   }
-  return new Plant(parsed, generatePlant(parsed, seed, context), plantOptions, ride) as unknown as Plant<DefinitionOf<I>>;
+  if (climber) plant.hostKind = ride ? 'tree' : options.host?.objects?.length ? 'objects' : options.host?.points?.length ? 'points' : 'none';
+  return plant as unknown as Plant<DefinitionOf<I>>;
 }
 
 /**

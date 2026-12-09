@@ -160,7 +160,7 @@ describe('Ground Tint on Climbers', () => {
     expect(tinted.definition.materials.bark.groundTint).toEqual(RED);
     expect(colorShape(tinted)).toEqual(colorShape(plain));
     const woodColors = (plant: Plant) => {
-      const wood = bakePlant(plant).getObjectByName('wood') as Mesh;
+      const wood = bakePlant(plant).getObjectByName('strands') as Mesh;
       return { color: (wood.material as MeshStandardMaterial).color.getHex(), vertices: wood.geometry.getAttribute('color')?.array };
     };
     expect(woodColors(tinted)).toEqual(woodColors(plain));

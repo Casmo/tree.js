@@ -9,8 +9,8 @@ describe('prerendered content pages', () => {
   });
 
   it('shows the first-tree example (the typechecked first-tree.example.ts) on Getting started, escaped', () => {
-    expect(FIRST_TREE_SNIPPET).toContain("import { createTree } from '@casmo/tree.js';");
-    expect(FIRST_TREE_SNIPPET).toContain('createTree(realistic.apply(oak), { seed: 42 })');
+    expect(FIRST_TREE_SNIPPET).toContain("import { createPlant } from '@casmo/tree.js';");
+    expect(FIRST_TREE_SNIPPET).toContain('createPlant(realistic.apply(oak), { seed: 42 })');
     expect(FIRST_TREE_SNIPPET.startsWith('import')).toBe(true);
     const html = prerenderContent('/getting-started/index.html', '<pre><code><!-- first-tree --></code></pre>');
     expect(html).toContain('import * as THREE from &#39;three/webgpu&#39;;');
