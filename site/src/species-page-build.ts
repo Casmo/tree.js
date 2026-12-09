@@ -41,7 +41,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     '</header>',
     '<div class="species-layout">',
     // The Viewer mounts in the stage, its controls under it; until it is ready (or without 3D) the image fills it.
-    `<div class="species-viewer" data-fruit="${species.fruit !== undefined}">`,
+    `<div class="species-viewer" data-habit="${species.habit}" data-fruit="${species.fruit !== undefined}" data-flowers="${species.flowers !== undefined}">`,
     '<div id="species-stage" class="species-stage">',
     `<img class="species-image" src="${speciesImagePath(id, style)}" alt="${escape(`${species.name} in the ${styleLabel(style)} Style`)}" width="400" height="400" decoding="async" />`,
     '</div>',
@@ -52,7 +52,7 @@ export function prerenderSpeciesPage(template: string, id: SpeciesName): string 
     '<section class="species-snippet" aria-labelledby="species-snippet-heading">',
     '<div class="snippet-head"><h2 id="species-snippet-heading">Grow it in your scene</h2>',
     '<span class="snippet-status" role="status"></span><button class="snippet-copy" type="button">Copy code</button></div>',
-    `<pre><code>${escape(speciesSnippet({ species: id, style, seed: SPECIES_PAGE_SEED }))}</code></pre>`,
+    `<pre><code>${escape(speciesSnippet({ species: id, habit: species.habit, style, seed: SPECIES_PAGE_SEED }))}</code></pre>`,
     '</section>',
     '</div>',
     '</div>',
