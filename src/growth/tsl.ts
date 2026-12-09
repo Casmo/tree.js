@@ -1,6 +1,6 @@
 import { attribute, float, Fn, normalGeometry, positionLocal } from 'three/tsl';
 import type { Node, NodeBuilder } from 'three/webgpu';
-import { MIN_WINDOW, SAPLING_SCALE, SAPLING_THICKNESS, type GrowthOptions } from './evaluate';
+import { MIN_WINDOW, SAPLING_SCALE, SAPLING_THICKNESS, YOUNG_LEAF_SPAN, type GrowthOptions } from './evaluate';
 
 // The TSL twins of the helpers in `./evaluate.ts`, step for step.
 
@@ -108,4 +108,10 @@ export function rideGrowthPosition(hostGrowth: Node<'float'>, position: Node<'ve
   const scaled = sprouted.sub(sprouted.sub(hostBase).mul(float(1).sub(growthScale(g))));
   // Only riding vertices (aHostGrowth.z = 1) move with the Tree.
   return position.add(scaled.sub(position).mul(host.z));
+}
+
+/** How young a Climber leaf looks at Growth `growth`, from its `aGrowth` unfold window (twin of `leafYouth`). */
+export function leafYouthNode(growth: Node<'float'>): Node<'float'> {
+  const end = attribute<'vec3'>('aGrowth', 'vec3').y;
+  return float(1).sub(float(growth).clamp(0, 1).sub(end).div(YOUNG_LEAF_SPAN).clamp(0, 1));
 }

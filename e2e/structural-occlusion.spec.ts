@@ -37,7 +37,8 @@ test('a Forest with Structural Occlusion: every Variant has its own bake', async
   });
   await page.goto('/examples/forest/?trees=100&style=stylized&occlusion=1');
   await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 60_000 });
-  expect(await page.evaluate(() => window.forestExample)).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * 2 + 2 });
+  // The stylized broadleaf blossoms (ADR 0026): wood, leaves and Flowers per Variant.
+  expect(await page.evaluate(() => window.forestExample)).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * 3 + 2 });
   expect(errors).toEqual([]);
   await expect(page.locator('canvas')).toHaveScreenshot('forest-stylized-occlusion-webgpu.png', mask(page));
 });

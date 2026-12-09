@@ -5,6 +5,7 @@ import { positionGeometry, varying, vec3 } from 'three/tsl';
 import { DefinitionError, parseDefinition, type ClimberDefinition, type PlantDefinition, type PlantDefinitionInput } from '../definition';
 import { CLIMBER_MODES, generateDressedClimber, type ClimberMode, type ClimberSkeleton, type GeometryBuffers, type PlantData } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
+import { youngLeafColor } from '../materials/young-leaves';
 import { partHookTarget, type ShaderHookTarget } from '../materials/shader-hooks';
 import { hashCombine, seedRandom, seedToUint32 } from '../random';
 import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNodes, createSeasonNodes, definitionForSeed } from '../season';
@@ -144,7 +145,10 @@ export class VariantClimber {
     this.barkMaterial.positionNode = part(this.data.wood);
     this.leafMaterial = createLeafMaterial(look, host.textures, { toObject: (normal) => instanceRotate(normal) });
     this.leafMaterial.positionNode = part(this.data.leaves);
-    applySeasonToLeafMaterial(this.leafMaterial, createSeasonNodes(look.season, season));
+    const leafSeason = createSeasonNodes(look.season, season);
+    // The newest leaves are young-green just behind each tip (ADR 0029).
+    leafSeason.color = youngLeafColor(leafSeason.color, effective);
+    applySeasonToLeafMaterial(this.leafMaterial, leafSeason);
     const source = (buffers: GeometryBuffers) => interleavedGeometry(buffers, host.boundsMargin);
     const parts: ClimberPartSource[] = [
       { name: 'forest strands', part: 'bark', source: source(this.data.wood), material: this.barkMaterial },

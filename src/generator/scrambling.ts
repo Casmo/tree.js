@@ -2,7 +2,7 @@ import { cos, pow, sin } from '../math';
 import type { RandomStream } from '../random';
 import { GROUND, type HostSurface, type SurfaceHit } from './host-surface';
 import type { StrandNode, Vec3 } from './types';
-import { add, dot, length, normalize, rotate, scale, sub } from './vec';
+import { add, DEG, dot, length, normalize, randomUnit, rotate, scale, sub, UP } from './vec';
 
 // The Scrambler's Strand step (GLOSSARY.md "Scrambler"): the same Luft-style step as a Clinger's with weak
 // adhesion. A cane is stiff for a while and then arches over under its own weight. It leans on the Host where
@@ -42,9 +42,6 @@ const TRAIL_TILT = [55, 75] as const;
 const FAN = 55;
 /** Height above the Rooting Point from which a Scrambler looks for a Host to lean on, metres. */
 export const LEAN_HEIGHT = 0.5;
-
-const DEG = Math.PI / 180;
-const UP: Vec3 = [0, 1, 0];
 
 /** The step's weights from the Species and the Climber Mode (as for a Clinger). */
 export interface ScrambleWeights {
@@ -213,12 +210,5 @@ function settle(hit: SurfaceHit, clearance: number, from?: Vec3): Vec3 {
   const out = from ? sub(from, hit.point) : null;
   const direction = out && length(out) > 1e-6 && dot(out, hit.normal) > 0 ? normalize(out) : hit.normal;
   return add(hit.point, scale(direction, clearance));
-}
-
-function randomUnit(random: RandomStream): Vec3 {
-  const z = random.range(-1, 1);
-  const a = random.range(0, Math.PI * 2);
-  const r = Math.sqrt(1 - z * z);
-  return [r * cos(a), z, r * sin(a)];
 }
 

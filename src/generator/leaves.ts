@@ -7,9 +7,8 @@ import { createLeafAttributes, leafPartGrowth, writePart } from './attributes';
 import { branchFrames, sampleBranch } from './frames';
 import type { GeometryBuffers, LeafGrowth, SkeletonBranch, SkeletonLeaf, Vec3 } from './types';
 import { LEAF_FLUTTER, type PartSway } from './wind';
-import { add, cross, dot, normalize, perpendicular, scale } from './vec';
+import { add, cross, DEG, dot, normalize, perpendicular, scale } from './vec';
 
-const DEG = Math.PI / 180;
 /** Leaf card width as a fraction of its length. */
 const LEAF_WIDTH = 0.5;
 

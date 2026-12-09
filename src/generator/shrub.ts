@@ -12,10 +12,9 @@ import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { twistPath, type CorkscrewAlong } from './twist';
 import { trunkHeight } from './tree';
 import type { ShrubSkeleton, SkeletonBranch, SkeletonPoint, Vec3 } from './types';
-import { add, normalize, scale } from './vec';
+import { add, DEG, normalize, scale } from './vec';
 import { branchSway, fruitSways, leafSways } from './wind';
 
-const DEG = Math.PI / 180;
 /** The golden angle: Stem i stands this much further round the clump than Stem i - 1, so the Stems spread evenly. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 /** Seed range of each Stem's place round the clump: ± this fraction of the golden angle. */

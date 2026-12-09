@@ -6,6 +6,7 @@ import type { StyleName } from '../styles/registry';
 import { createForest, type Forest as ForestObject } from '../forest';
 import { forestPlantKey, type ForestPlacement } from '../forest/placement';
 import type { ForestLodOptions } from '../forest/lod';
+import type { ForestDressing } from '../forest/dressing';
 import { clampGrowth } from '../growth/evaluate';
 import { wrapSeason } from '../season/profile';
 import { sceneWind, type Wind as WindObject } from '../wind';
@@ -55,6 +56,13 @@ export interface ForestProps extends GroupProps {
    * stacked after the scene-wide ones. Keep hooks stable (module scope or `useMemo`). Unset: none.
    */
   shaderHooks?: PlantShaderHooks;
+  /**
+   * Dresses a share of the Variants with a Climber Species (Dressed Variants, ADR 0032), as `createForest`'s
+   * `dress`. A new dressing (by value) rebuilds the forest, as the Climber is routed once per Variant.
+   */
+  dress?: ForestDressing;
+  /** The Forest-wide Climber Growth of the Dressed Variants' Climbers, 0..1. Default 1. Only writes a uniform (`forest.climberGrowth`). */
+  climberGrowth?: number;
   /** Whether the trees cast shadows. Default true. */
   castShadow?: boolean;
   /** Whether the trees receive shadows. Default true. */
@@ -117,9 +125,9 @@ function syncForest(forest: ForestObject, placements: readonly ForestPlantPlacem
 
 /**
  * Many trees of one Definition, drawn instanced (a `Forest`). Changing `placements` plants or cuts
- * only the affected trees; Growth, Season, Wind, Tree Shader Hook and shadow props only update instance data, uniforms
- * and meshes; changing `lod` distances, fade or camera only writes `forest.lod`. A new `definition`
- * (by value), `style`/`form`, `variants`, `seed`, or switching `lod` on or off rebuilds the forest.
+ * only the affected trees; Growth, Season, Wind, Climber Growth, Tree Shader Hook and shadow props only update instance
+ * data, uniforms and meshes; changing `lod` distances, fade or camera only writes `forest.lod`. A new `definition`
+ * or `dress` (by value), `style`/`form`, `variants`, `seed`, or switching `lod` on or off rebuilds the forest.
  * The forest is disposed of on unmount.
  */
 export function Forest({
@@ -133,6 +141,8 @@ export function Forest({
   season = 0,
   wind,
   shaderHooks,
+  dress,
+  climberGrowth = 1,
   castShadow = true,
   receiveShadow = true,
   lod,
@@ -145,12 +155,13 @@ export function Forest({
   const key = JSON.stringify(source);
 
   const lodKey = lodBuildKey(lod);
+  const dressKey = dress ? JSON.stringify(dress) : null;
 
   const [generation, setGeneration] = useState(0);
   const forest = useMemo(
-    () => createForest(JSON.parse(key) as PlantDefinitionInput, [], { variants, seed, wind, growth, season, lod, shaderHooks }),
-    // placements/growth/season/wind/shaderHooks and the live lod settings are synced by the layout effects below.
-    [key, variants, seed, lodKey, generation],
+    () => createForest(JSON.parse(key) as PlantDefinitionInput, [], { variants, seed, wind, growth, season, lod, shaderHooks, dress, climberGrowth }),
+    // placements/growth/season/wind/shaderHooks/climberGrowth and the live lod settings are synced by the layout effects below.
+    [key, variants, seed, lodKey, dressKey, generation],
   );
 
   useEffect(() => {
@@ -168,6 +179,10 @@ export function Forest({
   useLayoutEffect(() => {
     forest.shaderHooks = shaderHooks ?? {};
   }, [forest, shaderHooks]);
+
+  useLayoutEffect(() => {
+    forest.climberGrowth = climberGrowth;
+  }, [forest, climberGrowth]);
 
   // The live part of `lod`, with the defaults the forest itself fills in.
   const live = forest.resolveLod(lod);

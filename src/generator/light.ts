@@ -1,4 +1,4 @@
-import { extendDefinition, type BranchLevelDefinition, type DefinitionPatch, type ShrubDefinition, type TreeDefinition } from '../definition';
+import { extendDefinition, type BranchingDefinition, type BranchLevelDefinition, type DefinitionPatch, type ShrubDefinition, type TreeDefinition } from '../definition';
 import { createRandom, seedRandom, type Random } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { growStemsAndBranches } from './branches';
@@ -34,8 +34,6 @@ const LIGHT_FLOWER_SHARE = 0.5;
 const halfSides = (sides: number) => Math.max(MIN_SIDES, Math.round(sides / 2));
 const halfSections = (sections: number) => Math.max(MIN_SECTIONS, Math.round(sections / 2));
 
-/** A Habit that grows branch levels on Stems: a Tree (on its trunk) or a Shrub (on its clump). */
-export type BranchingDefinition = TreeDefinition | ShrubDefinition;
 
 /** The Stems of a Tree (its trunk) or a Shrub, and its branch levels. */
 function stemsOf(definition: BranchingDefinition): { stems: TreeDefinition['tree']['trunk'] | ShrubDefinition['shrub']['stems']; branches: BranchLevelDefinition[] } {
@@ -73,31 +71,11 @@ export function lightDefinition<D extends BranchingDefinition>(definition: D, ov
     ...(fruit ? { fruit: { ...fruit, sides: Math.min(halfSides(fruit.sides ?? 2 * COARSE_SIDES), COARSE_SIDES) } } : {}),
   };
 
-  let derived: BranchingDefinition;
-  if (definition.habit === 'tree') {
-    const { trunk, roots } = definition.tree;
-    derived = {
-      ...definition,
-      tree: {
-        ...definition.tree,
-        trunk: {
-          ...trunk,
-          sides: halfSides(trunk.sides),
-          sections: halfSections(trunk.sections),
-          ...(trunk.flare ? { flareSections: halfSections(trunk.flareSections ?? FLARE_SECTIONS) } : {}),
-        },
-        branches: levels,
-        ...(roots ? { roots: { ...roots, sides: halfSides(rootSides(definition)) } } : {}),
-      },
-      ...look,
-    };
-  } else {
-    const { stems } = definition.shrub;
-    derived = {
-      ...definition,
-      shrub: { ...definition.shrub, stems: { ...stems, sides: halfSides(stems.sides), sections: halfSections(stems.sections) }, branches: levels },
-      ...look,
-    };
+  const { stems } = stemsOf(definition);
+  const flare = 'flare' in stems && stems.flare ? { flareSections: halfSections(stems.flareSections ?? FLARE_SECTIONS) } : {};
+  let derived: BranchingDefinition = { ...withStems(definition, { sides: halfSides(stems.sides), sections: halfSections(stems.sections), ...flare }, levels), ...look };
+  if (derived.habit === 'tree' && derived.tree.roots) {
+    derived = { ...derived, tree: { ...derived.tree, roots: { ...derived.tree.roots, sides: halfSides(rootSides(derived)) } } };
   }
   return extendDefinition(derived, override) as D;
 }
@@ -107,16 +85,24 @@ function growBranches(definition: BranchingDefinition, random: Random): Skeleton
   return definition.habit === 'tree' ? growStemsAndBranches(definition, random) : growShrubBranches(definition, random);
 }
 
+/** `definition` with `stems` merged into its Stems (a Tree's trunk) and `branches` as its branch levels. */
+function withStems<D extends BranchingDefinition>(definition: D, stems: Partial<TreeDefinition['tree']['trunk']>, branches: BranchLevelDefinition[]): D {
+  return (
+    definition.habit === 'tree'
+      ? { ...definition, tree: { ...definition.tree, trunk: { ...definition.tree.trunk, ...stems }, branches } }
+      : { ...definition, shrub: { ...definition.shrub, stems: { ...definition.shrub.stems, ...stems }, branches } }
+  ) as D;
+}
+
 /** `definition` with its Stems and branch levels swept with the Full Definition's sections. */
 function withSections<D extends BranchingDefinition>(definition: D, full: D): D {
-  const levels = (own: BranchLevelDefinition[], of: BranchLevelDefinition[]) => own.map((level, i) => ({ ...level, sections: of[i]?.sections ?? level.sections }));
-  if (definition.habit === 'tree') {
-    const f = (full as TreeDefinition).tree;
-    return { ...definition, tree: { ...definition.tree, trunk: { ...definition.tree.trunk, sections: f.trunk.sections }, branches: levels(definition.tree.branches, f.branches) } };
-  }
-  const f = (full as ShrubDefinition).shrub;
-  const shrub = (definition as ShrubDefinition).shrub;
-  return { ...definition, shrub: { ...shrub, stems: { ...shrub.stems, sections: f.stems.sections }, branches: levels(shrub.branches, f.branches) } };
+  const own = stemsOf(definition);
+  const of = stemsOf(full);
+  return withStems(
+    definition,
+    { sections: of.stems.sections },
+    own.branches.map((level, i) => ({ ...level, sections: of.branches[i]?.sections ?? level.sections })),
+  );
 }
 
 /**
@@ -138,7 +124,7 @@ function withSections<D extends BranchingDefinition>(definition: D, full: D): D 
  * Full one (`leafWindow`: from Leaf Start, riding on the nearest Full twig, see {@link lightLeafGrowth}). Leaves and Fruit keep the Full `aLevel`. With `materials.occlusion` the meshes carry
  * `aOcclusion` like Full, so the Light meshes can share the Variant's materials. Pure and deterministic.
  */
-export function generateLightTree<D extends BranchingDefinition>(definition: D, seed: number, override?: DefinitionPatch): PlantData<SkeletonOf<D>> {
+export function generateLightPlant<D extends BranchingDefinition>(definition: D, seed: number, override?: DefinitionPatch): PlantData<SkeletonOf<D>> {
   const light = lightDefinition(definition, override);
   const random = createRandom(seed);
   const shrub = definition.habit === 'shrub';

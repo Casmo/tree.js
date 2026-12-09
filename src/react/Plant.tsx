@@ -4,7 +4,7 @@ import type { PlantDefinition, PlantDefinitionInput, TreeForm } from '../definit
 import type { SpeciesDefinition } from '../species/types';
 import type { PlantStyle } from '../styles/types';
 import type { StyleName } from '../styles/registry';
-import { createPlant, type Plant as PlantObject } from '../plant';
+import { createPlant, DEFAULT_CLIMBER_LIGHT, type ClimberLodOptions, type ClimberMode, type Host, type Plant as PlantObject } from '../plant';
 import { sceneWind, type Wind as WindObject } from '../wind';
 import type { PlantShaderHooks } from '../materials/shader-hooks';
 import { useStyle } from './useStyle';
@@ -27,9 +27,9 @@ export interface PlantProps extends GroupProps {
   seed?: number;
   /** Growth 0 (sapling) .. 1 (default). Only updates a uniform. */
   growth?: number;
-  /** Season 0 .. 1 (wraps). Only updates a uniform. */
+  /** Season 0 .. 1 (wraps; default 0, or a riding Climber's Host Tree's Season). Only updates a uniform. */
   season?: number;
-  /** The Wind this tree sways with. Default: the scene-wide `sceneWind` (what `<Wind>` sets). */
+  /** The Wind this tree sways with. Default: the scene-wide `sceneWind` (what `<Wind>` sets), or a riding Climber's Host Tree's Wind. */
   wind?: WindObject;
   /**
    * The tree's own Tree Shader Hooks (as `tree.shaderHooks`), which stack after the scene-wide ones
@@ -37,6 +37,28 @@ export interface PlantProps extends GroupProps {
    * node graph; keep hooks stable (module scope or `useMemo`), as a new function is a new hook. Unset: none.
    */
   shaderHooks?: PlantShaderHooks;
+  /**
+   * A Climber's Host (as `createPlant`'s `host`): the three.js objects it grows over, a tree.js Tree to Ride
+   * among them. A new Host (other `objects`, `points` or `clear` entries; the lists are compared entry by entry,
+   * so an inline object is fine) calls `plant.setHost(host)`, which re-routes the same Climber (no new Plant);
+   * a Host changed in place is found by the Host Watch (`watchHost`). Other Habits ignore it.
+   */
+  host?: Host;
+  /** A Climber's Reach limit, metres (as `createPlant`'s `reach`). Changing it creates a new Climber. */
+  reach?: number;
+  /** A Climber's Climber Mode, `auto`, `climb` or `trail` (as `createPlant`'s `mode`). Changing it creates a new Climber. */
+  mode?: ClimberMode;
+  /**
+   * A standalone Climber's Detail Levels (as `createPlant`'s `lod`, WebGPU only). Switching it on or off creates
+   * a new Climber; new `light` or `camera` only write `plant.lod`. Other Habits ignore it.
+   */
+  lod?: boolean | ClimberLodOptions;
+  /** Whether a Climber's Host Watch looks for Host changes every frame (as `createPlant`'s `watchHost`). Default true. Changing it creates a new Climber. */
+  watchHost?: boolean;
+  /** How long a Climber's Re-route transition plays, seconds (as `createPlant`'s `transition`). Changing it creates a new Climber. */
+  transition?: number;
+  /** Whether a Climber's Re-routes run in a Web Worker (as `createPlant`'s `worker`). Default true. Changing it creates a new Climber. */
+  worker?: boolean;
   /** Whether the tree casts shadows. Default true. */
   castShadow?: boolean;
   /** Whether the tree receives shadows. Default true. */
@@ -47,11 +69,21 @@ export interface PlantProps extends GroupProps {
 
 /** Plants this module has disposed of (React StrictMode re-runs effects on the same memoised plant). */
 const disposed = new WeakSet<PlantObject>();
+/** The Host each Climber was last routed on through its props. */
+const routedOn = new WeakMap<PlantObject, Host | undefined>();
+
+/** Whether two Hosts list the same objects, Attachment Points and Clear Zones (so an inline `host={{ objects: [wall] }}` is no new Host). */
+function sameHost(a: Host | undefined, b: Host | undefined): boolean {
+  if (a === b) return true;
+  const same = <T,>(x: readonly T[] | undefined, y: readonly T[] | undefined) => (x ?? []).length === (y ?? []).length && (x ?? []).every((v, i) => v === y![i]);
+  return !!a && !!b && same(a.objects, b.objects) && same(a.points, b.points) && same(a.clear, b.clear);
+}
 
 /**
- * A procedural Plant. Growth, Season, Wind, Tree Shader Hook and shadow props only update the existing plant; a new
- * `seed`, `definition` (by value) or `style`/`form`/`species` regenerates it. The plant is disposed
- * of on unmount.
+ * A procedural Plant. Growth, Season, Wind, Tree Shader Hook and shadow props only update the existing plant, and so
+ * do a Climber's `host` (`plant.setHost`) and `lod` distances; a new `seed`, `definition` (by value),
+ * `style`/`form`/`species`, or a Climber's `reach`, `mode`, `watchHost`, `transition`, `worker` or switching `lod`
+ * on or off regenerates it. The plant is disposed of on unmount.
  */
 export function Plant({
   definition,
@@ -60,9 +92,16 @@ export function Plant({
   species,
   seed = 0,
   growth = 1,
-  season = 0,
+  season,
   wind,
   shaderHooks,
+  host,
+  reach,
+  mode,
+  lod,
+  watchHost,
+  transition,
+  worker,
   castShadow = true,
   receiveShadow = true,
   ref,
@@ -77,10 +116,15 @@ export function Plant({
 
   // Bumped when StrictMode disposed the memoised tree, to grow a fresh one.
   const [generation, setGeneration] = useState(0);
+  const lodOn = lod !== undefined && lod !== false;
   const tree = useMemo(
-    () => createPlant(JSON.parse(key) as PlantDefinitionInput, { seed, wind, growth, season, shaderHooks }),
-    // growth/season/wind/shaderHooks are only the starting values; the effects below keep them in sync.
-    [key, seed, generation],
+    () => {
+      const plant = createPlant(JSON.parse(key) as PlantDefinitionInput, { seed, wind, growth, season, shaderHooks, host, reach, mode, lod, watchHost, transition, worker });
+      routedOn.set(plant, host);
+      return plant;
+    },
+    // growth/season/wind/shaderHooks/host and the live lod settings are only the starting values; the effects below keep them in sync.
+    [key, seed, reach, mode, lodOn, watchHost, transition, worker, generation],
   );
 
   useEffect(() => {
@@ -92,19 +136,40 @@ export function Plant({
   }, [tree]);
 
   useLayoutEffect(() => {
-    tree.wind = wind ?? sceneWind;
+    // Without a `wind` prop: the default, which for a Climber riding a Tree is the Tree's Wind (ADR 0025).
+    tree.wind = wind ?? tree.hostTree?.wind ?? sceneWind;
   }, [tree, wind]);
 
   useLayoutEffect(() => {
     tree.shaderHooks = shaderHooks ?? {};
   }, [tree, shaderHooks]);
 
+  // A new Host re-routes the same Climber (ADR 0030); the one it was created on is not given again.
+  useLayoutEffect(() => {
+    if (tree.definition.habit !== 'climber' || sameHost(routedOn.get(tree), host)) return;
+    routedOn.set(tree, host);
+    tree.setHost(host);
+  }, [tree, host]);
+
+  // The live part of a Climber's `lod`.
+  const light = typeof lod === 'object' ? lod.light : undefined;
+  const camera = typeof lod === 'object' ? lod.camera : undefined;
+  useLayoutEffect(() => {
+    const current = tree.lod;
+    if (!current) return;
+    const next = { light: light ?? DEFAULT_CLIMBER_LIGHT, camera: camera ?? null };
+    if (next.light !== current.light || next.camera !== current.camera) tree.lod = next;
+  }, [tree, light, camera]);
+
   useLayoutEffect(() => {
     tree.growth = growth;
   }, [tree, growth]);
 
   useLayoutEffect(() => {
-    tree.season = season;
+    // Without a `season` prop a Climber riding a Tree follows the Tree's Season (ADR 0025); others start at 0.
+    if (season !== undefined) tree.season = season;
+    else if (tree.hostTree) tree.followHostSeason = true;
+    else tree.season = 0;
   }, [tree, season]);
 
   useLayoutEffect(() => {

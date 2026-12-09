@@ -146,16 +146,37 @@ function climberPlant(parsed: ClimberDefinition, seed: number, options: CreatePl
   const lod = resolveClimberLod(options.lod);
   const plant = new Plant(parsed, build.levels.full.data, plantOptionsOf(options), ride);
   if (lod) plant.useStrandDetailLevels(build.levels, lod);
-  const reroutes = new ClimberRerouter(plant, options.host, build.routing, {
+  let host = options.host;
+  const reroutes = new ClimberRerouter(plant, host, build.routing, {
     definition: parsed,
     seed,
     reach: options.reach,
     mode: options.mode,
     watch: options.watchHost ?? true,
     runner,
-    commit: (next) => plant.applyReroute(next, tree && hostTreeMatrix(tree, plant)),
+    // Builds come only for the Host as it is (see ClimberRerouter): ride the Tree it routed on.
+    commit: (next) => {
+      const ridden = riddenTree(host);
+      return plant.applyReroute(next, ridden ? { tree: ridden as unknown as Plant, toClimber: hostTreeMatrix(ridden, plant) } : null);
+    },
   });
-  plant.useReroutes(climberReroutes(plant, reroutes, tree), build.levels.full, options.transition ?? DEFAULT_TRANSITION);
+  const drive: PlantReroutes = {
+    get rerouting() {
+      return reroutes.rerouting;
+    },
+    get settled() {
+      return reroutes.settled;
+    },
+    look: () => reroutes.look(),
+    hostChanged: (object) => reroutes.hostChanged(object),
+    setHost(next) {
+      host = next;
+      reroutes.setHost(next);
+      plant.hostKind = hostKindOf(next, riddenTree(next));
+    },
+    dispose: () => reroutes.dispose(),
+  };
+  plant.useReroutes(drive, build.levels.full, options.transition ?? DEFAULT_TRANSITION);
   plant.hostKind = hostKindOf(options.host, tree);
   return plant;
 }
@@ -163,29 +184,6 @@ function climberPlant(parsed: ClimberDefinition, seed: number, options: CreatePl
 /** What a Climber grows over (see `Plant.hostKind`). */
 function hostKindOf(host: Host | undefined, tree: HostTree | undefined): PlantHostKind {
   return tree ? 'tree' : host?.objects?.length ? 'objects' : host?.points?.length ? 'points' : 'none';
-}
-
-/**
- * A Climber's Re-routes as its Plant drives them: setHost refuses a Host that Rides another Tree than the one it
- * Rides (ADR 0025), and keeps `plant.hostKind` up to date.
- */
-function climberReroutes(plant: Plant, reroutes: ClimberRerouter, tree: HostTree | undefined): PlantReroutes {
-  return {
-    get rerouting() {
-      return reroutes.rerouting;
-    },
-    get settled() {
-      return reroutes.settled;
-    },
-    beforeRender: () => reroutes.beforeRender(),
-    hostChanged: (object) => reroutes.hostChanged(object),
-    setHost(host) {
-      if (riddenTree(host) !== tree) throw new Error('A Climber keeps the Host Tree it Rides: a Host that Rides another Tree (or none where it rode one, or one where it rode none) needs a new Climber');
-      reroutes.setHost(host);
-      plant.hostKind = hostKindOf(host, tree);
-    },
-    dispose: () => reroutes.dispose(),
-  };
 }
 
 /**

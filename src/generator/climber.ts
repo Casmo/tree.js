@@ -9,7 +9,7 @@ import { sculptStrands } from './strand-sculpt';
 import { strandRings, twistStrand } from './strand-twist';
 import { routeClimber, STRAND_STEP, type Routing, type StrandRules } from './strands';
 import type { ClimberSkeleton, ClimberStrand, GrowthWindow, LeafGrowth, SkeletonHook, SkeletonLeaf, Vec3 } from './types';
-import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
+import { add, cross, DEG, dot, length, lerp, normalize, perpendicular, rotate, scale, sub, UP } from './vec';
 import type { PartSway } from './wind';
 
 /** A Strand's radius at its tip, as a share of its radius at the Rooting Point; Side Strands are thinner. */
@@ -36,9 +36,6 @@ const HOOK_RADIUS = 0.35;
 const SUNK_DEPTH = 0.1;
 /** How far a Curtain leaf droops (its tip below the horizontal), and how much it turns at random to the light. */
 const CURTAIN_DROOP = 0.4;
-
-const DEG = Math.PI / 180;
-const UP: Vec3 = [0, 1, 0];
 
 /**
  * The skeleton builder of Habit Climber (ADR 0024, ADR 0029): routes Leaders and Side Strands over the

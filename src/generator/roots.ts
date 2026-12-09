@@ -3,8 +3,8 @@ import type { RootsDefinition, TreeDefinition } from '../definition';
 import type { Random } from '../random';
 import { pathLength } from './frames';
 import type { SkeletonBranch, SkeletonRoot, Vec3 } from './types';
+import { DEG } from './vec';
 
-const DEG = Math.PI / 180;
 /** Sections along a Root while `roots.sections` is absent. */
 export const ROOT_SECTIONS = 4;
 /** Seed range of each Root's place around its Stem: ± this fraction of the gap between Roots. */

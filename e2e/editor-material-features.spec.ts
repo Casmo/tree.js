@@ -10,7 +10,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    const tree = preview!.tree!;
+    const tree = preview!.branching!;
     return {
       status,
       error,

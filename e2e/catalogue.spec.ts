@@ -218,4 +218,11 @@ test.describe('the old /trees/ URLs', () => {
       await page.waitForURL(`${SITE}plants/${id}/`, { waitUntil: 'commit' });
     }
   });
+
+  test('the old Catalogue thumbnails of the Tree Species are still served', async ({ page }) => {
+    await serveStatic(page, { [SITE]: dist });
+    const response = await page.goto(`${SITE}trees/thumbnails/oak-low-poly.jpg`);
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()['content-type']).toContain('image/jpeg');
+  });
 });

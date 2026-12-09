@@ -1,5 +1,5 @@
 import { cos, sin } from '../math';
-import type { ShrubDefinition, TreeDefinition, TreeSculpt } from '../definition';
+import type { BranchingDefinition, TreeSculpt } from '../definition';
 import { seedRandom } from '../random';
 import type { SkeletonBranch, SkeletonLeaf, Vec3 } from './types';
 import { add, scale, sub } from './vec';
@@ -12,7 +12,7 @@ import { add, scale, sub } from './vec';
  * A Sculpt only applies on the Seed it was made on; every other Seed ignores it. Sculpts apply in
  * Definition order. A Sculpt whose path does not exist (any more) for this Seed is skipped.
  */
-export function sculptsFor(definition: TreeDefinition | ShrubDefinition, seed: number): TreeSculpt[] {
+export function sculptsFor(definition: BranchingDefinition, seed: number): TreeSculpt[] {
   const block = definition.habit === 'tree' ? definition.tree : definition.shrub;
   return block.sculpts.filter((s) => s.seed === seed);
 }

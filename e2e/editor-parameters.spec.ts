@@ -9,7 +9,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    return { status, error, definition: store!.state.definition as TreeDefinition, plantId: preview?.tree?.id };
+    return { status, error, definition: store!.state.definition as TreeDefinition, plantId: preview?.branching?.id };
   });
 }
 
@@ -192,7 +192,7 @@ test('the preview Wind sways the tree', async ({ page }) => {
   await byId(page, 'wind-strength').press('Enter');
   const wind = () =>
     page.evaluate(() => {
-      const { tree, renders } = window.treeEditor.preview!;
+      const { branching: tree, renders } = window.treeEditor.preview!;
       return { strength: tree!.wind.strength, direction: tree!.wind.direction.toArray(), renders };
     });
   const blowing = await wind();

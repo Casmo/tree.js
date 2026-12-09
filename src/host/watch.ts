@@ -1,4 +1,4 @@
-import { Box3, BufferAttribute, BufferGeometry, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, Object3D, Vector3 } from 'three/webgpu';
+import { BatchedMesh, Box3, BufferAttribute, BufferGeometry, InstancedMesh, InterleavedBufferAttribute, Matrix4, Mesh, Object3D, SkinnedMesh, Vector3 } from 'three/webgpu';
 import type { Box, HostChange, HostPoint } from '../generator';
 import { forgetBvhs, hostPoints, localMatrix, worldMatrix, type Host } from './surface';
 
@@ -8,7 +8,12 @@ interface Entry {
   matrix: Matrix4;
   /** Its geometry's identity and version, and the Plant version for a tree.js Plant's wood. */
   shape: string;
-  /** Its bounds in its own space (all instances for an InstancedMesh). */
+  /**
+   * What moves it without its matrix or geometry changing: a SkinnedMesh's pose (its bones in its space and its
+   * morph target influences), a BatchedMesh's instances (geometry and matrix of each). Empty for other meshes.
+   */
+  pose: number[];
+  /** Its bounds in its own space (all instances for an InstancedMesh or BatchedMesh, as posed for a SkinnedMesh). */
   local: Box3;
 }
 
@@ -78,7 +83,7 @@ export class HostWatch {
     };
     for (const [object, now] of entries) {
       const before = this.entries.get(object);
-      if (before && !forced.has(object) && before.shape === now.shape && near(before.matrix, now.matrix)) {
+      if (before && !forced.has(object) && before.shape === now.shape && near(before.matrix.elements, now.matrix.elements) && near(before.pose, now.pose)) {
         // Kept as it was routed, so changes too small to see cannot add up.
         entries.set(object, before);
         continue;
@@ -123,11 +128,15 @@ export class HostWatch {
         if (plant.definition?.habit === 'climber' || !plant.wood) return;
         const wood = plant.wood;
         const matrix = new Matrix4().multiplyMatrices(toClimber, world).multiply(localMatrix(wood));
-        entries.set(wood, { matrix, shape: `${shapeOf(wood)}#${plant.version ?? 0}`, local: boundsOf(wood.geometry) });
+        entries.set(wood, { matrix, shape: `${shapeOf(wood)}#${plant.version ?? 0}`, pose: [], local: boundsOf(wood.geometry) });
         return;
       }
       if (object instanceof Mesh) {
-        entries.set(object, { matrix: new Matrix4().multiplyMatrices(toClimber, world), shape: shapeOf(object), local: localBounds(object) });
+        const pose = poseOf(object);
+        const before = this.entries?.get(object);
+        // Bounds of a posed or batched mesh are only measured again when its pose changed.
+        const local = before && before.shape === shapeOf(object) && pose.length && near(before.pose, pose) ? before.local : localBounds(object);
+        entries.set(object, { matrix: new Matrix4().multiplyMatrices(toClimber, world), shape: shapeOf(object), pose, local });
       }
       for (const child of object.children) visit(child, world);
     };
@@ -143,9 +152,43 @@ export class HostWatch {
  * only up to floating-point error. A micrometre at most, in the Climber's space.
  */
 const TOLERANCE = 1e-6;
-function near(a: Matrix4, b: Matrix4): boolean {
-  for (let i = 0; i < 16; i++) if (Math.abs(a.elements[i]! - b.elements[i]!) > TOLERANCE) return false;
+function near(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i]! - b[i]!) > TOLERANCE) return false;
   return true;
+}
+
+/**
+ * What moves a mesh without its matrix or geometry changing (see `Entry.pose`): a SkinnedMesh's bones in its own
+ * space (as three poses it, from their world matrices) and its morph target influences; a BatchedMesh's instances.
+ */
+function poseOf(mesh: Mesh): number[] {
+  const pose: number[] = [];
+  if (mesh instanceof SkinnedMesh && mesh.skeleton) {
+    const toMesh = mesh.matrixWorld.clone().invert();
+    const bone = new Matrix4();
+    for (const b of mesh.skeleton.bones) pose.push(...bone.multiplyMatrices(toMesh, b.matrixWorld).elements);
+  }
+  if (mesh.morphTargetInfluences) pose.push(...mesh.morphTargetInfluences);
+  if (mesh instanceof BatchedMesh) {
+    const instance = new Matrix4();
+    eachInstance(mesh, (geometryId, i) => pose.push(geometryId, ...mesh.getMatrixAt(i, instance).elements));
+  }
+  return pose;
+}
+
+/** Every live instance of a BatchedMesh: its geometry id and index. */
+function eachInstance(mesh: BatchedMesh, visit: (geometryId: number, instance: number) => void): void {
+  const { maxInstanceCount } = mesh as BatchedMesh & { maxInstanceCount: number };
+  for (let i = 0; i < maxInstanceCount; i++) {
+    let geometryId: number;
+    try {
+      geometryId = mesh.getGeometryIdAt(i);
+    } catch {
+      continue; // a deleted instance
+    }
+    if (geometryId >= 0) visit(geometryId, i);
+  }
 }
 
 /** A mesh's shape as the watch sees it: its geometry and position attribute identity and version, and its instances. */
@@ -158,8 +201,24 @@ function shapeOf(mesh: Mesh): string {
   return shape;
 }
 
-/** A mesh's bounds in its own space: of all its instances for an InstancedMesh. */
+/** A mesh's bounds in its own space: of all its instances for an InstancedMesh or BatchedMesh, as posed for a SkinnedMesh. */
 function localBounds(mesh: Mesh): Box3 {
+  if (mesh instanceof SkinnedMesh) {
+    const box = new Box3();
+    const v = new Vector3();
+    const count = mesh.geometry.getAttribute('position')?.count ?? 0;
+    for (let i = 0; i < count; i++) box.expandByPoint(mesh.getVertexPosition(i, v));
+    return box;
+  }
+  if (mesh instanceof BatchedMesh) {
+    const box = new Box3();
+    const instance = new Matrix4();
+    eachInstance(mesh, (geometryId, i) => {
+      const range = mesh.getGeometryRangeAt(geometryId);
+      if (range) box.union(rangeBounds(mesh.geometry, range).applyMatrix4(mesh.getMatrixAt(i, instance)));
+    });
+    return box;
+  }
   const own = boundsOf(mesh.geometry as BufferGeometry);
   if (!(mesh instanceof InstancedMesh)) return own;
   const box = new Box3();
@@ -183,5 +242,14 @@ function boundsOf(geometry: BufferGeometry): Box3 {
     for (let i = 0; i < position.count; i++) box.expandByPoint(v.fromBufferAttribute(position, i));
   }
   BOUNDS.set(geometry, { key, box });
+  return box;
+}
+
+/** The bounds of one geometry range of a BatchedMesh (its vertices). */
+function rangeBounds(geometry: BufferGeometry, range: { vertexStart: number; vertexCount: number }): Box3 {
+  const position = geometry.getAttribute('position');
+  const box = new Box3();
+  const v = new Vector3();
+  for (let i = range.vertexStart; i < range.vertexStart + range.vertexCount; i++) box.expandByPoint(v.fromBufferAttribute(position, i));
   return box;
 }

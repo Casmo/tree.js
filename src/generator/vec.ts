@@ -1,5 +1,11 @@
 import { cos, hypot3, sin } from '../math';
+import type { RandomStream } from '../random';
 import type { Vec3 } from './types';
+
+/** Up, +y. */
+export const UP: Vec3 = [0, 1, 0];
+/** Radians per degree. */
+export const DEG = Math.PI / 180;
 
 export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -31,4 +37,11 @@ export function rotate(v: Vec3, axis: Vec3, angle: number): Vec3 {
   const c = cos(angle);
   const s = sin(angle);
   return add(add(scale(v, c), scale(cross(axis, v), s)), scale(axis, dot(axis, v) * (1 - c)));
+}
+/** A random unit vector from the stream (two draws: height, then azimuth). */
+export function randomUnit(random: RandomStream): Vec3 {
+  const z = random.range(-1, 1);
+  const a = random.range(0, Math.PI * 2);
+  const r = Math.sqrt(1 - z * z);
+  return [r * cos(a), z, r * sin(a)];
 }

@@ -10,7 +10,7 @@ async function waitForEditor(page: Page) {
   await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
-    const tree = preview?.tree;
+    const tree = preview?.branching;
     return {
       status,
       error,
@@ -26,7 +26,7 @@ async function screenPoint(page: Page, path: string, t: number) {
   return page.evaluate(
     ({ path, t }) => {
       const { preview } = window.treeEditor;
-      const branch = preview!.tree!.data.skeleton.branches.find((b) => b.path === path)!;
+      const branch = preview!.branching!.data.skeleton.branches.find((b) => b.path === path)!;
       const point = branch.points[Math.round(t * (branch.points.length - 1))]!.position;
       const v = preview!.camera.position.clone().set(...point).project(preview!.camera);
       const rect = preview!.renderer.domElement.getBoundingClientRect();

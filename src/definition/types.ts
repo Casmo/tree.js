@@ -834,6 +834,9 @@ export interface ShrubDefinition extends PlantLook {
  */
 export type PlantDefinition = TreeDefinition | ClimberDefinition | ShrubDefinition;
 
+/** A Plant Definition whose Habit grows branch levels on Stems: a Tree (on its trunk) or a Shrub (on its clump). */
+export type BranchingDefinition = TreeDefinition | ShrubDefinition;
+
 /**
  * Deep partial for Definition input. Objects may omit fields (they get defaults); arrays
  * replace the default array as a whole. Branch levels may be partial (missing fields come

@@ -1,7 +1,7 @@
 import type { Material, MRTNode, Node, PassNode, Renderer, Texture } from 'three/webgpu';
 import { mrt, select, uniform } from 'three/tsl';
 import { HABITS, type Habit } from '../definition/types';
-import { leafMaskOf, PLANT_PARTS, plantPartOf, type PlantPart } from './mask';
+import { climberMaskOf, leafMaskOf, PLANT_PARTS, plantPartOf, type PlantPart } from './mask';
 import { integerTarget, readIntegerTarget } from './plant-id';
 
 /** Name of the part-and-Habit output in a pass's MRT (`scenePass.getTextureNode(PLANT_PART)`), see {@link plantPartMRT}. */
@@ -37,14 +37,18 @@ function habitOf(material: Material): Habit {
 /**
  * TSL node: the part-and-Habit code of the fragment drawn (`uint`, see {@link plantPixelOf}), 0 for anything
  * that is not a plant. A per-object uniform decided from the drawn material, so no material is changed. An
- * Impostor card (wood and leaves in one picture) writes leaves or bark per fragment, from its leaf flag.
+ * Impostor card (wood and leaves in one picture) writes leaves or bark per fragment, from its leaf flag, and a
+ * Dressed Variant's card the Climber's Habit on the texels its riding Climber drew.
  */
 function createPlantPart(): Node<'uint'> {
-  const code = uniform(0, 'uint').onObjectUpdate((frame, node) => {
+  const own = uniform(0, 'uint').onObjectUpdate((frame, node) => {
     const part = plantPartOf(frame.material);
     node.value = part === null ? 0 : codeOf(part, habitOf(frame.material!));
     return undefined;
   });
+  // A Dressed Variant's Impostor card pictures its riding Climber too (ADR 0036): the same part, of a Climber, on its texels.
+  const asClimber = own.sub(1).mod(PLANT_PARTS.length).add(codeOf(PLANT_PARTS[0]!, 'climber'));
+  const code = select(climberMaskOf().greaterThan(0.5).and(own.notEqual(0)), asClimber, own);
   // Only a leaves material may draw wood too (an Impostor card, by its leaf mask): bark is the code before leaves.
   return select(leafMaskOf().lessThan(0.5).and(code.notEqual(0)), code.sub(1), code) as Node<'uint'>;
 }

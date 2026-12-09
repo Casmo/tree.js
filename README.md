@@ -440,7 +440,8 @@ ivy.growth = 0.5; // the Leaders explore first, the Side Strands fill in later
   so the rest of the Climber stays as it was.
 - **Climber Mode** (the `mode` option): `auto` (default) climbs, then spills over edges and trails; `climb` never
   lets go of the Host, so it only covers it; `trail` heads down, spreads across and hangs long Curtains, as from a
-  balcony planter. A mode only changes weights, so each mode is stable per Seed.
+  balcony planter. A mode only changes weights, so each mode is stable per Seed. `CLIMBER_MODES` lists them (for a
+  picker or to check input).
 
 ```ts
 import { attachmentPointsFrom, createPlant, type PlantDefinition } from '@casmo/tree.js';
@@ -497,7 +498,7 @@ declare const wall: Object3D, shed: Object3D, crate: Object3D;
 
 const host: Host = { objects: [wall] };
 const ivy = createPlant(ivyDefinition, { seed: 1, host, transition: 1 });
-ivy.addEventListener('rerouted', ({ replayed }) => console.log(`${replayed.length} Strands regrown`));
+ivy.addEventListener('rerouted', ({ replayed }) => console.log(`${replayed.length} Strands replayed`));
 wall.position.x += 0.5; // seen by the Host Watch on the next frame
 (host.objects as Object3D[]).push(crate);
 ivy.hostChanged(); // objects added or removed: the watch cannot see those
@@ -525,9 +526,15 @@ the fresh Climber in its Worker (time-sliced without one), resolves with the sam
 keeps that Worker for the Climber's Re-routes. Pass `signal` (an `AbortSignal`) to drop a build that is no longer
 wanted. Other Habits are grown at once. The Tree Editor uses it to rebuild a Climber after a field edit.
 
-`watchHost: false` turns the watch off for apps that report every change themselves. A SkinnedMesh's pose is not
-watched (call `hostChanged`). A Climber keeps the Host Tree it Rides: `setHost` with a Host that Rides another
-Tree throws.
+`watchHost: false` turns the watch off for apps that report every change themselves. The watch looks whenever the
+scene's matrices are updated (each frame the renderer draws the scene), even while the Climber is out of view, and
+it also sees a SkinnedMesh's new pose (its bones and morph targets) and a BatchedMesh's moved, added or removed
+instances. `setHost` with a Host that Rides another Tree (or none where the Climber rode one, or one where it rode
+none) switches what the Climber Rides once the new routing is in place.
+
+Strands are stored in the Climber's own space, so moving the Climber together with its Host (in one group, say) is
+free, while moving a Host object alone re-routes: the Rooting Point is the Climber's position, so a Host that moved
+under it gives another Climber, and the guarantee above holds.
 
 ### Sculpts on Climbers
 
@@ -654,7 +661,13 @@ const ivy = createPlant(style.apply(commonIvy), { seed: 7, host: { objects: [tre
 scene.add(tree, ivy);
 tree.growth = 0.4; // the ivy shrinks with it, no Re-route
 console.log(ivy.hostTree === tree, ivy.effectiveGrowth); // true 0.4
+tree.regrow({ seed: 4 }); // a regrown Tree: the ivy replays over its new wood by itself
 ```
+
+`plant.regrow({ seed, definition })` regrows a Tree or Shrub in place with another Seed and/or Definition of the
+same Habit: the same object (place, Growth, Season, Wind, Shader Hooks) gets the geometry and materials a fresh
+`createPlant` would give. Every Climber riding it sees the new wood through `plant.version` and replays over it,
+with no `hostChanged` call.
 
 ## Tree Definitions and Seeds
 
@@ -1203,7 +1216,12 @@ const dressed = woods.variants.filter((variant) => variant.climber); // variant.
   tree, a Virginia creeper turns red on its own schedule. A Dressed Variant's Impostor is baked at the
   current Climber Growth (one more atlas, `climber`, says which plant drew each texel); while
   `climberGrowth` animates its far Plants draw Light, and once a frame passes without a change its
-  Impostor is rebaked (once per Dressed Variant) and drawn again.
+  Impostor is rebaked (once per Dressed Variant) and drawn again. The `climber` atlas also makes the ivy's
+  texels the Climber's in the Forest's Shader Hooks (each hook runs once more with `habit` 'climber', and
+  every texel takes its own plant's result) and in `pickPart` (`habit: 'climber'`), so far ivy picks and
+  shades as near ivy does. One limit: the wood layer a dropped leaf gives way to is baked from the wood and
+  Strands only, so where a Host leaf that hid ivy has dropped the Impostor shows the Strand or bare wood
+  behind it, not the Climber's leaves (near Plants show the ivy).
 
 ### Detail Levels
 
@@ -1214,7 +1232,7 @@ a stable pick, drawn coarser) in the middle distance, and an
 **Impostor** far away: one camera-facing card per tree, lit by your lights from baked normals, that still
 follows Season (leaf colour, leaf drop down to bare branches, Flowers) and sways in the Wind. Impostors bake
 no flower geometry: as the Flowers open, the leaf texels take the flower colour by their flower rank (the
-share follows the Season's flower amount; `leafFlower` is its CPU twin). Neighbouring
+share follows the Season's flower amount). Neighbouring
 levels cross-fade with an ordered dither, so trees never pop. A compute pass picks the levels on the GPU
 every frame and fills indirect draws, so there is no per-tree work on the CPU. A tree that is not fully
 grown is never an Impostor.
@@ -2075,6 +2093,25 @@ createRoot(document.getElementById('root')!).render(<App />);
 - `style` also takes a Style name (`<Plant style="low-poly" />`), which suspends like `useStyle`. The `ref` is the tree.js `Plant` (or `Forest`) object.
 - `<Forest>` diffs its `placements` by id: changing the array plants and cuts trees without touching the others; per-tree `growth`/`season` override the forest's.
 - `<Forest lod>` takes `createForest`'s `lod`. Switching it on or off (or a new `impostorAtlas`/`lightDefinition`) rebuilds the forest; new distances, `fade` or `camera` only write `forest.lod`.
+- `<Forest dress>` takes `createForest`'s `dress` ([Dressed Variants](#shrub-forests-and-dressed-variants)): a new dressing (compared by value) rebuilds the forest. `climberGrowth` (default 1) only writes `forest.climberGrowth`.
+- A Climber's `createPlant` options are `<Plant>` props too: `host`, `reach`, `mode`, `lod`, `watchHost`, `transition` and `worker`. A new `host` (other `objects`, `points` or `clear` entries, compared entry by entry, so an inline object is fine) calls `plant.setHost(host)`, which re-routes the same Climber (a Host changed in place is found by the Host Watch); new `lod` distances or `camera` only write `plant.lod`. A new `reach`, `mode`, `watchHost`, `transition` or `worker`, or switching `lod` on or off, creates a new Climber.
+
+```tsx
+import type { Object3D } from 'three/webgpu';
+import type { ForestPlacement } from '@casmo/tree.js';
+import { Forest, Plant } from '@casmo/tree.js/react';
+import { commonIvy, oak } from '@casmo/tree.js/species';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+export function IvyScene({ wall, spots, creep }: { wall: Object3D; spots: ForestPlacement[]; creep: number }) {
+  return (
+    <>
+      <Plant style={realistic} species={commonIvy} seed={3} host={{ objects: [wall] }} mode="climb" lod={{ light: 20 }} />
+      <Forest definition={realistic.apply(oak)} placements={spots} dress={{ climber: realistic.apply(commonIvy), share: 0.5 }} climberGrowth={creep} lod />
+    </>
+  );
+}
+```
 - Use `shadows="percentage"` (plain `shadows` asks for a shadow type WebGPURenderer no longer has).
 
 `<ScenePipeline>` renders the canvas through a [Scene Pipeline](#scene-pipeline) (same options as
@@ -2182,7 +2219,8 @@ function Park({ snow, rain }: { snow: number; rain: number }) {
 
 The package is plain ES modules, so it runs straight from a CDN with an
 [import map](https://developer.mozilla.org/docs/Web/HTML/Element/script/type/importmap). Map `three`'s
-entry points and the library (with a trailing-slash entry for its subpaths):
+entry points, `three-mesh-bvh` (the Host queries of Climbers) and the library (with a trailing-slash entry for its
+subpaths):
 
 ```html
 <script type="importmap">
@@ -2192,6 +2230,7 @@ entry points and the library (with a trailing-slash entry for its subpaths):
       "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
       "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
       "@casmo/tree.js": "https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/index.js",
       "@casmo/tree.js/": "https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/"
     }
@@ -2459,7 +2498,7 @@ It is published on GitHub Pages
 
 | Example | Run | What | |
 | --- | --- | --- | --- |
-| [`examples/vanilla`](examples/vanilla/main.ts) | `/examples/vanilla/` | one tree in plain three.js; `?style=low-poly&form=conifer&seed=2&growth=0.6&season=0.7&wind=0.5`; from above: `?style=painterly&view=tycoon\|top`; at night (no light, only the Inner Glow shows): `?style=enchanted&night=1&windTime=0` | <img src="docs/images/example-vanilla.png" alt="examples/vanilla" width="160"> |
+| [`examples/vanilla`](examples/vanilla/main.ts) | `/examples/vanilla/` | one tree in plain three.js; `?style=low-poly&form=conifer&seed=2&growth=0.6&season=0.7&wind=0.5`; from above: `?style=painterly&view=tycoon\|top`; at night (no light, only the Inner Glow shows): `?style=enchanted&night=1&windTime=0`; a Climber on its Demo Host: `?species=common-ivy&style=stylized`, `&host=wall\|trellis` (default by how it climbs), `&points=1` adds the Attachment Points | <img src="docs/images/example-vanilla.png" alt="examples/vanilla" width="160"> |
 | [`examples/cdn`](examples/cdn/index.html) | `/examples/cdn/` | no bundler: a single HTML page with an import map | <img src="docs/images/example-cdn.png" alt="examples/cdn" width="160"> |
 | [`examples/react`](examples/react/main.tsx) | `/examples/react/` | React Three Fiber: `<Tree>` (the `<Plant>` shortcut), `<Wind>`, `useStyle`; `?scene=forest` for `<Forest>`, `?scene=pipeline` for `<ScenePipeline>` | <img src="docs/images/example-react.png" alt="examples/react" width="160"> |
 | [`examples/forest`](examples/forest/main.ts) | `/examples/forest/` | a 400-tree Forest; `?trees=&variants=&style=&season=`; a tycoon camera: `?style=painterly&view=tycoon`; a glowing Enchanted Forest at night: `?style=enchanted&night=1&windTime=0` | <img src="docs/images/example-forest.png" alt="examples/forest" width="160"> |

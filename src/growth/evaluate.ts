@@ -54,6 +54,20 @@ export function leafProgress(growth: number, start: number, end: number): number
   return 1 - rest * rest;
 }
 
+/**
+ * How much Growth after a Climber leaf has unfolded it still looks young (ADR 0029: leaves unfold just behind
+ * each tip, young-green near it).
+ */
+export const YOUNG_LEAF_SPAN = 0.15;
+
+/**
+ * How young a Climber leaf looks at `growth` (1 = just unfolded, behind a tip; 0 = mature), from the end of its
+ * unfold window: 1 while it unfolds, fading to 0 over {@link YOUNG_LEAF_SPAN} of Growth after.
+ */
+export function leafYouth(growth: number, end: number): number {
+  return 1 - Math.min(Math.max((growth - end) / YOUNG_LEAF_SPAN, 0), 1);
+}
+
 /** How a Plant's parts grow besides their own windows. */
 export interface GrowthOptions {
   /** Whether the whole Plant also scales about its base by `treeScale` (step 3). Default true; false for a Climber. */

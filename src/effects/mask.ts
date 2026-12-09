@@ -33,6 +33,26 @@ export function setPlantLeafMask(material: Material, leaf: Node<'float'>): void 
 /** @internal The leaf amount of the fragment drawn (see {@link setPlantLeafMask}), 1 for every other material. */
 export const leafMaskOf = Fn((builder: NodeBuilder) => leafMasks.get(builder.material as Material) ?? float(1)) as unknown as () => Node<'float'>;
 
+// Materials that draw a riding Climber within its Host's picture (a Dressed Variant's Impostor card, ADR 0032).
+const climberMasks = new WeakMap<Material, Node<'float'>>();
+
+/**
+ * @internal For a material that draws a Host Tree with the Climber riding it in one picture (a Dressed
+ * Variant's Impostor card): the fragment's Climber share (0 Host .. 1 Climber), so the part and Habit at a
+ * pixel say `climber` on the ivy's texels (ADR 0036).
+ */
+export function setPlantClimberMask(material: Material, climber: Node<'float'>): void {
+  climberMasks.set(material, climber);
+}
+
+/** @internal The material's per-fragment Climber share (see {@link setPlantClimberMask}), `undefined` for every other material. */
+export function plantClimberMaskOf(material: Material): Node<'float'> | undefined {
+  return climberMasks.get(material);
+}
+
+/** @internal The Climber share of the fragment drawn (see {@link setPlantClimberMask}), 0 for every other material. */
+export const climberMaskOf = Fn((builder: NodeBuilder) => climberMasks.get(builder.material as Material) ?? float(0)) as unknown as () => Node<'float'>;
+
 /** Whether the object or an ancestor is selected; a Climber riding a Host Tree is selected with its Tree (ADR 0036). */
 function isSelected(object: Object3D | null, selection: readonly Object3D[]): boolean {
   for (let o = object; o; o = o.parent) {

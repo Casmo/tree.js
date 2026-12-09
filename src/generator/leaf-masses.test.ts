@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDefinition } from '../definition';
-import { generateLightTree, generatePlant, hashPlantData } from './index';
+import { generateLightPlant, generatePlant, hashPlantData } from './index';
 
 const massTree = (masses?: number) =>
   parseDefinition({
@@ -107,7 +107,7 @@ describe("leaf shape 'mass': Leaf Masses of spray cards (ADR 0014)", () => {
 
   it('is deterministic, and the Light Detail Level draws Leaf Masses too', () => {
     expect(hashPlantData(generatePlant(massTree(), 7))).toBe(hashPlantData(generatePlant(massTree(), 7)));
-    const light = generateLightTree(massTree(), 7);
+    const light = generateLightPlant(massTree(), 7);
     expect(light.leaves.attributes.aPaint).toBeDefined();
     expect(light.leaves.positions.length).toBe(light.skeleton.leaves.length * 4 * 3);
   });

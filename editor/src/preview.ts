@@ -15,10 +15,10 @@ import {
   createPlant,
   createPlantAsync,
   type AttachmentPoint,
+  type BranchingDefinition,
   type ClimberDefinition,
   type Host,
   type Plant,
-  type PlantDefinition,
   type StyleName,
 } from '@casmo/tree.js';
 import { HostOverlay } from './host-overlay';
@@ -164,9 +164,9 @@ export class Preview {
     return (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
   }
 
-  /** The tree or Shrub on show (null while a Climber is): what the branch Sculpt tools work on. */
-  get tree(): Plant<Exclude<PlantDefinition, { habit: 'climber' }>> | null {
-    return this.plant && this.plant.definition.habit !== 'climber' ? (this.plant as Plant<Exclude<PlantDefinition, { habit: 'climber' }>>) : null;
+  /** The branching Plant on show, a Tree or Shrub (null while a Climber is): what the branch Sculpt tools work on. */
+  get branching(): Plant<BranchingDefinition> | null {
+    return this.plant && this.plant.definition.habit !== 'climber' ? (this.plant as Plant<BranchingDefinition>) : null;
   }
 
   /** True while a Re-route transition plays (or its routing runs) after a Host change. */
