@@ -1,0 +1,38 @@
+/* The README hero's banner: an npm / GitHub style header over the video (scaled with the viewport height). */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+canvas { display: block; }
+#banner {
+  --u: calc(100vh / 640);
+  position: fixed; inset: 0; pointer-events: none; color: #fffdf7;
+  font-family: "Inter", "Helvetica Neue", "Segoe UI", "Noto Sans", "DejaVu Sans", Arial, sans-serif;
+  display: flex; flex-direction: column; justify-content: space-between; padding: calc(28 * var(--u)) calc(36 * var(--u));
+  box-sizing: border-box;
+  /* A soft dark veil in the middle and along the edges, so the text reads over any frame. */
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 50%, rgba(10, 18, 14, 0.5), rgba(10, 18, 14, 0) 100%),
+    linear-gradient(rgba(8, 14, 12, 0.42), rgba(8, 14, 12, 0) 18%, rgba(8, 14, 12, 0) 80%, rgba(8, 14, 12, 0.45));
+  text-shadow: 0 calc(2 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.45);
+}
+#banner.hidden { display: none; }
+.top { display: flex; justify-content: space-between; align-items: center; font-size: calc(19 * var(--u)); font-weight: 600; }
+.repo { display: inline-flex; align-items: center; gap: calc(10 * var(--u)); }
+.repo svg { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+.badges { display: inline-flex; gap: calc(8 * var(--u)); text-shadow: none; }
+.badges b {
+  font-weight: 600; font-size: calc(14 * var(--u)); padding: calc(5 * var(--u)) calc(11 * var(--u)); border-radius: calc(6 * var(--u));
+  background: rgba(20, 28, 24, 0.62); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(4px);
+}
+.badges b.npm { background: #cb3837; border-color: #cb3837; }
+.middle { text-align: center; }
+h1 { margin: 0; font-size: calc(104 * var(--u)); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.tagline { margin: calc(12 * var(--u)) 0 calc(28 * var(--u)); font-size: calc(27 * var(--u)); font-weight: 500; opacity: 0.95; }
+.install {
+  display: inline-block; text-shadow: none;
+  font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: calc(26 * var(--u));
+  padding: calc(14 * var(--u)) calc(26 * var(--u)); border-radius: calc(12 * var(--u));
+  background: rgba(13, 17, 23, 0.82); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 calc(8 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.35);
+}
+.install .prompt { color: #7ee787; margin-right: 0.4em; }
+.install em { font-style: normal; color: #ffa657; }
+.bottom { display: flex; justify-content: center; gap: calc(22 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 600; opacity: 0.95; }
+.bottom span + span::before { content: "·"; margin-right: calc(22 * var(--u)); opacity: 0.7; }

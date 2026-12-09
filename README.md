@@ -1,6 +1,6 @@
 # tree.js
 
-![A stylized forest of broadleaf trees and conifers going through a year: blossom, summer, autumn, winter](docs/images/hero.gif)
+[![tree.js: every Species in the collection (29 trees, 2 shrubs and 6 climbers) in the realistic Style going through a year as the camera turns round them, behind the install command npm install @casmo/tree.js three](docs/images/hero.webp)](docs/images/hero.mp4)
 
 **Procedural trees, shrubs and climbers for [three.js](https://threejs.org).** Pick a Species and a Style, give it a
 Seed, and get a unique plant that grows, changes through the seasons and sways in the wind, all on the GPU.
@@ -10,7 +10,7 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 [**Full guide**](docs/guide.md) ·
 [**Migrating from 0.x**](docs/migrating-to-1.0.md)
 
-![A stylized garden: an oak with ivy climbing its trunk, wisteria on a trellis, Boston ivy turning red on a wall, and flowering hydrangea and rose shrubs](docs/images/plants.png)
+![A realistic garden: an oak with ivy climbing its trunk, wisteria on a trellis, Boston ivy turning red on a wall, and flowering hydrangea and rose shrubs](docs/images/plants.png)
 
 - 🌳 **Trees**: 29 real Species, from oak and birch to redwood and baobab, plus generic broadleaf and conifer.
 - 🌸 **Shrubs**: hydrangea and rugosa rose, flowering and fruiting through the year.
