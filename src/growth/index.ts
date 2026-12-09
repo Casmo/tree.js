@@ -6,9 +6,11 @@ export {
   growPositions,
   rideGrowPositions,
   leafProgress,
+  leafYouth,
+  YOUNG_LEAF_SPAN,
   partProgress,
   thickness,
   treeScale,
   type GrowthOptions,
 } from './evaluate';
-export { growthPosition, growthScale, rideGrowthPosition, type RerouteUniforms, type TslGrowthOptions } from './tsl';
+export { growthPosition, growthScale, leafYouthNode, rideGrowthPosition, type RerouteUniforms, type TslGrowthOptions } from './tsl';

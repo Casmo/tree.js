@@ -27,6 +27,7 @@ import { BEND, bendToMass, GAP_DARK, LEAF_SHADOW, leafMassPoint, paintLeafColor,
 import { isFlatShading } from '../materials/shading';
 import { crownEdgeGlowAt, INNER_GLOW_PERIOD, LEAF_GAIN, PULSE_LOW, STEADY_PULSE, VEIN_GAIN } from '../materials/enchanted';
 import { accentOf, STRIPE_EDGE, STRIPE_TURNS, STRIPE_WIDTH, STRIPES } from '../materials/whimsical';
+import { youngLeafColorAt } from '../materials/young-leaves';
 import { definitionForSeed, evaluateSeason, flowerSeason, fruitSeason, hexToLinear, leafSeason, partSeasonAt, wrapSeason } from '../season';
 import { srgbToLinear } from '../season/profile';
 import type { Plant, PlantHostKind } from '../plant';
@@ -117,6 +118,8 @@ interface BakedGrowth {
   grow(buffers: GeometryBuffers): Float32Array;
   /** The Plant's size at the baked Growth, relative to full-grown (`treeScale`; 1 for a Climber, which never scales). */
   scale: number;
+  /** The Growth the Plant's own parts are baked at. */
+  growth: number;
   /** The opt-in per-vertex Wind and Growth attributes of a part (none by default). */
   attributes(buffers: GeometryBuffers): Record<string, { array: Float32Array; itemSize: number }>;
   /** With `growthAttributes`, a riding Climber's Host Tree base point (its space) for its meshes' extras; else null. */
@@ -140,6 +143,7 @@ function bakedGrowth(plant: Plant, growth: number, hostGrowth: number | null, op
       return base && host < 1 ? rideGrowPositions(buffers, positions, host, base) : positions;
     },
     scale: grows.plantScale === false ? 1 : treeScale(own),
+    growth: own,
     attributes: (buffers) => ({ ...(options.windAttributes ? windAttributes(buffers) : {}), ...(full ? growthAttributes(buffers) : {}) }),
     hostBase: full ? base : null,
   };
@@ -375,10 +379,13 @@ function bakeLeaves(
   const aSeason = leaves.attributes.aSeason!.array;
   const shown = new Uint8Array(count);
   const colors = new Float32Array(count * 3);
+  // A Climber's newest leaves are young-green just behind each tip (ADR 0029), as drawn live.
+  const window = definition.habit === 'climber' ? leaves.attributes.aGrowth?.array : undefined;
   for (let v = 0; v < count; v++) {
     const state = leafSeason(definition.season, season, partSeasonAt(aSeason, v));
     shown[v] = state.visible ? 1 : 0;
-    for (let c = 0; c < 3; c++) colors[v * 3 + c] = state.color[c]! * (leaves.colors?.[v * 3 + c] ?? 1);
+    const color = window ? youngLeafColorAt(state.color, at.growth, window[v * 3 + 1]!) : state.color;
+    for (let c = 0; c < 3; c++) colors[v * 3 + c] = color[c]! * (leaves.colors?.[v * 3 + c] ?? 1);
   }
   const masses = paintedMasses(definition, leaves);
   if (masses) masses.paint(colors, sprayValue);
