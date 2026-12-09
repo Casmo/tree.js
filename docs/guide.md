@@ -1,6 +1,6 @@
 # tree.js: the full guide
 
-[![tree.js: every Species in the collection in the realistic Style going through a year, behind the install command npm install @casmo/tree.js three](images/hero.webp)](images/hero.mp4)
+[![tree.js: every Species in the collection in the realistic Style growing up and going through a year, behind the install command npm install @casmo/tree.js three](images/hero.webp)](images/hero.mp4)
 
 Procedural trees for [three.js](https://threejs.org): one Tree Definition and a Seed grow a unique tree, in a
 low-poly, stylized, realistic or painterly Style, one of the two [Fantasy Styles](#fantasy-styles), whimsical and
@@ -2533,10 +2533,11 @@ The Species gallery (`docs/species/`: images, contact sheet and page) is regener
 The README's screenshots and GIFs (`docs/images/`) are rendered by `npm run readme-media`
 (Playwright + ffmpeg; run `npm run build` first; `npm run readme-media -- wind plants` redoes only those;
 `README_MEDIA_PORT=<port>` when its dev server port 5198 is taken).
-The README's hero is a 10 s, 60 fps loop of every Species (29 Trees round a ring, the Shrubs and the Climbers on walls and
-trellises inside it) in the realistic Style, the camera turning once round them through one whole year, under an npm /
+The README's hero is a slow 20 s, 60 fps loop of every Species (29 Trees in staggered rows, the Shrubs and the Climbers on
+walls and trellises in front of them) in the realistic Style, seen by a camera that stands still: the garden grows from
+the bare ground in spring, goes through one whole year and is taken back at the end of winter, under an npm /
 GitHub banner with the install command. `npm run readme-hero` renders it frame by frame on the GPU into
-`docs/images/hero.mp4` (1280x640, H.264), `docs/images/hero.webp` (720x360 animated WebP, which the README shows inline:
+`docs/images/hero.mp4` (1280x640, H.264), `docs/images/hero.webp` (720x360, 30 fps animated WebP, which the README shows inline:
 GitHub does not play a video file from the repository) and `docs/images/hero-social.png` (the repository's social
 preview); `-- --no-banner` for the plain background (`hero-background.*`), `-- --stills 0,5` for PNG stills,
 `-- --swiftshader` without a GPU. Watch it live at `/scripts/readme-hero/?live=1` on `npm run dev` (`&banner=0` without

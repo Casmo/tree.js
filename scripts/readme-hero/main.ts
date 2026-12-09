@@ -1,8 +1,9 @@
-// The README hero: a 10 second, 60 fps loop of every Species in the collection (29 Trees round a ring, the
-// 2 Shrubs and the 6 Climbers on walls and trellises inside it) in the realistic Style, lit by a low sun
-// through the realistic Scene Pipeline, with an npm / GitHub style banner on top (index.html, banner.css).
-// The camera turns once round the ring, the Season runs through one whole year and the Wind clock swings,
-// all periodic in the loop (timeline.ts), so the video repeats without a seam.
+// The README hero: a slow 20 second, 60 fps loop of every Species in the collection (29 Trees in staggered
+// rows, tallest at the back, and the 2 Shrubs and the 6 Climbers on walls and trellises in front) in the
+// realistic Style, lit by a low sun through the realistic Scene Pipeline, with an npm / GitHub style banner
+// on top (index.html, banner.css). The camera stands still; the garden grows from nothing in spring, goes
+// through one whole year and is taken back at the end of winter, while the Wind clock swings, all periodic
+// in the loop (timeline.ts), so the video repeats without a seam.
 // Captured frame by frame by scripts/readme-hero/capture.mjs (or played live with ?live=1).
 // Query parameters: ?live=1 plays in real time; ?t=<s> shows one moment; ?banner=0 hides the banner
 // (the plain background); ?style=<name> another Style (default realistic).
@@ -15,7 +16,7 @@ import { loadSpecies, speciesNames, type SpeciesName } from '@casmo/tree.js/spec
 import { loadStyle, type StyleName } from '../../src/styles/registry';
 import { demoHost } from '../../site/src/demo-hosts';
 import { framingBox } from '../../examples/framing';
-import { cameraAt, DURATION, FPS, FRAMES, layout, seasonAt, shownHeight, windTimeAt } from './timeline';
+import { cameraAt, DURATION, FPS, FRAMES, growthAt, layout, seasonAt, shownHeight, windTimeAt, type Spot } from './timeline';
 
 declare global {
   interface Window {
@@ -50,7 +51,7 @@ async function main(): Promise<void> {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 700);
 
-  // The ground: green in the ring, a little colour noise, tinted by the Season.
+  // The ground: green round the garden, a little colour noise, tinted by the Season.
   const groundColor = uniform(new THREE.Color('#6f8f4a'));
   const groundMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 1 });
   const r = positionLocal.xz.length();
@@ -65,7 +66,7 @@ async function main(): Promise<void> {
   const innerIds: SpeciesName[] = [];
   const shrubs = speciesNames('shrub');
   const climbers = speciesNames('climber');
-  // Alternate Shrubs and Climbers round the inner ring.
+  // Alternate Shrubs and Climbers along the front row.
   for (let i = 0; i < Math.max(shrubs.length, climbers.length) * 2; i++) {
     const next = i % 4 === 1 ? shrubs[Math.floor(i / 4)] : climbers[i - Math.floor((i + 2) / 4)];
     if (next) innerIds.push(next);
@@ -74,13 +75,13 @@ async function main(): Promise<void> {
   const spots = layout(treeIds.length, innerIds.length);
   const season0 = seasonAt(0);
   const plants: Plant[] = [];
+  /** Each plant with the spot it grows from (its place in the growth order). */
+  const growing: { plant: Plant; spot: Spot }[] = [];
 
+  // The trees are placed once they are measured (tallest at the back).
   const trees = await Promise.all(
     treeIds.map(async (id, i) => {
       const tree = createPlant(style.apply(await loadSpecies(id)), { seed: 3 + i, season: season0 });
-      const spot = spots.trees[i]!;
-      tree.position.set(spot.x, 0, spot.z);
-      tree.rotation.y = spot.facing;
       scene.add(tree);
       plants.push(tree);
       return tree;
@@ -101,44 +102,56 @@ async function main(): Promise<void> {
       group.position.set(spot.x, 0, spot.z);
       group.rotation.y = spot.facing;
       plants.push(climber);
+      growing.push({ plant: climber, spot });
     } else {
       const shrub = createPlant(style.apply(species), { seed: 2 + i, season: season0 });
       shrub.position.set(spot.x, 0, spot.z);
       shrub.scale.setScalar(1.3);
       scene.add(shrub);
       plants.push(shrub);
+      growing.push({ plant: shrub, spot });
     }
   }
   await Promise.all(plants.map((plant) => plant.ready));
-  for (const tree of trees) {
-    const height = framingBox(tree).getSize(new THREE.Vector3()).y;
+  const measured = trees.map((tree) => ({ tree, height: framingBox(tree).getSize(new THREE.Vector3()).y }));
+  measured.sort((a, b) => b.height - a.height);
+  for (const [i, { tree, height }] of measured.entries()) {
+    const spot = spots.trees[i]!;
     tree.scale.setScalar(shownHeight(height) / height);
+    tree.position.set(spot.x, 0, spot.z);
+    tree.rotation.y = spot.facing;
+    growing.push({ plant: tree, spot });
   }
-  // A low afternoon sun: the camera turns round, so the plants are lit from the front, the side and behind.
-  const { pipeline } = realisticLook(renderer, scene, camera, { style: styleName });
+  // A low afternoon sun from behind the camera's right shoulder.
+  const { pipeline } = realisticLook(renderer, scene, camera, { style: styleName, shadowExtent: 32 });
   sceneWind.set({ direction: [1, 0, -0.35], strength: 0.45 });
 
   const summer = new THREE.Color('#6f8f4a');
   const autumn = new THREE.Color('#8a8248');
   const winter = new THREE.Color('#7d8670');
-  const lookAt = new THREE.Vector3();
+  // The camera stands still.
+  const pose = cameraAt();
+  camera.position.set(...pose.position);
+  camera.lookAt(new THREE.Vector3(...pose.target));
 
   /** Sets every uniform and transform for time t (seconds in the loop). */
   function setUp(t: number): void {
     const season = seasonAt(t);
     for (const plant of plants) plant.season = season;
+    for (const { plant, spot } of growing) {
+      const growth = growthAt(t, spot.order);
+      plant.visible = growth > 0;
+      plant.growth = growth;
+    }
     sceneWind.time = windTimeAt(t);
     // The ground follows the year: green through spring and summer, browner in autumn, greyer in winter.
     const autumnness = Math.max(0, 1 - Math.abs(season - 0.72) / 0.14);
     const winterness = Math.max(0, 1 - Math.min(Math.abs(season - 0.95), Math.abs(season + 0.05)) / 0.15);
     groundColor.value.copy(summer).lerp(autumn, autumnness).lerp(winter, winterness);
-    const pose = cameraAt(t);
-    camera.position.set(...pose.position);
-    camera.lookAt(lookAt.set(...pose.target));
   }
 
   // Compile every pipeline pass and material before the first real frame.
-  for (const t of [0, 2.5, 5, 7.5]) {
+  for (const t of [4, 8, 12, 16]) {
     setUp(t);
     pipeline.render();
     await new Promise(requestAnimationFrame);

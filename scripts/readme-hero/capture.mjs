@@ -1,4 +1,5 @@
-// Captures the README hero (scripts/readme-hero/main.ts) frame by frame: a 10 s loop at 60 fps.
+// Captures the README hero (scripts/readme-hero/main.ts) frame by frame: a slow 20 s loop at 60 fps
+// (fixed camera; the garden grows, goes through a year and is taken back).
 //   npm run readme-hero                     # docs/images/hero.webp (README), hero.mp4 and hero-social.png
 //   npm run readme-hero -- --stills 0,2.5,5 # PNG stills only (hero-<t>.png in the repository root, git-ignored)
 //   npm run readme-hero -- --no-banner      # the plain background, without the npm / GitHub banner
@@ -7,10 +8,9 @@
 // Frames are rendered offline (one at a time, Wind and Season pinned to the frame), so the video is smooth at
 // 60 fps whatever the machine. Outputs:
 //   hero.mp4         1280x640 (GitHub's social preview size), H.264, 60 fps, for the site and social posts;
-//   hero.webp        720x360 animated WebP, 60 fps, loops forever: GitHub shows it inline in the README
-//                    (it does not play a video file from the repository). About 14 MB: the camera turns
-//                    the whole way round, so every pixel changes every frame;
-//   hero-social.png  the first frame at 1280x640, to upload as the repository's social preview.
+//   hero.webp        720x360 animated WebP, 30 fps (--webp-fps), loops forever: GitHub shows it inline in the README
+//                    (it does not play a video file from the repository);
+//   hero-social.png  a summer frame (the garden fully grown) at 1280x640, the repository's social preview.
 // Needs ffmpeg with libx264 and libwebp.
 /* global window, navigator, process, console */
 import { execFileSync } from 'node:child_process';
@@ -29,6 +29,8 @@ const option = (name, fallback) => {
 };
 const WIDTH = 1280;
 const HEIGHT = 640;
+/** Seconds into the loop of the social preview frame (summer, every plant fully grown). */
+const SOCIAL_AT = 8;
 const stills = option('stills', null)?.split(',').map(Number);
 const banner = !args.includes('--no-banner');
 const suffix = banner ? '' : '-background';
@@ -76,11 +78,14 @@ try {
     ffmpeg(...input, '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(state.fps), '-movflags', '+faststart', mp4);
     console.log(`${mp4}  ${kb(mp4)}`);
     const webp = join(out, `hero${suffix}.webp`);
-    ffmpeg(...input, '-vf', 'scale=720:360:flags=lanczos', '-c:v', 'libwebp', '-quality', option('quality', '50'), '-compression_level', '6', '-preset', 'picture', '-loop', '0', webp);
+    // Every other frame: 30 fps keeps the inline WebP near 10 MB (60 fps would be twice that).
+    ffmpeg(...input, '-vf', `fps=${option('webp-fps', '30')},scale=720:360:flags=lanczos`, '-c:v', 'libwebp', '-quality', option('quality', '50'), '-compression_level', '6', '-preset', 'picture', '-loop', '0', webp);
     console.log(`${webp}  ${kb(webp)}`);
     if (banner) {
       const png = join(out, 'hero-social.png');
-      ffmpeg('-i', join(dir, '0000.png'), '-frames:v', '1', '-update', '1', png);
+      // Frame 0 is the bare ground before anything grows: take a summer frame instead.
+      const social = String(Math.round(SOCIAL_AT * state.fps)).padStart(4, '0');
+      ffmpeg('-i', join(dir, `${social}.png`), '-frames:v', '1', '-update', '1', png);
       console.log(`${png}  ${kb(png)}`);
     }
     console.log(`${state.frames} frames in ${((Date.now() - started) / 1000).toFixed(0)} s`);
