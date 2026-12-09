@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.0 (unreleased)
+
+tree.js grows Plants: a Plant has one Habit, Tree, Climber or Shrub. **Breaking:** read
+[Migrating to 1.0](docs/migrating-to-1.0.md) for every renamed name, saved-file change, look change,
+hard-coded string and Tree Site / Tree Editor change.
+
+- `createPlant` and `Plant` (`createTree` and React `<Tree>` stay as shortcuts). The general tree names become
+  plant names, with no aliases.
+- Plant Definitions go to Schema Version 4 with one Habit Block. v1 to v3 Definitions and pre-1.0 Species
+  migrate automatically; Species get a `speciesVersion` and move to `species/<habit>/<id>.json`.
+- Climbers (clinging ivy and creepers, Twiners, Scramblers) grow over a Host given at runtime, with Attachment
+  Points, Clear Zones, Climber Modes and per-Strand Detail Levels, and Ride a tree.js Tree. They follow Host
+  changes (Host Watch, `hostChanged`, `setHost`) with a per-Strand Re-route and a shrink-back/grow-out
+  transition; `rerouting`, the `rerouted` event and `await plant.settled` report it.
+- Shrubs: a clump of Stems on the Tree's branch levels (Rugosa Rose, Hydrangea).
+- Forests of Shrubs, and Forests dressed with a Climber (Dressed Variants, `dress` and `forest.climberGrowth`),
+  with the Climber in every Detail Level.
+- Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
+- New Fruit Types `pod` and `seedhead`.
+- Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.
+- Shader Hooks get the `habit` input and a `flowers` part; the opt-in part and Habit channel (`pickPart`).
+- One `bakePlant` for every Habit, with tree.js metadata and opt-in Wind and Growth attributes.
+- Tree Editor: every Habit, `.plant.json` export, autosave version 2. Tree Site: the Catalogue is at `/plants/`.
+
+Earlier releases (0.1.0 to 0.10.0) are listed on the
+[GitHub releases page](https://github.com/Casmo/tree.js/releases).

@@ -14,4 +14,4 @@ export {
 } from './Wind';
 export { windBurstPush, objectBurstFrame, type WindBurstFrame } from './burst';
 export { WindResponse } from './response';
-export { windOffset, treeSwayOffset, rideWindOffset, applyWind, objectWindDirection, type RideFrame, type WindFrame, type WindSource } from './node';
+export { windOffset, treeSwayOffset, rideWindOffset, hostSwayOffset, applyWind, objectWindDirection, type RideFrame, type WindFrame, type WindSource } from './node';

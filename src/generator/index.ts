@@ -2,7 +2,7 @@ import type { ClimberDefinition, Habit, PlantDefinition } from '../definition';
 import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { buildClimberSkeleton } from './climber';
-import { lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
+import { dressedLightSkeleton, dropStrandSegments, lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
 import { crownVolume } from './crown';
 import { flowerGeometry } from './flowers';
 import { fruitGeometry } from './fruit';
@@ -23,7 +23,8 @@ export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export { trunkHeight } from './tree';
 export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSample, type SurfaceHit } from './host-surface';
-export { CLIMBER_MODES, type ClimberMode } from './strands';
+export { CLIMBER_MODES, type Box, type ClimberMode, type HostChange, type Replay, type Routing } from './strands';
+export { buildClimber, climberSteps, type ClimberBuild, type ClimberJob } from './reroute';
 export type { BranchWood, GrowContext, HabitSkeleton, SkeletonBuilder, StrandWood, WoodPart } from './habit';
 export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonHook, SkeletonOf, StrandNode, TreeSkeleton, TwinedSupport, TwineState, Vec3 } from './types';
 /** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
@@ -52,7 +53,11 @@ export function generatePlant<D extends PlantDefinition>(definition: D, seed: nu
  * can be picked per Strand.
  */
 export function generateClimberLevels(definition: ClimberDefinition, seed: number, context: GrowContext = {}): ClimberLevels {
-  const built = buildClimberSkeleton(definition, seed, context);
+  return meshClimberLevels(definition, seed, buildClimberSkeleton(definition, seed, context));
+}
+
+/** @internal A built Climber skeleton meshed as its two Detail Levels (see {@link generateClimberLevels}). */
+export function meshClimberLevels(definition: ClimberDefinition, seed: number, built: HabitSkeleton): ClimberLevels {
   const full = meshPlantParts(definition, seed, built);
   return {
     full: { data: full.data as PlantData<ClimberSkeleton>, chunks: strandChunks(built, full.woodIndices, full.data) },
@@ -60,6 +65,29 @@ export function generateClimberLevels(definition: ClimberDefinition, seed: numbe
       const { built: light, definition: look } = lightClimberSkeleton(built, definition, seed);
       const parts = meshPlantParts(look, seed, light, true);
       return { data: parts.data as PlantData<ClimberSkeleton>, chunks: strandChunks(light, parts.woodIndices, parts.data) };
+    },
+  };
+}
+
+/**
+ * A Dressed Variant's Climber (ADR 0032), routed once over its Variant (`context.host`): `full` is exactly what
+ * {@link generatePlant} gives for the same input, and `light(keptLevels)` its Light level on the same routing
+ * (see `dressedLightSkeleton`), for a Variant whose Light level keeps `keptLevels` branch levels: the
+ * Strand segments, leaves, Fruit and Flowers clinging to deeper wood are left out, free parts stay.
+ */
+export function generateDressedClimber(
+  definition: ClimberDefinition,
+  seed: number,
+  context: GrowContext = {},
+): { full: PlantData<ClimberSkeleton>; light: (keptLevels: number) => PlantData<ClimberSkeleton> } {
+  const built = buildClimberSkeleton(definition, seed, context);
+  return {
+    full: meshPlant(definition, seed, built) as PlantData<ClimberSkeleton>,
+    light: (keptLevels) => {
+      const { built: light, definition: look } = dressedLightSkeleton(built, definition, seed, keptLevels);
+      const { data, woodIndices } = meshPlantParts(look, seed, light, true);
+      const wood = { ...data.wood, indices: dropStrandSegments(light, woodIndices, data.wood.indices, keptLevels) };
+      return { ...data, wood } as PlantData<ClimberSkeleton>;
     },
   };
 }

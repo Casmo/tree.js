@@ -2,7 +2,7 @@
 // site/src/content-build.ts). It lives in a real module so `npm run typecheck` keeps it in step with
 // the public API. Never imported by the site.
 import * as THREE from 'three/webgpu';
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
 import realistic from '@casmo/tree.js/styles/realistic';
 
@@ -22,7 +22,7 @@ camera.position.set(22, 9, 22);
 camera.lookAt(0, 8, 0);
 
 // An Oak in the Realistic Style: the same Seed always grows the same tree.
-const tree = createTree(realistic.apply(oak), { seed: 42 });
+const tree = createPlant(realistic.apply(oak), { seed: 42 });
 await tree.ready; // its bark and leaf textures have loaded
 scene.add(tree);
 

@@ -1,11 +1,12 @@
-import { extendDefinition, type DefinitionPatch, type TreeDefinition } from '../definition';
-import { createRandom, seedRandom } from '../random';
+import { extendDefinition, type BranchLevelDefinition, type DefinitionPatch, type ShrubDefinition, type TreeDefinition } from '../definition';
+import { createRandom, seedRandom, type Random } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { growStemsAndBranches } from './branches';
 import { crownVolume } from './crown';
 import { COARSE_SIDES, emptyGeometry, fruitGeometry, fruitGrowth, placeFruit } from './fruit';
 import { flowerGeometry, flowerGrowth, placeFlowers } from './flowers';
 import { growthTiming, leafGrowth, leafWindow } from './growth';
+import { growShrubBranches } from './shrub';
 import { trunkHeight } from './tree';
 import { shapedLeafGeometry } from './leaf-shapes';
 import { placeLeaves } from './leaves';
@@ -15,7 +16,7 @@ import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
-import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData, TreeSkeleton } from './types';
+import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData, SkeletonOf } from './types';
 import { branchSway, fruitSways, leafSways, writeTrunkSway } from './wind';
 
 /** Fewest sides around a part of the Light level (a triangle). */
@@ -33,10 +34,18 @@ const LIGHT_FLOWER_SHARE = 0.5;
 const halfSides = (sides: number) => Math.max(MIN_SIDES, Math.round(sides / 2));
 const halfSections = (sections: number) => Math.max(MIN_SECTIONS, Math.round(sections / 2));
 
+/** A Habit that grows branch levels on Stems: a Tree (on its trunk) or a Shrub (on its clump). */
+export type BranchingDefinition = TreeDefinition | ShrubDefinition;
+
+/** The Stems of a Tree (its trunk) or a Shrub, and its branch levels. */
+function stemsOf(definition: BranchingDefinition): { stems: TreeDefinition['tree']['trunk'] | ShrubDefinition['shrub']['stems']; branches: BranchLevelDefinition[] } {
+  return definition.habit === 'tree' ? { stems: definition.tree.trunk, branches: definition.tree.branches } : { stems: definition.shrub.stems, branches: definition.shrub.branches };
+}
+
 /**
  * The Light Definition (ADR 0010): the Definition a Forest's Light Detail Level is generated from.
- * Fixed reductions of `definition`:
- * - about half the sides and sections of the trunk and every branch level (at least 3 sides, 1 section),
+ * Fixed reductions of `definition` (a Tree or a Shrub, ADR 0032: the Stems take the trunk's rule):
+ * - about half the sides and sections of the trunk (a Shrub's Stems) and every branch level (at least 3 sides, 1 section),
  *   half the sides of the Roots and half the extra rings of the Root Flare;
  * - the deepest branch level dropped (when there are at least two and it has branches), and the leaves
  *   then grow on the level above, larger by the square root of the dropped level's `count` (at most
@@ -47,40 +56,73 @@ const halfSections = (sections: number) => Math.max(MIN_SECTIONS, Math.round(sec
  * Then `override` is merged on top (like {@link extendDefinition}: objects deeply, arrays replace) and the
  * result is validated. Pure and deterministic; never mutates `definition`.
  */
-export function lightDefinition(definition: TreeDefinition, override: DefinitionPatch = {}): TreeDefinition {
+export function lightDefinition<D extends BranchingDefinition>(definition: D, override: DefinitionPatch = {}): D {
   const { leaves, fruit } = definition;
-  const { trunk, branches, roots } = definition.tree;
+  const { branches } = stemsOf(definition);
   const deepest = branches[branches.length - 1];
   const drop = branches.length >= 2 && deepest!.count > 0;
   const halved = drop ? leaves.count : Math.max(1, Math.round(leaves.count / 2));
   const growth = drop ? Math.min(Math.sqrt(deepest!.count), MAX_LEAF_GROWTH) : leaves.count > 0 ? Math.sqrt(leaves.count / halved) : 1;
-
-  const derived: TreeDefinition = {
-    ...definition,
-    tree: {
-      ...definition.tree,
-      trunk: {
-        ...trunk,
-        sides: halfSides(trunk.sides),
-        sections: halfSections(trunk.sections),
-        ...(trunk.flare ? { flareSections: halfSections(trunk.flareSections ?? FLARE_SECTIONS) } : {}),
-      },
-      branches: (drop ? branches.slice(0, -1) : branches).map((level) => ({
-        ...level,
-        sides: halfSides(level.sides),
-        sections: halfSections(level.sections),
-      })),
-      ...(roots ? { roots: { ...roots, sides: halfSides(rootSides(definition)) } } : {}),
-    },
+  const levels = (drop ? branches.slice(0, -1) : branches).map((level) => ({
+    ...level,
+    sides: halfSides(level.sides),
+    sections: halfSections(level.sections),
+  }));
+  const look = {
     leaves: leaves.count > 0 ? { ...leaves, count: halved, size: leaves.size * growth } : leaves,
     ...(fruit ? { fruit: { ...fruit, sides: Math.min(halfSides(fruit.sides ?? 2 * COARSE_SIDES), COARSE_SIDES) } } : {}),
   };
-  return extendDefinition(derived, override) as TreeDefinition;
+
+  let derived: BranchingDefinition;
+  if (definition.habit === 'tree') {
+    const { trunk, roots } = definition.tree;
+    derived = {
+      ...definition,
+      tree: {
+        ...definition.tree,
+        trunk: {
+          ...trunk,
+          sides: halfSides(trunk.sides),
+          sections: halfSections(trunk.sections),
+          ...(trunk.flare ? { flareSections: halfSections(trunk.flareSections ?? FLARE_SECTIONS) } : {}),
+        },
+        branches: levels,
+        ...(roots ? { roots: { ...roots, sides: halfSides(rootSides(definition)) } } : {}),
+      },
+      ...look,
+    };
+  } else {
+    const { stems } = definition.shrub;
+    derived = {
+      ...definition,
+      shrub: { ...definition.shrub, stems: { ...stems, sides: halfSides(stems.sides), sections: halfSections(stems.sections) }, branches: levels },
+      ...look,
+    };
+  }
+  return extendDefinition(derived, override) as D;
+}
+
+/** The Stems and branches of a Tree or a Shrub, before Sculpts. */
+function growBranches(definition: BranchingDefinition, random: Random): SkeletonBranch[] {
+  return definition.habit === 'tree' ? growStemsAndBranches(definition, random) : growShrubBranches(definition, random);
+}
+
+/** `definition` with its Stems and branch levels swept with the Full Definition's sections. */
+function withSections<D extends BranchingDefinition>(definition: D, full: D): D {
+  const levels = (own: BranchLevelDefinition[], of: BranchLevelDefinition[]) => own.map((level, i) => ({ ...level, sections: of[i]?.sections ?? level.sections }));
+  if (definition.habit === 'tree') {
+    const f = (full as TreeDefinition).tree;
+    return { ...definition, tree: { ...definition.tree, trunk: { ...definition.tree.trunk, sections: f.trunk.sections }, branches: levels(definition.tree.branches, f.branches) } };
+  }
+  const f = (full as ShrubDefinition).shrub;
+  const shrub = (definition as ShrubDefinition).shrub;
+  return { ...definition, shrub: { ...shrub, stems: { ...shrub.stems, sections: f.stems.sections }, branches: levels(shrub.branches, f.branches) } };
 }
 
 /**
- * The Light Detail Level of a Variant (ADR 0010): the tree of `definition` and `seed`, generated from its
- * {@link lightDefinition} (with `override`) so that it keeps every surviving branch in place:
+ * The Light Detail Level of a Variant (ADR 0010): the Plant of `definition` (a Tree or a Shrub, ADR 0032)
+ * and `seed`, generated from its {@link lightDefinition} (with `override`) so that it keeps every surviving
+ * branch in place:
  *
  * - the skeleton grows with the Full Definition's sections (branch paths fork their randomness, ADR 0003,
  *   so every branch the Light level keeps lies exactly where it does in the Full tree); the wood mesh then
@@ -92,25 +134,29 @@ export function lightDefinition(definition: TreeDefinition, override: Definition
  * - likewise about half its Flowers sit where they sit in Full, drawn coarser (one vertex per petal around).
  *
  * Growth, Wind and Season attributes are those of the Full tree: a surviving branch (and its Fruit) grows,
- * sways and changes with the Season exactly as in Full; a Light leaf grows with the same leaf timing as a
+ * sways and changes with the Season exactly as in Full (a Shrub's Stems sprout and sway as in Full); a Light leaf grows with the same leaf timing as a
  * Full one (`leafWindow`: from Leaf Start, riding on the nearest Full twig, see {@link lightLeafGrowth}). Leaves and Fruit keep the Full `aLevel`. With `materials.occlusion` the meshes carry
  * `aOcclusion` like Full, so the Light meshes can share the Variant's materials. Pure and deterministic.
  */
-export function generateLightTree(definition: TreeDefinition, seed: number, override?: DefinitionPatch): PlantData<TreeSkeleton> {
+export function generateLightTree<D extends BranchingDefinition>(definition: D, seed: number, override?: DefinitionPatch): PlantData<SkeletonOf<D>> {
   const light = lightDefinition(definition, override);
   const random = createRandom(seed);
+  const shrub = definition.habit === 'shrub';
+  const fullLevels = stemsOf(definition).branches.length;
+  const lightShape = stemsOf(light);
+  const lightLevels = lightShape.branches.length;
 
   // The Full skeleton (no meshes): its Growth, Wind sway, leaf spans and Fruit.
   const fullSculpts = sculptsFor(definition, seed);
-  const fullBranches = sculptBranches(growStemsAndBranches(definition, random), fullSculpts);
-  const fullLeaves = sculptLeaves(placeLeaves(definition, fullBranches, definition.tree.branches.length, random.fork('leaves')), fullSculpts, seed);
+  const fullBranches = sculptBranches(growBranches(definition, random), fullSculpts);
+  const fullLeaves = sculptLeaves(placeLeaves(definition, fullBranches, fullLevels, random.fork('leaves')), fullSculpts, seed);
   const fullTiming = growthTiming(definition, seed, fullBranches, fullLeaves);
   const fullGrowth = new Map(fullBranches.map((b, i) => [b.path, fullTiming.branches[i]!]));
-  const fullFruit = placeFruit(definition, fullBranches, definition.tree.branches.length, random.fork('fruit'));
+  const fullFruit = placeFruit(definition, fullBranches, fullLevels, random.fork('fruit'));
   const fullFruitGrowth = fruitGrowth(seed, fullFruit, fullGrowth);
   const kept = fullFruit.map((f) => seedRandom(seed, `light/fruit/${f.id}`) < LIGHT_FRUIT_SHARE);
   const fruit = fullFruit.filter((_, i) => kept[i]);
-  const fullFlowers = placeFlowers(definition, fullBranches, definition.tree.branches.length, random.fork('flowers'));
+  const fullFlowers = placeFlowers(definition, fullBranches, fullLevels, random.fork('flowers'));
   const fullFlowerGrowth = flowerGrowth(seed, fullFlowers, fullGrowth, definition.flowers?.floweringGrowth);
   const keptFlower = fullFlowers.map((f) => seedRandom(seed, `light/flower/${f.id}`) < LIGHT_FLOWER_SHARE);
   const flowers = fullFlowers.filter((_, i) => keptFlower[i]);
@@ -123,22 +169,18 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
   }
 
   // The Light skeleton: the Light shape grown on the Full sections.
-  const shape: TreeDefinition = {
-    ...light,
-    tree: {
-      ...light.tree,
-      trunk: { ...light.tree.trunk, sections: definition.tree.trunk.sections },
-      branches: light.tree.branches.map((level, i) => ({ ...level, sections: definition.tree.branches[i]?.sections ?? level.sections })),
-    },
-  };
+  const shape = withSections(light, definition);
   const sculpts = sculptsFor(shape, seed);
-  const branches = sculptBranches(growStemsAndBranches(shape, random), sculpts);
-  const leaves = sculptLeaves(placeLeaves(light, branches, light.tree.branches.length, random.fork('leaves')), sculpts, seed).filter((leaf) => leafy.has(leaf.branch));
-  const roots = growRoots(
-    light,
-    branches.filter((b) => b.parent === null),
-    random,
-  );
+  const branches = sculptBranches(growBranches(shape, random), sculpts);
+  const leaves = sculptLeaves(placeLeaves(light, branches, lightLevels, random.fork('leaves')), sculpts, seed).filter((leaf) => leafy.has(leaf.branch));
+  const roots =
+    light.habit === 'tree'
+      ? growRoots(
+          light,
+          branches.filter((b) => b.parent === null),
+          random,
+        )
+      : [];
 
   // Growth and Wind of the Full tree; a branch only an override adds gets its own.
   const own = growthTiming(light, seed, branches, []);
@@ -149,21 +191,20 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
     flowers: fullFlowerGrowth.filter((_, i) => keptFlower[i]),
     roots: roots.map(() => ({ start: 0, end: 0 })),
   };
-  const sway = new Map([...branchSway(branches, light.tree.branches.length), ...branchSway(fullBranches, definition.tree.branches.length)]);
+  // A Shrub's Stems sway like branches (ADR 0027).
+  const sway = new Map([...branchSway(branches, lightLevels, shrub), ...branchSway(fullBranches, fullLevels, shrub)]);
 
-  const sidesOf = (level: number) => (level === 0 ? light.tree.trunk.sides : light.tree.branches[level - 1]!.sides);
+  const partOf = (level: number) => (level === 0 ? lightShape.stems : lightShape.branches[level - 1]!);
   // A twisted Stem or branch keeps the Sections its Twist needs (ADR 0015), or coarsening would straighten it again.
-  const sectionsOf = (level: number) => {
-    const part = level === 0 ? light.tree.trunk : light.tree.branches[level - 1]!;
-    return twistedSections(part.sections, part);
-  };
-  const stemSweep = { flare: light.tree.trunk.flare ?? 0, sections: light.tree.trunk.flareSections ?? FLARE_SECTIONS };
+  const sectionsOf = (level: number) => twistedSections(partOf(level).sections, partOf(level));
+  // A Shrub's Stems sink into the ground like a trunk but have no Root Flare.
+  const stemSweep = light.habit === 'tree' ? { flare: light.tree.trunk.flare ?? 0, sections: light.tree.trunk.flareSections ?? FLARE_SECTIONS } : { flare: 0, sections: 0 };
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
   const wood = mergeBuffers([
     ...branches.map((b, i) =>
       sweepBranch(
         coarsen(b, sectionsOf(b.level)),
-        sidesOf(b.level),
+        partOf(b.level).sides,
         seedRandom(seed, b.path),
         woodSeason,
         growth.branches[i],
@@ -171,22 +212,22 @@ export function generateLightTree(definition: TreeDefinition, seed: number, over
         b.parent === null ? stemSweep : undefined,
       ),
     ),
-    ...roots.map((root, i) => sweepBranch(root, rootSides(light), seedRandom(seed, root.path), woodSeason, growth.roots[i])),
+    ...(light.habit === 'tree' ? roots.map((root, i) => sweepBranch(root, rootSides(light), seedRandom(seed, root.path), woodSeason, growth.roots[i])) : []),
   ]);
-  const leafLevel = definition.tree.branches.length + 1;
+  const leafLevel = fullLevels + 1;
   const leafBuffers = shapedLeafGeometry(leaves, light.leaves, leafLevel, seed, definition.variation, lightLeafGrowth(leaves, growth.leaves, branches, growth.branches, fullBranches, fullGrowth, fullLeaves), leafSways(leaves, sway));
   const fruitBuffers = light.fruit
-    ? fruitGeometry(fruit, light.fruit, definition.tree.branches.length + 2, seed, definition.variation, growth.fruit, fruitSways(fruit, sway))
+    ? fruitGeometry(fruit, light.fruit, fullLevels + 2, seed, definition.variation, growth.fruit, fruitSways(fruit, sway))
     : emptyGeometry();
   const flowerBuffers = definition.flowers
-    ? flowerGeometry(flowers, definition.flowers.type, definition.tree.branches.length + 3, seed, definition.variation, growth.flowers, fruitSways(flowers, sway), true)
+    ? flowerGeometry(flowers, definition.flowers.type, fullLevels + 3, seed, definition.variation, growth.flowers, fruitSways(flowers, sway), true)
     : emptyGeometry();
-  const skeleton = { habit: 'tree' as const, branches, leaves, fruit, flowers, roots };
+  const skeleton = shrub ? { habit: 'shrub' as const, branches, leaves, fruit, flowers, roots: [] } : { habit: 'tree' as const, branches, leaves, fruit, flowers, roots };
   const height = trunkHeight(skeleton);
   for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, height);
   const crown = crownVolume(leafBuffers.positions, branches);
   if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
-  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: height };
+  return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: height } as PlantData<SkeletonOf<D>>;
 }
 
 /**

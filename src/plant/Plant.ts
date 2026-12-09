@@ -11,16 +11,19 @@ import {
   type UniformNode,
   Matrix4,
   Vector3,
+  type Object3D,
+  type Object3DEventMap,
 } from 'three/webgpu';
-import { select, uniform } from 'three/tsl';
+import { modelWorldMatrix, select, uniform, vec3, vec4 } from 'three/tsl';
 import { MAX_INNER_GLOW, type InnerGlowDefinition, type LeafPalette, type MaterialFeatures, type TranslucencyDefinition, type PlantDefinition } from '../definition';
-import type { ClimberLevels, GeometryBuffers, PlantData, SkeletonOf } from '../generator';
-import { clampGrowth, growthOptionsOf, growthPosition, rideGrowthPosition } from '../growth';
+import type { ClimberBuild, ClimberLevel, ClimberLevels, GeometryBuffers, PlantData, SkeletonOf } from '../generator';
+import { clampGrowth, growthOptionsOf, growthPosition, rideGrowthPosition, type RerouteUniforms } from '../growth';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures } from '../materials/material-features';
 import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type PlantShaderHooks } from '../materials/shader-hooks';
 import { assertWebGPURenderer, webgpuRenderer } from '../renderer';
+import type { Camera, Renderer, Scene } from 'three/webgpu';
 import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette, type SeasonUniform } from '../season';
 import { checkedSeason } from '../season/check';
 import { textureReady, type TextureOptions } from '../textures';
@@ -28,6 +31,9 @@ import { seedRandom } from '../random';
 import { applyWind, rideWindOffset, sceneWind, windOffset, Wind, WindBinding, WindResponse, type RideFrame } from '../wind';
 import { setWindMotion } from '../wind/motion';
 import { StrandDetailLevels, type ClimberLodSettings } from './strand-levels';
+import { TRANSITION_PARTS, transitionBuffers } from './transition';
+import type { Host } from '../host';
+import type { PlantPart } from '../generator';
 
 /**
  * The Generator's per-vertex part attributes (`aLevel`, `aSeason`, `aWind`, ...) go into one
@@ -52,6 +58,21 @@ function setPartAttributes(geometry: BufferGeometry, attributes: GeometryBuffers
     geometry.setAttribute(name, new InterleavedBufferAttribute(buffer, itemSize, offset));
     offset += itemSize;
   }
+}
+
+/** The ride attributes (ADR 0025) a riding Climber's materials read: vec3 each. */
+const RIDE_ATTRIBUTES = ['aHostWind', 'aHostOrigin', 'aHostGrowth', 'aHostThicken', 'aHostPhase'] as const;
+
+/**
+ * Buffers with every ride attribute, zero (riding nothing) where they had none: a riding Climber's materials
+ * read them on every part, whichever parts happen to cling to the Tree after a Re-route.
+ */
+function withRideAttributes(buffers: GeometryBuffers): GeometryBuffers {
+  if (buffers.attributes.aHostGrowth) return buffers;
+  const count = buffers.positions.length / 3;
+  const attributes = { ...buffers.attributes };
+  for (const name of RIDE_ATTRIBUTES) attributes[name] = { array: new Float32Array(count * 3), itemSize: 3 };
+  return { ...buffers, attributes };
 }
 
 function toBufferGeometry(buffers: GeometryBuffers): BufferGeometry {
@@ -102,9 +123,52 @@ export interface PlantRide {
   toClimber: Matrix4;
 }
 
+/** The events a Plant dispatches. */
+export interface PlantEventMap extends Object3DEventMap {
+  /**
+   * A Climber's Re-route is in place (ADR 0030): `plant.data` is the new routing's and its transition starts.
+   * `replayed` lists the Strands that were cut and regrown (empty when the change touched none).
+   */
+  rerouted: { replayed: string[] };
+}
+
+/**
+ * @internal A Climber's Re-routes as its Plant drives them (given by `createPlant`; see `ClimberRerouter`):
+ * the Host Watch's look per frame and the app's reports.
+ */
+export interface PlantReroutes {
+  readonly rerouting: boolean;
+  readonly settled: Promise<void>;
+  beforeRender(): void;
+  hostChanged(object?: Object3D): void;
+  setHost(host: Host | undefined): void;
+  dispose(): void;
+}
+
+/** A Re-route transition that is playing: its incoming meshes, and what ends it. */
+interface Playing {
+  start: number;
+  duration: number;
+  incoming: Mesh[];
+  /** The plain new geometry, put in place when it ends. */
+  after: PlantData;
+  levels: ClimberLevels;
+  timer: ReturnType<typeof setTimeout>;
+  resolve: () => void;
+}
+
+/** Default length of a Re-route transition, seconds (ADR 0030): a third shrinking back, then growing out. */
+export const DEFAULT_TRANSITION = 1.5;
+
+const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+/** What a Climber grows over (see {@link Plant.hostKind}). */
+export type PlantHostKind = 'tree' | 'objects' | 'points' | 'none';
+
 /** A riding Climber's link to its Host Tree, on the GPU. */
 interface Riding extends RideFrame {
   tree: Plant;
+  toHost: UniformNode<'mat4', Matrix4>;
+  toClimber: UniformNode<'mat4', Matrix4>;
   /** The Tree's base point in the Climber's space. */
   base: UniformNode<'vec3', Vector3>;
   /** 1 while the Climber follows the Tree's Season, 0 once the app overrides it. */
@@ -116,7 +180,7 @@ interface Riding extends RideFrame {
  * Tree class). Add it to a scene rendered by `WebGPURenderer`; `isPlant` marks it.
  * `growth`, `season` and the Wind only update uniforms: no regeneration, no recompile.
  */
-export class Plant<out D extends PlantDefinition = PlantDefinition> extends ShaderHookedGroup {
+export class Plant<out D extends PlantDefinition = PlantDefinition> extends ShaderHookedGroup<PlantEventMap> {
   readonly isPlant = true;
   readonly definition: D;
   readonly seed: number;
@@ -125,8 +189,8 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
    * across Season and accent); null without Leaf Palettes. See `pickLeafPalette`.
    */
   readonly leafPalette: LeafPalette | null;
-  /** The generator output this object was built from (pure data). */
-  readonly data: PlantData<SkeletonOf<D>>;
+  private plantData: PlantData<SkeletonOf<D>>;
+  private dataVersion = 0;
   /** Trunk and branches. */
   readonly wood: Mesh<BufferGeometry, Material>;
   /** Leaf cards (empty geometry for a bare tree). */
@@ -155,12 +219,27 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
    */
   readonly hostTree: Plant | null;
   private readonly riding: Riding | null;
+  /** The Climbers riding this Tree (ADR 0025), in the order they were created; removed when disposed. */
+  private readonly riderSet = new Set<Plant>();
+  /**
+   * @internal What this Climber grows over (ADR 0033 `host` in a Baked Plant's root): `tree` when it Rides a
+   * Host Tree, else `objects` (Host objects given), `points` (Attachment Points only) or `none`. Set by
+   * `createPlant`; always `none` for other Habits.
+   */
+  hostKind: PlantHostKind = 'none';
   /** The Growth this Plant is drawn at (a riding Climber's, capped by its Host Tree's). */
   private readonly effectiveGrowthNode: Node<'float'>;
   private readonly features: LiveMaterialFeatures;
   private readonly glow: InnerGlowUniforms | null;
   protected readonly hooks: LiveShaderHooks;
   private strandLevels: StrandDetailLevels | null = null;
+  private reroutes: PlantReroutes | null = null;
+  /** A Climber's current Full level (its data and Strand chunks), which a Re-route transition starts from. */
+  private climberLevel: ClimberLevel | null = null;
+  private transitionDuration = DEFAULT_TRANSITION;
+  private playing: Playing | null = null;
+  private readonly reroute: { shrink: UniformNode<'float', number>; grow: UniformNode<'float', number> } = { shrink: uniform(1), grow: uniform(1) };
+  private lastFrame: number | undefined = undefined;
 
   /**
    * Resolves once every texture of this tree has loaded (at once for a tree without textures);
@@ -173,7 +252,7 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.name = 'Plant';
     this.definition = definition;
     this.seed = data.seed;
-    this.data = data;
+    this.plantData = data;
     this.leafPalette = pickLeafPalette(definition, data.seed);
     // What this Seed's tree is drawn with: the Definition with its picked Leaf Palette's colours.
     const look = definitionForSeed(definition, data.seed);
@@ -181,17 +260,19 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.growthUniform = uniform(clampGrowth(options.growth ?? 1));
     this.riding = ride ? ridingOf(ride) : null;
     this.hostTree = ride?.tree ?? null;
+    ride?.tree.riderSet.add(this);
     // A riding Climber's own Growth is capped by its Host Tree's (ADR 0025).
     const growth = this.riding ? this.growthUniform.min(this.riding.tree.growthUniform) : this.growthUniform;
     this.effectiveGrowthNode = growth;
     const bark = createBarkMaterial(look, options.textures, growth);
     const leaf = createLeafMaterial(look, options.textures);
     // A Climber grows along its Host, never scaled about its Rooting Point (ADR 0029).
-    const grows = growthOptionsOf(definition.habit);
-    const woodGeometry = toBufferGeometry(data.wood);
-    const leafGeometry = toBufferGeometry(data.leaves);
-    const fruitGeometry = toBufferGeometry(data.fruit);
-    const flowerGeometry = toBufferGeometry(data.flowers);
+    // A Climber's Re-route transition plays through the Growth reveal (ADR 0030).
+    const grows = { ...growthOptionsOf(definition.habit), ...(definition.habit === 'climber' && { reroute: this.reroute as RerouteUniforms }) };
+    const woodGeometry = this.geometryOf(data.wood);
+    const leafGeometry = this.geometryOf(data.leaves);
+    const fruitGeometry = this.geometryOf(data.fruit);
+    const flowerGeometry = this.geometryOf(data.flowers);
     // Riding a Host Tree (ADR 0025): the parts that cling move with the Tree's wood as it grows.
     const riding = this.riding;
     const ridden = (geometry: BufferGeometry, position: Node<'vec3'>) =>
@@ -208,6 +289,9 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     const flowers = createFlowerMaterial(look);
     this.flowers = plantMesh('flowers', flowerGeometry, flowers);
     this.add(this.wood, this.leaves, this.fruit, this.flowers);
+    for (const mesh of [this.wood, this.leaves, this.fruit, this.flowers]) {
+      mesh.onBeforeRender = (renderer, scene, camera) => this.beforeRender(webgpuRenderer(renderer), scene, camera, mesh);
+    }
 
     // A riding Climber sways in its Host Tree's Wind unless given its own.
     this.windBinding = new WindBinding(options.wind ?? riding?.tree.wind ?? sceneWind);
@@ -274,8 +358,11 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     this.features = new LiveMaterialFeatures(definition, [
       { leaf, materials: [bark, leaf, fruit, flowers], crown: data.crown, growth },
     ]);
-    // Hooks get the Season and Growth the Plant is drawn with (ADR 0036).
-    const inputs = { season: seasonNode, growth };
+    // Hooks get the Season and Growth the Plant is drawn with, and where it roots (ADR 0036): a Climber's
+    // Rooting Point is settled on its Host, so it is not the Plant's origin.
+    const rooting = data.skeleton.habit === 'climber' ? new Vector3(...data.skeleton.rootingPoint) : null;
+    const plantPosition = rooting ? (modelWorldMatrix.mul(vec4(vec3(rooting), 1)).xyz as Node<'vec3'>) : undefined;
+    const inputs = { habit: definition.habit, season: seasonNode, growth, plantPosition };
     this.hooks = new LiveShaderHooks(
       [
         partHookTarget('bark', bark, this.wood.geometry, inputs),
@@ -299,10 +386,188 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
       mesh.onBeforeRender = (renderer, scene, camera) => lod.beforeRender(webgpuRenderer(renderer), scene, camera, mesh);
       return mesh;
     });
-    for (const mesh of Object.values(full)) {
-      mesh.onBeforeRender = (renderer, scene, camera) => lod.beforeRender(webgpuRenderer(renderer), scene, camera, mesh);
-    }
     this.strandLevels = lod;
+  }
+
+  /** Before any of the Plant's own meshes is drawn: Detail Levels, and (once per frame) a Climber's Host Watch and transition. */
+  private beforeRender(renderer: Renderer, scene: Scene | null, camera: Camera | null, mesh: Mesh): void {
+    this.strandLevels?.beforeRender(renderer, scene, camera, mesh);
+    if (!this.reroutes && !this.playing) return;
+    const frame = (renderer.info as { frame?: number } | undefined)?.frame;
+    if (frame !== undefined && frame === this.lastFrame) return;
+    this.lastFrame = frame;
+    this.reroutes?.beforeRender();
+    if (this.playing) {
+      // A third of the time the cut parts shrink back, then the new ones grow out.
+      const t = Math.min((clock() - this.playing.start) / this.playing.duration, 1);
+      this.reroute.shrink.value = 1 - Math.min(t * 3, 1);
+      this.reroute.grow.value = Math.max((t * 3 - 1) / 2, 0);
+    }
+  }
+
+  /** The generator output this Plant is drawn from (pure data); a Climber's changes with every Re-route. */
+  get data(): PlantData<SkeletonOf<D>> {
+    return this.plantData;
+  }
+
+  /**
+   * Changes whenever this Plant's data is replaced (a Climber's Re-route, a regrown Tree): a Climber's Host
+   * Watch reads it on a host Tree to see it regrown (ADR 0030).
+   */
+  get version(): number {
+    return this.dataVersion;
+  }
+
+  /**
+   * @internal Draws this Plant from new data of the same Definition (a regrown Tree, a Re-routed Climber): swaps
+   * its geometries and bumps {@link version}. Materials, uniforms and the Crown Volume they read stay.
+   */
+  replaceData(data: PlantData<SkeletonOf<D>>): void {
+    this.plantData = data;
+    this.dataVersion++;
+    this.setGeometries(data);
+  }
+
+  private setGeometries(data: PlantData): void {
+    for (const part of TRANSITION_PARTS) this.setGeometry(this.partMesh(part), data[part]);
+  }
+
+  private setGeometry(mesh: Mesh, buffers: GeometryBuffers): void {
+    // Light twins (Detail Levels) belong to the geometry they were made for.
+    for (const child of [...mesh.children]) {
+      if (child instanceof Mesh) {
+        child.geometry.dispose();
+        mesh.remove(child);
+      }
+    }
+    mesh.geometry.dispose();
+    mesh.geometry = this.geometryOf(buffers);
+  }
+
+  private partMesh(part: PlantPart): Mesh {
+    return { wood: this.wood, leaves: this.leaves, fruit: this.fruit, flowers: this.flowers }[part];
+  }
+
+  private geometryOf(buffers: GeometryBuffers): BufferGeometry {
+    return toBufferGeometry(this.riding ? withRideAttributes(buffers) : buffers);
+  }
+
+  /**
+   * @internal Makes this Climber follow its Host (ADR 0030): `reroutes` watches and re-routes it, `level` is
+   * the Full level it was built from, `transition` the transition length in seconds (0 swaps at once).
+   */
+  useReroutes(reroutes: PlantReroutes, level: ClimberLevel, transition: number): void {
+    this.reroutes = reroutes;
+    this.climberLevel = level;
+    this.transitionDuration = transition;
+  }
+
+  /**
+   * @internal Puts a Re-route's build in place (ADR 0030): `data` becomes the new routing's at once, and its
+   * transition plays (the old routing's kept parts stay, its cut parts shrink back, then the new parts grow
+   * out); resolves when it is over. `toClimber` is where a ridden Host Tree now sits in the Climber's space.
+   */
+  applyReroute(build: ClimberBuild, toClimber?: Matrix4): Promise<void> {
+    this.endTransition();
+    const before = this.climberLevel;
+    const lod = this.strandLevels?.values ?? null;
+    this.strandLevels?.dispose();
+    this.strandLevels = null;
+    this.climberLevel = build.levels.full;
+    this.plantData = build.levels.full.data as PlantData<SkeletonOf<D>>;
+    this.dataVersion++;
+    if (this.riding && toClimber) {
+      this.riding.toClimber.value.copy(toClimber);
+      this.riding.toHost.value.copy(toClimber).invert();
+      this.riding.base.value.setFromMatrixPosition(toClimber);
+    }
+    const replayed = Object.keys(build.replayed);
+    const duration = this.transitionDuration;
+    if (!(duration > 0) || !before) {
+      this.setGeometries(this.plantData);
+      if (lod) this.useStrandDetailLevels(build.levels, lod);
+      this.dispatchEvent({ type: 'rerouted', replayed });
+      return Promise.resolve();
+    }
+    const { outgoing, incoming } = transitionBuffers(before, build.levels.full, build.replayed);
+    const meshes: Mesh[] = [];
+    for (const part of TRANSITION_PARTS) {
+      const own = this.partMesh(part);
+      this.setGeometry(own, outgoing[part]);
+      const mesh = plantMesh(`${own.name} (incoming)`, this.geometryOf(incoming[part]), own.material as Material);
+      meshes.push(mesh);
+    }
+    this.add(...meshes);
+    this.reroute.shrink.value = 1;
+    this.reroute.grow.value = 0;
+    const done = new Promise<void>((resolve) => {
+      this.playing = {
+        start: clock(),
+        duration,
+        incoming: meshes,
+        after: this.plantData,
+        levels: build.levels,
+        timer: setTimeout(() => this.endTransition(), duration * 1000),
+        resolve,
+      };
+      if (lod) this.playingLod = lod;
+    });
+    this.dispatchEvent({ type: 'rerouted', replayed });
+    return done;
+  }
+
+  private playingLod: ClimberLodSettings | null = null;
+
+  /** Ends a playing transition at once: the plain new geometry takes over. */
+  private endTransition(): void {
+    const playing = this.playing;
+    if (!playing) return;
+    this.playing = null;
+    clearTimeout(playing.timer);
+    for (const mesh of playing.incoming) {
+      mesh.geometry.dispose();
+      this.remove(mesh);
+    }
+    this.reroute.shrink.value = 1;
+    this.reroute.grow.value = 1;
+    this.setGeometries(playing.after);
+    const lod = this.playingLod;
+    this.playingLod = null;
+    if (lod) this.useStrandDetailLevels(playing.levels, lod);
+    playing.resolve();
+  }
+
+  /** True while a Climber's Host change waits for, or is in, a Re-route (ADR 0030). Always false for other Habits. */
+  get rerouting(): boolean {
+    return this.reroutes?.rerouting ?? false;
+  }
+
+  /**
+   * Resolves once this Climber has settled (ADR 0030): no Re-route waits or runs and no transition plays. Then it
+   * is identical to a fresh `createPlant` with the same Definition, Seed and Host. At once for other Habits.
+   */
+  get settled(): Promise<void> {
+    return this.reroutes?.settled ?? Promise.resolve();
+  }
+
+  /**
+   * Tells a Climber its Host changed in a way the Host Watch cannot see (ADR 0030): `object` (a Host object or
+   * Clear Zone whose vertices were edited in place, say) is re-read whatever the watch saw; without one, objects
+   * added to or removed from `host.objects`, `host.points` or `host.clear` are found. A Re-route follows.
+   * Does nothing for other Habits.
+   */
+  hostChanged(object?: Object3D): void {
+    this.reroutes?.hostChanged(object);
+  }
+
+  /**
+   * Gives a Climber a new Host (ADR 0030): it re-routes on it, as a fresh `createPlant` would. A Climber keeps
+   * the Host Tree it Rides: a Host that Rides another Tree (or none, where it rode one) needs a new Climber.
+   * Throws a TypeError for other Habits, which have no Host.
+   */
+  setHost(host: Host | undefined): void {
+    if (!this.reroutes) throw new TypeError(`A Plant of Habit ${this.definition.habit} has no Host (only a Climber does)`);
+    this.reroutes.setHost(host);
   }
 
   /**
@@ -442,8 +707,24 @@ export class Plant<out D extends PlantDefinition = PlantDefinition> extends Shad
     return this.riding ? Math.min(this.growth, this.riding.tree.growth) : this.growth;
   }
 
+  /** @internal The Climbers riding this Tree (ADR 0025), in the order they were created. Empty for other Plants. */
+  get riders(): readonly Plant[] {
+    return [...this.riderSet];
+  }
+
+  /**
+   * @internal Where this riding Climber's Host Tree sits: Tree space → Climber space, as routed (ADR 0025). null
+   * without a Host Tree.
+   */
+  get hostTreeMatrix(): Matrix4 | null {
+    return this.riding?.toClimber.value.clone() ?? null;
+  }
+
   /** Frees the GPU resources (geometries and materials) of this tree and removes it from its parent. */
   override dispose(): void {
+    this.reroutes?.dispose();
+    this.endTransition();
+    this.hostTree?.riderSet.delete(this);
     this.hooks.dispose();
     this.strandLevels?.dispose();
     this.traverse((object) => {

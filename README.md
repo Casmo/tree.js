@@ -9,6 +9,9 @@ Wind, all on the GPU through TSL node materials, so animating them never regener
 thousands at once as an instanced Forest, add opt-in Tree Effects, or design your own trees in the
 [Tree Editor](#tree-editor).
 
+Upgrading from 0.x? 1.0 renames the general tree names to plant names and moves saved Definitions to
+Schema Version 4: see [Migrating to 1.0](docs/migrating-to-1.0.md).
+
 - [Install](#install)
 - [Quick start](#quick-start)
 - [WebGPURenderer is required](#webgpurenderer-is-required)
@@ -24,8 +27,8 @@ thousands at once as an instanced Forest, add opt-in Tree Effects, or design you
 - [Tree Effects](#tree-effects)
 - [React Three Fiber](#react-three-fiber)
 - [Without a bundler: import map (CDN)](#without-a-bundler-import-map-cdn)
-- [Baked Trees (glTF export)](#baked-trees-gltf-export)
-- [Using a Baked Tree in other engines](#using-a-baked-tree-in-other-engines)
+- [Baked Plants (glTF export)](#baked-plants-gltf-export)
+- [Using a Baked Plant in other engines](#using-a-baked-plant-in-other-engines)
 - [Textures](#textures)
 - [Tree Editor](#tree-editor)
 - [Examples](#examples)
@@ -41,7 +44,7 @@ npm install @casmo/tree.js three
 
 | Import | What |
 | --- | --- |
-| `@casmo/tree.js` | `createTree`, `createForest`, Definitions, Wind, Baked Tree export, `loadStyle`, ... |
+| `@casmo/tree.js` | `createPlant` (`createTree` for short), `createForest`, Definitions, Wind, Baked Plant export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
 | `@casmo/tree.js/species` | the 37 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
@@ -55,7 +58,7 @@ npm install @casmo/tree.js three
 
 ```ts
 import * as THREE from 'three/webgpu';
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 
 const renderer = new THREE.WebGPURenderer({ antialias: true });
@@ -73,14 +76,14 @@ const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 10
 camera.position.set(9, 4, 9);
 camera.lookAt(0, 2.5, 0);
 
-const tree = createTree(lowPoly.broadleaf, { seed: 42, growth: 1, season: 0.4 });
+const tree = createPlant(lowPoly.broadleaf, { seed: 42, growth: 1, season: 0.4 });
 scene.add(tree);
 
 renderer.setAnimationLoop(() => renderer.render(scene, camera));
 ```
 
-`createTree` is a shortcut for `createPlant(definition, { seed, growth, season })`: a tree is a Plant with
-Habit Tree. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with four meshes, `tree.wood`,
+`createPlant(definition, { seed, growth, season })` grows a Plant of any Habit; a tree is a Plant with Habit Tree,
+and `createTree` is a shortcut for it. Either returns a `Plant`, a three.js `Group` marked `isPlant`, with four meshes, `tree.wood`,
 `tree.leaves`, `tree.fruit` and `tree.flowers` (empty without Fruit or Flowers; all cast and receive shadows). `tree.dispose()` frees its geometries and materials and removes it from the scene.
 
 ## WebGPURenderer is required
@@ -173,18 +176,18 @@ Each Style is its own small module, so you only download the ones you use. Impor
 it on demand by name:
 
 ```ts
-import { createTree, extendDefinition, loadStyle } from '@casmo/tree.js';
+import { createPlant, extendDefinition, loadStyle } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const oak = createTree(stylized.broadleaf, { seed: 1 });
-const pine = createTree(stylized.conifer, { seed: 2 });
+const oak = createPlant(stylized.broadleaf, { seed: 1 });
+const pine = createPlant(stylized.conifer, { seed: 2 });
 
 const realistic = await loadStyle('realistic'); // dynamic import of '@casmo/tree.js/styles/realistic'
-const birch = createTree(realistic.broadleaf, { seed: 3 });
+const birch = createPlant(realistic.broadleaf, { seed: 3 });
 await birch.ready; // resolves once its textures have loaded (instantly for trees without textures)
 
 // A Style's Definitions are plain data: start from one and change what you like.
-const tallPine = createTree(extendDefinition(stylized.conifer, { tree: { trunk: { length: 9 } } }), { seed: 2 });
+const tallPine = createPlant(extendDefinition(stylized.conifer, { tree: { trunk: { length: 9 } } }), { seed: 2 });
 scene.add(oak, pine, birch, tallPine);
 ```
 
@@ -203,12 +206,12 @@ look under its own name (so a Definition's Style can be told from its shading; `
 is true for both), and Snow Cover, Wetness, Detail Levels and Baked Trees treat it exactly as Painterly.
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
 import stylizedPainterly from '@casmo/tree.js/styles/stylized-painterly';
 
-scene.add(createTree(stylizedPainterly.broadleaf, { seed: 1 }));
-scene.add(createTree(stylizedPainterly.apply(oak), { seed: 2 }));
+scene.add(createPlant(stylizedPainterly.broadleaf, { seed: 1 }));
+scene.add(createPlant(stylizedPainterly.apply(oak), { seed: 2 }));
 ```
 
 Its suggested Material Features, Tree Effects and Scene Effects are Painterly's. Re-styling follows the
@@ -246,15 +249,15 @@ Both keep the source's Season timing (leaf-out, leaf drop, Flowers, Fruit) and u
 also ships a generic `broadleaf` and `conifer` that go fully overboard. Trees keep real-world sizes.
 
 ```ts
-import { createForest, createTree, loadStyle, type ForestPlacement } from '@casmo/tree.js';
+import { createForest, createPlant, loadStyle, type ForestPlacement } from '@casmo/tree.js';
 import { createScenePipeline } from '@casmo/tree.js/scene';
 import { oak } from '@casmo/tree.js/species';
 import whimsical from '@casmo/tree.js/styles/whimsical';
 
 declare const placements: ForestPlacement[];
 
-const candyOak = createTree(whimsical.apply(oak), { seed: 7 }); // an Oak, wrung into a Corkscrew
-const lollipop = createTree(whimsical.broadleaf, { seed: 2 }); // the Style's own showpiece
+const candyOak = createPlant(whimsical.apply(oak), { seed: 7 }); // an Oak, wrung into a Corkscrew
+const lollipop = createPlant(whimsical.broadleaf, { seed: 2 }); // the Style's own showpiece
 candyOak.leafPalette; // the Leaf Palette its Seed picked: { leafColor, accent }
 
 const enchanted = await loadStyle('enchanted'); // dynamic import of '@casmo/tree.js/styles/enchanted'
@@ -276,11 +279,11 @@ tree instance has its own), so trees that share a Variant still breathe out of s
 Retune it live, like a Material Feature (uniforms only):
 
 ```ts
-import { createTree, extendDefinition } from '@casmo/tree.js';
+import { createPlant, extendDefinition } from '@casmo/tree.js';
 import enchanted from '@casmo/tree.js/styles/enchanted';
 
 const calm = extendDefinition(enchanted.conifer, { materials: { innerGlow: { leaf: 0.5, veins: 2 } } });
-const tree = createTree(calm, { seed: 4 });
+const tree = createPlant(calm, { seed: 4 });
 tree.innerGlow = { leaf: 1.5 }; // clamped to 0..4, the other strength kept; throws on a tree without one
 const strengths = tree.innerGlow; // { leaf: 1.5, veins: 2 }
 ```
@@ -307,9 +310,9 @@ images (with Fruit or in autumn), a code example and the JSON of each.*
 Type, Flowers, Fruit, colours and Season Profile, and drawn in any Style:
 
 ```ts
-import { createTree, loadStyle } from '@casmo/tree.js';
+import { createPlant, loadStyle } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
-scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
+scene.add(createPlant((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 ```
 
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
@@ -318,16 +321,16 @@ scene.add(createTree((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 - **Climber**: `bostonIvy`, `chineseWisteria`, `clematisMontana`, `climbingRose`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers), [Twiners](#twiners) and [Scramblers](#scramblers); not in the gallery images yet, which need a Demo Host)
 
 `style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
-Definition does (`createTree`, `createForest`, Baked Trees, the Tree Editor). Each Species is its own module:
+Definition does (`createPlant`, `createForest`, Baked Plants, the Tree Editor). Each Species is its own module:
 importing two doesn't bundle the other 35.
 
 ```ts
-import { createForest, createTree } from '@casmo/tree.js';
+import { createForest, createPlant } from '@casmo/tree.js';
 import { apple, douglasFir, loadSpecies, SPECIES_NAMES, type SpeciesName } from '@casmo/tree.js/species';
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tallFir = createTree(stylized.apply(douglasFir, { tree: { trunk: { length: 14 } } }), { seed: 3 });
+const tallFir = createPlant(stylized.apply(douglasFir, { tree: { trunk: { length: 14 } } }), { seed: 3 });
 const orchard = createForest(lowPoly.apply(apple), [
   { id: 'a', position: [0, 0, 0] },
   { id: 'b', position: [5, 0, 1] },
@@ -335,7 +338,7 @@ const orchard = createForest(lowPoly.apply(apple), [
 
 // At runtime, e.g. from level data: a dynamic import per Species (rejects unknown ids).
 const name: SpeciesName = SPECIES_NAMES.includes('birch') ? 'birch' : 'oak';
-const birch = createTree(lowPoly.apply(await loadSpecies(name)), { season: 0.6 });
+const birch = createPlant(lowPoly.apply(await loadSpecies(name)), { season: 0.6 });
 scene.add(tallFir, orchard, birch);
 ```
 
@@ -350,7 +353,7 @@ data (no `speciesVersion`, no `habit`: a Tree) and throws a `SpeciesError` namin
 Without a bundler, every Species is also a plain JSON file: `@casmo/tree.js/species/<habit>/<id>.json` (for example
 `https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/species/tree/douglas-fir.json`); the Tree Site publishes
 them at the same `species/<habit>/<id>.json` paths. In React:
-`<Tree species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).
+`<Plant species={oak} style={lowPoly} seed={7} />`. Try them all in [`examples/species`](examples/species/main.ts).
 
 ## Shrubs
 
@@ -467,6 +470,47 @@ stays full. The levels switch without a cross-fade. `plant.lod = { light, camera
 `lod` nothing changes, and on WebGPURenderer's WebGL2 fallback it is ignored with one console warning. For
 example `createPlant(ivy, { host, lod: { light: 15 } })`.
 
+### Re-routing on Host changes
+
+A Climber follows its Host. Every frame it is drawn, its **Host Watch** compares each Host mesh's matrix (in the
+Climber's space) and geometry position version, the Attachment Points, the Clear Zones and a host Tree's
+`plant.version` (it changes when the Tree is regrown) with what it last routed on: a few number compares. A
+difference is a Host change, and a **Re-route** follows: every Strand keeps its nodes up to the first one whose
+Host queries reach the changed region (the old and new bounds of what changed), then regrows from its stored
+random state, and the Side Strands spawned past that point regrow with it. A change away from the plant replays
+nothing. The work runs on events only, time-sliced on the main thread (about 1.5 ms per frame), and the old routing
+stays on show until the new one is ready. While a Host is dragged, Re-routes start at most every 120 ms, and changes
+that come in meanwhile are merged into one follow-up from the latest Host state.
+
+Then a transition plays through the Growth reveal (`transition` seconds, default 1.5; 0 swaps at once): kept parts
+stay, cut parts shrink back to their cut point in the first third, then the new parts grow out. Moving the Climber
+together with its Host changes nothing; moving it alone is a Host change. A host Tree's Growth never re-routes.
+**Guarantee**: once the Host settles, the Climber is identical to a fresh `createPlant` with the same Definition,
+Seed and Host.
+
+```ts
+import { createPlant, type Host, type PlantDefinition } from '@casmo/tree.js';
+import type { Object3D } from 'three/webgpu';
+
+declare const ivyDefinition: PlantDefinition;
+declare const wall: Object3D, shed: Object3D, crate: Object3D;
+
+const host: Host = { objects: [wall] };
+const ivy = createPlant(ivyDefinition, { seed: 1, host, transition: 1 });
+ivy.addEventListener('rerouted', ({ replayed }) => console.log(`${replayed.length} Strands regrown`));
+wall.position.x += 0.5; // seen by the Host Watch on the next frame
+(host.objects as Object3D[]).push(crate);
+ivy.hostChanged(); // objects added or removed: the watch cannot see those
+ivy.hostChanged(wall); // vertices edited in place without `needsUpdate`
+ivy.setHost({ objects: [shed] }); // a new Host: routed afresh
+console.log(ivy.rerouting); // true until the Re-route is in place
+await ivy.settled; // no Re-route waiting or running and no transition playing
+```
+
+`watchHost: false` turns the watch off for apps that report every change themselves. A SkinnedMesh's pose is not
+watched (call `hostChanged`). A Climber keeps the Host Tree it Rides: `setHost` with a Host that Rides another
+Tree throws.
+
 ### Twiners
 
 Chinese Wisteria (`chineseWisteria`) and *Clematis montana* (`clematisMontana`) are **Twiners** (`climbs: 'twine'`):
@@ -538,11 +582,11 @@ copy where they last clung), so on the GPU, with no CPU work per frame:
   its own Season Profile, so evergreen ivy stays green on a bare winter Tree.
 
 ```ts
-import { createPlant, createTree, loadStyle } from '@casmo/tree.js';
+import { createPlant, loadStyle } from '@casmo/tree.js';
 import { commonIvy, oak } from '@casmo/tree.js/species';
 
 const style = await loadStyle('realistic');
-const tree = createTree(style.apply(oak), { seed: 3 });
+const tree = createPlant(style.apply(oak), { seed: 3 });
 tree.position.set(0, 0, -0.5); // place the Tree first; the ivy roots at its own origin
 const ivy = createPlant(style.apply(commonIvy), { seed: 7, host: { objects: [tree] } });
 scene.add(tree, ivy);
@@ -566,7 +610,7 @@ small. The Seed picks one individual tree within the Definition's ranges: the sa
 always give exactly the same tree.
 
 ```ts
-import { createTree, fetchDefinition, parseDefinition, DefinitionError, type PlantDefinitionInput } from '@casmo/tree.js';
+import { createPlant, fetchDefinition, parseDefinition, DefinitionError, type PlantDefinitionInput } from '@casmo/tree.js';
 
 const birch: PlantDefinitionInput = {
   schemaVersion: 4,
@@ -581,10 +625,10 @@ const birch: PlantDefinitionInput = {
   leaves: { count: 6, shape: 'card', size: 0.3 },
   materials: { bark: { color: '#d8d2c4' } },
 };
-const trees = [1, 2, 3].map((seed) => createTree(birch, { seed })); // three different birches
+const trees = [1, 2, 3].map((seed) => createPlant(birch, { seed })); // three different birches
 
 const fromEditor = await fetchDefinition('/trees/my-oak.json'); // a Tree Editor export
-const tree = createTree(fromEditor, { seed: 7 });
+const tree = createPlant(fromEditor, { seed: 7 });
 
 try {
   parseDefinition('{"schemaVersion": 4, "habit": "tree", "tree": {"trunk": {"length": -1}}}');
@@ -690,7 +734,7 @@ groups (Twist style, Twist, Twists, Spin, Twist curve, Follow twist).
 Corkscrew branches (the Definition below, Seed 3).*
 
 ```ts
-import { createTree, extendDefinition } from '@casmo/tree.js';
+import { createPlant, extendDefinition } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
 const [first, second] = stylized.broadleaf.tree.branches;
@@ -705,7 +749,7 @@ const wrung = extendDefinition(stylized.broadleaf, {
   },
   leaves: { count: 1, size: 0.6 },
 });
-const tree = createTree(wrung, { seed: 3 });
+const tree = createPlant(wrung, { seed: 3 });
 ```
 
 A tree can grow several **Stems** from the ground: `tree: { trunk: { stems: 3, spread: 20 } }` stands three full
@@ -722,10 +766,10 @@ trunk's base ring sits a tenth of its radius below the ground (also without flar
 uneven terrain:
 
 ```ts
-import { createTree, extendDefinition, type PlantDefinitionInput } from '@casmo/tree.js';
+import { createPlant, extendDefinition, type PlantDefinitionInput } from '@casmo/tree.js';
 
 const oak: PlantDefinitionInput = { schemaVersion: 4, habit: 'tree', tree: { trunk: { length: 5, radius: 0.35, flare: 0.8 } } };
-const flared = createTree(oak, { seed: 3 });
+const flared = createPlant(oak, { seed: 3 });
 const slender = extendDefinition(oak, { tree: { trunk: { flare: 0.15 } } }); // a hint of a flare, same crown
 ```
 
@@ -744,9 +788,9 @@ leaves and Fruit exactly as they were. The tree data lists them in `skeleton.roo
 with paths `0/r0`, `0/r1`, ... and their Stem as `parent`) with their Growth windows in `growth.roots`:
 
 ```ts
-import { createTree, DEFAULT_ROOTS, type SkeletonRoot } from '@casmo/tree.js';
+import { createPlant, DEFAULT_ROOTS, type SkeletonRoot } from '@casmo/tree.js';
 
-const rooted = createTree({ schemaVersion: 4, habit: 'tree', tree: { trunk: { flare: 0.6 }, roots: { count: 7, angle: 10 } } }, { seed: 3 });
+const rooted = createPlant({ schemaVersion: 4, habit: 'tree', tree: { trunk: { flare: 0.6 }, roots: { count: 7, angle: 10 } } }, { seed: 3 });
 const roots: SkeletonRoot[] = rooted.data.skeleton.roots; // 7 Roots: '0/r0' .. '0/r6', parent '0'
 const tips = roots.map((root) => root.points.at(-1)!.position); // all below the ground (y < 0)
 const windows = rooted.data.growth.roots; // { start: 0, end: 0 }: there from Growth 0, like the trunk
@@ -759,17 +803,18 @@ towards `color` by `strength` (0..1); the blend fades smoothly to nothing `heigh
 It works in every shading model (standard, flat, toon), is measured on the grown tree (a sapling's tint
 reaches as high, in metres, as a grown tree's) and is baked into the wood's vertex colours of a Baked Tree.
 A partial block is filled from `DEFAULT_GROUND_TINT` (height 0.5 m); absent means none, and no Species sets
-one. It is not part of a Style's look, so `Style.apply` on a Definition keeps it:
+one. Climbers draw without it (a Climber's height above its Rooting Point says nothing about the ground);
+Shrubs keep it. It is not part of a Style's look, so `Style.apply` on a Definition keeps it:
 
 ```ts
-import { createTree, DEFAULT_GROUND_TINT, extendDefinition } from '@casmo/tree.js';
+import { createPlant, DEFAULT_GROUND_TINT, extendDefinition } from '@casmo/tree.js';
 import realistic from '@casmo/tree.js/styles/realistic';
 import { oak } from '@casmo/tree.js/species';
 
 const mossy = extendDefinition(realistic.apply(oak), {
   materials: { bark: { groundTint: { color: '#4d6a26', height: 0.8, strength: 0.7 } } },
 });
-const tree = createTree(mossy, { seed: 3 });
+const tree = createPlant(mossy, { seed: 3 });
 const wet = extendDefinition(mossy, { materials: { bark: { groundTint: { color: '#1e1610' } } } }); // dark wet bark
 const defaults = DEFAULT_GROUND_TINT; // { color: '#3f4a2a', height: 0.5, strength: 0.6 }
 ```
@@ -782,9 +827,9 @@ gameplay: `crownDistance` is 0 at its centre, 1 on its shell and more outside, a
 ellipsoid's outward normal through a point. A tree without leaves gets a Volume around its branches.
 
 ```ts
-import { createTree, crownDistance, crownNormal, type CrownVolume } from '@casmo/tree.js';
+import { createPlant, crownDistance, crownNormal, type CrownVolume } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 3 });
+const tree = createPlant({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 3 });
 const crown: CrownVolume = tree.data.crown; // { center: [x, y, z], radii: [rx, ry, rz] }
 const inside = crownDistance(crown, [0, 4, 0]) <= 1; // is this point within the crown?
 const outward = crownNormal(crown, [0, 4, 0]); // unit normal of the ellipsoid through the point
@@ -803,9 +848,9 @@ solid geometry, and like every Fruit they ripen and stay or drop by the Season's
 Fruit is drawn in its own mesh in the Definition's shading, only on a fully grown tree, and sways with its twig:
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 
-const apple = createTree({
+const apple = createPlant({
   schemaVersion: 4,
   habit: 'tree',
   tree: {},
@@ -830,9 +875,9 @@ Definition bloom in several colours: the Seed picks one per Plant (`pickFlowerPa
 Switch Flowers off with `tree.flowers.visible = false`:
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 
-const cherry = createTree({
+const cherry = createPlant({
   schemaVersion: 4,
   habit: 'tree',
   tree: {},
@@ -849,7 +894,7 @@ cherry.flowers.visible = false; // the Flowers toggle
 Older Definitions (`schemaVersion` 1 to 3) are migrated step by step when parsed, so the tree stays identical:
 a v2 `form: 'conifer'` becomes the equivalent cone `lengthProfile`, and v3 → v4 sets `habit: 'tree'`, moves
 `trunk`, `branches`, `roots` and `sculpts` into the `tree` Habit Block and renames the Sculpt action `delete`
-to `cut`. The change is one-way: there is no v3 export. `extendDefinition(base, patch)`
+to `cut`. The change is one-way: there is no v3 export (see [Migrating to 1.0](docs/migrating-to-1.0.md)). `extendDefinition(base, patch)`
 deep-merges a patch (arrays replace) and validates the result. Sculpts (hand edits made in the Tree Editor)
 belong to one Seed: they only change the tree of that Seed.
 
@@ -862,9 +907,9 @@ coverage, Flowers and Fruit from the Definition's Season Profile (values outside
 Both only write a uniform, so they are cheap to animate every frame:
 
 ```ts
-import { createTree, SEASON_PROFILES } from '@casmo/tree.js';
+import { createPlant, SEASON_PROFILES } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, season: SEASON_PROFILES.deciduous }, { seed: 5, growth: 0, season: 0 });
+const tree = createPlant({ schemaVersion: 4, habit: 'tree', tree: {}, season: SEASON_PROFILES.deciduous }, { seed: 5, growth: 0, season: 0 });
 scene.add(tree);
 
 renderer.setAnimationLoop((time) => {
@@ -891,9 +936,9 @@ Growth 1. So a tree at Growth 0.5 already looks leafy. Set it later for a longer
 leaves appear only at Growth 1):
 
 ```ts
-import { createTree } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { growthStart: 0.4 } }, { seed: 5, growth: 0.5 });
+const tree = createPlant({ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { growthStart: 0.4 } }, { seed: 5, growth: 0.5 });
 ```
 
 Flowers appear from their Flowering Growth (about 0.6) and Fruit from about Growth 0.7 (a little later
@@ -941,14 +986,14 @@ response: how much the trunk, branches and leaves move). Every tree sways with t
 unless you give it another `Wind`. All of it is uniforms, so changing the wind is free:
 
 ```ts
-import { createTree, sceneWind, Wind } from '@casmo/tree.js';
+import { createPlant, sceneWind, Wind } from '@casmo/tree.js';
 
 sceneWind.set({ direction: [1, 0, -0.4], strength: 0.6 }); // 0 = calm (default), 1 = strong
-const swaying = createTree({ schemaVersion: 4, habit: 'tree', tree: {}, wind: { trunk: 0.4, branches: 0.8, leaves: 1 } }, { seed: 1 });
+const swaying = createPlant({ schemaVersion: 4, habit: 'tree', tree: {}, wind: { trunk: 0.4, branches: 0.8, leaves: 1 } }, { seed: 1 });
 
 // A separate wind, e.g. for a sheltered courtyard:
 const breeze = new Wind({ direction: [0, 0, 1], strength: 0.2 });
-const sheltered = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 2, wind: breeze });
+const sheltered = createPlant({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 2, wind: breeze });
 
 swaying.windResponse.set({ leaves: 0.5 }); // change one tree's response live
 sceneWind.time = 1.5; // pin the wind clock (seconds), e.g. for screenshots; null = the renderer's clock
@@ -965,9 +1010,9 @@ springs back once and fades out within 1.2 s of Wind time. It adds to the Wind o
 leaves, scaled by each tree's Wind response, also when the Wind is calm:
 
 ```ts
-import { createTree, sceneWind } from '@casmo/tree.js';
+import { createPlant, sceneWind } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 1 });
+const tree = createPlant({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 1 });
 tree.position.set(3, 0, 0);
 
 sceneWind.burst({ x: 1, z: 0, strength: 1, radius: 6 }); // radius defaults to 8 m per unit of strength
@@ -1043,6 +1088,60 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 ```
 
 `forest.dispose()` frees everything. `forest.ready` resolves once its textures have loaded.
+
+### Shrub Forests and Dressed Variants
+
+A Forest takes one Definition of Habit Tree or Shrub, never mixed: hedges and beds are **Shrub Forests**
+(a hedge under trees is a second Forest), with the same Variants and Detail Levels (the Light level thins
+a Shrub's Stems as it thins a trunk). A Climber never forms a Forest of its own (`createForest` refuses
+one with a `DefinitionError`): it joins one by **dressing** its Variants (ADR 0032).
+
+```ts
+import { createForest, type ForestPlacement } from '@casmo/tree.js';
+import { commonIvy, oak, rugosaRose } from '@casmo/tree.js/species';
+import realistic from '@casmo/tree.js/styles/realistic';
+
+declare const treeSpots: ForestPlacement[];
+declare const hedgeSpots: ForestPlacement[];
+
+// Half the Variants carry ivy: routed once per Variant, instanced with every tree drawn from it.
+const woods = createForest(realistic.apply(oak), treeSpots, {
+  variants: 4,
+  dress: { climber: realistic.apply(commonIvy), share: 0.5 },
+  climberGrowth: 0.2,
+  lod: true,
+});
+const hedge = createForest(realistic.apply(rugosaRose), hedgeSpots, { variants: 3, lod: true });
+scene.add(woods, hedge);
+
+woods.climberGrowth = 1; // the ivy creeps over the grown woods: one uniform
+const dressed = woods.variants.filter((variant) => variant.climber); // variant.climber: its data, meshes, Seed
+```
+
+- `dress: { climber, share?, reach?, mode? }` dresses `round(share × variants)` Variants (default share 0.5),
+  picked by the forest seed, so the same seed dresses the same Variants. Each Dressed Variant's Climber is
+  routed once over that Variant's own tree (or Shrub), from its base, in Variant space, and Rides it
+  (ADR 0025): it sways with each tree's Wind phase and follows each tree's Season (its look from its own
+  Season Profile). There is no Host Watch or Worker: placing, moving, adding or removing Plants never
+  re-routes it, and only a new Forest (another Definition, seed or Climber) routes again. `reach` and `mode`
+  are as on `createPlant`.
+- **Climber Growth**: a Climber grows at each Plant's Growth times the Forest-wide `forest.climberGrowth`
+  (0..1, option `climberGrowth`, default 1), so a sapling carries a little ivy and ivy can creep over a grown
+  Forest. Setting it only writes a uniform.
+- Dressed Variants use the Forest's Style and hooks: give the Climber the Forest's Style (`style.apply`).
+  The Forest's Shader Hooks shade the Climber too, with `habit` 'climber' to tell it apart, its effective
+  Growth and its Rooting Point as `plantPosition`. Material Features and the Inner Glow are the tree's only.
+- The Climber's instanced meshes (`forest strands <i>`, `forest climber leaves <i>`, and Fruit and Flowers
+  when it has them) are among `variant.meshes`: raycasting the ivy finds its tree, and riders share their
+  Host's Plant ID.
+- With Detail Levels, the **Light** Climber keeps the routing with half the sides, half the leaves (larger)
+  and about half the Flowers and Fruit, and leaves out what clings to the branch level the Light tree drops
+  (free-hanging parts stay). The **Impostor** bakes the Climber in, its Strands with the wood and its leaves
+  with the leaves, and every texel keeps its own plant's Season: evergreen ivy stays green on a bare winter
+  tree, a Virginia creeper turns red on its own schedule. A Dressed Variant's Impostor is baked at the
+  current Climber Growth (one more atlas, `climber`, says which plant drew each texel); while
+  `climberGrowth` animates its far Plants draw Light, and once a frame passes without a change its
+  Impostor is rebaked (once per Dressed Variant) and drawn again.
 
 ### Detail Levels
 
@@ -1143,12 +1242,12 @@ returns a new Definition whose Material Features are exactly `features` (a featu
 `{}` turns them all off) and leaves its input unchanged:
 
 ```ts
-import { createTree, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
+import { createPlant, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
 import realistic from '@casmo/tree.js/styles/realistic';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tree = createTree(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized), { seed: 3 });
+const tree = createPlant(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized), { seed: 3 });
 
 // Or your own values, e.g. only a little crown shading and occlusion:
 const subtle = withMaterialFeatures(realistic.apply(oak), { crownNormals: 0.4, occlusion: { strength: 0.5 } });
@@ -1174,10 +1273,10 @@ feature that is off throws (switching one on or off needs a new Tree or Forest).
 with the values as tuned.
 
 ```ts
-import { createTree, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
+import { createPlant, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tree = createTree(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized));
+const tree = createPlant(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized));
 tree.crownNormals = 0.8;                         // number | null (null = off)
 tree.translucency = { strength: 0.6 };           // any of strength, edge, ambient; the others are kept
 tree.occlusionStrength = 0.5;                    // number | null
@@ -1227,12 +1326,23 @@ roughness:
 | `color` | The base colour (linear rgb): after Season, Ground Tint, textures and the Seed's tint, before lighting |
 | `roughness` | The part's roughness before the hook |
 | `normal` | The world-space normal the fragment is lit with, after Wind and Growth (and Crown Normals, the bark normal map) |
-| `position`, `plantPosition` | The fragment's world position, and the tree's own (the foot of its trunk) |
-| `season`, `growth` | The tree's Season and Growth (0..1) |
-| `part`, `shading` | The tree part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `position`, `plantPosition` | The fragment's world position, and where the plant roots (the foot of a Tree's trunk, a Shrub's clump centre, a Climber's Rooting Point, also when it Rides a Tree) |
+| `season`, `growth` | The Season and Growth (0..1) the plant is drawn with: a riding Climber's Season is its Host Tree's unless overridden, its Growth capped by the Host's |
+| `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `habit` | The plant's Habit: `'tree'`, `'climber'` or `'shrub'`. A plain string, not a node: branch on it in the hook |
+
+A Climber's Strands are `bark` and its leaves `leaves`, as a Tree's, so one scene-wide hook shades both; branch
+on `habit` to shade the ivy apart from the trunk it climbs:
 
 ```ts
-import { createTree, type PlantShaderHook } from '@casmo/tree.js';
+import type { PlantShaderHook } from '@casmo/tree.js';
+import { vec3 } from 'three/tsl';
+
+const mossyIvy: PlantShaderHook = ({ color, habit }) => (habit === 'climber' ? color.mul(vec3(0.8, 1.05, 0.8)) : color);
+```
+
+```ts
+import { createPlant, type PlantShaderHook } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 import { mix, smoothstep, uniform, vec3 } from 'three/tsl';
 
@@ -1242,12 +1352,12 @@ const frosty: PlantShaderHook = ({ color, normal, roughness }) => ({
   roughness: roughness.mul(0.8),
 });
 
-const tree = createTree(stylized.broadleaf, { seed: 3, shaderHooks: { leaves: frosty } });
+const tree = createPlant(stylized.broadleaf, { seed: 3, shaderHooks: { leaves: frosty } });
 tree.shaderHooks = { leaves: frosty, bark: frosty }; // set or change at runtime
 tree.shaderHooks = {};                               // remove: the tree is drawn exactly as before
 ```
 
-`tree.shaderHooks` holds the hooks per part of a `Tree`; a part whose hooks didn't change is left alone. A
+`tree.shaderHooks` holds the hooks per part of a `Plant`; a part whose hooks didn't change is left alone. A
 hook is called once when it is set, to build the node graph, not per frame. Setting, changing or removing it
 rebuilds the node graph of that part's material once (a shader recompile) and never the geometry. With no
 hook nothing changes: same geometry, attributes and materials as before. It works on WebGPU and on the
@@ -1281,7 +1391,7 @@ tree's own.
 `sceneWind` is shared:
 
 ```ts
-import { createTree, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '@casmo/tree.js';
+import { createPlant, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 import { vec3 } from 'three/tsl';
 
@@ -1289,7 +1399,7 @@ const dusk: PlantShaderHook = ({ color }) => color.mul(vec3(1, 0.85, 0.7));
 const pale: PlantShaderHook = ({ color }) => color.mul(1.2);
 setSceneShaderHooks({ bark: dusk, leaves: dusk });
 
-const tree = createTree(stylized.broadleaf, {
+const tree = createPlant(stylized.broadleaf, {
   shaderHooks: {
     leaves: pale, // stacks: dusk, then pale
     bark: null,   // overrides: no hook on this tree's bark, not even the scene-wide one
@@ -1360,7 +1470,7 @@ shared the way `sceneWind` is: `sceneWetness`, or a `Wetness` of your own. It li
 point, `@casmo/tree.js/weather`, so a game without weather never loads it:
 
 ```ts
-import { createTree, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '@casmo/tree.js';
+import { createPlant, setSceneShaderHooks, stackShaderHooks, type PlantShaderHook } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 import { sceneWetness, wetnessHooks } from '@casmo/tree.js/weather';
 
@@ -1380,7 +1490,7 @@ wet.set({
 
 // Stacks with your own hooks: the ready-made ones always run first.
 const mine: PlantShaderHook = ({ color }) => color.mul(1.1);
-const tree = createTree(stylized.broadleaf, { shaderHooks: stackShaderHooks({ leaves: mine }, wet) });
+const tree = createPlant(stylized.broadleaf, { shaderHooks: stackShaderHooks({ leaves: mine }, wet) });
 ```
 
 `slope` and `softness` mean the same as Snow Cover's: the angle of a surface from level (its normal from
@@ -1453,7 +1563,10 @@ mask with `scenePass.getTextureNode(PLANT_MASK)`.
 
 To tell trees apart on screen (GPU picking, your own per-tree effects), add the opt-in **Tree ID**
 channel: an extra MRT target in which every tree writes its own number. Each Tree has one ID for all
-its parts (wood, leaves, Fruit), and each tree of a Forest has its own. Nothing else changes: the tree
+its parts (wood, leaves, Fruit), and each tree of a Forest has its own. A Climber riding a Host Tree writes
+its Host's ID (it is drawn, picked and highlighted as part of that Tree), and outlining a selected Host
+outlines its riders too; a standalone Climber and a Shrub each have their own ID. To tell the ivy from its
+Host, read the part and Habit (below). Nothing else changes: the tree
 mask, its format and the `plantEffectsPass` default stay as they are.
 
 ```ts
@@ -1521,6 +1634,29 @@ switching between settings that need the same channels keeps it. When the channe
 for it), so read `effects.scenePass` again after such a `set()` instead of keeping the old one. In your own pipeline,
 `plantEffectsPass(scene, camera, selection, { plantId: true })` adds the channel and fills in the
 effects' `plantId` input.
+
+#### The part and Habit at a pixel
+
+A riding Climber shares its Host Tree's ID, so `pick` returns the Tree for the ivy too. To tell them apart,
+turn on the opt-in part channel with `plantPart: true` (it keeps the Tree ID on as well) and pick with
+`pickPart`, which also says which part of a Plant of which Habit the pixel shows:
+
+```ts
+import { createPlantEffects } from '@casmo/tree.js/effects';
+
+const effects = createPlantEffects(renderer, scene, camera, { effects: 'stylized', plantPart: true });
+renderer.domElement.addEventListener('click', async (event) => {
+  const hit = await effects.pickPart(event.offsetX, event.offsetY); // or undefined where no plant is drawn
+  if (hit?.habit === 'climber') console.log('the ivy on', hit.plant); // hit.part: 'bark', 'leaves', 'fruit' or 'flowers'
+});
+```
+
+`ScenePipeline` has the same `plantPart` option and `pickPart`. It is another `r32uint` target (`PLANT_PART`,
+0 = no plant), with the same no-MSAA and WebGL2 notes as the Tree ID. Without it `pickPart` rejects with an
+error that names the option. In your own pipeline: merge `plantPartMRT()`, call `plantPartTexture(scenePass)`,
+read with `readPlantPart(renderer, scenePass, x, y)`, or decode a texel you load yourself with `plantPixelOf`;
+`plantEffectsPass(..., { plantPart: true })` adds it and fills in the effects' `plantPart` input. An
+Impostor's pixels say `bark` or `leaves` per texel.
 
 #### Outline between overlapping trees
 
@@ -1826,15 +1962,15 @@ import * as THREE from 'three/webgpu';
 import { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
-import { Forest, Tree, Wind, useStyle } from '@casmo/tree.js/react';
+import { Forest, Plant, Wind, useStyle } from '@casmo/tree.js/react';
 
 function Trees() {
   const lowPoly = useStyle('low-poly'); // dynamic import; suspends while it loads
   return (
     <>
-      <Tree style={lowPoly} form="broadleaf" seed={1} growth={0.8} season={0.4} />
-      <Tree style="low-poly" form="conifer" seed={2} position={[3, 0, 0]} castShadow={false} />
-      <Tree definition={{ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { count: 4 } }} seed={7} position={[-3, 0, 0]} />
+      <Plant style={lowPoly} form="broadleaf" seed={1} growth={0.8} season={0.4} />
+      <Plant style="low-poly" form="conifer" seed={2} position={[3, 0, 0]} castShadow={false} />
+      <Plant definition={{ schemaVersion: 4, habit: 'tree', tree: {}, leaves: { count: 4 } }} seed={7} position={[-3, 0, 0]} />
       <Forest
         style={lowPoly}
         form="conifer"
@@ -1874,7 +2010,7 @@ createRoot(document.getElementById('root')!).render(<App />);
 - `growth`, `season`, `wind`, `castShadow`/`receiveShadow` and `<Wind>` props only update uniforms or flags on the same tree
   (`tree.wind = otherWind` does the same outside React).
 - A new `seed`, `definition` (compared by value) or `style`/`form` regenerates the tree. Trees are disposed of on unmount.
-- `style` also takes a Style name (`<Tree style="low-poly" />`), which suspends like `useStyle`. The `ref` is the tree.js `Tree` (or `Forest`) object.
+- `style` also takes a Style name (`<Plant style="low-poly" />`), which suspends like `useStyle`. The `ref` is the tree.js `Plant` (or `Forest`) object.
 - `<Forest>` diffs its `placements` by id: changing the array plants and cuts trees without touching the others; per-tree `growth`/`season` override the forest's.
 - `<Forest lod>` takes `createForest`'s `lod`. Switching it on or off (or a new `impostorAtlas`/`lightDefinition`) rebuilds the forest; new distances, `fade` or `camera` only write `forest.lod`.
 - Use `shadows="percentage"` (plain `shadows` asks for a shadow type WebGPURenderer no longer has).
@@ -1884,7 +2020,7 @@ createRoot(document.getElementById('root')!).render(<App />);
 when `style`/`plantEffects`/`sceneEffects` change and disposes of the pipeline on unmount. `sun` takes a
 light or a ref. The `ref` and `useScenePipeline()` (for children) give the `ScenePipeline` (`null` until
 built). It lazily loads `@casmo/tree.js/scene` (so apps without it don't bundle it) and suspends on
-its first render until that has loaded: put it inside a `<Suspense>` boundary (like `<Tree style>`), and
+its first render until that has loaded: put it inside a `<Suspense>` boundary (like `<Plant style>`), and
 call `preloadScenePipeline()` early (e.g. at module load) to start the download before it renders.
 
 ```tsx
@@ -1921,7 +2057,7 @@ import {
   SceneShaderHooks,
   ScenePipeline,
   SnowCover,
-  Tree,
+  Plant,
   PlantEffect,
   Wetness,
   useWindBurst,
@@ -1945,7 +2081,7 @@ function Park({ snow, rain }: { snow: number; rain: number }) {
       <SceneShaderHooks hooks={dusk} />
       <SnowCover amount={snow} slope={60} />
       <Wetness amount={rain} sheen={0.7} />
-      <Tree style="stylized" seed={1} shaderHooks={fall ? autumn : undefined} onClick={() => setFall(!fall)} />
+      <Plant style="stylized" seed={1} shaderHooks={fall ? autumn : undefined} onClick={() => setFall(!fall)} />
       <mesh rotation-x={-Math.PI / 2} onClick={(e) => burst({ x: e.point.x, z: e.point.z, strength: 1, radius: 6 })}>
         <planeGeometry args={[40, 40]} />
       </mesh>
@@ -1957,7 +2093,7 @@ function Park({ snow, rain }: { snow: number; rain: number }) {
 }
 ```
 
-- `<Tree shaderHooks>` and `<Forest shaderHooks>` set the [Tree Shader Hooks](#tree-shader-hook) of that tree
+- `<Plant shaderHooks>` and `<Forest shaderHooks>` set the [Tree Shader Hooks](#tree-shader-hook) of that tree
   or every tree of the forest (`tree.shaderHooks`, `forest.shaderHooks`); unset is none. Only the parts
   whose hooks change rebuild their node graph; the tree is never regenerated.
 - `<SceneShaderHooks hooks>` sets scene-wide default hooks while mounted (`setSceneShaderHooks`). Several
@@ -2001,11 +2137,11 @@ entry points and the library (with a trailing-slash entry for its subpaths):
 </script>
 <script type="module">
   import * as THREE from 'three/webgpu';
-  import { createTree, loadStyle } from '@casmo/tree.js';
+  import { createPlant, loadStyle } from '@casmo/tree.js';
   import { createPlantEffects } from '@casmo/tree.js/effects.js'; // subpaths: dist/<name>.js
 
   const lowPoly = await loadStyle('low-poly'); // or import '@casmo/tree.js/styles/low-poly.js'
-  const tree = createTree(lowPoly.broadleaf, { seed: 3 });
+  const tree = createPlant(lowPoly.broadleaf, { seed: 3 });
   // ...the same scene setup as in the quick start
 </script>
 ```
@@ -2013,20 +2149,26 @@ entry points and the library (with a trailing-slash entry for its subpaths):
 Styles and the realistic textures load relative to the library's URL, so they come from the CDN too. See
 [`examples/cdn/index.html`](examples/cdn/index.html) for a complete page (with Growth, Season and Wind sliders).
 
-## Baked Trees (glTF export)
+## Baked Plants (glTF export)
 
 ![An autumn low-poly tree exported with exportBakedPlant and loaded back with GLTFLoader, on a turntable](docs/images/baked.gif)
 
 *A `.glb` from `exportBakedPlant(tree, { season: 0.6 })`, loaded back with three.js' `GLTFLoader`.*
 
-A Baked Tree is a static copy of one tree at a fixed Growth and Season (no Growth, Season or Wind left), with
-classic `MeshStandardMaterial`s, for other engines or tools. It has meshes `wood`, `leaves` and, when Fruit
-or Flowers show at the baked Growth and Season, `fruit` and `flowers`:
+A Baked Plant is a static copy of one Plant of any Habit at a fixed Growth and Season (no Growth, Season or
+Wind left), with classic `MeshStandardMaterial`s, for other engines or tools. `bakePlant` is synchronous and
+freezes what is drawn now. A mesh with nothing to show at the baked Growth and Season is left out, and every mesh
+says its part in `userData.plantPart` (`wood`, `leaves`, `fruit` or `flowers`; glTF node `extras`):
+
+| Habit | Meshes |
+| --- | --- |
+| Tree, Shrub | `wood` (a Shrub's Stems included), `leaves`, `fruit`, `flowers` |
+| Climber | `strands`, `climberLeaves`, `climberFruit`, `climberFlowers` (so a name lookup on a baked Tree never hits its ivy) |
 
 ```ts
-import { bakePlant, createTree, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';
+import { bakePlant, createPlant, disposeBakedPlant, exportBakedPlant } from '@casmo/tree.js';
 
-const tree = createTree({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 4 });
+const tree = createPlant({ schemaVersion: 4, habit: 'tree', tree: {} }, { seed: 4 });
 const glb = await exportBakedPlant(tree, { growth: 1, season: 0.6 }); // ArrayBuffer (.glb); binary: false = glTF JSON
 const url = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
 
@@ -2035,19 +2177,88 @@ const baked = bakePlant(tree, { season: 0.6 }); // a THREE.Group, e.g. for your 
 disposeBakedPlant(baked);
 ```
 
-## Using a Baked Tree in other engines
+**Climbers.** A Baked Climber holds the Climber only, never its Host (your Host meshes stay yours). It is baked
+in the live Climber's own space, so placed where the live Climber stands it lines up with your Host. A Climber
+riding a Tree clings where the Tree's wood is at the Tree's Growth: Host Growth is baked away. A baked **Tree
+carries the Climbers riding it** as child groups named after each Climber, placed where they stand on it, at the
+Tree's baked Growth and (unless a Climber overrides it) Season; `climbers: false` leaves them out. A Baked Climber
+is frozen: it is never re-routed (re-route the live one and bake again).
 
-A Baked Tree carries its Material Features (Crown Normals, Leaf Translucency, Structural Occlusion; see
+**The root** is named after the Definition (`'Plant'` without a name). Its `userData` (glTF `extras`), and that
+of each riding Climber's group:
+
+| Key | Value |
+| --- | --- |
+| `treejs` | The tree.js version that baked it. |
+| `schemaVersion` | The Plant Definition Schema Version (4). |
+| `habit`, `species`, `seed` | The Plant's Habit, Species (null without one) and Seed. |
+| `growth`, `season` | The baked Growth and Season. With `growthAttributes`, the Growth to start replaying from. |
+| `host` | What a Climber grows over: `'tree'` (it Rides a Host Tree), `'objects'`, `'points'` (Attachment Points only) or `'none'`; always `'none'` for other Habits. |
+| `hostGrowth` | The Host Tree's Growth a riding Climber was baked at, else null. |
+| `windAttributes`, `growthAttributes` | Whether the attributes below are in the file. |
+
+### Wind and Growth for other engines
+
+Both are opt-in on every Habit (`bakePlant` and `exportBakedPlant`) and written as glTF custom attributes on every
+mesh. All points and offsets are in the mesh's own space.
+
+`windAttributes: true` adds the per-vertex Wind weights, so another engine can sway the Plant:
+
+| Attribute | What it holds |
+| --- | --- |
+| `_WIND` (vec3) | x = trunk sway (0 at the ground, rising with height), y = branch sway (0..1), z = leaf flutter (0..1, more at the tip) or, negative, a raceme's pendulum swing (0 at the stalk .. −1 at the tip). Wood never flutters. |
+| `_WIND_ORIGIN` (vec3) | Where the leaf, Flower or Fruit is attached: flutter and swing scale with the distance from it. |
+| `_WIND_RANDOM` (float, 0..1) | A per-part random, for the flutter phase. |
+| `_WIND_PHASE` (vec3) | The point the branch sway phase is taken at (the full-grown position), so touching parts sway together. |
+| `_HOST_WIND` (vec3, riding Climbers) | The Host Tree's trunk (x) and branch (y) sway weights where the vertex clings; z = 1 when it rides, else 0. |
+| `_HOST_PHASE` (vec3, riding Climbers) | That point in the Host Tree's space (where its `_WIND_PHASE` is). |
+
+A riding vertex sways as the Tree's wood does there (`_HOST_WIND`, `_HOST_PHASE`, the Tree's sway turned into the
+Climber's space), plus its own `_WIND` (a Climber's free parts sway loosely), so an engine sways tree and ivy together.
+
+`growthAttributes: true` bakes the **full-grown** geometry (Growth 1, and Host Growth 1 for a riding Climber),
+with what an engine needs to replay Growth `g` (0..1) per vertex:
+
+| Attribute | What it holds |
+| --- | --- |
+| `_GROWTH` (vec2) | The part's Growth window (start, end). |
+| `_GROWTH_ORIGIN` (vec3) | The point the part sprouts from (a leaf: where it is attached). |
+| `_GROWTH_THICKEN` (vec3) | The vertex's offset from its part's centre line (normal × radius). |
+| `_TWIG_GROWTH` (vec2), `_TWIG_ORIGIN` (vec3) | Leaves only: the window and base point of the twig the leaf rides on. |
+| `_HOST_GROWTH` (vec3), `_HOST_ORIGIN` (vec3), `_HOST_THICKEN` (vec3) | Riding Climbers only: the Host Tree's wood where the vertex clings (window; z = 1 when it rides), and the Tree's base point in the mesh's `extras.hostBase`. |
+
+The replay, from the full-grown `position` `p` (the same model tree.js runs on the GPU):
+
+```
+progress(g, s, e) = clamp((g - e) / max(e - s, 1e-5) + 1, 0, 1)
+part(g, s, e)     = smoothstep of progress: p² (3 - 2p)
+leaf(g, s, e)     = 1 - (1 - progress)²
+
+1. thicken:  p -= _GROWTH_THICKEN * (1 - (0.4 + 0.6 g))
+2. sprout:   wood, Fruit, Flowers: p = mix(_GROWTH_ORIGIN, p, part(g, _GROWTH))
+             leaves: t = part(g, _TWIG_GROWTH); p = mix(_GROWTH_ORIGIN, p, leaf(g, _GROWTH) * t); p = mix(_TWIG_ORIGIN, p, t)
+3. size:     p *= 0.2 + 0.8 g      (not for Climbers: they grow out along their Strands)
+4. ride:     riding Climbers, where _HOST_GROWTH.z = 1, at the Host Tree's Growth h (a riding Climber's own g is at
+             most h): p -= _HOST_THICKEN * (1 - (0.4 + 0.6 h)); p = mix(_HOST_ORIGIN, p, part(h, _HOST_GROWTH.xy));
+             p = mix(hostBase, p, 0.2 + 0.8 h)
+```
+
+Triangles that collapse to no area have not sprouted yet: hide them. Season (leaf colour, Fruit and Flowers) stays
+baked at `season`.
+
+## Using a Baked Plant in other engines
+
+A Baked Plant carries its Material Features (Crown Normals, Leaf Translucency, Structural Occlusion; see
 `materials` in the Tree Definition) in standard glTF channels, so other engines can show them. With no
 Material Feature set, the `.glb` is exactly what it was without them.
 
 ```ts
-import { createTree, exportBakedPlant, extendDefinition } from '@casmo/tree.js';
+import { createPlant, exportBakedPlant, extendDefinition } from '@casmo/tree.js';
 
 const definition = extendDefinition({ schemaVersion: 4, habit: 'tree', tree: {} }, {
   materials: { leaf: { crownNormals: 1, translucency: { strength: 0.5, edge: 0.6, ambient: 0.3 } }, occlusion: { strength: 0.7 } },
 });
-const tree = createTree(definition, { seed: 4 });
+const tree = createPlant(definition, { seed: 4 });
 const glb = await exportBakedPlant(tree, { occlusionInVertexColors: true }); // the option works for bakePlant too
 ```
 
@@ -2127,11 +2338,11 @@ needs no textures. All are made by
 `scripts/generate-textures.mjs` (MIT, reproducible):
 
 ```ts
-import { createTree, setTextureOptions } from '@casmo/tree.js';
+import { createPlant, setTextureOptions } from '@casmo/tree.js';
 import realistic from '@casmo/tree.js/styles/realistic';
 
 setTextureOptions({ basePath: 'https://cdn.example.com/tree-textures/' });
-const tree = createTree(realistic.conifer, {
+const tree = createPlant(realistic.conifer, {
   seed: 1,
   textures: { urls: { 'realistic/needles.png': '/my-needles.png' } }, // per-tree overrides win
 });
@@ -2171,7 +2382,7 @@ It is published on GitHub Pages
 | --- | --- | --- | --- |
 | [`examples/vanilla`](examples/vanilla/main.ts) | `/examples/vanilla/` | one tree in plain three.js; `?style=low-poly&form=conifer&seed=2&growth=0.6&season=0.7&wind=0.5`; from above: `?style=painterly&view=tycoon\|top`; at night (no light, only the Inner Glow shows): `?style=enchanted&night=1&windTime=0` | <img src="docs/images/example-vanilla.png" alt="examples/vanilla" width="160"> |
 | [`examples/cdn`](examples/cdn/index.html) | `/examples/cdn/` | no bundler: a single HTML page with an import map | <img src="docs/images/example-cdn.png" alt="examples/cdn" width="160"> |
-| [`examples/react`](examples/react/main.tsx) | `/examples/react/` | React Three Fiber: `<Tree>`, `<Wind>`, `useStyle`; `?scene=forest` for `<Forest>`, `?scene=pipeline` for `<ScenePipeline>` | <img src="docs/images/example-react.png" alt="examples/react" width="160"> |
+| [`examples/react`](examples/react/main.tsx) | `/examples/react/` | React Three Fiber: `<Tree>` (the `<Plant>` shortcut), `<Wind>`, `useStyle`; `?scene=forest` for `<Forest>`, `?scene=pipeline` for `<ScenePipeline>` | <img src="docs/images/example-react.png" alt="examples/react" width="160"> |
 | [`examples/forest`](examples/forest/main.ts) | `/examples/forest/` | a 400-tree Forest; `?trees=&variants=&style=&season=`; a tycoon camera: `?style=painterly&view=tycoon`; a glowing Enchanted Forest at night: `?style=enchanted&night=1&windTime=0` | <img src="docs/images/example-forest.png" alt="examples/forest" width="160"> |
 | [`examples/large-forest`](examples/large-forest/main.ts) | `/examples/large-forest/` | 10,000 trees with Detail Levels on and off: frame times, draw calls, triangles and trees per Detail Level; `?trees=&lod=0&frames=&orbit=` | <img src="docs/images/example-large-forest.png" alt="examples/large-forest" width="160"> |
 | [`examples/effects`](examples/effects/main.ts) | `/examples/effects/` | Tree Effects per Style; `?style=stylized&effects=outline` | <img src="docs/images/example-effects.png" alt="examples/effects" width="160"> |

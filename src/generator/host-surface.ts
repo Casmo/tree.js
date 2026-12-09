@@ -44,6 +44,11 @@ export interface RideSample {
   thicken: Vec3;
   /** The point in the Tree's own space: the Tree's Wind phase varies with it, so the copy swings in step. */
   phase: Vec3;
+  /**
+   * The branch level of the wood there (the Tree's `aLevel`: 0 = a Stem). Given by a Forest's Variant Host
+   * (ADR 0032), whose Light level leaves out what clings to the branch level it drops; absent elsewhere.
+   */
+  level?: number;
 }
 
 /** The ground plane (y = 0) as a Host surface, seen from above: where a Climber with no Host spreads as ground cover. */

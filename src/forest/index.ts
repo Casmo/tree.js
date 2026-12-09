@@ -2,7 +2,7 @@ import { parseDefinition, type PlantDefinition, type PlantDefinitionInput } from
 import { Forest, type ForestOptions } from './Forest';
 import type { ForestPlacement } from './placement';
 
-export { Forest, ForestPlant, ForestVariant, type ForestOptions, type ForestInstanceState } from './Forest';
+export { Forest, ForestPlant, ForestVariant, type ForestDefinition, type ForestOptions, type ForestInstanceState } from './Forest';
 export type { ForestPlacement, ForestPlantTraits } from './placement';
 export {
   DetailLevel,
