@@ -1,8 +1,17 @@
 // The editor's single source of truth: the Plant Definition being designed (of any Habit) plus the preview's
-// Seed, Growth and Season. Every panel writes through this store and every view subscribes to it.
+// Seed, Growth and Season, and the editing session a Climber adds (its Preview Host and runtime options,
+// ADR 0038), which never go into the Definition. Every panel writes through this store and every view subscribes to it.
 // States are immutable snapshots (a new object per change; `definition` is replaced, never
 // mutated), so undo/redo can keep a list of them and autosave can serialise one.
-import { extendDefinition, parseDefinition, type DefinitionPatch, type PlantDefinition } from '@casmo/tree.js';
+import { CLIMBER_MODES, extendDefinition, parseDefinition, type ClimberMode, type DefinitionPatch, type PlantDefinition } from '@casmo/tree.js';
+
+/**
+ * What a Climber grows over in the preview (its Preview Host, ADR 0038): the Wall or Trellis Demo Host, a
+ * Catalogue Oak, nothing (ground cover), or the designer's own glTF.
+ */
+export type PreviewHostKind = 'wall' | 'trellis' | 'tree' | 'none' | 'gltf';
+/** Every Preview Host, in the picker's order. */
+export const PREVIEW_HOSTS: readonly PreviewHostKind[] = ['wall', 'trellis', 'tree', 'none', 'gltf'];
 
 export interface EditorState {
   /** The Plant Definition being designed, of any Habit (always complete and valid). */
@@ -15,6 +24,14 @@ export interface EditorState {
   readonly season: number;
   /** Where the Definition came from (a Style/Form label or an imported file name). */
   readonly source: string;
+  /** What a Climber grows over in the preview (default the Wall). Session state: never in the Definition. */
+  readonly previewHost: PreviewHostKind;
+  /** The preview Climber's Climber Mode (a runtime option, default 'auto'). */
+  readonly climberMode: ClimberMode;
+  /** The preview Climber's Reach limit, metres (a runtime option); null = none, the Seed's Reach. */
+  readonly reach: number | null;
+  /** Whether the preview Climber follows its Host Tree's Season (on the Tree Preview Host; default true). */
+  readonly followHostSeason: boolean;
 }
 
 /** Fields of the state to replace. */
@@ -48,6 +65,10 @@ export interface EditorStoreInit {
   growth?: number;
   season?: number;
   source?: string;
+  previewHost?: PreviewHostKind;
+  climberMode?: ClimberMode;
+  reach?: number | null;
+  followHostSeason?: boolean;
 }
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
@@ -58,6 +79,10 @@ function normalise(state: EditorState): EditorState {
     seed: Math.max(0, Math.floor(state.seed)),
     growth: clamp01(state.growth),
     season: clamp01(state.season),
+    previewHost: PREVIEW_HOSTS.includes(state.previewHost) ? state.previewHost : 'wall',
+    climberMode: CLIMBER_MODES.includes(state.climberMode) ? state.climberMode : 'auto',
+    reach: typeof state.reach === 'number' && state.reach > 0 && Number.isFinite(state.reach) ? state.reach : null,
+    followHostSeason: state.followHostSeason !== false,
   });
 }
 
@@ -72,6 +97,10 @@ export function createEditorStore(init: EditorStoreInit): EditorStore {
     growth: init.growth ?? 1,
     season: init.season ?? 0.37,
     source: init.source ?? '',
+    previewHost: init.previewHost ?? 'wall',
+    climberMode: init.climberMode ?? 'auto',
+    reach: init.reach ?? null,
+    followHostSeason: init.followHostSeason ?? true,
   });
   const listeners = new Set<EditorListener>();
 

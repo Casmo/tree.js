@@ -80,4 +80,46 @@ describe('Copy code snippet', () => {
     expect(snippet).toContain('<Plant definition={definition} seed={7} growth={0.8} season={0.65} />');
     expect(snippet).not.toContain('<Tree');
   });
+
+  describe('a Climber: createPlant with its Host and runtime options (ADR 0038)', () => {
+    const climber = async (session: object = {}) => ({ ...state, definition: await loadStart('common-ivy/low-poly'), previewHost: 'wall' as const, climberMode: 'auto' as const, reach: null, followHostSeason: true, ...session });
+
+    it('three.js: a host snippet for the Wall or Trellis, and the Climber Mode and Reach limit', async () => {
+      const snippet = plantCodeSnippet(await climber({ climberMode: 'trail', reach: 2.5 }), 'three');
+      expect(snippet).toContain("import { createPlant, type Host, type PlantDefinitionInput } from '@casmo/tree.js';");
+      expect(snippet).toMatch(/^const host: Host = \{ objects: \[wall\] \};/m);
+      expect(snippet).toContain("const plant = createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'trail', reach: 2.5 });");
+      expect(parseDefinition(inlinedDefinition(snippet))).toEqual((await climber()).definition);
+      const trellis = plantCodeSnippet(await climber({ previewHost: 'trellis' }), 'three');
+      expect(trellis).toMatch(/^const host: Host = \{ objects: \[trellis\] \};/m);
+      expect(trellis).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'auto' });");
+    });
+
+    it('three.js: on a Tree it follows the Tree\'s Season unless that is off', async () => {
+      const follows = plantCodeSnippet(await climber({ previewHost: 'tree' }), 'three');
+      expect(follows).toMatch(/^const host: Host = \{ objects: \[tree\] \};/m);
+      expect(follows).toContain("createPlant(definition, { seed: 7, growth: 0.8, host, mode: 'auto' });");
+      const own = plantCodeSnippet(await climber({ previewHost: 'tree', followHostSeason: false }), 'three');
+      expect(own).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'auto' });");
+    });
+
+    it('three.js: without a Host it is ground cover, and an own glTF comes with its attach_* Attachment Points', async () => {
+      const none = plantCodeSnippet(await climber({ previewHost: 'none' }), 'three');
+      expect(none).not.toContain('host');
+      expect(none).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, mode: 'auto' });");
+      const gltf = plantCodeSnippet(await climber({ previewHost: 'gltf' }), 'three');
+      expect(gltf).toContain("import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';");
+      expect(gltf).toContain("import { attachmentPointsFrom, createPlant, type Host, type PlantDefinitionInput } from '@casmo/tree.js';");
+      expect(gltf).toContain('const host: Host = { objects: [model.scene], points: attachmentPointsFrom(model.scene) };');
+    });
+
+    it('React: the Climber made with createPlant on the Host given as a prop', async () => {
+      const snippet = plantCodeSnippet(await climber({ reach: 3 }), 'react');
+      expect(snippet).toContain("import { createPlant, type Host, type PlantDefinitionInput } from '@casmo/tree.js';");
+      expect(snippet).toContain('export function MyPlant({ host }: { host: Host }) {');
+      expect(snippet).toContain("createPlant(definition, { seed: 7, growth: 0.8, season: 0.65, host, mode: 'auto', reach: 3 })");
+      expect(snippet).toContain('<primitive object={plant} />');
+      expect(parseDefinition(inlinedDefinition(snippet))).toEqual((await climber()).definition);
+    });
+  });
 });

@@ -25,7 +25,9 @@ hard-coded string and Tree Site / Tree Editor change.
 - Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.
 - Shader Hooks get the `habit` input and a `flowers` part; the opt-in part and Habit channel (`pickPart`).
 - One `bakePlant` for every Habit, with tree.js metadata and opt-in Wind and Growth attributes.
-- Tree Editor: every Habit, `.plant.json` export, autosave version 2. Tree Site: the Catalogue is at `/plants/`.
+- `createPlantAsync`: `createPlant` with a Climber's first route in its Worker, abortable with `signal`.
+- Tree Editor: every Habit, Climbers on a Preview Host (Wall, Trellis, Tree, None or an own glTF) with a Climber
+  panel and runtime options, `.plant.json` export, autosave version 2. Tree Site: the Catalogue is at `/plants/`.
 
 Earlier releases (0.1.0 to 0.10.0) are listed on the
 [GitHub releases page](https://github.com/Casmo/tree.js/releases).

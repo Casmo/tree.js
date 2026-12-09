@@ -1,5 +1,5 @@
 // Core entry point of @casmo/tree.js.
-export { createPlant, createTree, DEFAULT_CLIMBER_LIGHT, Plant, type ClimberLodOptions, type ClimberLodSettings, type ClimberMode, type CreatePlantOptions, type Host, type PlantOptions } from './plant';
+export { createPlant, createPlantAsync, createTree, type CreatePlantAsyncOptions, DEFAULT_CLIMBER_LIGHT, Plant, type ClimberLodOptions, type ClimberLodSettings, type ClimberMode, type CreatePlantOptions, type Host, type PlantOptions } from './plant';
 export { attachmentPointsFrom, type AttachmentPoint } from './host/points';
 export * from './definition';
 export * from './season';
@@ -27,6 +27,7 @@ export {
   type SkeletonFlower,
   type SkeletonFruit,
   type SkeletonRoot,
+  CLIMBER_MODES,
   type GeometryBuffers,
   type PlantAttributes,
   type VertexAttribute,

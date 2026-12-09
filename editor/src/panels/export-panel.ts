@@ -40,7 +40,7 @@ function bakedGltfButton(context: PanelContext): HTMLButtonElement {
   button.textContent = 'Export glTF';
   button.title = 'Baked Tree: static geometry at the current Seed, Growth and Season (.glb)';
   button.addEventListener('click', async () => {
-    const tree = context.preview.tree;
+    const tree = context.preview.plant;
     if (!tree) return;
     const { definition, growth, season } = context.store.state;
     try {
@@ -97,8 +97,8 @@ function copyCode(context: PanelContext): HTMLElement {
   };
   const unsubscribe = store.subscribe((state, previous) => {
     if (!root.isConnected) return unsubscribe();
-    const { definition, seed, growth, season } = state;
-    if (definition !== previous.definition || seed !== previous.seed || growth !== previous.growth || season !== previous.season) sync();
+    const shown = ['definition', 'seed', 'growth', 'season', 'previewHost', 'climberMode', 'reach', 'followHostSeason'] as const;
+    if (shown.some((key) => state[key] !== previous[key])) sync();
   });
   sync();
 
@@ -106,7 +106,7 @@ function copyCode(context: PanelContext): HTMLElement {
   copy.type = 'button';
   copy.id = 'copy-code';
   copy.textContent = 'Copy code';
-  copy.title = 'Imports, the full Definition inline and the current Seed, Growth and Season';
+  copy.title = 'Imports, the full Definition inline and the current Seed, Growth and Season (and a Climber\'s Host, Climber Mode and Reach limit)';
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(preview.value);
