@@ -10,10 +10,9 @@ const root = resolve(import.meta.dirname, '../..');
 const galleryFile = resolve(root, 'docs/species/README.md');
 const gallery = existsSync(galleryFile) ? readFileSync(galleryFile, 'utf8') : '';
 const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
-// Climbers are drawn on a Demo Host, which the gallery renderer does not have yet: the gallery shows the other
-// Species, and the README lists them all.
+// Climbers are drawn on the Tree Site's wall Demo Host (with its Attachment Points), as on their Catalogue cards.
 const ALL_SPECIES = collection.SPECIES_NAMES;
-const SPECIES_NAMES = ALL_SPECIES.filter((id) => collection.SPECIES_HABITS[id] !== 'climber');
+const SPECIES_NAMES = ALL_SPECIES;
 const { STYLE_NAMES: STYLES } = await import('../../src/styles/names');
 const camelCase = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 const speciesOf = (id: string) => (collection as unknown as Record<string, SpeciesDefinition>)[camelCase(id)]!;
@@ -30,8 +29,9 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 31 Species that are not Climbers', () => {
-    expect(SPECIES_NAMES).toHaveLength(31);
+  it('lists all 37 Species, Climbers too', () => {
+    expect(SPECIES_NAMES).toHaveLength(37);
+    expect(gallery).toMatch(/^- \*\*Climber\*\*: .*\[Common Ivy\]\(#common-ivy\)/m);
     for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
 
@@ -48,9 +48,10 @@ describe('the Species gallery page', () => {
     });
   }
 
-  it('shows the Species with seasonal Fruit with ripe Fruit and the deciduous broadleaves in autumn, in every Style', () => {
-    const fruitTrees = ['almond', 'apple', 'baobab', 'cherry', 'chestnut', 'hickory', 'mahogany', 'oak', 'olive', 'peach', 'pear', 'plum', 'red-oak', 'walnut', 'white-oak'];
-    const autumn = ['almond', 'apple', 'ash', 'baobab', 'beech', 'birch', 'cherry', 'chestnut', 'elm', 'hickory', 'maple', 'oak', 'peach', 'pear', 'plum', 'red-oak', 'teak', 'walnut', 'white-oak'];
+  it('shows the Species with seasonal Fruit with ripe Fruit and the deciduous broadleaves and Climbers in autumn, in every Style', () => {
+    const climbers = ['boston-ivy', 'chinese-wisteria', 'clematis-montana', 'climbing-rose', 'virginia-creeper'];
+    const fruitTrees = [...climbers, 'common-ivy', 'almond', 'apple', 'baobab', 'cherry', 'chestnut', 'hickory', 'mahogany', 'oak', 'olive', 'peach', 'pear', 'plum', 'red-oak', 'walnut', 'white-oak'];
+    const autumn = [...climbers, 'almond', 'apple', 'ash', 'baobab', 'beech', 'birch', 'cherry', 'chestnut', 'elm', 'hickory', 'maple', 'oak', 'peach', 'pear', 'plum', 'red-oak', 'teak', 'walnut', 'white-oak'];
     for (const [ids, extra] of [[fruitTrees, 'fruit'], [autumn, 'autumn']] as const) {
       for (const id of ids) {
         const files = targets(section(gallery, speciesOf(id).name));

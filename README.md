@@ -318,7 +318,7 @@ scene.add(createPlant((await loadStyle('realistic')).apply(oak), { seed: 42 }));
 - **Broadleaf**: `almond`, `apple`, `ash`, `baobab`, `beech`, `birch`, `cherry`, `chestnut`, `elm`, `hickory`, `mahogany`, `maple`, `oak`, `olive`, `peach`, `pear`, `plum`, `redOak`, `teak`, `walnut`, `whiteOak`
 - **Conifer**: `cedar`, `douglasFir`, `hemlock`, `juniper`, `pine`, `redwood`, `sequoia`, `spruce`
 - **Shrub**: `hydrangea`, `rugosaRose` (see [Shrubs](#shrubs))
-- **Climber**: `bostonIvy`, `chineseWisteria`, `clematisMontana`, `climbingRose`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers), [Twiners](#twiners) and [Scramblers](#scramblers); not in the gallery images yet, which need a Demo Host)
+- **Climber**: `bostonIvy`, `chineseWisteria`, `clematisMontana`, `climbingRose`, `commonIvy`, `virginiaCreeper` (see [Climbers](#climbers), [Twiners](#twiners) and [Scramblers](#scramblers); the gallery shows them on the Tree Site's stone wall Demo Host)
 
 `style.apply(species, overrides?)` returns an ordinary, complete Plant Definition of the Species' Habit, so it works everywhere a
 Definition does (`createPlant`, `createForest`, Baked Plants, the Tree Editor). Each Species is its own module:

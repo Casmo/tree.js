@@ -10,6 +10,7 @@
 //   ?style=low-poly|stylized|realistic|painterly|whimsical|enchanted  grow that built-in Style's Definition for the form (loaded with a dynamic import)
 //   ?species=<id>  grow that Species (loadSpecies, e.g. oak) in the ?style (default low-poly)
 //   ?host=wall|trellis  a Climber's Demo Host (default: a trellis for a Twiner, else a 1.8 m wall it spills over)
+//   ?points=1  with a Climber: the Demo Host's Attachment Points along the top of the wall (the Tree Site's look)
 //   ?leafType=<Leaf Type>&barkType=<Bark Type>  re-apply the Style with this Leaf / Bark Type (e.g. palmate, papery)
 //   ?textureBase=<url>  load relative texture URLs (the realistic Style's) from this base path / CDN
 //   ?barkMap=<url>&leafMap=<url>  use these textures instead of the Definition's (custom textures)
@@ -36,6 +37,7 @@ import { MeshStandardMaterial, WebGLRenderer } from "three";
 import { mix, vec3 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import {
+  attachmentPointsFrom,
   createPlant,
   createTree,
   exportBakedPlant,
@@ -55,6 +57,7 @@ import {
   type Plant,
   type PlantDefinition,
   type PlantDefinitionInput,
+  type Host,
   type PlantShaderHook,
   type PlantShaderHooks,
   type PlantStyle,
@@ -64,6 +67,7 @@ import { loadSpecies, type SpeciesName } from "@casmo/tree.js/species";
 import type { WetnessSettings } from "@casmo/tree.js/weather";
 import { framingBox } from "../framing";
 import { setSnow, type SnowExampleOptions } from "../snow";
+import { demoHost } from "../../site/src/demo-hosts";
 
 // Built-in Styles are separate chunks, fetched only when asked for.
 const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
@@ -355,30 +359,20 @@ async function wetness() {
   };
 }
 
-const hostMaterial = new THREE.MeshStandardNodeMaterial({ color: "#b9ab98", roughness: 1 });
-/** A box of the Demo Host: `size` metres, its centre at `position`. */
-function hostBox(size: [number, number, number], position: [number, number, number]): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), hostMaterial);
-  mesh.position.set(...position);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
-}
 /**
- * A Climber's Demo Host (`?host=`): a 3 m wide, 1.8 m high wall whose front face is 10 cm behind the Rooting
- * Point (a Clinger climbs it and spills over the top in Curtains, a Scrambler leans on it), or a trellis of
- * 2 x 1 cm slats on 30 cm centres in front of it for a Twiner.
+ * A Climber's Demo Host (`?host=`), shared with the Tree Site and Tree Editor: a 3 m wide, 1.8 m high stone
+ * wall whose front face is 10 cm behind the Rooting Point (a Clinger climbs it and spills over the top in
+ * Curtains, a Scrambler leans on it), or that wall with a trellis in front for a Twiner. `?points=1` adds its
+ * Attachment Points along the top (as the Tree Site's cards and Viewer do).
  */
-function demoHost(definition: PlantDefinition): THREE.Object3D | undefined {
+function climberHost(definition: PlantDefinition): { object: THREE.Object3D; host: Host } | undefined {
   if (definition.habit !== "climber") return undefined;
   const kind = params.get("host") ?? (definition.climber.climbs === "twine" ? "trellis" : "wall");
-  const host = new THREE.Group();
-  host.name = "Demo Host";
-  host.add(hostBox([3, 1.8, 0.3], [0, 0.9, -0.25]));
-  if (kind === "trellis") {
-    for (let x = -1.2; x <= 1.21; x += 0.3) host.add(hostBox([0.02, 1.7, 0.01], [x, 0.85, -0.05]));
-    for (let y = 0.3; y <= 1.71; y += 0.3) host.add(hostBox([2.6, 0.02, 0.01], [0, y, -0.06]));
-  }
-  return host;
+  const object = demoHost(kind === "trellis" ? "trellis" : "wall");
+  object.name = "Demo Host";
+  object.updateMatrixWorld(true);
+  const points = params.get("points") === "1" ? attachmentPointsFrom(object) : undefined;
+  return { object, host: { objects: [object], ...(points && { points }) } };
 }
 
 async function main(): Promise<void> {
@@ -386,17 +380,14 @@ async function main(): Promise<void> {
   const textureBase = params.get("textureBase");
   if (textureBase) setTextureOptions({ basePath: textureBase });
   const definition = parseDefinition(withFeatures(withFruit(withCustomTextures(await loadDefinition()))));
-  const host = demoHost(definition);
-  if (host) {
-    scene.add(host);
-    host.updateMatrixWorld(true);
-  }
+  const demo = climberHost(definition);
+  if (demo) scene.add(demo.object);
   const tree = createPlant(definition, {
     seed,
     growth,
     season,
     shaderHooks: hooksFor(params.get("hook")?.split(",") ?? []),
-    ...(host && { host: { objects: [host] } }),
+    ...(demo && { host: demo.host }),
   });
   const snow = params.get("snow");
   if (snow !== null)
@@ -407,7 +398,7 @@ async function main(): Promise<void> {
   await tree.ready; // textures (realistic Style, custom maps) are loaded before the first frame
   const shown = params.get("baked") === "1" ? await baked(tree) : tree;
   scene.add(shown);
-  if (params.get("style") || params.get("species")) frame(shown, host);
+  if (params.get("style") || params.get("species")) frame(shown, demo?.object);
   // ?burst=1: a second tree across the view; the camera's right is world (1, 0, -1).
   const burstTrees =
     params.get("burst") === "1"
