@@ -3,13 +3,16 @@
 // Growth and Season. A Tree keeps the `createTree` / `<Tree>` shortcut; every other Habit uses
 // `createPlant` / `<Plant>` (ADR 0038). A Climber adds its runtime options: a host snippet for its Preview
 // Host, its Climber Mode and Reach limit (never part of the Definition); React makes it with createPlant too,
-// as `<Plant>` takes no Host.
+// as `<Plant>` takes no Host. The host snippet holds the Preview Host's Attachment Points (as a list, or the glTF
+// helper call for an own glTF's untouched `attach_*` empties) and the Clear Zones (invisible boxes).
 import type { PlantDefinition } from '@casmo/tree.js';
-import type { EditorState } from './store';
+import { demoHostPoints } from '../../site/src/demo-hosts';
+import type { EditorClearZone, EditorPoint, EditorState, Vec3Tuple } from './store';
 
 export type CodeTarget = 'three' | 'react';
 
-export interface CodeSnippetState extends Partial<Pick<EditorState, 'previewHost' | 'climberMode' | 'reach' | 'followHostSeason'>> {
+export interface CodeSnippetState
+  extends Partial<Pick<EditorState, 'previewHost' | 'climberMode' | 'reach' | 'followHostSeason' | 'points' | 'clearZones'>> {
   definition: PlantDefinition;
   seed: number;
   growth: number;
@@ -29,30 +32,96 @@ function names(definition: PlantDefinition) {
     : { create: 'createPlant', component: 'Plant', variable: 'plant', fn: 'MyPlant' };
 }
 
+const number = (n: number): string => String(Math.round(n * 1000) / 1000 || 0);
+const vector = (v: Vec3Tuple): string => `[${v.map(number).join(', ')}]`;
+/** A string literal: single quotes unless the text has one. */
+const quoted = (text: string): string => (text.includes("'") ? JSON.stringify(text) : `'${text}'`);
+
+/** The Preview Host's Attachment Points as written out: the edited ones, else what the Host brings (null: the glTF's own). */
+function pointsOf(state: CodeSnippetState): readonly EditorPoint[] | null {
+  if (state.points) return state.points;
+  const kind = state.previewHost ?? 'wall';
+  return kind === 'wall' || kind === 'trellis' ? demoHostPoints(kind) : kind === 'gltf' ? null : [];
+}
+
+/** The `host` object literal: its objects (an expression, or none), points and Clear Zones. */
+function hostLiteral(objects: string | null, points: readonly EditorPoint[] | string, zones: readonly EditorClearZone[]): string[] {
+  const fields: string[][] = [];
+  if (objects) fields.push([`objects: [${objects}]`]);
+  if (typeof points === 'string') fields.push([`points: ${points}`]);
+  else if (points.length > 0) {
+    fields.push([
+      '// Attachment Points: named places that attract nearby Strands to cling there.',
+      'points: [',
+      ...points.map((point) => `  { name: ${quoted(point.name)}, position: ${vector(point.position)} },`),
+      ']',
+    ]);
+  }
+  if (zones.length > 0) {
+    fields.push([
+      '// Clear Zones: the Strands stop where they would enter one, as if pruned.',
+      `clear: [${zones.map((zone) => `clearZone(${vector(zone.position)}, ${vector(zone.size)})`).join(', ')}]`,
+    ]);
+  }
+  if (fields.every((lines) => lines.length === 1)) return [`const host: Host = { ${fields.map(([line]) => line).join(', ')} };`];
+  return ['const host: Host = {', ...fields.flatMap((lines) => lines.map((line, i) => `  ${line}${i === lines.length - 1 ? ',' : ''}`)), '};'];
+}
+
+/** Makes the Clear Zone boxes of a snippet. */
+const CLEAR_ZONE_HELPER = [
+  '/** A Clear Zone: an invisible box in your scene, centred at `position`, of `size` (metres). */',
+  'function clearZone(position: [number, number, number], size: [number, number, number]) {',
+  '  const box = new THREE.Mesh(new THREE.BoxGeometry(...size));',
+  '  box.position.set(...position);',
+  '  box.visible = false;',
+  '  scene.add(box);',
+  '  return box;',
+  '}',
+  '',
+];
+
 /** A Climber's host snippet (three.js): the lines that make `host`, and the imports they need; null = no Host. */
 function hostSnippet(state: CodeSnippetState): { lines: string[]; imports: string[]; three: string[] } | null {
+  const zones = state.clearZones ?? [];
+  const points = pointsOf(state);
+  const helper = zones.length > 0 ? CLEAR_ZONE_HELPER : [];
+  const three = zones.length > 0 ? ["import * as THREE from 'three/webgpu';"] : [];
   switch (state.previewHost ?? 'wall') {
     case 'none':
-      return null;
+      if (points!.length === 0 && zones.length === 0) return null;
+      return {
+        imports: [],
+        three,
+        lines: [
+          ...helper,
+          '// The Host: no surfaces, only Attachment Points (around the Climber\'s Rooting Point, its position): the',
+          '// Strands are strung through the air between them.',
+          ...hostLiteral(null, points!, zones),
+        ],
+      };
     case 'tree':
       return {
         imports: [],
-        three: [],
+        three,
         lines: [
+          ...helper,
           '// The Host: a tree.js Tree in your scene (previewed on a Catalogue Oak). The Climber Rides it: it sways,',
           '// grows' + (state.followHostSeason === false ? ' with it.' : ' and changes Season with it.') + ' Its Rooting Point (the Climber\'s position) is at the trunk\'s foot.',
-          'const host: Host = { objects: [tree] };',
+          ...hostLiteral('tree', points!, zones),
         ],
       };
     case 'gltf':
       return {
-        imports: ['attachmentPointsFrom'],
-        three: ["import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';"],
+        imports: points ? [] : ['attachmentPointsFrom'],
+        three: ["import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';", ...three],
         lines: [
-          '// The Host: your model (previewed in the Tree Editor), with its attach_* empties as Attachment Points.',
+          ...helper,
+          points
+            ? '// The Host: your model (previewed in the Tree Editor), with the Attachment Points set in the Tree Editor.'
+            : '// The Host: your model (previewed in the Tree Editor), with its attach_* empties as Attachment Points.',
           "const model = await new GLTFLoader().loadAsync('my-host.glb');",
           'scene.add(model.scene);',
-          'const host: Host = { objects: [model.scene], points: attachmentPointsFrom(model.scene) };',
+          ...hostLiteral('model.scene', points ?? 'attachmentPointsFrom(model.scene)', zones),
         ],
       };
     case 'wall':
@@ -60,11 +129,12 @@ function hostSnippet(state: CodeSnippetState): { lines: string[]; imports: strin
       const name = state.previewHost === 'trellis' ? 'trellis' : 'wall';
       return {
         imports: [],
-        three: [],
+        three,
         lines: [
+          ...helper,
           `// The Host: what the Climber grows over, given at runtime (previewed on the Tree Editor's ${name === 'wall' ? 'Wall' : 'Trellis'}).`,
           `// Your own ${name} (any three.js objects), around the Climber's Rooting Point: its position.`,
-          `const host: Host = { objects: [${name}] };`,
+          ...hostLiteral(name, points!, zones),
         ],
       };
     }
