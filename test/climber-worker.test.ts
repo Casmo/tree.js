@@ -12,7 +12,7 @@ import {
   Scene,
   type Object3D,
 } from 'three/webgpu';
-import { createPlant, createTree, hashPlantData, type ClimberDefinitionInput, type CreatePlantOptions, type Host, type Plant } from '../src/index';
+import { createPlant, createPlantAsync, createTree, hashPlantData, type ClimberDefinitionInput, type CreatePlantOptions, type Host, type Plant } from '../src/index';
 import { buildClimber } from '../src/generator';
 import { parseDefinition, type ClimberDefinition } from '../src/definition';
 import { hostContext } from '../src/host';
@@ -231,6 +231,41 @@ describe('Re-routes in a Web Worker (ADR 0030)', () => {
     expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
     expect(warn).toHaveBeenCalledTimes(1);
     expect(FakeWorker.made).toHaveLength(1);
+  });
+});
+
+describe('createPlantAsync: a fresh Climber routed in the Worker (ADR 0038)', () => {
+  it('gives the same Climber as createPlant, routed in a Worker, which then serves its Re-routes', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const w = wall();
+    const host: Host = { objects: [w] };
+    const plant = await createPlantAsync(ivy, { seed: 2, transition: 0, host });
+    expect(FakeWorker.made).toHaveLength(1);
+    expect(FakeWorker.made[0]!.messages[0]!.replay).toBeUndefined();
+    expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
+    const world = new Scene();
+    world.add(w, plant);
+    frame(plant);
+    w.position.x += 0.6;
+    frame(plant);
+    await plant.settled;
+    expect(FakeWorker.made).toHaveLength(1);
+    expect(hash(plant)).toBe(fresh(host, { seed: 2 }));
+  });
+
+  it('gives the same Climber on the main thread where there are no Workers, and any other Habit at once', async () => {
+    const host: Host = { objects: [wall()] };
+    expect(hash(await createPlantAsync(ivy, { seed: 5, host, reach: 2, mode: 'trail' }))).toBe(fresh(host, { seed: 5, reach: 2, mode: 'trail' }));
+    const oak = { schemaVersion: 4, habit: 'tree', tree: {} } as const;
+    expect(hashPlantData((await createPlantAsync(oak, { seed: 3 })).data)).toBe(hashPlantData(createTree(oak, { seed: 3 }).data));
+  });
+
+  it('rejects once its signal aborts, and refuses an invalid Definition or option at once', async () => {
+    const controller = new AbortController();
+    const pending = createPlantAsync(ivy, { seed: 1, host: { objects: [wall()] }, signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toBeDefined();
+    await expect(createPlantAsync(ivy, { reach: -1 })).rejects.toThrow(RangeError);
   });
 });
 
