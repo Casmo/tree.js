@@ -142,6 +142,26 @@ const smallOak = painterly.apply(oak, undefined, { targetHeight: [2, 4] });
 const halfOak = realistic.apply(oak, undefined, { targetHeight: { scale: 0.5 } });
 ```
 
+A height range maps the Trees' heights. A [Shrub](#shrubs) or a [Climber](#climbers) takes the factor of
+the lowest Tree, so it keeps its size next to the Trees (a 1.5 m rose is never drawn as tall as a tree); a
+Climber's Reach, Strand thickness and spacings scale with it, its Flowers, Fruit and Twist per metre inversely.
+
+Every Style draws Trees, [Shrubs](#shrubs) and [Climbers](#climbers) (ADR 0028): its shading, bark, leaf, Flower and
+Fruit looks and (Fantasy Styles) colours and Inner Glow apply to every Habit, and each Habit gets its own detail.
+A Shrub's Stems take the first branch level's detail (low-poly, stylized and whimsical draw its clumps and puffs
+a little smaller, so its Flowers show). A Climber gets the Style's Strand detail (`climber.sides` and
+`climber.sections` per metre; Side Strands one face fewer and half the Sections) and the Style's own leaf look,
+counted per metre of Strand: low-poly clumps and stylized and whimsical puffs sit half sunk against the Host,
+realistic and enchanted cards lie nearly flat, and in Painterly and Stylized Painterly the Leaf Masses become
+flattened cushions that hug the Host (their light bent out from it), narrow and drooping where Strands hang
+free. The Fantasy Styles and Stylized Painterly also Twist a Climber, but cling wins: free parts (Curtains,
+Strands strung between Attachment Points, loose shoots) twist fully, while a clinging Strand stays on its surface
+(an Enchanted Snake wanders sideways along it, a Whimsical Corkscrew lies straight), so Whimsical ivy hangs in
+corkscrew curls. Each Style also decides how it draws each Flower Type and the `pod` and `seedhead` Fruit
+Types (`flowers.coarse`, `fruit.sides`): low-poly draws every Flower coarse; stylized, painterly, whimsical and
+stylized painterly draw racemes, spikes and heads as one soft shape, and the painted Styles and whimsical a
+clematis seedhead as a lumpy ball.
+
 Painterly's own `broadleaf` and `conifer` are hand-sized at 3 m and 3.5 m. Painterly's crowns are drawn to read from above as well as from the side
 ([ADR 0014](docs/adr/0014-painterly-leaf-masses-are-clumped-spray-cards.md)):
 
@@ -433,7 +453,8 @@ const hanging = createPlant(ivyDefinition, { seed: 3, host: { objects: [planter]
 The `climber` Habit Block holds `climbs` (`'cling'`, `'twine'` or `'scramble'`), `twining` (Twiners only, see
 [Twiners](#twiners)), `reach` (`[min, max]` metres), `leaders`, `sideSpacing`, `density`, `hang`, `leaderLag`,
 `climbingTendency`, `leafLift` (degrees), `leafSpacing`, `adultFrom` (the juvenile/adult split, a fraction of the
-Reach), `radius`, `sides` (the Style's polygon detail) and `sculpts`. `plant.data.skeleton` (narrow it on
+Reach), `radius`, `sides` and `sections` (Sections per metre; the Style's polygon detail), the Twist fields (set
+by a Fantasy Style; `twists` counts per metre, see [Styles](#styles)) and `sculpts`. `plant.data.skeleton` (narrow it on
 `habit === 'climber'`) has the routed `strands` with their nodes.
 Host queries use [`three-mesh-bvh`](https://github.com/gkjohnson/three-mesh-bvh) (one BVH per geometry, built on
 a private copy of its index, three's prototypes untouched), which only the Climber path imports.
