@@ -1,7 +1,7 @@
 // What the Showcase draws, as plain data (no three.js, no DOM): which Species, where the trees stand,
 // which Scene Effects and backdrop each Style gets, and the tier knobs that a lighter device turns
 // down (showcaseTier picks one for the device; site/src/showcase.ts draws whatever tier it is given).
-import { createRandom, type StyleName } from '@casmo/tree.js';
+import { createRandom, type Habit, type StyleName } from '@casmo/tree.js';
 import { SUGGESTED_SCENE_EFFECTS, type SceneEffectsSettings, type SceneFogOptions } from '@casmo/tree.js/scene';
 import type { SpeciesName } from '@casmo/tree.js/species';
 import { linkWithStyle } from './remembered-style';
@@ -15,6 +15,8 @@ export interface ShowcaseTier {
   name: string;
   /** Trees in the forest. */
   trees: number;
+  /** Shrubs in the Shrub Forest between the trees. */
+  shrubs: number;
   /** Ground-contact ambient occlusion (GTAO). */
   ao: boolean;
   /** God rays (they also need the sun's shadows, which are on only with god rays). */
@@ -33,6 +35,7 @@ export interface ShowcaseTier {
 export const FULL_TIER: ShowcaseTier = {
   name: 'full',
   trees: 48,
+  shrubs: 24,
   ao: true,
   godrays: true,
   detailLevels: true,
@@ -45,6 +48,7 @@ export const FULL_TIER: ShowcaseTier = {
 export const LIGHT_TIER: ShowcaseTier = {
   name: 'light',
   trees: 18,
+  shrubs: 10,
   ao: false,
   godrays: false,
   detailLevels: true,
@@ -86,6 +90,23 @@ export function showcaseTier(device: ShowcaseDevice): ShowcaseTier {
 /** The Species the Showcase mixes (ids): broadleaf and conifer, blossom and Fruit. */
 export const SHOWCASE_SPECIES: readonly SpeciesName[] = ['oak', 'birch', 'maple', 'cherry', 'apple', 'douglas-fir', 'spruce', 'pine'];
 
+/** The Shrub Species of the Shrub Forest beside the trees (Forests do not mix Habits, ADR 0032). */
+export const SHOWCASE_SHRUBS: readonly SpeciesName[] = ['hydrangea', 'rugosa-rose'];
+
+/**
+ * The tree Species whose Variants are dressed with a Climber (ADR 0034), and the Climber Species each wears.
+ * Half of such a Species' Variants carry it, so the same Species stands dressed and bare.
+ */
+export const SHOWCASE_DRESSING: Readonly<Partial<Record<SpeciesName, SpeciesName>>> = {
+  oak: 'common-ivy',
+  birch: 'boston-ivy',
+  spruce: 'virginia-creeper',
+  apple: 'climbing-rose',
+};
+
+/** The share of a dressed Species' Variants that carry its Climber. */
+export const SHOWCASE_DRESSED_SHARE = 0.5;
+
 /** The forest seed (every tree's look comes from it and the tree's id). */
 export const SHOWCASE_SEED = 7;
 
@@ -103,6 +124,8 @@ export interface ShowcaseSpot {
 /** Distance between neighbouring trees, in tree heights: crowns touch but stay readable. */
 const SPACING = 0.55;
 const JITTER = 0.08;
+/** A Shrub's jitter about the middle of its gap, in tree heights. */
+const SHRUB_JITTER = 0.03;
 
 /**
  * The grove: `trees` spots on a jittered hexagonal grid around the origin (nearest first), the
@@ -131,6 +154,55 @@ export function showcaseLayout({ trees, species = SHOWCASE_SPECIES, seed = SHOWC
     rotation: random.range(0, Math.PI * 2),
     scale: random.range(0.85, 1.15),
   }));
+}
+
+/**
+ * The Shrub Forest: `shrubs` spots in the gaps between the trees of a `trees` grove (the middles of the grid's
+ * triangles, clear of every trunk), spread over the whole grove, the Shrub Species dealt out evenly. Ids `s<i>`
+ * (the trees are `t<i>`). Always the same for the same numbers.
+ */
+export function showcaseShrubLayout({ shrubs, trees, species = SHOWCASE_SHRUBS, seed = SHOWCASE_SEED }: { shrubs: number; trees: number; species?: readonly SpeciesName[]; seed?: number }): ShowcaseSpot[] {
+  const random = createRandom(seed + 1);
+  // The grove's radius (the tree spots' grid points, before their jitter).
+  const radius = Math.max(0, ...showcaseLayout({ trees, seed }).map((spot) => Math.hypot(spot.x, spot.z))) - JITTER * 2;
+  const rows = Math.ceil(Math.sqrt(trees)) + 2;
+  const gaps: { x: number; z: number }[] = [];
+  const rise = SPACING * (Math.sqrt(3) / 2);
+  for (let row = -rows; row <= rows; row++) {
+    for (let col = -rows; col <= rows; col++) {
+      const x = (col + (row & 1 ? 0.5 : 0)) * SPACING;
+      const z = row * rise;
+      // The two triangles above this grid point: their middles are a third of a row up and two thirds up.
+      for (const gap of [
+        { x: x + SPACING / 2, z: z + rise / 3 },
+        { x, z: z + (rise * 2) / 3 },
+      ]) {
+        if (Math.hypot(gap.x, gap.z) < radius) gaps.push(gap);
+      }
+    }
+  }
+  gaps.sort((a, b) => a.x - b.x || a.z - b.z);
+  // A shuffle, then the first `shrubs`: spread over the grove, not only its middle.
+  for (let i = gaps.length - 1; i > 0; i--) {
+    const j = random.int(0, i);
+    [gaps[i], gaps[j]] = [gaps[j]!, gaps[i]!];
+  }
+  return gaps.slice(0, shrubs).map((gap, i) => ({
+    id: `s${i}`,
+    species: species[i % species.length]!,
+    x: gap.x + random.range(-SHRUB_JITTER, SHRUB_JITTER),
+    z: gap.z + random.range(-SHRUB_JITTER, SHRUB_JITTER),
+    rotation: random.range(0, Math.PI * 2),
+    scale: random.range(0.8, 1.2),
+  }));
+}
+
+/**
+ * The Species a click on a plant at `spot` opens, from the Habit drawn at the clicked pixel: a riding Climber
+ * opens its own Species Page (ADR 0034), the trunk and crown the Host Tree's; a Shrub its own.
+ */
+export function showcaseOpens(spot: ShowcaseSpot, habit: Habit): SpeciesName {
+  return (habit === 'climber' && SHOWCASE_DRESSING[spot.species]) || spot.species;
 }
 
 /**
