@@ -23,7 +23,8 @@ export { generateLightTree, lightDefinition } from './light';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export { trunkHeight } from './tree';
 export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSample, type SurfaceHit } from './host-surface';
-export { CLIMBER_MODES, type ClimberMode } from './strands';
+export { CLIMBER_MODES, type Box, type ClimberMode, type HostChange, type Replay, type Routing } from './strands';
+export { buildClimber, climberSteps, type ClimberBuild, type ClimberJob } from './reroute';
 export type { BranchWood, GrowContext, HabitSkeleton, SkeletonBuilder, StrandWood, WoodPart } from './habit';
 export type { ClimberSkeleton, ClimberStrand, GrowthTiming, GrowthWindow, LeafGrowth, GeometryBuffers, PlantAttributes, VertexAttribute, SkeletonBranch, SkeletonFlower, SkeletonFruit, SkeletonRoot, SkeletonLeaf, SkeletonPoint, PlantData, PlantSkeleton, ShrubSkeleton, SkeletonOf, StrandNode, TreeSkeleton, Vec3 } from './types';
 /** The skeleton builder of each Habit (the Generator front end); every one feeds the same back end. */
@@ -52,7 +53,11 @@ export function generatePlant<D extends PlantDefinition>(definition: D, seed: nu
  * can be picked per Strand.
  */
 export function generateClimberLevels(definition: ClimberDefinition, seed: number, context: GrowContext = {}): ClimberLevels {
-  const built = buildClimberSkeleton(definition, seed, context);
+  return meshClimberLevels(definition, seed, buildClimberSkeleton(definition, seed, context));
+}
+
+/** @internal A built Climber skeleton meshed as its two Detail Levels (see {@link generateClimberLevels}). */
+export function meshClimberLevels(definition: ClimberDefinition, seed: number, built: HabitSkeleton): ClimberLevels {
   const full = meshPlantParts(definition, seed, built);
   return {
     full: { data: full.data as PlantData<ClimberSkeleton>, chunks: strandChunks(built, full.woodIndices, full.data) },

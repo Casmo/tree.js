@@ -2,7 +2,7 @@ import type { ClimberBlock } from '../definition';
 import { cos, pow, sin } from '../math';
 import { randomStream, resumeRandom, seedRandom, type RandomStream } from '../random';
 import { entersZone, GROUND, type ClearZone, type HostPoint, type HostSurface, type SurfaceHit } from './host-surface';
-import { caneEnds, caneHeading, LEAN_HEIGHT, scrambleStep, withGround } from './scrambling';
+import { caneEnds, caneHeading, LEAN_HEIGHT, LEAN_RADIUS, scrambleStep, withGround } from './scrambling';
 import type { ClimberStrand, StrandNode, Vec3 } from './types';
 import { add, cross, dot, length, normalize, perpendicular, rotate, scale, sub } from './vec';
 
@@ -109,7 +109,90 @@ export interface Routing {
  * Side Strands. Each Strand only reads its own random stream (Seed, Strand id) and the Host near it.
  */
 export function routeClimber(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
-  if (rules.block.climbs === 'scramble') return routeScrambler(rules, seed, host);
+  const steps = routeSteps(rules, seed, host);
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value.routing;
+  }
+}
+
+/**
+ * A routed region of the Host that changed (ADR 0030), in the Climber's space: the union of these boxes.
+ * `surfaces` holds what Host queries read (meshes, Clear Zones), `points` the old and new places of
+ * Attachment Points that moved, came or went.
+ */
+export interface HostChange {
+  surfaces: readonly Box[];
+  points: readonly Box[];
+}
+
+/** An axis-aligned box, in the Climber's space. */
+export interface Box {
+  min: Vec3;
+  max: Vec3;
+}
+
+/** A routing to replay on a changed Host: what was routed, and where the Host changed since. */
+export interface Replay {
+  routing: Routing;
+  change: HostChange;
+}
+
+/** A {@link routeSteps} result: the routing, and the Strands that grew anew from the distance they were cut at. */
+export interface RouteResult {
+  routing: Routing;
+  /** Strand id → distance from the Rooting Point where it was cut and regrown; absent for Strands kept whole. */
+  cuts: Record<string, number>;
+}
+
+/**
+ * {@link routeClimber} one Strand at a time: it yields after every Strand, so a caller can spread the work
+ * over frames. With a `replay` it is a per-Strand replay (ADR 0029): every Strand keeps its nodes up to the
+ * first one whose Host queries could reach the changed region and regrows from there with its stored random
+ * state, and Side Strands spawned past that node grow anew; the result equals a fresh route on the new Host.
+ */
+export function* routeSteps(rules: StrandRules, seed: number, host: HostSurface | undefined, replay?: Replay): Generator<void, RouteResult> {
+  const root = rootOf(rules, seed, host);
+  const { surface } = root;
+  // A Climber that turned to or from ground cover grows over another surface: nothing is kept.
+  const previous = replay && replay.routing.groundCover === root.groundCover ? new Map(replay.routing.strands.map((s) => [s.id, s])) : null;
+  const touches = replay ? touching(replay.change, rules) : () => true;
+  const cuts: Record<string, number> = {};
+  const regrow = (id: string, first: StrandNode, reach: number): StrandNode[] => {
+    const old = previous?.get(id);
+    if (!old || !sameNode(old.nodes[0]!, first)) {
+      cuts[id] = first.distance;
+      return grow(first, reach, rules, surface);
+    }
+    const cut = old.nodes.findIndex(touches);
+    if (cut < 0) return old.nodes;
+    cuts[id] = old.nodes[cut]!.distance;
+    return [...old.nodes.slice(0, cut), ...grow(old.nodes[cut]!, reach, rules, surface)];
+  };
+  const strands: ClimberStrand[] = [];
+  for (let k = 0; k < root.leaders.length; k++) {
+    const id = String(k);
+    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: regrow(id, root.leaders[k]!, rules.reach) };
+    strands.push(leader);
+    yield;
+    for (const side of sideStrands(leader, rules, seed, regrow)) {
+      strands.push(side);
+      yield;
+    }
+  }
+  return { routing: { rootingPoint: root.rootingPoint, groundCover: root.groundCover, strands }, cuts };
+}
+
+/** Where a Climber starts: its Rooting Point, the surface its Strands grow over and each Leader's first node. */
+interface Root {
+  rootingPoint: Vec3;
+  groundCover: boolean;
+  surface: HostSurface;
+  leaders: StrandNode[];
+}
+
+function rootOf(rules: StrandRules, seed: number, host: HostSurface | undefined): Root {
+  if (rules.block.climbs === 'scramble') return scramblerRoot(rules, seed, host);
   const near = host?.closest([0, 0, 0], rules.reach);
   const points = rules.points ?? [];
   // Points and no surface within Reach: strung through the air from the Plant's own position.
@@ -118,49 +201,67 @@ export function routeClimber(rules: StrandRules, seed: number, host: HostSurface
   const root = near ?? GROUND.closest([0, 0, 0], Infinity)!;
   const rootingPoint: Vec3 = strung ? [0, 0, 0] : settle(root, rules.clearance, [0, 0, 0]);
   const weights = weightsOf(rules);
-  const strands: ClimberStrand[] = [];
-  const { leaders } = rules.block;
-  for (let k = 0; k < leaders; k++) {
-    const id = String(k);
-    const random = randomStream(seed, `strand/${id}`);
-    const heading = strung ? airHeading(points, random) : leaderHeading(root.normal, k, leaders, random, weights.climb);
-    const first: StrandNode = {
-      position: rootingPoint,
-      heading,
-      normal: strung ? null : root.normal,
-      distance: 0,
-      free: 0,
-      released: false,
-      state: random.state,
-    };
-    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: grow(first, rules.reach, rules, surface) };
-    strands.push(leader, ...sideStrands(leader, rules, seed, surface));
+  const leaders: StrandNode[] = [];
+  for (let k = 0; k < rules.block.leaders; k++) {
+    const random = randomStream(seed, `strand/${k}`);
+    const heading = strung ? airHeading(points, random) : leaderHeading(root.normal, k, rules.block.leaders, random, weights.climb);
+    leaders.push({ position: rootingPoint, heading, normal: strung ? null : root.normal, distance: 0, free: 0, released: false, state: random.state });
   }
-  return { rootingPoint, groundCover: !near && !strung, strands };
+  return { rootingPoint, groundCover: !near && !strung, surface, leaders };
 }
 
 /**
- * Routes a Scrambler: its canes stand up from the ground at the Plant's own position (the Rooting Point),
- * fanned toward the Host surface nearest them, lean on it and arch over; without a Host they arch over and
- * sprawl on the ground.
+ * Where a Scrambler starts: its canes stand up from the ground at the Plant's own position (the Rooting
+ * Point), fanned toward the Host surface nearest them, lean on it and arch over; without a Host they arch
+ * over and sprawl on the ground.
  */
-function routeScrambler(rules: StrandRules, seed: number, host: HostSurface | undefined): Routing {
+function scramblerRoot(rules: StrandRules, seed: number, host: HostSurface | undefined): Root {
   const near = host?.closest([0, LEAN_HEIGHT, 0], rules.reach);
   const points = rules.points ?? [];
   const nearest = points.length > 0 ? points.reduce((a, b) => (length(b.position) < length(a.position) ? b : a)).position : null;
   const lean = near?.point ?? nearest;
   const climb = weightsOf(rules).climb;
-  const surface = host ?? NOTHING;
-  const strands: ClimberStrand[] = [];
+  const leaders: StrandNode[] = [];
   for (let k = 0; k < rules.block.leaders; k++) {
-    const id = String(k);
-    const random = randomStream(seed, `strand/${id}`);
+    const random = randomStream(seed, `strand/${k}`);
     const heading = caneHeading(k, rules.block.leaders, random, lean, climb);
-    const first: StrandNode = { position: [0, 0, 0], heading, normal: null, distance: 0, free: 0, released: false, state: random.state };
-    const leader: ClimberStrand = { id, parent: null, level: 0, nodes: grow(first, rules.reach, rules, surface) };
-    strands.push(leader, ...sideStrands(leader, rules, seed, surface));
+    leaders.push({ position: [0, 0, 0], heading, normal: null, distance: 0, free: 0, released: false, state: random.state });
   }
-  return { rootingPoint: [0, 0, 0], groundCover: !near && points.length === 0, strands };
+  return { rootingPoint: [0, 0, 0], groundCover: !near && points.length === 0, surface: host ?? NOTHING, leaders };
+}
+
+/** True when two nodes are exactly the same (so growing on from either gives the same Strand). */
+function sameNode(a: StrandNode, b: StrandNode): boolean {
+  const same = (u: Vec3 | null, v: Vec3 | null) => u === v || (!!u && !!v && u[0] === v[0] && u[1] === v[1] && u[2] === v[2]);
+  return (
+    same(a.position, b.position) &&
+    same(a.heading, b.heading) &&
+    same(a.normal, b.normal) &&
+    a.distance === b.distance &&
+    a.free === b.free &&
+    a.released === b.released &&
+    a.attachment === b.attachment &&
+    a.state === b.state
+  );
+}
+
+/**
+ * Whether the step from a node could read the changed region: its Host queries (the step's ray, the
+ * surface under its target, an Attachment Point it reaches, a Clear Zone it enters, and a Scrambler's lean
+ * toward a Host nearby) all lie within a ball round the node; the pull of Attachment Points reaches further.
+ */
+function touching(change: HostChange, rules: StrandRules): (node: StrandNode) => boolean {
+  const surfaces = 3 * STRAND_STEP + rules.clearance + (rules.block.climbs === 'scramble' ? LEAN_RADIUS : 0);
+  const points = AIR_ATTRACT_RADIUS + 2 * STRAND_STEP;
+  const near = (p: Vec3, box: Box, radius: number) => {
+    let d = 0;
+    for (let i = 0; i < 3; i++) {
+      const out = Math.max(box.min[i]! - p[i]!, 0, p[i]! - box.max[i]!);
+      d += out * out;
+    }
+    return d <= radius * radius;
+  };
+  return (node) => change.surfaces.some((box) => near(node.position, box, surfaces)) || change.points.some((box) => near(node.position, box, points));
 }
 
 /** A Host with no surfaces at all (Attachment Points only). */
@@ -193,25 +294,24 @@ function airHeading(points: readonly HostPoint[], random: RandomStream): Vec3 {
 }
 
 /** Side Strands off a Leader: one per Side Strand place (every `sideSpacing` metres) that its Density keeps. */
-function sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, host: HostSurface): ClimberStrand[] {
+function* sideStrands(leader: ClimberStrand, rules: StrandRules, seed: number, grown: (id: string, first: StrandNode, reach: number) => StrandNode[]): Generator<ClimberStrand> {
   const { sideSpacing, density } = rules.block;
-  const out: ClimberStrand[] = [];
   let place = 1;
-  leader.nodes.forEach((node, i) => {
-    if (i === 0 || node.distance < place * sideSpacing) return;
+  for (let i = 1; i < leader.nodes.length; i++) {
+    const node = leader.nodes[i]!;
+    if (node.distance < place * sideSpacing) continue;
     const k = Math.floor(node.distance / sideSpacing);
     place = k + 1;
     const id = `${leader.id}.${k}`;
-    if (seedRandom(seed, `side/${id}`) >= density) return;
+    if (seedRandom(seed, `side/${id}`) >= density) continue;
     const random = randomStream(seed, `strand/${id}`);
     const side = random.next() < 0.5 ? -1 : 1;
     const axis = node.normal ?? normalize(cross(node.heading, cross(UP, node.heading)));
     const heading = rotate(node.heading, length(axis) > 0.5 ? axis : perpendicular(node.heading), side * random.range(SIDE_ANGLE[0], SIDE_ANGLE[1]) * DEG);
     const first: StrandNode = { ...node, heading, state: random.state };
     const reach = Math.min(rules.reach, node.distance + rules.reach * SIDE_SHARE);
-    out.push({ id, parent: leader.id, level: 1, nodes: grow(first, reach, rules, host) });
-  });
-  return out;
+    yield { id, parent: leader.id, level: 1, nodes: grown(id, first, reach) };
+  }
 }
 
 /**

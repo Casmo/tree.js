@@ -4,7 +4,7 @@ import { createRandom, seedRandom } from '../random';
 import type { GrowContext, HabitSkeleton, StrandWood } from './habit';
 import { strandRides } from './ride';
 import { strandFlowers, strandFruit } from './strand-parts';
-import { routeClimber, STRAND_STEP } from './strands';
+import { routeClimber, STRAND_STEP, type Routing, type StrandRules } from './strands';
 import type { ClimberSkeleton, ClimberStrand, LeafGrowth, SkeletonLeaf, Vec3 } from './types';
 import { add, cross, dot, length, lerp, normalize, perpendicular, rotate, scale, sub } from './vec';
 import type { PartSway } from './wind';
@@ -37,17 +37,41 @@ const UP: Vec3 = [0, 1, 0];
  * place they branch off. Wind sway grows with the distance from the last cling.
  */
 export function buildClimberSkeleton(definition: ClimberDefinition, seed: number, context: GrowContext): HabitSkeleton {
+  const rules = climberRules(definition, seed, context);
+  return dressClimber(definition, seed, routeClimber(rules, seed, context.host), rules, context);
+}
+
+/** What routing reads of a Climber Definition, its Seed and its runtime options: the Reach (the Seed's pick, lowered by the app's limit) and the rest. */
+export function climberRules(definition: ClimberDefinition, seed: number, context: GrowContext): StrandRules {
   const block = definition.climber;
   const [min, max] = block.reach;
   const picked = min + (max - min) * seedRandom(seed, 'reach');
   const reach = Math.max(Math.min(picked, context.reach ?? Infinity), STRAND_STEP);
-  const rules = { block, reach, clearance: block.radius * CLEARANCE, points: context.points, clear: context.clear, mode: context.mode };
-  const routing = routeClimber(rules, seed, context.host);
+  return { block, reach, clearance: block.radius * CLEARANCE, points: context.points, clear: context.clear, mode: context.mode };
+}
+
+/**
+ * The Growth at which a Strand of `level` reaches `distance` from the Rooting Point: Leaders over 0..1 - Leader
+ * Lag, Side Strands exactly Leader Lag behind. Every part's Growth window starts here.
+ */
+export function strandTime(rules: StrandRules, level: number, distance: number): number {
+  const lag = rules.block.leaderLag;
+  return (level === 0 ? 0 : lag) + (distance / rules.reach) * (1 - lag);
+}
+
+/**
+ * The second half of {@link buildClimberSkeleton}: a routing dressed as a skeleton, with Growth windows,
+ * leaves, Flowers and Fruit, Wind sway and what it Rides. A pure function of its inputs, so a replayed
+ * routing that equals a fresh one dresses the same.
+ */
+export function dressClimber(definition: ClimberDefinition, seed: number, routing: Routing, rules: StrandRules, context: GrowContext): HabitSkeleton {
+  const block = definition.climber;
+  const { reach } = rules;
   const { strands } = routing;
   // Riding a Host Tree (ADR 0025): what each node copies from the Tree's wood where it clings.
-  const rides = strandRides(strands, context.host, block.radius * CLEARANCE + STRAND_STEP);
+  const rides = strandRides(strands, context.host, rules.clearance + STRAND_STEP);
 
-  const time = (strand: ClimberStrand, distance: number) => (strand.level === 0 ? 0 : block.leaderLag) + (distance / reach) * (1 - block.leaderLag);
+  const time = (strand: ClimberStrand, distance: number) => strandTime(rules, strand.level, distance);
   const wood: StrandWood[] = strands.map((strand, s) => ({
     strand,
     sides: block.sides,

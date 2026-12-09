@@ -24,7 +24,7 @@ const MAX_TURN = 6 * (Math.PI / 180);
 const MAX_TURN_COS = cos(MAX_TURN);
 const MAX_TURN_SIN = sin(MAX_TURN);
 /** A free cane within this distance of the Host leans toward it, by up to this weight. */
-const LEAN_RADIUS = 0.6;
+export const LEAN_RADIUS = 0.6;
 const LEAN = 0.5;
 /** How hard a leaning cane presses against the surface it leans on (keeps it on a wall it climbs). */
 const PRESS = 0.3;
