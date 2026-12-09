@@ -7,6 +7,8 @@ const EPSILON = 1e-9;
 /** The Strands after the Climber Sculpt pass, and what it leaves for dressing them. */
 export interface SculptedStrands {
   strands: ClimberStrand[];
+  /** The leaf coverage (0..1) the Leaves Sculpts set at a place on a Strand (a distance from the Rooting Point); 1 where none applies. */
+  coverage: (strand: string, distance: number) => number;
   /** Indices into the Habit Block's `sculpts` of this Seed's Sculpts that do not act on this routing (Dormant Sculpts). */
   dormant: number[];
 }
@@ -23,6 +25,7 @@ export interface SculptedStrands {
 export function sculptStrands(strands: ClimberStrand[], sculpts: readonly ClimberSculpt[], seed: number): SculptedStrands {
   let out = strands;
   const dormant: number[] = [];
+  const painted: { strand: string; at: number; sides: Set<string>; coverage: number }[] = [];
   sculpts.forEach((sculpt, index) => {
     if (sculpt.seed !== seed) return;
     const strand = out.find((s) => s.id === sculpt.strand);
@@ -32,8 +35,18 @@ export function sculptStrands(strands: ClimberStrand[], sculpts: readonly Climbe
       return;
     }
     if (sculpt.action === 'cut') out = cut(out, strand, at);
+    else if (sculpt.action === 'leaves') {
+      const sides = new Set(out.filter((s) => growsPast(s, strand, at)).map((s) => s.id));
+      painted.push({ strand: strand.id, at, sides, coverage: sculpt.coverage });
+    }
   });
-  return { strands: out, dormant };
+  // The last paint that covers a place wins there.
+  const coverage = (strand: string, distance: number) => {
+    let value = 1;
+    for (const p of painted) if ((p.strand === strand && distance >= p.at - EPSILON) || p.sides.has(strand)) value = p.coverage;
+    return value;
+  };
+  return { strands: out, coverage, dormant };
 }
 
 /** A Sculpt's point on a Strand as a distance from the Rooting Point (as the nodes count it); null when the Strand does not reach it. */

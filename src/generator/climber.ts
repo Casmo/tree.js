@@ -74,7 +74,7 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const block = definition.climber;
   const { reach } = rules;
   // The Sculpt pass (ADR 0031): on the routed Strands, before anything is laid on them.
-  const { strands, dormant } = sculptStrands(routing.strands, block.sculpts, seed);
+  const { strands, coverage, dormant } = sculptStrands(routing.strands, block.sculpts, seed);
   // Riding a Host Tree (ADR 0025): what each node copies from the Tree's wood where it clings.
   const rides = strandRides(strands, context.host, rules.clearance + STRAND_STEP);
 
@@ -100,6 +100,8 @@ export function dressClimber(definition: ClimberDefinition, seed: number, routin
   const tint = [0, 1, 2].map(() => tintRandom.range(-half, half));
   wood.forEach(({ strand, segments, sway, radii, rides }) => {
     for (const leaf of strandLeaves(definition, seed, strand, radii, tint)) {
+      // Leaves Sculpts: a leaf stays while its own stable random number is below the coverage there, so more coverage only adds leaves.
+      if (seedRandom(seed, `sculpt/${leaf.leaf.id}`) >= coverage(strand.id, leaf.distance)) continue;
       const { segment, f } = leaf;
       const window = segments[segment]!;
       const start = Math.min(time(strand, leaf.distance) + LEAF_DELAY, 1);

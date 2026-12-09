@@ -86,6 +86,34 @@ describe('Climber Sculpts on a Climber (ADR 0031)', () => {
     expect(strandOf(noSide, '0')).toEqual(leader);
   });
 
+  it('Leaves sets the leaf coverage from its point onward, with the Side Strands growing past it', () => {
+    const at = 1;
+    const leavesOf = (plant: Plant) => skeletonOf(plant).leaves;
+    /** A leaf's distance along its Strand from the Strand's start. */
+    const along = (plant: Plant, leaf: { branch: string; attach: number }) => leaf.attach * lengthOf(strandOf(plant, leaf.branch)!);
+    const past = (plant: Plant) => (leaf: { branch: string; attach: number }) =>
+      (leaf.branch === '0' && along(plant, leaf) >= at) || sides.some((s) => s.id === leaf.branch && s.nodes[0]!.distance >= at);
+    const ids = (plant: Plant) => leavesOf(plant).map((l) => l.id);
+    const bare = grown([{ seed: SEED, strand: '0', distance: at, action: 'leaves', coverage: 0 }]);
+    const half = grown([{ seed: SEED, strand: '0', distance: at, action: 'leaves', coverage: 0.5 }]);
+    const affected = leavesOf(plain).filter(past(plain)).map((l) => l.id);
+    expect(affected.length).toBeGreaterThan(20);
+    expect(ids(bare)).toEqual(ids(plain).filter((id) => !affected.includes(id)));
+    // Half coverage keeps about half of them, and more coverage only ever adds leaves.
+    const kept = ids(half).filter((id) => affected.includes(id));
+    expect(kept.length / affected.length).toBeGreaterThan(0.3);
+    expect(kept.length / affected.length).toBeLessThan(0.7);
+    expect(ids(half)).toEqual(expect.arrayContaining(ids(bare)));
+    // A later Sculpt further on sets (not multiplies) the coverage there; the Strands stay as they were.
+    const repainted = grown([
+      { seed: SEED, strand: '0', distance: at, action: 'leaves', coverage: 0 },
+      { seed: SEED, strand: '0', distance: 2, action: 'leaves', coverage: 1 },
+    ]);
+    expect(leavesOf(repainted).filter((l) => l.branch === '0' && along(repainted, l) >= 2).length).toBeGreaterThan(0);
+    expect(leavesOf(repainted).filter((l) => l.branch === '0' && along(repainted, l) >= at && along(repainted, l) < 2)).toEqual([]);
+    expect(skeletonOf(bare).strands).toEqual(skeletonOf(plain).strands);
+  });
+
   it('only acts on the Seed it was made on', () => {
     const other = grown([{ seed: SEED + 1, strand: '0', distance: 0, action: 'cut' }]);
     expect(hashPlantData(other.data)).toBe(hashPlantData(plain.data));
