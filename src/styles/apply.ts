@@ -106,6 +106,12 @@ interface StyleLook {
   fantasy?: FantasyRecipe;
   /** A Twist recipe alone (no colours): Stylized Painterly's, borrowed from Enchanted. */
   twist?: Record<TreeForm, FantasyTwistRecipe>;
+  /**
+   * Draws a Species straight: without the Species' own Twist (its natural curves), which needs 3 Sections per
+   * Twists, more than the Style's few Sections and triangle budget allow. Low-poly, Stylized and Painterly
+   * (which costs about what Stylized does); Realistic draws it, and the Fantasy Styles write their own.
+   */
+  straight?: true;
 }
 
 const isNeedleLike = (type: LeafType) => type === 'needle' || type === 'scale';
@@ -157,6 +163,7 @@ const LOOKS = {
     coarseFlower: () => true,
     roots: { sides: 3, sections: 2 },
     strand: { sides: 3, sections: 4 },
+    straight: true,
     leaf: (type) =>
       isNeedleLike(type)
         ? { shape: 'needle', perDensity: 14, sizeScale: 1.86, material: untexturedLeaf, climber: { size: 1.6, spacing: 1.6 } }
@@ -170,6 +177,7 @@ const LOOKS = {
     coarseFlower: softFlowers,
     roots: { sides: 6, sections: 4 },
     strand: { sides: 4, sections: 8 },
+    straight: true,
     // All puffs; smaller and denser for needle / scale foliage.
     leaf: (type) =>
       isNeedleLike(type)
@@ -198,6 +206,7 @@ const LOOKS = {
     coarseFlower: softFlowers,
     roots: { sides: 6, sections: 3 },
     strand: { sides: 4, sections: 8 },
+    straight: true,
     leaf: paintedLeaf,
   },
   // Stylized's detail (one side fewer on the first branch level: a Corkscrew needs 6 Sections per Twists,
@@ -286,6 +295,27 @@ interface Neutral {
   innerGlow?: InnerGlowDefinition;
   /** A Definition's Leaf Start (`leaves.growthStart`) passes through too; a Species has none. */
   leafStart?: number;
+}
+
+/** The Twist fields of a trunk, Stem or branch level (TwistSettings, plus a branch level's Follow Twist). */
+const TWIST_FIELDS = ['twist', 'twists', 'twistStyle', 'spin', 'twistCurve', 'followTwist'] as const;
+
+/** A part without its Twist fields. */
+function untwisted<T extends object>(part: T): T {
+  const rest = { ...part } as Record<string, unknown>;
+  for (const key of TWIST_FIELDS) delete rest[key];
+  return rest as unknown as T;
+}
+
+/** A Species without its own Twist (for a `straight` Style): its trunk or Stems and branch levels drawn straight. */
+function withoutTwist(species: SpeciesDefinition): SpeciesDefinition {
+  if (species.habit === 'tree') {
+    return { ...species, trunk: untwisted(species.trunk), branches: species.branches.map(untwisted) };
+  }
+  if (species.habit === 'shrub') {
+    return { ...species, stems: untwisted(species.stems), branches: species.branches.map(untwisted) };
+  }
+  return species;
 }
 
 function fromSpecies(species: SpeciesDefinition): Neutral {
@@ -419,13 +449,17 @@ export function applyStyle<S extends StyleSource>(name: StyleName, source: S, ov
   const isDefinition = 'schemaVersion' in source;
   // A Species is validated and migrated to the current Species Version first (ADR 0035).
   const species = isDefinition ? undefined : parseSpecies(source);
-  const neutral = species ? fromSpecies(species) : fromDefinition(source as PlantDefinition | PlantDefinitionInput);
+  const look: StyleLook = LOOKS[name];
+  // A `straight` Style draws a Species without its own Twist (a Definition's Twist passes through, as below).
+  const neutral = species
+    ? fromSpecies(look.straight ? withoutTwist(species) : species)
+    : fromDefinition(source as PlantDefinition | PlantDefinitionInput);
   // A Climber has no Form: it is drawn as a broadleaf (its Twist comes with the per-Habit Style detail).
   const form = species?.habit === 'tree' ? species.form : formOfLeafType(neutral.foliage.type);
   let definition = draw(name, neutral);
   // A Fantasy Style writes its Twist and colours (ADR 0017), milder for conifers: a Species' Form, or a
   // Definition's from its Leaf Type. Other Styles keep the ones a Fantasy Style wrote: `draw` passes them through.
-  const { fantasy, twist } = LOOKS[name] as StyleLook;
+  const { fantasy, twist } = look;
   if (fantasy) definition = parseDefinition(applyFantasy(fantasy, definition, form));
   // Stylized Painterly writes Enchanted's Twist only and keeps the source's colours and Season.
   if (twist) definition = parseDefinition(applyTwist(twist, definition, form));

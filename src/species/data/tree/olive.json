@@ -15,7 +15,9 @@
     "stems": 3,
     "spread": 20,
     "gravity": 0.1,
-    "flare": 0.4
+    "flare": 0.4,
+    "twist": 0.5,
+    "twists": 2
   },
   "branches": [
     {
@@ -40,7 +42,9 @@
       "end": 0.95,
       "angle": 55,
       "length": 0.9,
-      "radius": 0.6
+      "radius": 0.6,
+      "twist": 0.42,
+      "twists": 2
     },
     {
       "angleVariation": 0.15,
@@ -54,7 +58,9 @@
       "end": 1,
       "angle": 45,
       "length": 0.55,
-      "radius": 0.6
+      "radius": 0.6,
+      "twist": 0.3,
+      "twists": 2
     },
     {
       "angleVariation": 0.15,
@@ -68,7 +74,9 @@
       "end": 1,
       "angle": 45,
       "length": 0.5,
-      "radius": 0.6
+      "radius": 0.6,
+      "twist": 0.2,
+      "twists": 2
     }
   ],
   "foliage": {

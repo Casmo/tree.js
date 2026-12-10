@@ -233,14 +233,15 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     // The painterly oak's were re-recorded when Painterly resized its trees for Tip Branches (ADR 0013), and again
     // when Tip Branches came to every branch level and when they started inside their parent (ADR 0021): Painterly
     // sized a tree by its height with them. Painterly now draws at real size (ADR 0028); at Target Height [2, 4]
-    // (the old Painterly mapping) it grows the same wood as before.
+    // (the old Painterly mapping) it grows the same wood as before. The realistic ones were re-recorded when the
+    // Species got their natural curves (a gentle Snake Twist), which Realistic draws and Painterly does not.
     const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData<TreeSkeleton>, string][] = [
-      ['oak', realistic.apply(oak), generatePlant, 'a1ecf30e'],
-      ['oak light', realistic.apply(oak), generateLightPlant, '5bb7b820'],
-      ['spruce', realistic.apply(spruce), generatePlant, '25a52c94'],
-      ['spruce light', realistic.apply(spruce), generateLightPlant, 'd22f8d94'],
-      ['birch', realistic.apply(birch), generatePlant, '9483abf7'],
-      ['birch light', realistic.apply(birch), generateLightPlant, 'a956b5e6'],
+      ['oak', realistic.apply(oak), generatePlant, 'bfc6d934'],
+      ['oak light', realistic.apply(oak), generateLightPlant, 'e0bdba5c'],
+      ['spruce', realistic.apply(spruce), generatePlant, 'ac6d4f72'],
+      ['spruce light', realistic.apply(spruce), generateLightPlant, '29cae2f4'],
+      ['birch', realistic.apply(birch), generatePlant, 'a13fce92'],
+      ['birch light', realistic.apply(birch), generateLightPlant, '901e84c6'],
       ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, 'c11e355f'],
       ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '1a9c9edb'],
     ];

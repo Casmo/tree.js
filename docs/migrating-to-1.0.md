@@ -10,7 +10,7 @@ In short:
 
 1. [Renames](#1-renames): about 80 exported names, members and options. The old names are removed, with no aliases.
 2. [Saved files](#2-saved-files): v1 to v3 Definitions and pre-1.0 Species load and migrate automatically. The change is one-way.
-3. [Look changes](#3-look-changes): Trees without Flowers look exactly the same. Blossom is now Flowers, and Painterly draws at real size (pass Target Height `[2, 4]` to keep the old size).
+3. [Look changes](#3-look-changes): Realistic Species have natural curves. Blossom is now Flowers, and Painterly draws at real size (pass Target Height `[2, 4]` to keep the old size).
 4. [Hard-coded strings](#4-hard-coded-strings): MRT channel names, `userData` keys, mesh and node names, Species URLs.
 5. [Site & Editor](#5-site--editor): `/trees/` is now `/plants/`, the editor saves `.plant.json`, and the autosave is at version 2.
 6. [New in 1.0](#6-new-in-10-nothing-to-migrate): additions such as `createPlantAsync`, `plant.regrow` and `pickPart`.
@@ -232,7 +232,11 @@ built from (4). See [Hard-coded strings](#4-hard-coded-strings) for the node and
 Update your screenshots and golden hashes once for these. Everything else draws exactly as in 0.10.0.
 
 - **Trees without Flowers are unchanged.** The shared back end, the rename and the new Habits keep their
-  geometry byte for byte in every Style except Painterly (next point).
+  geometry byte for byte in every Style except Realistic and Painterly (next points).
+- **Realistic Species curve.** The Species got natural curves: a gentle Snake Twist on the trunk (or a
+  Shrub's Stems) and the first branch levels, stronger on the gnarled olive and juniper. Realistic draws it,
+  so every Realistic Species grows new geometry. Low-poly, Stylized and Painterly draw a Species straight, as
+  before (a Twist needs more Sections than their triangle budgets allow); the Fantasy Styles write their own Twist.
 - **Painterly draws at real size.** 0.x Painterly shrank every Species to 2–4 m and recorded `styleScale`
   ([ADR 0013](adr/0013-painterly-compresses-tree-heights.md)). In 1.0 every Style draws every Habit at real
   size ([ADR 0028](adr/0028-every-style-draws-every-habit-at-real-size.md)), so a Painterly oak is about 15 m
