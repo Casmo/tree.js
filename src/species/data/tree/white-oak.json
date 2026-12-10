@@ -13,7 +13,7 @@
     "lengthVariation": 0.12,
     "bend": 0.18,
     "flare": 0.8,
-    "twist": 0.12,
+    "twist": 0.3,
     "twists": 2
   },
   "branches": [
@@ -50,7 +50,7 @@
       "angle": 84,
       "length": 1.7,
       "radius": 0.62,
-      "twist": 0.16,
+      "twist": 0.4,
       "twists": 2
     },
     {
@@ -66,7 +66,7 @@
       "angle": 55,
       "length": 0.45,
       "radius": 0.6,
-      "twist": 0.1,
+      "twist": 0.25,
       "twists": 2
     },
     {

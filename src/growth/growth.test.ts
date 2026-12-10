@@ -236,12 +236,12 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     // (the old Painterly mapping) it grows the same wood as before. The realistic ones were re-recorded when the
     // Species got their natural curves (a gentle Snake Twist), which Realistic draws and Painterly does not.
     const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData<TreeSkeleton>, string][] = [
-      ['oak', realistic.apply(oak), generatePlant, 'dd769f41'],
-      ['oak light', realistic.apply(oak), generateLightPlant, '2c614367'],
-      ['spruce', realistic.apply(spruce), generatePlant, 'ed3b9964'],
-      ['spruce light', realistic.apply(spruce), generateLightPlant, '9cae7336'],
-      ['birch', realistic.apply(birch), generatePlant, '53fd69d'],
-      ['birch light', realistic.apply(birch), generateLightPlant, '8dbc0de0'],
+      ['oak', realistic.apply(oak), generatePlant, 'bfc6d934'],
+      ['oak light', realistic.apply(oak), generateLightPlant, 'e0bdba5c'],
+      ['spruce', realistic.apply(spruce), generatePlant, 'ac6d4f72'],
+      ['spruce light', realistic.apply(spruce), generateLightPlant, '29cae2f4'],
+      ['birch', realistic.apply(birch), generatePlant, 'a13fce92'],
+      ['birch light', realistic.apply(birch), generateLightPlant, '901e84c6'],
       ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, 'c11e355f'],
       ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '1a9c9edb'],
     ];

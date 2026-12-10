@@ -15,7 +15,7 @@
     "stems": 3,
     "spread": 22,
     "flare": 0.15,
-    "twist": 0.45,
+    "twist": 0.55,
     "twists": 3
   },
   "branches": [
@@ -46,7 +46,7 @@
       "angle": 48,
       "length": 0.45,
       "radius": 0.5,
-      "twist": 0.35,
+      "twist": 0.45,
       "twists": 2
     },
     {
@@ -62,7 +62,7 @@
       "angle": 45,
       "length": 0.5,
       "radius": 0.5,
-      "twist": 0.2,
+      "twist": 0.3,
       "twists": 2
     }
   ],

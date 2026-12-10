@@ -32,7 +32,7 @@
         "value": 0.7
       }
     ],
-    "twist": 0.08,
+    "twist": 0.22,
     "twists": 2
   },
   "branches": [
@@ -49,7 +49,7 @@
       "taper": 0.5,
       "bend": 0.2,
       "gravity": -0.1,
-      "twist": 0.12,
+      "twist": 0.32,
       "twists": 2
     }
   ],
