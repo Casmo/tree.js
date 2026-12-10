@@ -12,7 +12,9 @@
     "taper": 0.35,
     "lengthVariation": 0.12,
     "bend": 0.12,
-    "flare": 0.15
+    "flare": 0.15,
+    "twist": 0.08,
+    "twists": 2
   },
   "branches": [
     {
@@ -51,7 +53,9 @@
       "end": 0.98,
       "angle": 72,
       "length": 0.3,
-      "radius": 0.45
+      "radius": 0.45,
+      "twist": 0.12,
+      "twists": 2
     },
     {
       "angleVariation": 0.15,
@@ -65,7 +69,9 @@
       "end": 1,
       "angle": 45,
       "length": 0.42,
-      "radius": 0.5
+      "radius": 0.5,
+      "twist": 0.08,
+      "twists": 2
     }
   ],
   "foliage": {

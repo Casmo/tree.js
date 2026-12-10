@@ -98,6 +98,44 @@ describe('a Climber has one Strand entry per Style', () => {
   });
 });
 
+describe('a Species\' own Twist (its natural curves)', () => {
+  const twistOf = (definition: PlantDefinition) => {
+    const parts = definition.habit === 'tree' ? [definition.tree.trunk, ...definition.tree.branches]
+      : definition.habit === 'shrub' ? [definition.shrub.stems, ...definition.shrub.branches] : [];
+    return parts.map((part) => part.twist ?? 0);
+  };
+
+  it('Realistic draws it as the Species gives it, on a Tree and a Shrub', async () => {
+    for (const name of ['realistic'] as const) {
+      for (const id of ['olive', 'oak', 'spruce', 'hydrangea'] as const) {
+        const species = SPECIES_BY_NAME[id];
+        const parts = species.habit === 'tree' ? [species.trunk, ...species.branches] : species.habit === 'shrub' ? [species.stems, ...species.branches] : [];
+        expect(twistOf(await apply(name, species))).toEqual(parts.map((part) => part.twist ?? 0));
+        expect(twistOf(await apply(name, species))[0]).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('Low-poly, Stylized and Painterly draw a Species straight: none of its Twist fields are kept', async () => {
+    for (const name of ['low-poly', 'stylized', 'painterly'] as const) {
+      for (const id of ['olive', 'juniper', 'oak', 'hydrangea'] as const) {
+        const definition = await apply(name, SPECIES_BY_NAME[id]);
+        const parts = definition.habit === 'tree' ? [definition.tree.trunk, ...definition.tree.branches] : definition.habit === 'shrub' ? [definition.shrub.stems, ...definition.shrub.branches] : [];
+        for (const part of parts) expect(Object.keys(part).filter((key) => /twist|spin/i.test(key))).toEqual([]);
+      }
+    }
+  });
+
+  it('olive and juniper are the gnarled ones: more Twist on the trunk than any other Species', () => {
+    const trunkTwist = (id: string) => {
+      const species = SPECIES_BY_NAME[id as keyof typeof SPECIES_BY_NAME];
+      return species.habit === 'tree' ? species.trunk.twist ?? 0 : species.habit === 'shrub' ? species.stems.twist ?? 0 : 0;
+    };
+    const others = speciesNames().filter((id) => id !== 'olive' && id !== 'juniper').map(trunkTwist);
+    expect(Math.min(trunkTwist('olive'), trunkTwist('juniper'))).toBeGreaterThan(Math.max(...others));
+  });
+});
+
 describe('Twist on Climbers: cling wins (ADR 0028)', () => {
   it('only the Fantasy Styles and Stylized Painterly twist a Climber\'s Strands', async () => {
     for (const name of STYLE_NAMES) {

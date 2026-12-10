@@ -41,7 +41,9 @@
         "t": 1,
         "value": 1.1
       }
-    ]
+    ],
+    "twist": 0.08,
+    "twists": 2
   },
   "branches": [
     {
@@ -56,7 +58,9 @@
       "radius": 0.75,
       "taper": 0.6,
       "bend": 0.1,
-      "gravity": 0.1
+      "gravity": 0.1,
+      "twist": 0.12,
+      "twists": 2
     }
   ],
   "foliage": {

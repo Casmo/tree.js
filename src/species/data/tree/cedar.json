@@ -14,7 +14,9 @@
     "bend": 0.06,
     "stems": 2,
     "spread": 8,
-    "flare": 0.15
+    "flare": 0.15,
+    "twist": 0.08,
+    "twists": 2
   },
   "branches": [
     {
@@ -57,7 +59,9 @@
       "end": 0.97,
       "angle": 88,
       "length": 0.5,
-      "radius": 0.4
+      "radius": 0.4,
+      "twist": 0.12,
+      "twists": 2
     },
     {
       "angleVariation": 0.15,
@@ -71,7 +75,9 @@
       "end": 1,
       "angle": 62,
       "length": 0.4,
-      "radius": 0.5
+      "radius": 0.5,
+      "twist": 0.08,
+      "twists": 2
     }
   ],
   "foliage": {

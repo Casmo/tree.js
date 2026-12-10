@@ -25,6 +25,9 @@ hard-coded string and Tree Site / Tree Editor change.
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.
 - Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.
+- Species have natural curves: a gentle Snake Twist on the trunk (or Stems) and the first branch levels, stronger
+  on the gnarled olive and juniper. Realistic draws them; Low-poly, Stylized and Painterly draw a Species straight
+  (a Twist needs more Sections than their triangle budgets allow), and the Fantasy Styles write their own Twist.
 - Shader Hooks get the `habit` input and a `flowers` part. Effects: the opt-in part and Habit channel
   (`plantPart: true`, `pickPart`; `PLANT_PART`, `plantPartMRT`, `plantPartTexture`, `readPlantPart`, `plantPixelOf`
   for your own pipeline), so a click can tell a riding Climber from its Host Tree.

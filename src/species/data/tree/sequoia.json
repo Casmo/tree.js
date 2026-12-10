@@ -12,7 +12,9 @@
     "taper": 0.15,
     "lengthVariation": 0.1,
     "bend": 0.02,
-    "flare": 0.8
+    "flare": 0.8,
+    "twist": 0.04,
+    "twists": 2
   },
   "branches": [
     {
@@ -55,7 +57,9 @@
       "end": 0.98,
       "angle": 70,
       "length": 0.26,
-      "radius": 0.2
+      "radius": 0.2,
+      "twist": 0.08,
+      "twists": 2
     },
     {
       "angleVariation": 0.15,
