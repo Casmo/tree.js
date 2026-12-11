@@ -37,8 +37,11 @@ declare global {
 export {};
 `;
 
-/** The type errors of the snippets, as `<file>:<line>: <message>` (`file` names the Markdown file). */
-export function typeCheck(list: Snippet[], file: string): string[] {
+/**
+ * The type errors of the snippets, as `<file>:<line>: <message>` (`file` names the Markdown file). `prelude`, a module
+ * of `declare global`s, declares what the Markdown's snippets take from earlier ones (with their real API types).
+ */
+export function typeCheck(list: Snippet[], file: string, prelude?: string): string[] {
   const configFile = ts.readConfigFile(resolve(root, 'tsconfig.json'), ts.sys.readFile);
   const { options } = ts.parseJsonConfigFileContent(configFile.config, ts.sys, root);
   options.noEmit = true;
@@ -47,6 +50,7 @@ export function typeCheck(list: Snippet[], file: string): string[] {
 
   const files = new Map<string, string>();
   files.set(resolve(root, 'snippets/ambient.d.ts'), AMBIENT);
+  if (prelude) files.set(resolve(root, 'snippets/prelude.ts'), prelude);
   const names = list.map((s) => {
     const name = resolve(root, `snippets/line-${s.line}.${s.lang}`);
     files.set(name, s.code);
@@ -70,8 +74,10 @@ export function typeCheck(list: Snippet[], file: string): string[] {
     .filter((d) => d.file && files.has(resolve(d.file.fileName)))
     .map((d) => {
       const { line } = d.file!.getLineAndCharacterOfPosition(d.start ?? 0);
-      const snippetLine = Number(/line-(\d+)/.exec(d.file!.fileName)![1]);
-      return `${file}:${snippetLine + 1 + line}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`;
+      const message = ts.flattenDiagnosticMessageText(d.messageText, '\n');
+      const snippet = /line-(\d+)/.exec(d.file!.fileName);
+      if (!snippet) return `${file} (${d.file!.fileName.split('/').pop()}:${line + 1}): ${message}`;
+      return `${file}:${Number(snippet[1]) + 1 + line}: ${message}`;
     })
     .concat(names.length === 0 ? [`${file} has no ts/tsx snippets`] : []);
 }

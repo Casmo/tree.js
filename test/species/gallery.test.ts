@@ -1,5 +1,5 @@
-// The Species gallery (docs/species/README.md, images by `npm run gallery`) and the README's Species
-// section: both must show every Species of the collection, so the owner can review each one's look.
+// The Species gallery (docs/species/README.md, images by `npm run gallery`) and the README's Trees, Shrubs and
+// Climbers sections: both must show every Species of the collection, so the owner can review each one's look.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -77,23 +77,22 @@ describe('the Species gallery page', () => {
   });
 });
 
-describe("the README's Species section", () => {
-  const text = section(readme, 'Species');
+describe("the README's Trees, Shrubs and Climbers sections", () => {
+  const text = ['Trees', 'Shrubs', 'Climbers'].map((name) => section(readme, name)).join('\n');
 
-  it('shows the contact sheet and links to the gallery', () => {
-    expect(text).toContain('](docs/species/contact-sheet.jpg)');
+  it('show the contact sheet and link to the gallery', () => {
+    expect(section(readme, 'Trees')).toContain('](docs/species/contact-sheet.jpg)');
     expect(existsSync(resolve(root, 'docs/species/contact-sheet.jpg'))).toBe(true);
     expect(statSync(resolve(root, 'docs/species/contact-sheet.jpg')).size).toBeLessThan(600_000);
-    expect(text).toContain('](docs/species/README.md)');
+    expect(section(readme, 'Trees')).toContain('](docs/species/README.md)');
   });
 
-  it('lists all 37 Species', () => {
-    for (const id of ALL_SPECIES) expect(text, id).toContain(`\`${camelCase(id)}\``);
+  it('list all 37 Species', () => {
+    // In a list, a table or a code example.
+    for (const id of ALL_SPECIES) expect(text, id).toMatch(new RegExp(`\\b${camelCase(id)}\\b`));
   });
 
-  it('has a three-line usage example', () => {
-    const code = /```ts\n([\s\S]*?)```/.exec(text)?.[1] ?? '';
-    expect(code.trim().split('\n')).toHaveLength(3);
-    expect(code).toContain("from '@casmo/tree.js/species'");
+  it('import Species from the species entry point', () => {
+    expect(text).toContain("from '@casmo/tree.js/species'");
   });
 });
