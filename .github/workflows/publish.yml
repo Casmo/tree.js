@@ -58,6 +58,11 @@ jobs:
           fi
           # Only the published package gets this version; package.json in the repo is not changed.
           npm version "$VERSION" --no-git-tag-version --allow-same-version
+          # src/version.ts is stamped into Baked Plants (userData.treejs); keep it in step with package.json.
+          if [ -f src/version.ts ]; then
+            sed -i -E "s/^export const VERSION = '[^']*';/export const VERSION = '$VERSION';/" src/version.ts
+            grep -q "export const VERSION = '$VERSION';" src/version.ts || { echo "::error::Could not set VERSION in src/version.ts"; exit 1; }
+          fi
 
       # The checks prepublishOnly would run, as separate steps so a failure shows which one.
       # The release tag's code was already tested by CI on main; here the unit tests get a generous
