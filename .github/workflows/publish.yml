@@ -43,7 +43,7 @@ jobs:
       - run: npm install -g npm@^11.5.1
       - run: npm ci
 
-      - name: Set package version from the release tag
+      - name: Check the release tag's version
         id: version
         run: |
           VERSION="${TAG#v}"
@@ -51,23 +51,17 @@ jobs:
             echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
             exit 1
           fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if npm view "@casmo/tree.js@$VERSION" version >/dev/null 2>&1; then
             echo "::notice::@casmo/tree.js@$VERSION is already on npm; skipping publish"
             echo "published=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Only the published package gets this version; package.json in the repo is not changed.
-          npm version "$VERSION" --no-git-tag-version --allow-same-version
-          # src/version.ts is stamped into Baked Plants (userData.treejs); keep it in step with package.json.
-          if [ -f src/version.ts ]; then
-            sed -i -E "s/^export const VERSION = '[^']*';/export const VERSION = '$VERSION';/" src/version.ts
-            grep -q "export const VERSION = '$VERSION';" src/version.ts || { echo "::error::Could not set VERSION in src/version.ts"; exit 1; }
           fi
 
       # The checks prepublishOnly would run, as separate steps so a failure shows which one.
-      # The release tag's code was already tested by CI on main; here the unit tests get a generous
-      # timeout, because the catalogue-wide tests (every Species, several Seeds) can take longer than
-      # vitest's 5 s default on a shared runner. Passed on the command line so retrying an older tag
+      # They run on the tag's code exactly as committed (what CI tested), before the version is stamped
+      # in: some tests (e.g. the golden glTF hashes) include the repo's version. The unit tests get a
+      # generous timeout, because the catalogue-wide tests (every Species, several Seeds) can take longer
+      # than vitest's 5 s default on a shared runner. Passed on the command line so retrying an older tag
       # (whose test files have no per-test timeouts) passes too.
       - name: Lint
         if: steps.version.outputs.published != 'true'
@@ -78,6 +72,19 @@ jobs:
       - name: Unit tests
         if: steps.version.outputs.published != 'true'
         run: npm test -- --testTimeout=120000 --hookTimeout=120000
+
+      # Only the published package gets this version; package.json in the repo is not changed.
+      # src/version.ts is written into Baked Plants (userData.treejs), so it gets the same version.
+      - name: Stamp the version from the release tag
+        if: steps.version.outputs.published != 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          if [ -f src/version.ts ]; then
+            sed -i -E "s/^export const VERSION = '[^']*';/export const VERSION = '$VERSION';/" src/version.ts
+            grep -q "export const VERSION = '$VERSION';" src/version.ts || { echo "::error::Could not set VERSION in src/version.ts"; exit 1; }
+          fi
       - name: Build
         if: steps.version.outputs.published != 'true'
         run: npm run build
