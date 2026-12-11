@@ -2,8 +2,8 @@
 // tree and drawn instanced with it.
 import type { BufferGeometry, InstancedMesh, MeshStandardNodeMaterial, Node } from 'three/webgpu';
 import { positionGeometry, varying, vec3 } from 'three/tsl';
-import { DefinitionError, parseDefinition, type ClimberDefinition, type PlantDefinition, type PlantDefinitionInput } from '../definition';
-import { CLIMBER_MODES, generateDressedClimber, type ClimberMode, type ClimberSkeleton, type GeometryBuffers, type PlantData } from '../generator';
+import { DefinitionError, parseDefinition, type BranchingDefinition, type ClimberDefinition, type DefinitionPatch, type PlantDefinition, type PlantDefinitionInput } from '../definition';
+import { CLIMBER_MODES, generateDressedClimber, lightDefinition, type ClimberMode, type ClimberSkeleton, type GeometryBuffers, type PlantData } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { youngLeafColor } from '../materials/young-leaves';
 import { partHookTarget, type ShaderHookTarget } from '../materials/shader-hooks';
@@ -65,6 +65,26 @@ export function climberSeed(variantSeed: number): number {
   return hashCombine(seedToUint32(variantSeed), 0xc11b3e);
 }
 
+/** A Dressed Variant's Climber as routed on its Variant: its Full data and how to make its Light data. */
+export type DressedClimber = ReturnType<typeof generateDressedClimber>;
+
+/** Routes a Dressed Variant's Climber once over the Variant's Full `wood`, in Variant space (from its base). */
+export function routeDressedClimber(dressing: Pick<Dressing, 'climber' | 'reach' | 'mode'>, variantSeed: number, wood: GeometryBuffers): DressedClimber {
+  return generateDressedClimber(dressing.climber, climberSeed(variantSeed), { host: variantHost(wood), reach: dressing.reach, mode: dressing.mode });
+}
+
+/** How many branch levels a Variant's Light level keeps (its Light Definition's), for its Climber's Light level. */
+export function keptBranchLevels(look: BranchingDefinition, override?: DefinitionPatch): number {
+  const kept = lightDefinition(look, override);
+  return kept.habit === 'tree' ? kept.tree.branches.length : kept.shrub.branches.length;
+}
+
+/** `climber` with its Light level for `keptLevels` made now, so drawing Detail Levels later only reads it. */
+export function withLightLevel(climber: DressedClimber, keptLevels: number): DressedClimber {
+  const light = climber.light(keptLevels);
+  return { full: climber.full, light: (levels) => (levels === keptLevels ? light : climber.light(levels)) };
+}
+
 const PART_ORDER = ['bark', 'leaves', 'fruit', 'flowers'] as const;
 
 /** One mesh of a Dressed Variant's Climber, before it is instanced. */
@@ -92,6 +112,8 @@ export interface ClimberHost {
   /** Room for Wind sway in the bounds (as the Variant's). */
   boundsMargin: number;
   textures?: TextureOptions;
+  /** The Climber routed already (createForestAsync); absent = route it now. */
+  routed?: DressedClimber;
 }
 
 /**
@@ -132,7 +154,7 @@ export class VariantClimber {
   ) {
     this.seed = climberSeed(host.seed);
     const look = (this.definition = definitionForSeed(definition, this.seed) as ClimberDefinition);
-    const levels = generateDressedClimber(definition, this.seed, { host: variantHost(host.wood), reach: dressing.reach, mode: dressing.mode });
+    const levels = host.routed ?? routeDressedClimber({ climber: definition, reach: dressing.reach, mode: dressing.mode }, host.seed, host.wood);
     this.data = levels.full;
     this.lightLevel = levels.light;
     this.windResponse = new WindResponse(definition.wind, { height: this.data.windHeight, phase: 0 });

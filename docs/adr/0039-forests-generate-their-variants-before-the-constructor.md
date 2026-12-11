@@ -1,0 +1,17 @@
+# Forests can generate their Variants before the constructor, in a Worker
+
+An app that streams Forests in while the camera moves needs every main-thread step under about 100 ms. Apps could already split the work around a Forest: one Forest per frame, an Impostor bake per frame, pipelines warmed with `compileAsync`. The constructor itself still stayed one block. It generated every Variant's tree (`generatePlant`, 25 to 75 ms per Variant for a realistic oak), so 4 Variants took 100 to 310 ms. With `lod`, the first render then generated every Variant's Light tree in one more block, and a Dressed Variant (ADR 0032) routed its Climber in the constructor too.
+
+- **`createForestAsync(definition, placements, options)`** resolves with the same Forest `createForest` gives for the same input. It generates the Variants first and then calls the constructor with them. The constructor then only builds materials and meshes, about 3 ms per Variant.
+- **Variant trees are generated in a Web Worker** (`dist/assets/variant.worker-<hash>.js`). It is one Worker shared by every Forest, made on the first call and ended after 10 s idle. Each Variant is one job, and its Full and (with `lod`) Light tree come back as transferred typed arrays. The Worker runs the same Generator code as the main thread (`src/forest/variant-work.ts`), so the result is identical.
+- **Without a Worker** (Node, tests, a bundler that cannot load it, or `worker: false`), Variants are generated on the main thread, one per frame, with the Light tree in a frame of its own. One queue serves every Forest, so two Forests built at once never share a frame. A Worker that fails to load falls back on that queue with one console warning, as the Re-route Worker does (ADR 0030).
+- **A Dressed Variant's Climber is routed on the main thread, one per frame**, after its tree. The Light level the Forest's lod will ask for is made in the frame after. Routing needs the Variant's wood as a Host, and its Light level is made later from the routed skeleton, so a Worker would have to send the whole skeleton back. One Climber per frame keeps each step small.
+- **`signal`** (an `AbortSignal`) drops a build that is no longer wanted: the promise rejects with its reason and no Forest is made. Invalid input (a Climber Definition, a bad Variant count, invalid `lod` settings) rejects before anything is generated.
+- `createForest` and `new Forest` are unchanged. The prepared Variants reach the constructor through an internal parameter, not a public option.
+
+## Considered Options
+
+- **A `forest.build()` stepper**, which an app calls once per frame until the Forest is done. It gives the app full control over pacing, but a Forest would exist half-built, and every method would have to handle that state. It also leaves the work on the main thread.
+- **A public option taking pregenerated Variant data** (`variantData`), with the app running its own Worker. It is flexible, but every app would need its own Worker and the seed, Leaf Palette and Light-definition rules for each Variant. A mistake there gives a Forest that differs from `createForest` with no error.
+- **Main-thread time-slicing only.** It is simpler, but a single realistic Variant is up to 75 ms of generation that cannot be split further without making the Generator resumable.
+- **Climbers in the Worker too.** It would move the last main-thread generation off, but needs the routed skeleton serialized both ways. It can be added later behind the same API if Dressed Forests need it.

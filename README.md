@@ -291,6 +291,8 @@ every tree's level each frame and cross-fades between them, so there is no per-t
 
 - **Memory**: about 139 MiB of atlases per Variant at the default 2048², so 555 MiB for 4 Variants;
   `impostorAtlas: { size: 1024 }` takes ~35 MiB per Variant. The bake is a one-off (well under a second here).
+- **Building a Forest**: `createForest` generates its Variants in one block (~100 to 300 ms for 4 realistic oaks).
+  `createForestAsync` generates them in a Worker first, so the main thread only builds the Forest (a few ms per Variant).
 - **First frame**: draws every tree Full. Render once behind a loading screen and `await forest.lodReady`.
 - **Growing trees are never Impostors**, so a Forest that grows draws Light trees instead (the blue bars).
 - **Animating a Forest costs CPU**: `forest.season` and `forest.growth` rewrite every tree, about 0.4 µs per tree per

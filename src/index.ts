@@ -98,6 +98,8 @@ export {
 } from './bake';
 export {
   createForest,
+  createForestAsync,
+  type CreateForestAsyncOptions,
   Forest,
   ForestPlant,
   ForestVariant,

@@ -1168,6 +1168,35 @@ if (hit) console.log(forest.plantAt(hit)?.key);
 
 `forest.dispose()` frees everything. `forest.ready` resolves once its textures have loaded.
 
+### Building a Forest without a long frame
+
+`createForest` generates every Variant's tree in its constructor: about 25 to 75 ms per Variant for a realistic oak,
+so 4 Variants block the main thread for 100 to 300 ms. `createForestAsync` takes the same arguments and resolves with
+the same Forest. It first generates the Variants one at a time in a Web Worker, then makes the Forest from them
+(about 3 ms per Variant):
+
+```ts
+import { createForestAsync, type Forest } from '@casmo/tree.js';
+import realistic from '@casmo/tree.js/styles/realistic';
+import { oak } from '@casmo/tree.js/species';
+
+const controller = new AbortController(); // abort when the tile scrolls out of view
+const forest: Forest = await createForestAsync(realistic.apply(oak), placements, { variants: 4, lod: true, signal: controller.signal });
+scene.add(forest);
+```
+
+- With `lod`, the Worker also generates each Variant's Light tree, which `createForest` would otherwise generate in
+  the first render.
+- A Dressed Variant's Climber is routed on the main thread, one Variant per frame.
+- Where there are no Workers (Node, tests), or with `worker: false`, the Variants are generated on the main thread,
+  one per frame. If the Worker fails to load, the same happens, with one console warning.
+- Every path gives the identical Forest.
+- Aborting `signal` rejects the promise with its reason, and no Forest is made.
+- Invalid input rejects before anything is generated.
+
+The Worker ships as `dist/assets/variant.worker-<hash>.js` and is found like the Re-route Worker (see
+[Climbers](#climbers)). One Worker serves every Forest and ends after 10 s idle.
+
 ### Shrub Forests and Dressed Variants
 
 A Forest takes one Definition of Habit Tree or Shrub, never mixed: hedges and beds are **Shrub Forests**

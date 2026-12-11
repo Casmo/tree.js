@@ -1,6 +1,19 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.1.0
+
+- `createForestAsync`: `createForest` with the Variants generated before the constructor, one at a time, in a
+  shared Web Worker (one per frame on the main thread without one, or with `worker: false`). With `lod` the Light
+  trees are generated there too, and Dressed Variants route their Climber one per frame. It gives the identical
+  Forest and is abortable with `signal`. On the main thread, the Forest itself then takes a few ms per Variant
+  (ADR 0039).
+- Fix: on WebGPU a Forest Variant of more than 1,024 trees keeps its instance matrices in a storage buffer, so
+  leaves with Material Features no longer exceed the 16 vertex inputs and drop the frame (#168).
+- Species have natural curves: a gentle Snake Twist on the trunk (or Stems) and the first branch levels, stronger
+  on the gnarled olive and juniper. Realistic draws them; Low-poly, Stylized and Painterly draw a Species straight
+  (a Twist needs more Sections than their triangle budgets allow), and the Fantasy Styles write their own Twist.
+
+## 1.0.0
 
 tree.js grows Plants: a Plant has one Habit, Tree, Climber or Shrub. **Breaking:** read
 [Migrating to 1.0](docs/migrating-to-1.0.md) for every renamed name, saved-file change, look change,
@@ -25,9 +38,6 @@ hard-coded string and Tree Site / Tree Editor change.
 - Flowers are their own Plant part (Flower Types, Palettes and Season tracks); blossom becomes Flowers.
 - New Fruit Types `pod` and `seedhead`.
 - Every Style draws every Habit at real size; the Target Height option of `Style.apply` sets another size.
-- Species have natural curves: a gentle Snake Twist on the trunk (or Stems) and the first branch levels, stronger
-  on the gnarled olive and juniper. Realistic draws them; Low-poly, Stylized and Painterly draw a Species straight
-  (a Twist needs more Sections than their triangle budgets allow), and the Fantasy Styles write their own Twist.
 - Shader Hooks get the `habit` input and a `flowers` part. Effects: the opt-in part and Habit channel
   (`plantPart: true`, `pickPart`; `PLANT_PART`, `plantPartMRT`, `plantPartTexture`, `readPlantPart`, `plantPixelOf`
   for your own pipeline), so a click can tell a riding Climber from its Host Tree.
@@ -35,8 +45,6 @@ hard-coded string and Tree Site / Tree Editor change.
 - `createPlantAsync`: `createPlant` with a Climber's first route in its Worker, abortable with `signal`.
 - React: `<Plant>` takes the Climber options (`host`, `reach`, `mode`, `lod`, `watchHost`, `transition`, `worker`),
   `<Forest>` takes `dress` and `climberGrowth`.
-- Fix: on WebGPU a Forest Variant of more than 1,024 trees keeps its instance matrices in a storage buffer, so
-  leaves with Material Features no longer exceed the 16 vertex inputs and drop the frame (#168).
 - New dependency `three-mesh-bvh`: an import map (no bundler) needs an entry for it.
 - Examples: the vanilla example shows a Climber on its Demo Host (`?species=common-ivy`, `&host=wall|trellis`,
   `&points=1`).

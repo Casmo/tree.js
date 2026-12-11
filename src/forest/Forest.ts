@@ -21,7 +21,7 @@ import {
 import { and, float, positionGeometry, uniform, varying } from 'three/tsl';
 import type { BranchingDefinition, InnerGlowDefinition, LeafPalette, MaterialFeatures, TranslucencyDefinition, PlantDefinition } from '../definition';
 import { DefinitionError } from '../definition';
-import { generateLightPlant, generatePlant, lightDefinition, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
+import { generateLightPlant, generatePlant, trunkHeight, type PlantData, type ShrubSkeleton, type TreeSkeleton } from '../generator';
 import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLeafMaterial } from '../materials';
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
@@ -32,7 +32,7 @@ import { checkedSeason } from '../season/check';
 import { clampGrowth } from '../growth';
 import { textureReady, type TextureOptions } from '../textures';
 import { sceneWind, Wind, WindBinding, WindResponse, type WindSource } from '../wind';
-import { checkedDressing, dressedVariants, VariantClimber, type ClimberPartSource, type Dressing, type ForestDressing } from './dressing';
+import { checkedDressing, dressedVariants, keptBranchLevels, VariantClimber, type ClimberPartSource, type DressedClimber, type Dressing, type ForestDressing } from './dressing';
 import { interleavedGeometry, shareGeometry } from './geometry';
 import { impostorBounds, VariantImpostor } from './impostor';
 import { impostorHookTarget } from './impostor-material';
@@ -50,9 +50,35 @@ import {
   type ForestPlacement,
   type ForestPlantTraits,
 } from './placement';
+import type { VariantTree } from './variant-work';
 
 /** The Definition of a Forest: one Plant Definition of Habit Tree or Shrub (ADR 0032), never mixed. */
 export type ForestDefinition = BranchingDefinition;
+
+/**
+ * @internal A Variant generated before its Forest is (createForestAsync, ADR 0039): its tree (and Light level, with
+ * `lod`) and, on a Dressed Variant, its Climber as routed. The Forest then only builds materials and meshes.
+ */
+export interface PreparedVariant extends VariantTree {
+  climber?: DressedClimber;
+}
+
+/** Throws DefinitionError unless `definition` can form a Forest (Habit Tree or Shrub). */
+function assertForestDefinition(definition: PlantDefinition): asserts definition is ForestDefinition {
+  // Climbers never form a Forest of their own (ADR 0032): they only join one by dressing its Variants.
+  if (definition.habit === 'climber') throw new DefinitionError('habit', `must be "tree" or "shrub" for a Forest, got "${definition.habit}" (a Climber dresses a Forest's Variants instead)`);
+}
+
+/**
+ * @internal Checks a Forest's Definition and options as its constructor does (before any Variant is generated):
+ * the Variant count and the parsed dressing. Throws DefinitionError / RangeError.
+ */
+export function checkedForest(definition: PlantDefinition, options: ForestOptions): { count: number; dressing: Dressing | null } {
+  assertForestDefinition(definition);
+  const count = options.variants ?? 4;
+  if (!Number.isInteger(count) || count < 1) throw new RangeError(`Forest variants must be an integer >= 1, got ${count}`);
+  return { count, dressing: checkedDressing(options.dress) };
+}
 
 /** Options of {@link createForest}. */
 export interface ForestOptions {
@@ -198,6 +224,8 @@ export class ForestVariant {
   private lightSources: BufferGeometry[] = [];
   /** The Inner Glow strengths every Detail Level of this Variant draws with (its materials' and its Impostor's); null without one. */
   private readonly glowUniforms: InnerGlowUniforms | null;
+  /** The Light level generated already (createForestAsync), until Detail Levels are drawn. */
+  private preparedLight: PlantData<TreeSkeleton | ShrubSkeleton> | null;
   /** @internal The Impostor of this Variant (atlases and card material); null until Detail Levels are drawn. */
   impostor: VariantImpostor | null = null;
 
@@ -211,13 +239,15 @@ export class ForestVariant {
     private readonly textures?: TextureOptions,
     dressing: Dressing | null = null,
     climberGrowth: Node<'float'> = float(1),
+    prepared: PreparedVariant | null = null,
   ) {
     this.index = index;
     this.seed = seed;
     this.leafPalette = pickLeafPalette(definition, seed);
     // What this Seed's tree is drawn with (materials, Impostor): the Definition with its Leaf Palette's colours.
     this.definition = definition = definitionForSeed(definition, seed);
-    this.data = generatePlant(definition, seed);
+    this.data = prepared?.data ?? (generatePlant(definition, seed) as PlantData<TreeSkeleton | ShrubSkeleton>);
+    this.preparedLight = prepared?.light ?? null;
     const height = trunkHeight(this.data.skeleton);
     this.windResponse = new WindResponse(definition.wind, { height, phase: 0 });
 
@@ -281,6 +311,7 @@ export class ForestVariant {
           climberGrowth,
           boundsMargin: height * WIND_BOUNDS,
           textures,
+          routed: prepared?.climber,
         })
       : null;
     this.allocate(capacity);
@@ -426,14 +457,14 @@ export class ForestVariant {
     levels.setLevel(DetailLevel.Full, [...parts('full', this.woodSource, this.leafSource, this.fruitSource, this.flowerSource), ...climber('full', this.climber?.parts ?? [])]);
 
     const override = settings.lightDefinition ?? undefined;
-    const light = generateLightPlant(this.definition, this.seed, override);
+    const light = this.preparedLight ?? generateLightPlant(this.definition, this.seed, override);
+    this.preparedLight = null;
     const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
     this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
     const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];
     // About half the Flowers, coarser (ADR 0026); Impostors draw none, they tint by flower rank.
     // The Light Climber: the same routing, thinned, without what clings to the branch level the Light tree drops.
-    const kept = lightDefinition(this.definition, override);
-    const climberLight = this.climber?.lightParts(kept.habit === 'tree' ? kept.tree.branches.length : kept.shrub.branches.length) ?? [];
+    const climberLight = this.climber?.lightParts(keptBranchLevels(this.definition, override)) ?? [];
     levels.setLevel(DetailLevel.Light, [...parts('light', wood, leaves, this.fruitSource ? fruit : null, this.flowerSource ? flowers : null), ...climber('light', climberLight)]);
 
     // The Impostor card is set up now (its draw arguments too), but only drawn once baked (`farthest`).
@@ -588,12 +619,15 @@ export class Forest extends ShaderHookedGroup {
    */
   readonly lodReady: Promise<void>;
 
-  constructor(definition: PlantDefinition, placements: readonly ForestPlacement[] = [], options: ForestOptions = {}) {
+  /**
+   * @param prepared @internal The Variants generated already (createForestAsync), in Variant order; absent =
+   * generate them now.
+   */
+  constructor(definition: PlantDefinition, placements: readonly ForestPlacement[] = [], options: ForestOptions = {}, prepared?: readonly PreparedVariant[]) {
     super();
-    // Climbers never form a Forest of their own (ADR 0032): they only join one by dressing its Variants.
-    if (definition.habit === 'climber') throw new DefinitionError('habit', `must be "tree" or "shrub" for a Forest, got "${definition.habit}" (a Climber dresses a Forest's Variants instead)`);
-    const count = options.variants ?? 4;
-    if (!Number.isInteger(count) || count < 1) throw new RangeError(`Forest variants must be an integer >= 1, got ${count}`);
+    assertForestDefinition(definition);
+    const { count, dressing } = checkedForest(definition, options);
+    if (prepared && prepared.length !== count) throw new RangeError(`A Forest of ${count} Variants needs ${count} prepared Variants, got ${prepared.length}`);
     this.name = 'Forest';
     this.definition = definition;
     this.seed = options.seed ?? 0;
@@ -601,14 +635,24 @@ export class Forest extends ShaderHookedGroup {
     this.growthValue = clampGrowth(options.growth ?? 1);
     this.seasonValue = checkedSeason(options.season ?? 0);
 
-    const dressing = checkedDressing(options.dress);
     const dressed = dressing ? dressedVariants(this.seed, count, dressing.share) : [];
     this.climberGrowthUniform = uniform(clampGrowth(options.climberGrowth ?? 1));
     const capacity = Math.max(MIN_CAPACITY, 2 ** Math.ceil(Math.log2(Math.max(1, (placements.length / count) * 1.25))));
     this.variants = Array.from(
       { length: count },
       (_, i) =>
-        new ForestVariant(this, definition, i, variantSeed(this.seed, i), this.windBinding, capacity, options.textures, dressed[i] ? dressing : null, this.climberGrowthUniform),
+        new ForestVariant(
+          this,
+          definition,
+          i,
+          variantSeed(this.seed, i),
+          this.windBinding,
+          capacity,
+          options.textures,
+          dressed[i] ? dressing : null,
+          this.climberGrowthUniform,
+          prepared?.[i] ?? null,
+        ),
     );
     // Material Features: one set of values for the whole forest; each Variant has its own Crown Volume and
     // baked `aOcclusion`. The Crown Volume is in tree space: its normal turns with the instance (uniform
