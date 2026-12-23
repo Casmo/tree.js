@@ -45,7 +45,7 @@ Write down, before changing anything (fractions of the tree's height):
 | Where the crown starts: the underside of the leaf mass, leaving out a few hanging sprays (the script leaves out the lowest 2% of the leaves, and prints the lowest leaf too) | first `profile` point, `branches[0].start` |
 | Trunk width / height, how it narrows, flare at the foot | `trunk.radius`, `taper`, `flare`, `roots` (`flare` and `roots` within the Species' tier in `collection.test.ts`) |
 | One leader to the top, or a trunk that divides? Where? | `trunk.length`, `branches[0].start`, `end`, `count` |
-| Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity` (-1 to 1), `bend`, `twist` |
+| Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity` (-1 to 1, positive is up), `bend`, `twist` |
 | Closed crown, or separate leaf masses with sky between | `foliage.density`, `size`, `branches[].count` |
 | Season of the photo, from the leaves, flowers and ground | which keyframes its colours belong to |
 | Leaf colour in that Season | `season.leafColor` at those keyframes, and the same ones in `season.leafPalettes` |
@@ -53,7 +53,7 @@ Write down, before changing anything (fractions of the tree's height):
 
 A photo from below makes the crown look lower and wider than it is. One photo is one individual: take the shape that is
 typical of the Species and leave out accidents such as a broken limb. Where several photos differ, aim between them; when
-they show different kinds of tree, follow the first, unless the owner's text says otherwise. Real heights are often much
+they show different kinds of tree, or one is a drawing, follow the first photo, unless the owner's text says otherwise. Real heights are often much
 larger than in this library: keep the Species' present height class unless the issue asks otherwise.
 
 **Colour.** Compare leaves in even light, neither in sun glare nor deep shadow, and discount the photo's cast: a low sun turns
@@ -110,6 +110,8 @@ Bark: the realistic texture darkens `bark.color`, so a white trunk stays greyish
 
 Stop when: crown and trunk width of all three Seeds are within about 10% of the photo's, the photo's crown base lies
 between the printed lowest leaf and crown base, or within 0.05 of them (not at the cost of a hidden trunk), the outline reads the same, and another round changes nothing you can see. After about 12 rounds, stop anyway and say in the PR what still differs.
+
+If the Species' `description` contradicts the new shape, correct it.
 
 Don't change Styles, the generator or other Species. If the shape can't be made with the present settings, get as close
 as you can and describe the missing setting in the PR.
