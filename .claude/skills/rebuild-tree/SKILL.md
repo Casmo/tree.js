@@ -49,7 +49,7 @@ Write down, before changing anything (fractions of the tree's height):
 | Closed crown, or separate leaf masses with sky between | `foliage.density`, `size`, `branches[].count` |
 | Season of the photo, from the leaves, flowers and ground | which keyframes its colours belong to |
 | Leaf colour in that Season | `season.leafColor` at those keyframes, and the same ones in `season.leafPalettes` |
-| Bark colour, on a part in open shade | `bark.color` |
+| Bark colour, on a part in open shade | `bark.color`; `bark.type` too when its realistic texture has the wrong hue (say so in the PR) |
 
 A photo from below makes the crown look lower and wider than it is. One photo is one individual: take the shape that is
 typical of the Species and leave out accidents such as a broken limb. Where several photos differ, aim between them; when
@@ -95,7 +95,7 @@ A negative crown base or lowest leaf means leaves below the ground: aim the lowe
 
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
-`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about)|tier"`. Each Style draws
+`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
 and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6 (the triangles jump at
@@ -123,6 +123,7 @@ git status --short                    # only this Species' snapshots may have ch
 
 Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npm run typecheck`, `npm run lint`.
 
+- When a check depends on a tree in another open PR, run it with that PR's JSON in place, restore it, and give the merge order in the PR.
 - **distinct.test.ts**: the tree is too much like another one, or breaks a known difference (the three oaks, redwood
   and sequoia, spruce, Douglas fir and hemlock). Change this tree so the difference shows. When the photo contradicts the
   test, keep the photo's shape, leave the test failing and explain it in the PR: the owner decides. Never loosen a test.
