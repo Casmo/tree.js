@@ -33,6 +33,9 @@ function measure(tree: BranchingData) {
   return { height, width, ratio: width / height, trunk: tree.skeleton.branches[0]!.points[0]!.radius };
 }
 
+/** Height of a Tree's lowest leaf, as a part of the tree's height: how far up the trunk is bare. */
+const lowestLeaf = (tree: BranchingData) => Math.min(...tree.skeleton.leaves.map((l) => l.position[1])) / measure(tree).height;
+
 /** Mean measurements over the test Seeds (low-poly; the skeleton is the same shape in every Style). */
 const crowns = (tipBranches: boolean) =>
   Object.fromEntries(
@@ -109,12 +112,17 @@ describe('the near-duplicates differ measurably', () => {
     expect(sequoia.trunk).toBeGreaterThan(redwood.trunk * 1.8);
   });
 
-  // As in the owner's reference photos (issues #269 and #255).
-  it('Spruce is a broad, dense cone, Hemlock a slim one, Douglas Fir the tallest of the three', () => {
+  // As in the owner's reference photos (issues #269, #255 and #253).
+  it('Spruce is a broad, dense cone, Hemlock a slim one, both clothed low; Douglas Fir the tallest, narrow on a bare lower trunk', () => {
     const [fir, spruce, hemlock] = [crown['douglas-fir'], crown.spruce, crown.hemlock];
     expect(spruce.ratio - hemlock.ratio).toBeGreaterThan(0.1);
     expect(fir.height).toBeGreaterThan(hemlock.height * 1.15);
     expect(fir.height).toBeGreaterThan(spruce.height * 1.15);
+    expect(spruce.ratio - fir.ratio).toBeGreaterThan(0.1);
+    for (const seed of SEEDS) {
+      expect(lowestLeaf(grow('douglas-fir', seed)), `douglas-fir, Seed ${seed}`).toBeGreaterThan(0.25);
+      for (const id of ['spruce', 'hemlock'] as const) expect(lowestLeaf(grow(id, seed)), `${id}, Seed ${seed}`).toBeLessThan(0.15);
+    }
   });
 
   it('conifers have dense crowns: at least as many twigs as the generic conifer, and more than one branch level', () => {
