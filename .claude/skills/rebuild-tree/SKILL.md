@@ -107,7 +107,7 @@ Before tuning, `grep -rn "<id>" test src --include=*.test.ts` for limits on this
 Some limits don't name the Species: `habits.test.ts` wants olive and juniper to have the most trunk `twist`, so keep others below 0.5.
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`, which measures the low-poly branches, 1 to 1.5 m lower than the sheet), which takes seconds:
-`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|recognisable|tier"`. Each Style draws
+`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
 and whimsical has no leaves below 0.25. A conifer also needs a minimum leaf
