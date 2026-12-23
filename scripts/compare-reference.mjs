@@ -1,0 +1,109 @@
+/* global console, process */
+// A Tree Species next to its reference photos, on one sheet, with its measurements: for rebuilding a tree
+// from a photo (.claude/skills/rebuild-tree).
+//
+//   node scripts/compare-reference.mjs <species> <out.jpg> [photo ...] [--style=realistic] [--port=<a free one>]
+//
+// Rows: the photos; the Style at three Seeds in summer; the same in winter (deciduous Species); every
+// Style at Seed 1. Prints height, crown width, trunk and crown base per Seed, to hold against the photo.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer as createSocket } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, resolve } from 'node:path';
+import { createServer } from 'vite';
+import { speciesPath } from './generate-species.mjs';
+import { startSpeciesRenderer, STYLES, SUMMER } from './species-renderer.mjs';
+
+const SEEDS = [1, 7, 42];
+const args = process.argv.slice(2);
+const options = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
+const [id, out, ...photos] = args.filter((a) => !a.startsWith('--'));
+if (!id || !out) throw new Error('Usage: node scripts/compare-reference.mjs <species> <out.jpg> [photo ...]');
+const style = options.style ?? 'realistic';
+const species = JSON.parse(readFileSync(speciesPath(id), 'utf8'));
+/** The middle of the leafless time; undefined for an evergreen. */
+const bare = species.season.leafCoverage.filter((k) => k.value === 0).map((k) => k.t);
+const winter = bare.length > 0 ? (bare[0] + bare.at(-1)) / 2 : undefined;
+
+/** A port nothing listens on, so several sheets can be made at once. */
+const freePort = () =>
+  new Promise((done, fail) => {
+    const socket = createSocket().once('error', fail);
+    socket.listen(0, () => {
+      const { port } = socket.address();
+      socket.close(() => done(port));
+    });
+  });
+
+/** Measures the generated tree at each Seed, in metres. */
+async function measure() {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+  try {
+    const { parseDefinition } = await vite.ssrLoadModule('/src/index.ts');
+    const { generatePlant } = await vite.ssrLoadModule('/src/generator/index.ts');
+    const { default: chosen } = await vite.ssrLoadModule(`/src/styles/${style}/index.ts`);
+    return SEEDS.map((seed) => {
+      const { skeleton, wood, leaves } = generatePlant(parseDefinition(chosen.apply(species)), seed);
+      const ys = [];
+      let reach = 0;
+      const p = leaves.positions;
+      for (let i = 0; i < p.length; i += 3) {
+        ys.push(p[i + 1]);
+        reach = Math.max(reach, Math.hypot(p[i], p[i + 2]));
+      }
+      ys.sort((a, b) => a - b);
+      const height = ys.at(-1);
+      const trunk = 2 * skeleton.branches[0].points[0].radius;
+      return {
+        seed,
+        height: height.toFixed(1),
+        'crown width': (2 * reach).toFixed(1),
+        'width / height': ((2 * reach) / height).toFixed(2),
+        'trunk width / height': (trunk / height).toFixed(3),
+        'crown base / height': (ys[Math.floor(ys.length * 0.02)] / height).toFixed(2),
+        triangles: (wood.indices.length + leaves.indices.length) / 3,
+      };
+    });
+  } finally {
+    await vite.close();
+  }
+}
+
+console.table(await measure());
+
+const dir = mkdtempSync(join(tmpdir(), 'compare-reference-'));
+const renderer = await startSpeciesRenderer({ port: Number(options.port ?? (await freePort())), size: 420 });
+try {
+  const row = async (items) => {
+    const cells = [];
+    for (const { label, ...shot } of items) {
+      const path = join(dir, `${shot.style}-${shot.seed}-${shot.season}.jpg`);
+      await renderer.render({ id, path, type: 'jpeg', quality: 88, ...shot });
+      cells.push({ label, path });
+    }
+    return cells;
+  };
+  const rows = [
+    photos.map((path, i) => ({ label: `photo ${i + 1}`, path })),
+    await row(SEEDS.map((seed) => ({ label: `${style}, Seed ${seed}`, style, seed, season: SUMMER }))),
+    winter === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `winter, Seed ${seed}`, style, seed, season: winter }))),
+    await row(STYLES.map((name) => ({ label: name, style: name, seed: 1, season: SUMMER }))),
+  ].filter((cells) => cells.length > 0);
+  const mime = (path) => `image/${extname(path).slice(1).replace('jpg', 'jpeg')}`;
+  const figure = ({ label, path }) => `<figure><img src="data:${mime(path)};base64,${readFileSync(path).toString('base64')}"><figcaption>${label}</figcaption></figure>`;
+  const page = await renderer.browser.newPage({ viewport: { width: 1600, height: 900 } });
+  await page.setContent(`<style>
+    body { margin: 0; background: #fff; font: 600 15px system-ui, sans-serif; } main { width: 1600px; }
+    section { display: flex; gap: 6px; } figure { margin: 0; flex: 0 1 auto; } figcaption { padding: 2px 4px 8px; }
+    img { display: block; max-width: 100%; height: auto; max-height: 520px; }
+  </style><main>${rows.map((cells) => `<section>${cells.map(figure).join('')}</section>`).join('')}</main>`);
+  await page.waitForFunction('[...document.images].every((image) => image.complete)');
+  const broken = await page.evaluate('[...document.images].filter((image) => image.naturalWidth === 0).length');
+  if (broken > 0) throw new Error(`${broken} photo(s) could not be shown: convert them to JPEG or PNG first`);
+  mkdirSync(dirname(resolve(out)), { recursive: true });
+  await page.locator('main').screenshot({ path: resolve(out), type: 'jpeg', quality: 86 });
+  console.log(resolve(out));
+} finally {
+  await renderer.close();
+  rmSync(dir, { recursive: true, force: true });
+}
