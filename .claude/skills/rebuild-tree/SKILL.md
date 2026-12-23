@@ -119,6 +119,7 @@ same count. The script's trunk width is that of one Stem.
 To change only the height, scale `trunk.length`, `trunk.radius`, `crownOutline.height`, `crownOutline.radius` and `foliage.size` together.
 A massive trunk that divides (olive): 4 `stems` with a small `spread` (4) and negative trunk `gravity` (-0.4) fuse below and bend out on top.
 Its whole width you measure in the sheet. The renders make leaves look yellower than `leafColor`: pick it a little greener than the photo.
+An open vase (peach): keep level 0's `lengthProfile` at 1 up to its last limb and drop it to 0.2 at `t` 1, so that only the leader is short.
 Roots look like spider legs under a trunk that became much thinner: shorten `roots.length` and raise `roots.radius`, within the tier.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet
