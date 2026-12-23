@@ -78,8 +78,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 
 1. **Bare structure** (winter row): trunk, where it divides, the limbs. Leaves can't hide a wrong skeleton.
 2. **Outline**: `crownOutline` (`strength` about 0.9). It makes branches 0.35 to 1.6 times as long, so get their own
-   `length` and `lengthProfile` near the shape first. Conifers have not used it before the first one you do: if
-   the level lengths alone give the cone, leave it out. Its `radius` is smaller than the photo's half width: leaves stick out
+   `length` and `lengthProfile` near the shape first. A regular cone needs none: the level lengths alone
+   give it (spruce). An irregular conifer does (pine). Its `radius` is smaller than the photo's half width: leaves stick out
    past the twigs (birch: 3.65 gave 4.3 m). `value` at the end of level 0's `lengthProfile` also sets the top of the
    trunk: higher is more pointed. A limb is cut where its straight line leaves the outline, often through the top: when a
    flat crown stays too narrow, make the limbs flatter (`angle`) rather than `radius` larger.
@@ -93,6 +93,7 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 
 A negative crown base or lowest leaf means leaves below the ground: aim the lowest limbs up (`angleProfile`).
 
+Before tuning, `grep -rn "<id>" test/species/*.test.ts` for limits on this Species (`conifers.test.ts` has several).
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
