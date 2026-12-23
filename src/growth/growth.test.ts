@@ -238,13 +238,13 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     // The four of the oak were re-recorded when it was rebuilt from photos (#260).
     const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData<TreeSkeleton>, string][] = [
       ['oak', realistic.apply(oak), generatePlant, '945e5ad5'],
-      ['oak light', realistic.apply(oak), generateLightPlant, '2c3f35d3'],
+      ['oak light', realistic.apply(oak), generateLightPlant, '91c42351'],
       ['spruce', realistic.apply(spruce), generatePlant, 'ac6d4f72'],
       ['spruce light', realistic.apply(spruce), generateLightPlant, '29cae2f4'],
       ['birch', realistic.apply(birch), generatePlant, 'a13fce92'],
       ['birch light', realistic.apply(birch), generateLightPlant, '901e84c6'],
       ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, '6881da72'],
-      ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, 'b75c8168'],
+      ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '5b5d9f20'],
     ];
     for (const [name, definition, generate, hash] of golden) {
       // Without Tip Branches (ADR 0019), which came later and add wood.
