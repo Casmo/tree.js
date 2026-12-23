@@ -855,6 +855,36 @@ const wrung = extendDefinition(stylized.broadleaf, {
 const tree = createPlant(wrung, { seed: 3 });
 ```
 
+A **Sweep** gives the trunk or a branch level long, smooth curves, as on a bonsai. It is part of a tree's shape: Low-poly,
+Stylized and Painterly, which draw a Species without its own Twist, draw its Sweep too
+([ADR 0045](adr/0045-a-sweep-is-drawn-in-every-style.md)). Both fields are optional; absent, nothing changes:
+
+| Field | Values | Absent | On |
+| --- | --- | --- | --- |
+| `sweep` | 0..1, how far it leans out at the widest point of a curve (1 = 70°) | 0: no Sweep | trunk, branch levels |
+| `sweeps` | integer 1..4, its Sweeps (how many curves) | 1 | trunk, branch levels |
+
+One Sweep is one long curve out to a side and about halfway back; with 2 or more, each curve goes to about the other side
+before that last way back, so the branch winds like a snake. The Seed picks the sides: any side for a Stem, sideways and
+a little up for a branch, so its foliage stays level. Bend, Gravity, the Stem lean and a Twist still apply on top. A Sweep adds Sections so its curves are smooth: at
+least 8 on a Stem and 5 on a branch, and 4 more for every further Sweep. On a Shrub the branch levels can Sweep; its Stems
+have their Fan and Arch instead. A Climber has no Sweep. The Tree Editor has Sweep and Sweeps in the trunk and
+branch level groups.
+
+```ts
+import { createPlant, type PlantDefinitionInput } from '@casmo/tree.js';
+
+const bonsai: PlantDefinitionInput = {
+  schemaVersion: 4,
+  habit: 'tree',
+  tree: {
+    trunk: { length: 4, radius: 0.3, taper: 0.35, bend: 0, sweep: 1 }, // one long curve
+    branches: [{ count: 3, start: 0.8, angle: 75, length: 0.8, bend: 0, sweep: 1, sweeps: 3 }], // limbs that snake
+  },
+};
+const tree = createPlant(bonsai, { seed: 42 });
+```
+
 A tree can grow several **Stems** from the ground: `tree: { trunk: { stems: 3, spread: 20 } }` stands three full
 trunks (each with the whole branch structure) in a small ring, leaning out about 20° from vertical (the
 Seed varies each lean). `tree.trunk.gravity` (−1..1) bends only the leader, the top third of each Stem: −1 makes

@@ -16,6 +16,8 @@
 - **`surfaceNormal`** in Shader Hooks: which way a leaf or puff itself faces, without Crown Normals. Snow Cover, Wetness and
   the whimsical rim light read it, so they still follow each leaf.
 - **Crown Outline** (`tree.crownOutline`, a Species' `crownOutline`): one shape the whole crown grows out to (ADR 0043).
+- **Sweep** (`sweep` and `sweeps` on `tree.trunk` and on a branch level, also in a Species): long, smooth curves, as on a bonsai,
+  drawn in every Style (ADR 0045). Off by default: no existing tree changes.
 - **Walnut** is redesigned from a photo with it: a broad dome on a short, thick trunk, with a low skirt, about 9.5 m tall
   instead of 7 m. A given Seed grows a different walnut than in 1.x.
 - **Leaf Palettes on seven Trees**: Maple, Beech, Oak, Red Oak, White Oak, Cherry and Pear come in four sets of leaf colours, one

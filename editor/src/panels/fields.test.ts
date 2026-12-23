@@ -40,7 +40,7 @@ const FULL_DEFINITION = parseDefinition({
   species: 'test-oak',
   tree: {
     ...DEFAULT_DEFINITION.tree,
-    trunk: { ...DEFAULT_DEFINITION.tree.trunk, stems: 3, spread: 20, gravity: -0.2, twist: 0.3, twists: 3, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.5, flare: 0.5, flareSections: 2 },
+    trunk: { ...DEFAULT_DEFINITION.tree.trunk, stems: 3, spread: 20, gravity: -0.2, twist: 0.3, twists: 3, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.5, sweep: 0.5, sweeps: 2, flare: 0.5, flareSections: 2 },
     branches: DEFAULT_DEFINITION.tree.branches.map((level) => ({
       ...level,
       twist: 0.3,
@@ -49,6 +49,8 @@ const FULL_DEFINITION = parseDefinition({
       spin: 'clockwise',
       twistCurve: 0.5,
       followTwist: true,
+      sweep: 0.5,
+      sweeps: 2,
       tipBranches: 2,
       lengthProfile: [{ t: 0, value: 1 }],
       angleProfile: [{ t: 0, value: 1 }],
@@ -142,6 +144,8 @@ describe('parameter panels', () => {
       'tree.trunk.twists': 2,
       'tree.trunk.spin': 'random',
       'tree.trunk.twistCurve': 0,
+      'tree.trunk.sweep': 0,
+      'tree.trunk.sweeps': 1,
       'tree.trunk.flare': 0,
       'tree.trunk.flareSections': 3,
       'leaves.type': '',

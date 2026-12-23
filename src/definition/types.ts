@@ -77,10 +77,32 @@ export interface TwistSettings {
 }
 
 /**
+ * The Sweep of a branch level or the trunk (GLOSSARY.md, ADR 0045): long, smooth curves, as on a bonsai. Unlike a
+ * Twist it is part of a Species' shape in every Style. Bend, Gravity and Twist still apply. With Sweep absent or 0
+ * nothing changes.
+ */
+export interface SweepSettings {
+  /**
+   * Sweep (0..1): how far each branch or Stem leans out of its course at the widest point of a curve; 1 = 70°. With
+   * Sweep > 0 it gets the Sections its curves need: at least 5 on a branch and 8 on a Stem, 4 more per
+   * further curve. Absent = 0 (none).
+   */
+  sweep?: number;
+  /**
+   * Sweeps (integer 1..4): how many curves it makes, each to about the other side, before it comes about halfway back:
+   * 1 is one long curve out and halfway back, 2 or more wind like a snake. Absent = 1.
+   */
+  sweeps?: number;
+}
+
+/** Most Sweeps a branch or Stem can make. */
+export const MAX_SWEEPS = 4;
+
+/**
  * Trunk parameters (branch level 0). A twisted Stem (an olive or juniper) keeps its base in place and
  * starting upright; Trunk gravity and the Stem lean still apply on top of its Twist.
  */
-export interface TrunkDefinition extends TwistSettings {
+export interface TrunkDefinition extends TwistSettings, SweepSettings {
   /** Trunk length at full Growth, metres (> 0). */
   length: number;
   /** Radius at the base, metres (> 0). */
@@ -127,7 +149,7 @@ export interface TrunkDefinition extends TwistSettings {
  * One level of branching. `branches[0]` grows from the trunk, `branches[1]` from the
  * level-1 branches, and so on (at most {@link MAX_BRANCH_LEVELS} levels).
  */
-export interface BranchLevelDefinition extends TwistSettings {
+export interface BranchLevelDefinition extends TwistSettings, SweepSettings {
   /** Side branches per parent branch (integer >= 0); the level's Tip Branches come on top of these. */
   count: number;
   /**
