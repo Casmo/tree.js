@@ -81,9 +81,9 @@ export function lightDefinition<D extends BranchingDefinition>(definition: D, ov
   return extendDefinition(derived, override) as D;
 }
 
-/** The Stems and branches of a Tree or a Shrub, before Sculpts. */
-function growBranches(definition: BranchingDefinition, random: Random): SkeletonBranch[] {
-  return definition.habit === 'tree' ? growStemsAndBranches(definition, random) : growShrubBranches(definition, random);
+/** The Stems and branches of a Tree or a Shrub, before Sculpts, fitted to a Crown Outline as those of `full` are. */
+function growBranches(definition: BranchingDefinition, random: Random, full = definition): SkeletonBranch[] {
+  return definition.habit === 'tree' ? growStemsAndBranches(definition, random, stemsOf(full).branches) : growShrubBranches(definition, random);
 }
 
 /** `definition` with `stems` merged into its Stems (a Tree's trunk) and `branches` as its branch levels. */
@@ -158,7 +158,7 @@ export function generateLightPlant<D extends BranchingDefinition>(definition: D,
   // The Light skeleton: the Light shape grown on the Full sections.
   const shape = withSections(light, definition);
   const sculpts = sculptsFor(shape, seed);
-  const branches = sculptBranches(growBranches(shape, random), sculpts);
+  const branches = sculptBranches(growBranches(shape, random, definition), sculpts);
   const leaves = sculptLeaves(placeLeaves(light, branches, lightLevels, random.fork('leaves')), sculpts, seed).filter((leaf) => leafy.has(leaf.branch));
   const roots =
     light.habit === 'tree'

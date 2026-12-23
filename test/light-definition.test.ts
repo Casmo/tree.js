@@ -107,6 +107,8 @@ describe('generateLightPlant', () => {
   it.each([
     ['oak', oak],
     ['douglas fir', fir],
+    // Its Crown Outline leaves room for the level the Light tree drops (ADR 0043).
+    ['walnut', stylized.apply(collection.walnut)],
   ])('%s: every surviving branch starts where it does in the Full tree; only the deepest level is gone', (_, definition) => {
     const full = generatePlant(definition, 11).skeleton.branches;
     const light = generateLightPlant(definition, 11).skeleton.branches;
