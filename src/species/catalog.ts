@@ -75,7 +75,7 @@ export const boxwood = boxwoodData as Extract<SpeciesDefinition, { habit: 'shrub
 /** Cedar, Cedrus libani (conifer). The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches. */
 export const cedar = cedarData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Cherry, Prunus avium (broadleaf). A wild cherry with clouds of white blossom in spring and glossy dark red cherries in early summer. Its leaves turn orange and red in autumn. */
+/** Cherry, Prunus avium (broadleaf). A wide, domed tree whose outer branches hang. White blossom covers it in spring before the leaves appear, and glossy dark red cherries follow in early summer. Its leaves turn orange and red in autumn. */
 export const cherry = cherryData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with a full, broadly conical crown on a short trunk of deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
