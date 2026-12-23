@@ -16,7 +16,7 @@ import {
   MAX_INNER_GLOW,
   SHADINGS,
   SPINS,
-  MAX_TIP_BRANCHES,
+  MAX_SWEEPS, MAX_TIP_BRANCHES,
   TWIST_STYLES,
   TWINING_HANDS,
   TWINING_TYPES,
@@ -64,6 +64,7 @@ const optionalNum = (path: string, label: string, min: number, max: number, step
 });
 
 /** The hint on Twist fields that only apply to a Corkscrew (they are never hidden or disabled). */
+const SWEEP_HINT = 'Long, smooth curves in every Style';
 const CORKSCREW_ONLY = 'Corkscrew only';
 /** What the Twist style and Spin drop-downs show for each choice. */
 const TWIST_STYLE_LABELS = { snake: 'Snake', corkscrew: 'Corkscrew' } as const;
@@ -96,6 +97,8 @@ export const PARAMETER_GROUPS: FieldGroup[] = [
       optionalNum('tree.trunk.twists', 'Twists', 1, 8, 1, 2),
       { kind: 'choice', path: 'tree.trunk.spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
       { ...optionalNum('tree.trunk.twistCurve', 'Twist curve', 0, 1, 0.01, 0), hint: CORKSCREW_ONLY },
+      { ...optionalNum('tree.trunk.sweep', 'Sweep', 0, 1, 0.01, 0), hint: SWEEP_HINT },
+      optionalNum('tree.trunk.sweeps', 'Sweeps', 1, MAX_SWEEPS, 1, 1),
       optionalNum('tree.trunk.flare', 'Root Flare', 0, 1, 0.01, 0),
       optionalNum('tree.trunk.flareSections', 'Root Flare sections', 1, 8, 1, 3),
     ],
@@ -363,6 +366,8 @@ const LEVEL_FIELDS: Field[] = [
   { kind: 'choice', path: 'spin', label: 'Spin', options: SPINS, labels: SPIN_LABELS, absent: 'random', hint: CORKSCREW_ONLY },
   { kind: 'number', path: 'twistCurve', label: 'Twist curve', min: 0, max: 1, step: 0.01, absent: 0, hint: CORKSCREW_ONLY },
   { kind: 'toggle', path: 'followTwist', label: 'Follow twist', absent: false, hint: CORKSCREW_ONLY },
+  { kind: 'number', path: 'sweep', label: 'Sweep', min: 0, max: 1, step: 0.01, absent: 0, hint: SWEEP_HINT },
+  { kind: 'number', path: 'sweeps', label: 'Sweeps', min: 1, max: MAX_SWEEPS, step: 1, absent: 1 },
 ];
 
 /** Crown Shape curve flat at 1 (what an absent curve means). */
