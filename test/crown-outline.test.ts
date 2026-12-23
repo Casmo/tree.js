@@ -6,7 +6,8 @@ import { oak, walnut } from '../src/species';
 import { sampleTrack } from '../src/season/profile';
 import lowPoly from '../src/styles/low-poly';
 
-const plain = parseDefinition(lowPoly.apply(oak)) as TreeDefinition;
+/** The oak without the Crown Outline it has of its own. */
+const plain = parseDefinition(lowPoly.apply({ ...oak, crownOutline: undefined })) as TreeDefinition;
 const OUTLINE = { ...DEFAULT_CROWN_OUTLINE, height: 8, radius: 4 };
 const outlined = (strength = 1) => extendDefinition(plain, { tree: { crownOutline: { ...OUTLINE, strength } } }) as TreeDefinition;
 const grow = (definition: TreeDefinition, seed: number) => generatePlant(definition, seed);
