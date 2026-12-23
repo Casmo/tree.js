@@ -94,13 +94,14 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 
 A negative crown base or lowest leaf means leaves below the ground: aim the lowest limbs up (`angleProfile`).
 
-Before tuning, `grep -rn "<id>" test/species/*.test.ts` for limits on this Species (`conifers.test.ts` has several).
+Before tuning, `grep -rn "<id>" test src --include=*.test.ts` for limits on this Species (`conifers.test.ts` has several).
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`, which measures the low-poly branches, 1 to 1.5 m lower than the sheet), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
-and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6 (the triangles jump at
+and whimsical has no leaves below 0.25. A conifer also needs a minimum leaf
+area for its height (`distinct.test.ts`). Conifers have finer steps: 14, 8 and 6 (the triangles jump at
 0.179 in low-poly and 0.188 in stylized); low-poly and whimsical are their tightest budgets. Painterly may cost at most 1.3 times
 stylized. The other budgets leave out Tip Branches, so more limbs with fewer side branches give more leafy twigs for the
 same count. The script's trunk width is that of one Stem.
