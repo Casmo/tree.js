@@ -7,39 +7,65 @@
   "description": "A tropical hardwood from South and Southeast Asia with a tall trunk and very large, broad leaves. Its durable, golden-brown timber is prized for ships and furniture.",
   "form": "broadleaf",
   "trunk": {
-    "length": 7.5,
-    "radius": 0.4,
-    "taper": 0.36,
+    "length": 7.8,
+    "radius": 0.26,
+    "taper": 0.32,
     "lengthVariation": 0.1,
-    "bend": 0.08,
-    "flare": 0.8,
+    "bend": 0.06,
+    "flare": 0.6,
     "twist": 0.22,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.07,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.42,
-      "bend": 0.12,
-      "gravity": 0.1,
+      "bend": 0.08,
+      "gravity": 0.02,
       "lengthProfile": [
         {
-          "t": 0.62,
-          "value": 1.0
+          "t": 0.35,
+          "value": 0.95
         },
         {
-          "t": 1.0,
-          "value": 0.55
+          "t": 0.6,
+          "value": 0.95
+        },
+        {
+          "t": 0.8,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.6
         }
       ],
-      "count": 7,
-      "start": 0.62,
-      "end": 0.96,
-      "angle": 50,
-      "length": 0.4,
-      "radius": 0.6,
+      "angleProfile": [
+        {
+          "t": 0.35,
+          "value": 0.55
+        },
+        {
+          "t": 0.55,
+          "value": 0.74
+        },
+        {
+          "t": 0.75,
+          "value": 0.88
+        },
+        {
+          "t": 1,
+          "value": 0.7
+        }
+      ],
+      "count": 15,
+      "start": 0.35,
+      "end": 0.97,
+      "angle": 56,
+      "length": 0.55,
+      "radius": 0.55,
       "twist": 0.32,
       "twists": 2
     },
@@ -49,28 +75,67 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.12,
-      "gravity": 0.15,
-      "count": 4,
-      "start": 0.35,
+      "gravity": -0.08,
+      "count": 3,
+      "start": 0.5,
       "end": 1,
-      "angle": 45,
-      "length": 0.6,
+      "angle": 42,
+      "length": 0.45,
       "radius": 0.6,
       "twist": 0.2,
       "twists": 2
     }
   ],
+  "crownOutline": {
+    "height": 10.2,
+    "radius": 3.15,
+    "profile": [
+      {
+        "t": 0.24,
+        "value": 0
+      },
+      {
+        "t": 0.31,
+        "value": 0.5
+      },
+      {
+        "t": 0.4,
+        "value": 0.88
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 0.65,
+        "value": 1
+      },
+      {
+        "t": 0.8,
+        "value": 1
+      },
+      {
+        "t": 0.92,
+        "value": 0.92
+      },
+      {
+        "t": 1,
+        "value": 0.55
+      }
+    ],
+    "strength": 0.95
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.3,
-    "size": 1.25,
+    "density": 0.5,
+    "size": 1.1,
     "sizeVariation": 0.25,
     "start": 0.3,
-    "angle": 60
+    "angle": 50
   },
   "bark": {
-    "type": "fibrous",
-    "color": "#a39886"
+    "type": "furrowed",
+    "color": "#c2b096"
   },
   "flowers": {
     "type": "spike",
@@ -94,11 +159,11 @@
       },
       {
         "t": 0.15,
-        "value": "#4c7a2e"
+        "value": "#5f8032"
       },
       {
         "t": 0.6,
-        "value": "#4c7a2e"
+        "value": "#5f8032"
       },
       {
         "t": 0.7,
