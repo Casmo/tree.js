@@ -49,7 +49,7 @@ Write down, before changing anything (fractions of the tree's height):
 | Closed crown, or separate leaf masses with sky between | `foliage.density`, `size`, `branches[].count` |
 | Season of the photo, from the leaves, flowers and ground | which keyframes its colours belong to |
 | Leaf colour in that Season | `season.leafColor` at those keyframes, and the same ones in `season.leafPalettes` |
-| Bark colour, on a part in open shade | `bark.color`; `bark.type` too when its realistic texture has the wrong hue (say so in the PR) |
+| Bark colour, on a part in open shade | `bark.color`; `bark.type` too (furrowed, smooth, papery, fibrous, plated) when its realistic texture has the wrong hue, as fibrous turns every colour dark red (say so in the PR). Low-poly and stylized show `bark.color` as it is: judge it there first |
 
 A photo from below makes the crown look lower and wider than it is. When a photo cuts off the crown, estimate its width and say so. One photo is one individual: take the shape that is
 typical of the Species and leave out accidents such as a broken limb. Where several photos differ, aim between them; when
@@ -107,7 +107,7 @@ Before tuning, `grep -rn "<id>" test src --include=*.test.ts` for limits on this
 Some limits don't name the Species: `habits.test.ts` wants olive and juniper to have the most trunk `twist`, so keep others below 0.5.
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`, which measures the low-poly branches, 1 to 1.5 m lower than the sheet), which takes seconds:
-`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
+`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|recognisable|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
 and whimsical has no leaves below 0.25. A conifer also needs a minimum leaf
@@ -161,6 +161,7 @@ Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/
 Run the e2e specs that draw this Species (`grep -liwE "<id>|<name>" e2e/*.spec.ts`), after the four builds of `ci.yml`
 have finished (running builds break them), with their full paths (`e2e/<name>.spec.ts`: a filter matches your folder's name too):
 `E2E_PORT=<a free port> env -u DISPLAY npx playwright test <specs> --workers=3 --update-snapshots=changed`. Look at each renewed screenshot.
+A Species in `FEATURED` also needs `e2e/site.spec.ts`, whatever other specs name it.
 If no spec names the Species, run `species`, `catalogue` and `species-page`; and `site` for a Species
 in `FEATURED` (`site/src/home-content.ts`).
 Run a test that timed out again on its own before you call it a failure.
@@ -176,6 +177,7 @@ git checkout -- docs/species/contact-sheet.jpg docs/species/README.md
 ```
 
 If `test/species/gallery.test.ts` then fails on the page (the tree's traits changed), keep `docs/species/README.md`.
+`git checkout` of the compare script brings back the committed one: fetch the newer one again before the next sheet, if you use one.
 
 Commit, push, and open a PR to `main` titled `<Name>: rebuilt from a photo`, with:
 
