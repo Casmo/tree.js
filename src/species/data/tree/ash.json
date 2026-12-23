@@ -7,11 +7,11 @@
   "description": "A tall, airy broadleaf of European woodland with long compound leaves made of paired leaflets. Its light crown lets plenty of sunlight through.",
   "form": "broadleaf",
   "trunk": {
-    "length": 7.6,
-    "radius": 0.41,
+    "length": 11.3,
+    "radius": 0.46,
     "taper": 0.35,
     "lengthVariation": 0.1,
-    "bend": 0.14,
+    "bend": 0.11,
     "flare": 0.4,
     "twist": 0.22,
     "twists": 2
@@ -26,15 +26,15 @@
       "gravity": 0.06,
       "lengthProfile": [
         {
-          "t": 0.36,
+          "t": 0.57,
           "value": 0.9
         },
         {
-          "t": 0.5,
+          "t": 0.664,
           "value": 1
         },
         {
-          "t": 0.75,
+          "t": 0.832,
           "value": 0.9
         },
         {
@@ -44,11 +44,11 @@
       ],
       "angleProfile": [
         {
-          "t": 0.36,
+          "t": 0.57,
           "value": 0.94
         },
         {
-          "t": 0.6,
+          "t": 0.731,
           "value": 0.92
         },
         {
@@ -57,10 +57,10 @@
         }
       ],
       "count": 11,
-      "start": 0.36,
-      "end": 0.95,
+      "start": 0.57,
+      "end": 0.966,
       "angle": 55,
-      "length": 0.72,
+      "length": 0.484,
       "radius": 0.6,
       "twist": 0.32,
       "twists": 2
@@ -97,39 +97,39 @@
     }
   ],
   "crownOutline": {
-    "height": 11.9,
-    "radius": 5.8,
+    "height": 15.6,
+    "radius": 6.2,
     "profile": [
       {
-        "t": 0.18,
+        "t": 0.374,
         "value": 0
       },
       {
-        "t": 0.25,
+        "t": 0.428,
         "value": 0.42
       },
       {
-        "t": 0.34,
+        "t": 0.497,
         "value": 0.8
       },
       {
-        "t": 0.45,
+        "t": 0.58,
         "value": 0.98
       },
       {
-        "t": 0.58,
+        "t": 0.68,
         "value": 1
       },
       {
-        "t": 0.72,
+        "t": 0.786,
         "value": 0.9
       },
       {
-        "t": 0.85,
+        "t": 0.886,
         "value": 0.66
       },
       {
-        "t": 0.94,
+        "t": 0.954,
         "value": 0.38
       },
       {
