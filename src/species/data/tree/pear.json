@@ -153,8 +153,8 @@
   },
   "flowers": {
     "type": "blossom",
-    "count": 4,
-    "size": 0.3,
+    "count": 2,
+    "size": 0.4,
     "sizeVariation": 0.25
   },
   "fruit": {
