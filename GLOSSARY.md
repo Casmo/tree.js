@@ -209,7 +209,7 @@ How far a Climber's clinging leaves tilt up and away from the Host instead of ly
 _Avoid_: Leaf tilt, leaf angle
 
 **Stem**:
-One of the trunks a tree grows from the ground; most trees have a single Stem, a juniper or an olive may have several. A Shrub grows many thin Stems from a clump, with no Root Flare or Roots.
+One of the trunks a tree grows from the ground; most trees have a single Stem, a cedar or an olive may have several. A Shrub grows many thin Stems from a clump, with no Root Flare or Roots.
 _Avoid_: Trunk copy, multi-trunk, cane
 
 **Root Flare**:
