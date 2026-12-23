@@ -119,6 +119,8 @@ same count. The script's trunk width is that of one Stem.
 To change only the height, scale `trunk.length`, `trunk.radius`, `crownOutline.height`, `crownOutline.radius` and `foliage.size` together.
 A massive trunk that divides (olive): 4 `stems` with a small `spread` (4) and negative trunk `gravity` (-0.4) fuse below and bend out on top.
 Its whole width you measure in the sheet. The renders make leaves look yellower than `leafColor`: pick it a little greener than the photo.
+A leaning trunk (juniper): one Stem with a `spread` of about 33 leans, `gravity` 0.5 turns its top upright again; start the limbs near that bend.
+Its outline is centred on the foot, so give it a much larger radius and let it only cap the height.
 An open vase (peach): keep level 0's `lengthProfile` at 1 up to its last limb and drop it to 0.2 at `t` 1, so that only the leader is short.
 A narrow, shaggy column (redwood) needs no outline: very short limbs, a flat `lengthProfile`, `lengthVariation` 0.3, and many limbs with 2 side
 branches each so that the leaves can be small; leaf size sets much of a narrow crown's width.
@@ -149,7 +151,7 @@ git status --short                    # only this Species' snapshots may have ch
 Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npm run typecheck`, `npm run lint`.
 
 - When a check depends on a tree in another open PR, run it with that PR's JSON in place, restore it, and give the merge order in the PR.
-  Run `distinct.test.ts` both ways, with `main`'s trees and with those of the open PRs. If a PR changes a test's rule, use its test file too.
+  Run `distinct.test.ts` and `test/styles/target-height.test.ts` both ways, with `main`'s trees and with those of the open PRs. If a PR changes a test's rule, use its test file too.
 - **distinct.test.ts**: the tree is too much like another one, or breaks a known difference (the three oaks, redwood
   and sequoia, spruce, Douglas fir and hemlock). Change this tree so the difference shows. When the photo contradicts the
   test, keep the photo's shape, leave the test failing and explain it in the PR: the owner decides. Never loosen a test.
