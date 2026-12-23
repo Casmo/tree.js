@@ -89,6 +89,10 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 4. **Colour**: the row of the photo's Season (autumn row for an autumn photo, `--season=0.1` adds one for spring), then every Leaf Palette.
 5. **Flowers and Fruit**, when the photo shows them or they are what people know the tree by: the sheet has a row of each. They
    have to show between the leaves in every Style. For Fruit, a low `hang` (about 0.35) keeps it out of the puff above it.
+   For blossom, `size` matters most: 0.04 m can't be seen, 0.3 m reads as a cluster and costs nothing extra. `variation.season`
+   shifts each Flower by up to 0.05: hold full bloom for about 0.08 of the year, and on a tree that flowers on bare wood start the
+   leaves after it. No test limits the triangles of Flowers, and they can cost more than the whole tree: stay near
+   what the Species had (the script prints them).
 6. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
    `--style=low-poly` shows three Seeds of another Style. Look at whimsical too: many limbs with large leaves melt into one
@@ -98,6 +102,7 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 A negative crown base or lowest leaf means leaves below the ground: aim the lowest limbs up (`angleProfile`).
 
 Before tuning, `grep -rn "<id>" test src --include=*.test.ts` for limits on this Species (`conifers.test.ts` has several).
+Some limits don't name the Species: `habits.test.ts` wants olive and juniper to have the most trunk `twist`, so keep others below 0.5.
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`, which measures the low-poly branches, 1 to 1.5 m lower than the sheet), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
@@ -110,6 +115,8 @@ stylized, which can limit `density` between those steps too (chestnut: 0.56 fits
 same count. The script's trunk width is that of one Stem.
 
 To change only the height, scale `trunk.length`, `trunk.radius`, `crownOutline.height`, `crownOutline.radius` and `foliage.size` together.
+A massive trunk that divides (olive): 4 `stems` with a small `spread` (4) and negative trunk `gravity` (-0.4) fuse below and bend out on top.
+Its whole width you measure in the sheet. The renders make leaves look yellower than `leafColor`: pick it a little greener than the photo.
 Roots look like spider legs under a trunk that became much thinner: shorten `roots.length` and raise `roots.radius`, within the tier.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet

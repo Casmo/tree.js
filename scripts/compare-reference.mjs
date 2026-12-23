@@ -82,7 +82,7 @@ async function measure() {
       throw new Error('No Seed below 1000 picks one of the Leaf Palettes');
     });
     const table = SEEDS.map((seed) => {
-      const { skeleton, wood, leaves, fruit } = generatePlant(parseDefinition(chosen.apply(species)), seed);
+      const { skeleton, wood, leaves, fruit, flowers } = generatePlant(parseDefinition(chosen.apply(species)), seed);
       const ys = [];
       const p = leaves.positions;
       for (let i = 1; i < p.length; i += 3) ys.push(p[i]);
@@ -99,6 +99,7 @@ async function measure() {
         'crown base / height': (ys[Math.floor(ys.length * 0.02)] / height).toFixed(2),
         'lowest leaf / height': (ys[0] / height).toFixed(2),
         triangles: (wood.indices.length + leaves.indices.length + fruit.indices.length) / 3,
+        'in Flowers': flowers.indices.length / 3,
         halfWidths: halfWidths.map((half) => (half / height).toFixed(2)),
       };
     });
