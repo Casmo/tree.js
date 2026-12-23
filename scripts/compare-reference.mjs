@@ -4,8 +4,8 @@
 //
 //   node scripts/compare-reference.mjs <species> <out.jpg> [photo ...] [--style=realistic] [--port=<a free one>]
 //
-// Rows: the photos; the Style at three Seeds in summer; the same in winter (deciduous Species); every
-// Style at Seed 1. Prints height, crown width, trunk and crown base per Seed, to hold against the photo.
+// Rows: the photos; the Style at three Seeds in summer; the same in autumn, on the last day of full leaf, and in
+// winter (deciduous Species); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk and crown base per Seed, to hold against the photo.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createSocket } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -21,9 +21,13 @@ const [id, out, ...photos] = args.filter((a) => !a.startsWith('--'));
 if (!id || !out) throw new Error('Usage: node scripts/compare-reference.mjs <species> <out.jpg> [photo ...]');
 const style = options.style ?? 'realistic';
 const species = JSON.parse(readFileSync(speciesPath(id), 'utf8'));
-/** The middle of the leafless time; undefined for an evergreen. */
-const bare = species.season.leafCoverage.filter((k) => k.value === 0).map((k) => k.t);
-const winter = bare.length > 0 ? (bare[0] + bare.at(-1)) / 2 : undefined;
+const coverage = species.season.leafCoverage;
+const deciduous = coverage.some((k) => k.value === 0);
+/** The last day of full leaf (coloured, not yet falling), as the gallery's autumn shot; undefined for an evergreen. */
+const autumn = deciduous ? coverage.filter((k) => k.value >= 1).at(-1).t : undefined;
+/** The middle of the leafless time after it (to the year's end when the leaves come back in spring); undefined for an evergreen. */
+const bare = coverage.filter((k) => k.value === 0 && k.t > autumn).map((k) => k.t);
+const winter = bare.length > 0 ? (bare[0] + (bare.length > 1 ? bare.at(-1) : 1)) / 2 : undefined;
 
 /** A port nothing listens on, so several sheets can be made at once. */
 const freePort = () =>
@@ -35,14 +39,20 @@ const freePort = () =>
     });
   });
 
-/** Measures the generated tree at each Seed, in metres. */
+/** Measures the generated tree at each Seed, in metres, and finds the first Seed of each Leaf Palette. */
 async function measure() {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
   try {
     const { parseDefinition } = await vite.ssrLoadModule('/src/index.ts');
     const { generatePlant } = await vite.ssrLoadModule('/src/generator/index.ts');
     const { default: chosen } = await vite.ssrLoadModule(`/src/styles/${style}/index.ts`);
-    return SEEDS.map((seed) => {
+    const { pickLeafPalette } = await vite.ssrLoadModule('/src/season/index.ts');
+    const palettes = species.season.leafPalettes ?? [];
+    const paletteSeeds = palettes.map((palette) => {
+      for (let seed = 1; seed < 1000; seed++) if (pickLeafPalette(species, seed) === palette) return seed;
+      throw new Error('No Seed below 1000 picks one of the Leaf Palettes');
+    });
+    const table = SEEDS.map((seed) => {
       const { skeleton, wood, leaves } = generatePlant(parseDefinition(chosen.apply(species)), seed);
       const ys = [];
       let reach = 0;
@@ -64,12 +74,14 @@ async function measure() {
         triangles: (wood.indices.length + leaves.indices.length) / 3,
       };
     });
+    return { table, paletteSeeds };
   } finally {
     await vite.close();
   }
 }
 
-console.table(await measure());
+const { table, paletteSeeds } = await measure();
+console.table(table);
 
 const dir = mkdtempSync(join(tmpdir(), 'compare-reference-'));
 const renderer = await startSpeciesRenderer({ port: Number(options.port ?? (await freePort())), size: 420 });
@@ -86,6 +98,8 @@ try {
   const rows = [
     photos.map((path, i) => ({ label: `photo ${i + 1}`, path })),
     await row(SEEDS.map((seed) => ({ label: `${style}, Seed ${seed}`, style, seed, season: SUMMER }))),
+    autumn === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `autumn, Seed ${seed}`, style, seed, season: autumn }))),
+    await row(paletteSeeds.flatMap((seed, i) => [autumn, SUMMER].filter((s) => s !== undefined).map((season) => ({ label: `palette ${i + 1}, ${season === SUMMER ? 'summer' : 'autumn'}, Seed ${seed}`, style, seed, season })))),
     winter === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `winter, Seed ${seed}`, style, seed, season: winter }))),
     await row(STYLES.map((name) => ({ label: name, style: name, seed: 1, season: SUMMER }))),
   ].filter((cells) => cells.length > 0);

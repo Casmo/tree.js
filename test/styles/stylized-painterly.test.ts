@@ -87,9 +87,9 @@ describe('stylized-painterly Style: the painted look', () => {
     expect(definition.materials.bark).toEqual(reference.materials.bark);
     expect(definition.materials.bark.map).toMatch(/^painterly\//);
     expect(definition.leaves).toEqual(reference.leaves);
-    // The Species' own colours and Season: no Leaf Palettes, no Inner Glow.
+    // The Species' own colours and Season, Leaf Palettes included: no fantasy colours, no Inner Glow.
     expect(definition.season).toEqual(reference.season);
-    expect(definition.season.leafPalettes).toBeUndefined();
+    expect(definition.season.leafPalettes).toEqual(species.season.leafPalettes);
     expect(definition.materials.innerGlow).toBeUndefined();
   });
 

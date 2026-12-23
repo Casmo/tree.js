@@ -348,10 +348,12 @@ describe('Baked Tree: Material Features off', () => {
   // binary chunk (the geometry) was checked to be byte-identical.
   // Low-poly's and Stylized's leaves became smaller in 2.0: all three were re-recorded for that.
   // three's version in `asset.generator` is left out, so a new three release changes nothing here.
+  // The oak is drawn in its own leaf colours, without the Leaf Palettes it got in 2.0.
+  const oneColour = (species: typeof oak): typeof oak => ({ ...species, season: { ...species.season, leafPalettes: undefined } });
   const golden: [string, () => PlantDefinition, { seed: number; growth?: number; season?: number }, string][] = [
     ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, '05ebb152c9099a45e07f7eddd2ff19cb6a182988e45342475ccef4594eae130c'],
     ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '8698af76b6d2c5bc41f36e5b008870425c882f2d696c2164e498be3294d72032'],
-    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '47d1383763fc98353e451204c16dd28c8997ea6733761cb1e266e2ceb0b83c25'],
+    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oneColour(oak)), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '47d1383763fc98353e451204c16dd28c8997ea6733761cb1e266e2ceb0b83c25'],
   ];
   for (const [name, definition, options, hash] of golden) {
     it(`exports the same glTF as before (${name})`, async () => {

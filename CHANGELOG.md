@@ -18,6 +18,9 @@
 - **Crown Outline** (`tree.crownOutline`, a Species' `crownOutline`): one shape the whole crown grows out to (ADR 0043).
 - **Walnut** is redesigned from a photo with it: a broad dome on a short, thick trunk, with a low skirt, about 9.5 m tall
   instead of 7 m. A given Seed grows a different walnut than in 1.x.
+- **Leaf Palettes on seven Trees**: Maple, Beech, Oak, Red Oak, White Oak, Cherry and Pear come in four sets of leaf colours, one
+  per Seed, so a Forest of one Species turns gold, orange and red at once, and about one Beech in four is a copper beech.
+  Shapes don't change. `season.leafPalettes` in the Species data; remove it to draw every tree in `season.leafColor`.
 - The Tree Site shows 2.x; the 1.x site moves to `/v1/`.
 - Eight new Shrubs: Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood.
 

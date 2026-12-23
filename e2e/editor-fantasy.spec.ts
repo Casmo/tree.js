@@ -130,7 +130,7 @@ test('Inner Glow sliders show only for the enchanted shading and retune the tree
 });
 
 test('Leaf Palettes: add, edit keyframes and accent, remove, with the tree updating live; undo, reload and export keep them', async ({ page }) => {
-  await page.goto('/editor/?start=oak/realistic&seed=1');
+  await page.goto('/editor/?start=chestnut/realistic&seed=1'); // a Species without Leaf Palettes of its own
   const start = await waitForEditor(page);
   expect(start.state.definition.season).not.toHaveProperty('leafPalettes');
   expect(start.tree?.leafPalette).toBeNull();

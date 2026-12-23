@@ -47,11 +47,22 @@ Write down, before changing anything (fractions of the tree's height):
 | One leader to the top, or a trunk that divides? Where? | `trunk.length`, `branches[0].start`, `end`, `count` |
 | Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity`, `bend`, `twist` |
 | Closed crown, or separate leaf masses with sky between | `foliage.density`, `size`, `branches[].count` |
-| Leaf and bark colour | `season.leafColor` (summer), `bark.color`: only when clearly wrong; ignore the light of the photo |
+| Season of the photo, from the leaves, flowers and ground | which keyframes its colours belong to |
+| Leaf colour in that Season | `season.leafColor` at those keyframes, and the same ones in `season.leafPalettes` |
+| Bark colour, on a part in open shade | `bark.color` |
 
 A photo from below makes the crown look lower and wider than it is. One photo is one individual: take the shape that is
 typical of the Species and leave out accidents such as a broken limb. Real heights are often much larger than in this
 library: keep the Species' present height class unless the issue asks otherwise.
+
+**Colour.** Compare leaves in even light, neither in sun glare nor deep shadow, and discount the photo's cast: a low sun turns
+everything orange, an overcast sky blue. Bark or a grey road in the same light shows how strong the cast is.
+
+- A photo sets only its own Season. An autumn photo says nothing about the summer green; keep those keyframes.
+- **Leaf Palettes** (`season.leafPalettes`): the Seed picks one per tree. Where the Species has them, the first equals
+  `season.leafColor`; keep that so. Give the photo's colour to the palette nearest to it, or add one.
+- Add palettes to a Species without them only when real trees of it differ that much, such as maples from gold to crimson or
+  green and copper beech, and three or four at most. Most Species, and evergreens, need none.
 
 ### 3. Tune
 
@@ -61,15 +72,16 @@ Make a sheet of the present tree first, and keep it as "before":
 env -u DISPLAY node scripts/compare-reference.mjs <id> "$REFS/before.jpg" "$REFS"/[0-9]*
 ```
 
-It takes about 10 seconds, prints the same proportions as in step 2, and shows the photos, three Seeds in summer and in
-winter, and every Style. Then edit only `src/species/data/tree/<id>.json` and make new sheets until it fits, in this order:
+It takes about 15 seconds, prints the same proportions as in step 2, and shows the photos, three Seeds in summer,
+autumn and winter, every Leaf Palette, and every Style. Then edit only `src/species/data/tree/<id>.json` and make new sheets until it fits, in this order:
 
 1. **Bare structure** (winter row): trunk, where it divides, the limbs. Leaves can't hide a wrong skeleton.
 2. **Outline**: `crownOutline` (`strength` about 0.9). It makes branches 0.35 to 1.6 times as long, so get their own
    `length` and `lengthProfile` near the shape first. Conifers have not used it before the first one you do: if
    the level lengths alone give the cone, leave it out.
 3. **Leaves**: size and density, until as much sky and branch shows as in the photo.
-4. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
+4. **Colour**: the row of the photo's Season (autumn row for an autumn photo), then every Leaf Palette.
+5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show and that the outline survives.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet
@@ -118,7 +130,7 @@ Commit, push, and open a PR to `main` titled `<Name>: rebuilt from a photo`, wit
 - `Closes #<issue>`, and a link to the photo's comment. Not the photo.
 - Before and after for low-poly, stylized and realistic, as links to `docs/species/images/<id>-<style>.jpg` on
   raw.githubusercontent.com: at `main`'s commit for before, at the branch's commit for after.
-- The proportions: photo, before, after.
+- The proportions: photo, before, after; and which colours changed, for which Season.
 - What still differs from the photo, and any test that fails.
 
 Don't merge: the owner approves the look, and merging deploys the site. Then delete the photo folder: print its path first and give `rm -r` that literal path, not the variable.
