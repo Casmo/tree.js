@@ -26,7 +26,7 @@
       "gravity": 0.04,
       "lengthProfile": [
         {
-          "t": 0.38,
+          "t": 0.35,
           "value": 0.95
         },
         {
@@ -44,7 +44,7 @@
       ],
       "angleProfile": [
         {
-          "t": 0.38,
+          "t": 0.35,
           "value": 1.15
         },
         {
@@ -57,7 +57,7 @@
         }
       ],
       "count": 14,
-      "start": 0.4,
+      "start": 0.35,
       "end": 0.97,
       "angle": 46,
       "length": 0.42,
@@ -76,7 +76,7 @@
       "start": 0.38,
       "end": 1,
       "angle": 45,
-      "length": 0.55,
+      "length": 0.65,
       "radius": 0.6,
       "twist": 0.2,
       "twists": 2
