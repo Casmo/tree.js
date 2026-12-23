@@ -121,6 +121,7 @@ A massive trunk that divides (olive): 4 `stems` with a small `spread` (4) and ne
 Its whole width you measure in the sheet. The renders make leaves look yellower than `leafColor`: pick it a little greener than the photo.
 A leaning trunk (juniper): one Stem with a `spread` of about 33 leans, `gravity` 0.5 turns its top upright again; start the limbs near that bend.
 Its outline is centred on the foot, so give it a much larger radius and let it only cap the height.
+A giant, sloping trunk (sequoia): a large `radius` with `taper` near 0, `flare` at its tier's minimum and short Roots; a strong flare looks like a pedestal.
 An open vase (peach): keep level 0's `lengthProfile` at 1 up to its last limb and drop it to 0.2 at `t` 1, so that only the leader is short.
 A narrow, shaggy column (redwood) needs no outline: very short limbs, a flat `lengthProfile`, `lengthVariation` 0.3, and many limbs with 2 side
 branches each so that the leaves can be small; leaf size sets much of a narrow crown's width.
