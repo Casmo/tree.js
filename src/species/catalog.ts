@@ -126,7 +126,7 @@ export const lavender = lavenderData as Extract<SpeciesDefinition, { habit: 'shr
 /** Lilac, Syringa vulgaris (shrub). A tall, upright garden shrub with heart-shaped leaves, bare at the foot and full at the top. In late spring it carries upright, scented flower clusters in lilac, purple or white. */
 export const lilac = lilacData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
-/** Mahogany, Swietenia macrophylla (broadleaf). A tropical hardwood of Central and South America with a tall, straight trunk and a broad crown of compound leaves. Its woody, pear-shaped seed capsules split open to release winged seeds. */
+/** Mahogany, Swietenia macrophylla (broadleaf). A tropical hardwood of Central and South America with a broad, domed crown of compound leaves on a trunk that divides into rising limbs. Its woody, pear-shaped seed capsules split open to release winged seeds. */
 export const mahogany = mahoganyData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Maple, Acer saccharum (broadleaf). The sugar maple, with a dense, rounded crown of hand-shaped leaves. It is famous for its blazing autumn colours and for maple syrup. */
