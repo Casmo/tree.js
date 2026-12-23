@@ -7,20 +7,20 @@
   "description": "A low, slow-growing evergreen with scale-like and prickly foliage. On windy rocks it grows a gnarled, winding trunk under a flat crown. Its blue-black berry-like cones are used to flavour gin.",
   "form": "conifer",
   "trunk": {
-    "length": 3.85,
-    "radius": 0.29,
-    "taper": 0.5,
+    "length": 4,
+    "radius": 0.24,
+    "taper": 0.55,
     "lengthVariation": 0.02,
-    "bend": 0.8,
+    "bend": 0.55,
     "spread": 0,
     "gravity": 0,
     "flare": 0.25,
-    "twist": 0.95,
+    "twist": 1,
     "twists": 2
   },
   "crownOutline": {
-    "height": 3.95,
-    "radius": 4.3,
+    "height": 3.9,
+    "radius": 4.4,
     "profile": [
       {
         "t": 0,
@@ -52,7 +52,7 @@
       "lengthVariation": 0.15,
       "taper": 0.4,
       "bend": 0.15,
-      "gravity": 0.19,
+      "gravity": 0.12,
       "lengthProfile": [
         {
           "t": 0.68,
@@ -71,7 +71,7 @@
       "start": 0.68,
       "end": 1,
       "angle": 84,
-      "length": 0.95,
+      "length": 1.15,
       "radius": 0.55,
       "twist": 0.45,
       "twists": 2,
@@ -101,7 +101,7 @@
       "start": 0.5,
       "end": 1,
       "angle": 38,
-      "length": 0.15,
+      "length": 0.12,
       "radius": 0.55,
       "twist": 0.3,
       "twists": 2
@@ -112,7 +112,7 @@
       "lengthVariation": 0.1,
       "taper": 0.4,
       "bend": 0.05,
-      "gravity": 0.5,
+      "gravity": 0.4,
       "lengthProfile": [
         {
           "t": 0.5,
@@ -127,18 +127,18 @@
           "value": 0.3
         }
       ],
-      "count": 5,
+      "count": 4,
       "start": 0.5,
       "end": 1,
       "angle": 82,
-      "length": 1,
+      "length": 0.8,
       "radius": 0.6
     }
   ],
   "foliage": {
     "type": "scale",
-    "density": 0.187,
-    "size": 0.48,
+    "density": 0.19,
+    "size": 0.46,
     "sizeVariation": 0.25,
     "start": 0.2,
     "angle": 35
