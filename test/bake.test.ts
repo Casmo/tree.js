@@ -43,6 +43,7 @@ function glbHash(glb: ArrayBuffer) {
   const view = new DataView(glb);
   const jsonLength = view.getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, jsonLength))) as unknown;
+  delete (json as { asset: { generator?: string } }).asset.generator;
   const rounded = JSON.stringify(json, (_key, value: unknown) => (typeof value === 'number' ? Number(value.toPrecision(12)) : value));
   return createHash('sha256').update(rounded).update(new Uint8Array(glb, 20 + jsonLength)).digest('hex');
 }
@@ -337,10 +338,11 @@ describe('Baked Tree: Material Features off', () => {
   // no longer recolours leaves but is baked as Flowers (ADR 0026).
   // All three were re-recorded once for the Baked Plant extras (ADR 0033: root metadata, `plantPart`); their
   // binary chunk (the geometry) was checked to be byte-identical.
+  // three's version in `asset.generator` is left out, so a new three release changes nothing here.
   const golden: [string, () => PlantDefinition, { seed: number; growth?: number; season?: number }, string][] = [
-    ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, 'af254525f070f1fdb96b464143c20d85e8dd58cb9e73dd4603d2b9a304aaf408'],
-    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '0f83f916d268d0804879b5e332ecfbbce0959b76eb1af0fadf420afef0aa605d'],
-    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '49e63d2eb10b8f48fdbdeafdfd8a303b16863508e4c549daad52c3c216ea1907'],
+    ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, '0ea1d313889431d85e8d85f19f527581f18b358aed808cb3a7f5f1ee34ff066c'],
+    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '67d3abae1d24868626ed6352caaaa7c9906b098093961d97ca0b13f3999ae702'],
+    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '262f0629db294bcb25e19a1982cdb498bc0b91a2d088f3e75ba688ff3480028c'],
   ];
   for (const [name, definition, options, hash] of golden) {
     it(`exports the same glTF as before (${name})`, async () => {

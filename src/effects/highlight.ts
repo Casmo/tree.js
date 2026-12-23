@@ -93,7 +93,7 @@ export function livePlantHighlight(
     if (renderId === refreshed) return;
     refreshed = renderId;
     let n = 0;
-    const values = ids.array!; // typed as nullable since three r188; an array node always has it
+    const values = ids.array!; // typed as nullable; an array node always has it
     for (const entry of highlighted) {
       const id = idOfHighlighted(entry);
       if (id === undefined) continue;

@@ -301,7 +301,7 @@ describe('ambient occlusion (GTAO through the lighting context)', () => {
     expect(node).toBeInstanceOf(GTAONode);
     expect(node.radius.value).toBe(0.8);
     expect(node.scale.value).toBe(1.4);
-    expect(typeof (context.value as { getAO?: unknown }).getAO).toBe('function');
+    expect((context.value as { ao?: { isNode?: boolean } }).ao?.isNode).toBe(true);
     // Defaults for every option.
     expect(sceneAO(scene, camera).node.radius.value).toBeGreaterThan(0);
   });

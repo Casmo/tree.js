@@ -52,7 +52,7 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 npm install @casmo/tree.js three
 ```
 
-`three` r187 or newer. For React, also install `react` 19 and `@react-three/fiber` v9.
+`three` r188 or newer. For React, also install `react` 19 and `@react-three/fiber` v9.
 
 ### 2. Grow a tree
 

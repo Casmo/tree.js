@@ -62,7 +62,7 @@ our part is to work well with it. **Skip**: does not fit trees, or WebGPU.
 | --- | --- | --- |
 | Shadow Maps, PCF Soft Shadows | App | Plants cast and receive shadows; the filter is a renderer setting. |
 | Cascaded Shadow Maps, Cascade Blending | App | three ships `CSMShadowNode`, with a `fade` option for blending. Our part: an example and a test with Forests and `cull`. |
-| Virtual Shadow Maps | Skip | Not in three r187, and a renderer feature, not a tree feature. |
+| Virtual Shadow Maps | Skip | Not in three r188, and a renderer feature, not a tree feature. |
 | Baked GI, Lightmaps | Skip | A lightmap is wrong as soon as a tree grows, sways or drops its leaves. Structural Occlusion is the part that can be baked. |
 
 ### Surface detail
