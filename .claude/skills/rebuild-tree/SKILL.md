@@ -88,14 +88,18 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
    `--style=low-poly` shows three Seeds of another Style. Look at whimsical too: many limbs with large leaves melt into one
-   blob there; some trunk should show.
+   blob there; some trunk should show, unless
+   the tree is clothed to the ground.
+
+A negative crown base or lowest leaf means leaves below the ground: aim the lowest limbs up (`angleProfile`).
 
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about)|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
-and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6. Painterly may cost at most 1.3 times
+and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6 (the triangles jump at
+0.179 in low-poly and 0.188 in stylized); low-poly and whimsical are their tightest budgets. Painterly may cost at most 1.3 times
 stylized.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet
