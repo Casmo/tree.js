@@ -136,8 +136,8 @@
     "density": 0.32,
     "size": 0.25,
     "sizeVariation": 0.25,
-    "start": 0.25,
-    "angle": 50
+    "start": 0.6,
+    "angle": 36
   },
   "bark": {
     "type": "furrowed",
