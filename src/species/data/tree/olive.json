@@ -7,42 +7,42 @@
   "description": "An evergreen Mediterranean tree with silvery-green leaves and a gnarled, often multi-stemmed trunk. It can live for centuries and bears small olives in autumn.",
   "form": "broadleaf",
   "trunk": {
-    "length": 3.9,
-    "radius": 0.35,
-    "taper": 0.42,
-    "lengthVariation": 0.1,
-    "bend": 0.12,
-    "stems": 4,
-    "spread": 4,
-    "gravity": -0.4,
-    "flare": 0.55,
+    "length": 2.6,
+    "radius": 0.2,
+    "taper": 0.45,
+    "lengthVariation": 0.12,
+    "bend": 0.35,
+    "stems": 3,
+    "spread": 20,
+    "gravity": 0.1,
+    "flare": 0.4,
     "twist": 0.5,
     "twists": 2
   },
   "branches": [
     {
       "angleVariation": 0.15,
-      "spiral": 137.5,
+      "spiral": 100,
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.2,
-      "gravity": 0.2,
+      "gravity": 0.35,
       "angleProfile": [
         {
-          "t": 0.78,
-          "value": 0.75
+          "t": 0.92,
+          "value": 0.65
         },
         {
           "t": 1,
           "value": 1
         }
       ],
-      "count": 2,
-      "start": 0.8,
+      "count": 3,
+      "start": 0.92,
       "end": 1,
-      "angle": 54,
-      "length": 0.67,
-      "radius": 0.6,
+      "angle": 60,
+      "length": 1.25,
+      "radius": 0.8,
       "twist": 0.42,
       "twists": 2
     },
@@ -52,13 +52,13 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.25,
-      "gravity": 0.28,
+      "gravity": 0.3,
       "count": 3,
       "start": 0.45,
       "end": 1,
-      "angle": 45,
+      "angle": 56,
       "length": 0.55,
-      "radius": 0.6,
+      "radius": 0.65,
       "twist": 0.3,
       "twists": 2
     },
@@ -68,11 +68,11 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.2,
-      "gravity": 0.28,
+      "gravity": 0.15,
       "count": 2,
       "start": 0.35,
       "end": 1,
-      "angle": 45,
+      "angle": 50,
       "length": 0.5,
       "radius": 0.6,
       "twist": 0.2,
@@ -80,8 +80,8 @@
     }
   ],
   "crownOutline": {
-    "height": 6.1,
-    "radius": 4.4,
+    "height": 5.8,
+    "radius": 4.3,
     "profile": [
       {
         "t": 0.3,
@@ -100,16 +100,16 @@
         "value": 1
       },
       {
-        "t": 0.76,
+        "t": 0.72,
         "value": 1
       },
       {
-        "t": 0.87,
+        "t": 0.84,
         "value": 0.92
       },
       {
-        "t": 0.95,
-        "value": 0.65
+        "t": 0.94,
+        "value": 0.6
       },
       {
         "t": 1,
@@ -121,14 +121,14 @@
   "foliage": {
     "type": "broad",
     "density": 0.3,
-    "size": 0.33,
+    "size": 0.35,
     "sizeVariation": 0.25,
     "start": 0.2,
     "angle": 50
   },
   "bark": {
     "type": "furrowed",
-    "color": "#a09479"
+    "color": "#c2bdb0"
   },
   "flowers": {
     "type": "raceme",
@@ -145,11 +145,11 @@
   },
   "roots": {
     "count": 5,
-    "length": 0.25,
+    "length": 0.2,
     "lengthVariation": 0.3,
-    "radius": 0.35,
-    "angle": 12,
-    "bend": 0.35
+    "radius": 0.3,
+    "angle": 14,
+    "bend": 0.3
   },
   "season": {
     "leafColor": [
