@@ -43,12 +43,23 @@ describe('the conifer Species', () => {
     }
   });
 
-  it('cedar and juniper grow several Stems with scale leaves', async () => {
-    for (const id of ['cedar', 'juniper'] as const) {
-      const species = await load(id);
-      expect(species.trunk.stems, id).toBeGreaterThan(1);
-      expect(species.foliage.type).toBe('scale');
-      expect((await grow(id)).skeleton.branches.filter((b) => b.level === 0)).toHaveLength(species.trunk.stems!);
+  it('cedar grows several Stems with scale leaves', async () => {
+    const species = await load('cedar');
+    expect(species.trunk.stems).toBeGreaterThan(1);
+    expect(species.foliage.type).toBe('scale');
+    expect((await grow('cedar')).skeleton.branches.filter((b) => b.level === 0)).toHaveLength(species.trunk.stems!);
+  });
+
+  it('juniper has scale leaves on one trunk, which leans clearly for every Seed', async () => {
+    expect((await load('juniper')).foliage.type).toBe('scale');
+    for (const seed of [1, 7, 42]) {
+      const stems = (await grow('juniper', seed)).skeleton.branches.filter((b) => b.level === 0);
+      expect(stems).toHaveLength(1);
+      const { points } = stems[0]!;
+      const [foot, top] = [points[0]!.position, points[points.length - 1]!.position];
+      const lean = (Math.atan2(Math.hypot(top[0] - foot[0], top[2] - foot[2]), top[1] - foot[1]) * 180) / Math.PI;
+      expect(lean, `Seed ${seed}`).toBeGreaterThan(20);
+      expect(lean, `Seed ${seed}`).toBeLessThan(50);
     }
   });
 
