@@ -126,6 +126,30 @@ describe('a Species\' own Twist (its natural curves)', () => {
     }
   });
 
+  it('Low-poly, Stylized and Painterly halve the droop of twigs they draw in one Section; the others keep it (ADR 0044)', async () => {
+    const gravityOf = (definition: PlantDefinition) => (definition.habit === 'tree' ? definition.tree.branches.map((level) => level.gravity) : []);
+    // Spruce droops on both levels: its boughs have more Sections in these Styles, its twigs one.
+    const [boughs, twigs] = SPECIES_BY_NAME.spruce.branches.map((level) => level.gravity!);
+    expect(twigs).toBeLessThan(0);
+    for (const name of ['low-poly', 'stylized', 'painterly'] as const) expect(gravityOf(await apply(name, SPECIES_BY_NAME.spruce))).toEqual([boughs, twigs! / 2]);
+    expect(gravityOf(await apply('realistic', SPECIES_BY_NAME.spruce))).toEqual([boughs, twigs]);
+    // Twigs that reach up are left as they are.
+    expect(gravityOf(await apply('stylized', SPECIES_BY_NAME.maple))).toEqual(SPECIES_BY_NAME.maple.branches.map((level) => level.gravity));
+  });
+
+  it('re-styling brings the Species\' own droop back, and applying a Style twice does not halve it twice', async () => {
+    const gravityOf = (definition: PlantDefinition) => (definition.habit === 'tree' ? definition.tree.branches.map((level) => level.gravity) : []);
+    const own = SPECIES_BY_NAME.spruce.branches.map((level) => level.gravity);
+    const drawn = await apply('stylized', SPECIES_BY_NAME.spruce);
+    const [stylized, realistic] = [await loadStyle('stylized'), await loadStyle('realistic')];
+    expect(gravityOf(realistic.apply(drawn))).toEqual(own);
+    expect(gravityOf(stylized.apply(drawn))).toEqual(gravityOf(drawn));
+    expect(gravityOf(stylized.apply(realistic.apply(drawn)))).toEqual(gravityOf(drawn));
+    // More droop than a Style gives, set by hand, stays valid.
+    const heavy = stylized.apply(drawn, { tree: { branches: [{ gravity: -1 }, { gravity: -1 }] } } as never);
+    expect(gravityOf(realistic.apply(heavy))[1]).toBe(-1);
+  });
+
   it('olive and juniper are the gnarled ones: more Twist on the trunk than any other Species', () => {
     const trunkTwist = (id: string) => {
       const species = SPECIES_BY_NAME[id as keyof typeof SPECIES_BY_NAME];
