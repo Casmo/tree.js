@@ -40,9 +40,9 @@ Write down, before changing anything (fractions of the tree's height):
 
 | From the photo | Sets |
 | --- | --- |
-| Crown width / height | `crownOutline.radius` against `height` |
+| Crown width / height, from edge to edge | `crownOutline.radius` against `height` |
 | Outline: half width at 5 to 8 heights, bottom to top | `crownOutline.profile` (`t` = height 0..1, `value` = part of the radius) |
-| Where the crown starts | first `profile` point, `branches[0].start` |
+| Where the crown starts: the lowest hanging leaves, leaving out a stray twig | first `profile` point, `branches[0].start` |
 | Trunk width / height, how it narrows, flare at the foot | `trunk.radius`, `taper`, `flare`, `roots` |
 | One leader to the top, or a trunk that divides? Where? | `trunk.length`, `branches[0].start`, `end`, `count` |
 | Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity`, `bend`, `twist` |
@@ -52,8 +52,9 @@ Write down, before changing anything (fractions of the tree's height):
 | Bark colour, on a part in open shade | `bark.color` |
 
 A photo from below makes the crown look lower and wider than it is. One photo is one individual: take the shape that is
-typical of the Species and leave out accidents such as a broken limb. Real heights are often much larger than in this
-library: keep the Species' present height class unless the issue asks otherwise.
+typical of the Species and leave out accidents such as a broken limb. Where several photos differ, aim between them; when
+they show different kinds of tree, follow the first, unless the owner's text says otherwise. Real heights are often much
+larger than in this library: keep the Species' present height class unless the issue asks otherwise.
 
 **Colour.** Compare leaves in even light, neither in sun glare nor deep shadow, and discount the photo's cast: a low sun turns
 everything orange, an overcast sky blue. Bark or a grey road in the same light shows how strong the cast is.
@@ -72,23 +73,35 @@ Make a sheet of the present tree first, and keep it as "before":
 env -u DISPLAY node scripts/compare-reference.mjs <id> "$REFS/before.jpg" "$REFS"/[0-9]*
 ```
 
-It takes about 15 seconds, prints the same proportions as in step 2, and shows the photos, three Seeds in summer,
+It takes about 15 seconds, prints the same proportions and outline as in step 2, and shows the photos, three Seeds in summer,
 autumn and winter, every Leaf Palette, and every Style. Then edit only `src/species/data/tree/<id>.json` and make new sheets until it fits, in this order:
 
 1. **Bare structure** (winter row): trunk, where it divides, the limbs. Leaves can't hide a wrong skeleton.
 2. **Outline**: `crownOutline` (`strength` about 0.9). It makes branches 0.35 to 1.6 times as long, so get their own
    `length` and `lengthProfile` near the shape first. Conifers have not used it before the first one you do: if
-   the level lengths alone give the cone, leave it out.
+   the level lengths alone give the cone, leave it out. Its `radius` is smaller than the photo's half width: leaves stick out
+   past the twigs (birch: 3.65 gave 4.3 m). `value` at the end of level 0's `lengthProfile` also sets the top of the
+   trunk: higher is more pointed.
 3. **Leaves**: size and density, until as much sky and branch shows as in the photo.
 4. **Colour**: the row of the photo's Season (autumn row for an autumn photo), then every Leaf Palette.
 5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
-   branches show and that the outline survives.
+   branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
+   `--style=low-poly` shows three Seeds of another Style.
+
+After each round that changes `branches` or `foliage`, check the triangle budgets, which takes seconds:
+`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about)"`. Each Style draws
+round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
+and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
+and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6. Painterly may cost at most 1.3 times
+stylized.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet
 yourself each time, and judge the worst of the three Seeds.
 
-Stop when: the proportions of all three Seeds are within about 10% of the photo's, the outline reads the same, and another
-round changes nothing you can see. After about 12 rounds, stop anyway and say in the PR what still differs.
+Bark: the realistic texture darkens `bark.color`, so a white trunk stays greyish there. Note it in the PR.
+
+Stop when: crown and trunk width of all three Seeds are within about 10% of the photo's, the crown base within about 0.05
+of the height, the outline reads the same, and another round changes nothing you can see. After about 12 rounds, stop anyway and say in the PR what still differs.
 
 Don't change Styles, the generator or other Species. If the shape can't be made with the present settings, get as close
 as you can and describe the missing setting in the PR.
@@ -107,11 +120,13 @@ Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/
   and sequoia, spruce, Douglas fir and hemlock). Change this tree so the difference shows. When the photo contradicts the
   test, keep the photo's shape, leave the test failing and explain it in the PR: the owner decides. Never loosen a test.
 - **collection.test.ts**, triangle budget: fewer branches or a lower `foliage.density` with a larger `size`.
-- **Hashes or snapshots of other files** (mostly for oak, which many tests use): renew them only when the test's subject
-  is unchanged and just the tree differs, and list them in the PR.
+- **Hashes or snapshots of other files** (mostly for oak, which many tests use, and birch and spruce in
+  `src/growth/growth.test.ts`; a test stops at its first wrong hash, so there can be more): renew them only when
+  the test's subject is unchanged and just the tree differs, and list them in the PR.
 
 Run the e2e specs that draw this Species (`grep -lwE "<id>" e2e/*.spec.ts`), after the four builds of `ci.yml`:
 `E2E_PORT=<a free port> env -u DISPLAY npx playwright test <specs> --workers=3 --update-snapshots=changed`. Look at each renewed screenshot.
+Run a test that timed out again on its own before you call it a failure.
 In CI the e2e step fails on GitHub's runners whatever the change; the steps before it have to pass.
 
 ### 5. Open the PR

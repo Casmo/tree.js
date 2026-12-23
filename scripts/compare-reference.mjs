@@ -5,7 +5,8 @@
 //   node scripts/compare-reference.mjs <species> <out.jpg> [photo ...] [--style=realistic] [--port=<a free one>]
 //
 // Rows: the photos; the Style at three Seeds in summer; the same in autumn, on the last day of full leaf, and in
-// winter (deciduous Species); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk and crown base per Seed, to hold against the photo.
+// winter (deciduous Species); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk, crown base and
+// outline per Seed, to hold against the photo: widths from edge to edge, as a photo shows them, averaged over 8 sides.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createSocket } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -15,6 +16,9 @@ import { speciesPath } from './generate-species.mjs';
 import { startSpeciesRenderer, STYLES, SUMMER } from './species-renderer.mjs';
 
 const SEEDS = [1, 7, 42];
+/** Sides the crown is measured from, and the height bands of its outline. */
+const SIDES = 8;
+const BANDS = 10;
 const args = process.argv.slice(2);
 const options = Object.fromEntries(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=')));
 const [id, out, ...photos] = args.filter((a) => !a.startsWith('--'));
@@ -39,6 +43,27 @@ const freePort = () =>
     });
   });
 
+/** Crown width and the half width of each height band (bottom to top), seen from the side and averaged over SIDES. */
+function outline(p, height) {
+  let width = 0;
+  const halfWidths = Array(BANDS).fill(0);
+  for (let side = 0; side < SIDES; side++) {
+    const angle = (side * Math.PI) / SIDES;
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const low = Array(BANDS).fill(Infinity);
+    const high = Array(BANDS).fill(-Infinity);
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i] * c + p[i + 2] * s;
+      const band = Math.min(BANDS - 1, Math.max(0, Math.floor((p[i + 1] / height) * BANDS)));
+      low[band] = Math.min(low[band], x);
+      high[band] = Math.max(high[band], x);
+    }
+    width += (Math.max(...high) - Math.min(...low)) / SIDES;
+    for (let band = 0; band < BANDS; band++) if (high[band] >= low[band]) halfWidths[band] += (high[band] - low[band]) / 2 / SIDES;
+  }
+  return { width, halfWidths };
+}
+
 /** Measures the generated tree at each Seed, in metres, and finds the first Seed of each Leaf Palette. */
 async function measure() {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
@@ -55,23 +80,21 @@ async function measure() {
     const table = SEEDS.map((seed) => {
       const { skeleton, wood, leaves } = generatePlant(parseDefinition(chosen.apply(species)), seed);
       const ys = [];
-      let reach = 0;
       const p = leaves.positions;
-      for (let i = 0; i < p.length; i += 3) {
-        ys.push(p[i + 1]);
-        reach = Math.max(reach, Math.hypot(p[i], p[i + 2]));
-      }
+      for (let i = 1; i < p.length; i += 3) ys.push(p[i]);
       ys.sort((a, b) => a - b);
       const height = ys.at(-1);
+      const { width, halfWidths } = outline(p, height);
       const trunk = 2 * skeleton.branches[0].points[0].radius;
       return {
         seed,
         height: height.toFixed(1),
-        'crown width': (2 * reach).toFixed(1),
-        'width / height': ((2 * reach) / height).toFixed(2),
+        'crown width': width.toFixed(1),
+        'width / height': (width / height).toFixed(2),
         'trunk width / height': (trunk / height).toFixed(3),
         'crown base / height': (ys[Math.floor(ys.length * 0.02)] / height).toFixed(2),
         triangles: (wood.indices.length + leaves.indices.length) / 3,
+        halfWidths: halfWidths.map((half) => (half / height).toFixed(2)),
       };
     });
     return { table, paletteSeeds };
@@ -81,7 +104,9 @@ async function measure() {
 }
 
 const { table, paletteSeeds } = await measure();
-console.table(table);
+console.table(table.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'halfWidths'))));
+console.log(`Outline: half width / height in ${BANDS} bands of the height, bottom to top (0.00: no leaves there)`);
+for (const { seed, halfWidths } of table) console.log(`  Seed ${seed}: ${halfWidths.join(' ')}`);
 
 const dir = mkdtempSync(join(tmpdir(), 'compare-reference-'));
 const renderer = await startSpeciesRenderer({ port: Number(options.port ?? (await freePort())), size: 420 });
