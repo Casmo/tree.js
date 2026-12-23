@@ -88,7 +88,9 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 3. **Leaves**: size and density, until as much sky and branch shows as in the photo.
 4. **Colour**: the row of the photo's Season (autumn row for an autumn photo, `--season=0.1` adds one for spring), then every Leaf Palette.
 5. **Flowers and Fruit**, when the photo shows them or they are what people know the tree by: the sheet has a row of each. They
-   have to show between the leaves in every Style. For Fruit, a low `hang` (about 0.35) keeps it out of the puff above it.
+   have to show between the leaves in every Style. For Fruit, a low `hang` (about 0.35) keeps it out of the puff above it;
+   for a tree heavy with Fruit (plum) 0.7, on long twigs whose leaves start at the foot, shows more. A round Fruit costs 90 triangles in realistic,
+   so `fruit.count` is the lever on that budget. When a summer photo shows ripe Fruit, move `fruitColor` earlier: the summer row is Season 0.37.
    For blossom, `size` matters most: 0.04 m can't be seen, 0.3 m reads as a cluster and costs nothing extra. `variation.season`
    shifts each Flower by up to 0.05: hold full bloom for about 0.08 of the year, and on a tree that flowers on bare wood start the
    leaves after it. No test limits the triangles of Flowers, and they can cost more than the whole tree: stay near
