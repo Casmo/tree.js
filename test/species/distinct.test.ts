@@ -55,7 +55,7 @@ const crown = crowns(true);
  * decides. Shipped (low-poly, mean of the Seeds; height, then width / height), and without Tip Branches:
  * - almond 7.01 m, 0.99 vs cherry 6.92 m, 1.02: same height (1% apart) and shape (0.03). Without: 6.00 m, 1.08 vs 6.71 m, 0.96.
  * - beech 5.92 m, 1.23 vs peach 5.64 m, 1.21 (5%, 0.02). Without: 5.71 m, 1.23 vs 4.49 m, 1.43.
- * - oak 8.01 m, 1.45; red oak 10.45 m, 0.97; white oak 8.15 m, 1.21. Without: 7.91 m, 1.50; 9.84 m, 0.91; 8.12 m, 1.24.
+ * - oak 8.01 m, 1.45; red oak 10.45 m, 0.91; white oak 8.15 m, 1.21. Without: 7.91 m, 1.50; 10.28 m, 0.94; 8.12 m, 1.24.
  */
 const stumpCrown = crowns(false);
 const ALIKE_WITH_TIP_BRANCHES = ['almond/cherry', 'beech/peach'];

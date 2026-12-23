@@ -7,31 +7,82 @@
   "description": "A fast-growing North American oak with pointed, bristle-tipped lobed leaves. It is named for its brilliant red autumn foliage.",
   "form": "broadleaf",
   "trunk": {
-    "length": 7.2,
-    "radius": 0.4,
-    "taper": 0.32,
-    "lengthVariation": 0.1,
-    "bend": 0.06,
+    "length": 7.7,
+    "radius": 0.3,
+    "taper": 0.36,
+    "lengthVariation": 0.04,
+    "bend": 0.08,
     "flare": 0.8,
     "twist": 0.22,
     "twists": 2
   },
+  "crownOutline": {
+    "height": 10.6,
+    "radius": 4.95,
+    "profile": [
+      {
+        "t": 0.1,
+        "value": 0
+      },
+      {
+        "t": 0.16,
+        "value": 0.72
+      },
+      {
+        "t": 0.25,
+        "value": 0.93
+      },
+      {
+        "t": 0.37,
+        "value": 1
+      },
+      {
+        "t": 0.5,
+        "value": 0.98
+      },
+      {
+        "t": 0.63,
+        "value": 0.9
+      },
+      {
+        "t": 0.76,
+        "value": 0.77
+      },
+      {
+        "t": 0.88,
+        "value": 0.58
+      },
+      {
+        "t": 0.96,
+        "value": 0.36
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.1,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.4,
-      "bend": 0.1,
-      "gravity": 0.12,
+      "lengthVariation": 0.1,
+      "taper": 0.45,
+      "bend": 0.12,
+      "gravity": 0.1,
       "lengthProfile": [
         {
-          "t": 0.5,
-          "value": 0.85
+          "t": 0.2,
+          "value": 0.95
+        },
+        {
+          "t": 0.4,
+          "value": 1
         },
         {
           "t": 0.7,
-          "value": 1
+          "value": 0.85
         },
         {
           "t": 1,
@@ -40,19 +91,31 @@
       ],
       "angleProfile": [
         {
-          "t": 0.5,
-          "value": 1.3
+          "t": 0.2,
+          "value": 0.94
+        },
+        {
+          "t": 0.3,
+          "value": 1.02
+        },
+        {
+          "t": 0.45,
+          "value": 1.03
+        },
+        {
+          "t": 0.75,
+          "value": 0.88
         },
         {
           "t": 1,
-          "value": 0.6
+          "value": 0.5
         }
       ],
-      "count": 7,
-      "start": 0.5,
-      "end": 0.96,
-      "angle": 52,
-      "length": 0.5,
+      "count": 11,
+      "start": 0.2,
+      "end": 0.95,
+      "angle": 62,
+      "length": 0.62,
       "radius": 0.55,
       "twist": 0.32,
       "twists": 2
@@ -63,12 +126,12 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.12,
-      "gravity": 0.15,
-      "count": 3,
-      "start": 0.3,
+      "gravity": 0.16,
+      "count": 2,
+      "start": 0.32,
       "end": 1,
-      "angle": 42,
-      "length": 0.6,
+      "angle": 46,
+      "length": 0.54,
       "radius": 0.6,
       "twist": 0.2,
       "twists": 2
@@ -79,20 +142,20 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.12,
-      "gravity": 0.2,
+      "gravity": 0.16,
       "count": 2,
-      "start": 0.4,
+      "start": 0.35,
       "end": 1,
-      "angle": 38,
-      "length": 0.55,
+      "angle": 42,
+      "length": 0.54,
       "radius": 0.6
     }
   ],
   "foliage": {
     "type": "lobed",
-    "density": 0.5,
-    "size": 0.62,
-    "sizeVariation": 0.25,
+    "density": 0.56,
+    "size": 0.68,
+    "sizeVariation": 0.2,
     "start": 0.05,
     "angle": 50
   },
@@ -131,15 +194,15 @@
       },
       {
         "t": 0.6,
-        "value": "#b8402a"
+        "value": "#a62632"
       },
       {
         "t": 0.7,
-        "value": "#8e2418"
+        "value": "#7d1a23"
       },
       {
         "t": 0.97,
-        "value": "#8e2418"
+        "value": "#7d1a23"
       },
       {
         "t": 1,
@@ -217,22 +280,22 @@
           },
           {
             "t": 0.6,
-            "value": "#b8402a"
+            "value": "#a62632"
           },
           {
             "t": 0.7,
-            "value": "#8e2418"
+            "value": "#7d1a23"
           },
           {
             "t": 0.97,
-            "value": "#8e2418"
+            "value": "#7d1a23"
           },
           {
             "t": 1,
             "value": "#a5c45a"
           }
         ],
-        "accent": "#b8402a"
+        "accent": "#a62632"
       },
       {
         "leafColor": [
