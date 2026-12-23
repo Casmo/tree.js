@@ -50,16 +50,24 @@ describe('the conifer Species', () => {
     expect((await grow('cedar')).skeleton.branches.filter((b) => b.level === 0)).toHaveLength(species.trunk.stems!);
   });
 
-  it('juniper has scale leaves on one trunk, which leans clearly for every Seed', async () => {
+  it('juniper has scale leaves on one trunk, which winds more than it leans for every Seed', async () => {
     expect((await load('juniper')).foliage.type).toBe('scale');
     for (const seed of [1, 7, 42]) {
       const stems = (await grow('juniper', seed)).skeleton.branches.filter((b) => b.level === 0);
       expect(stems).toHaveLength(1);
-      const { points } = stems[0]!;
-      const [foot, top] = [points[0]!.position, points[points.length - 1]!.position];
-      const lean = (Math.atan2(Math.hypot(top[0] - foot[0], top[2] - foot[2]), top[1] - foot[1]) * 180) / Math.PI;
-      expect(lean, `Seed ${seed}`).toBeGreaterThan(20);
-      expect(lean, `Seed ${seed}`).toBeLessThan(50);
+      const points = stems[0]!.points.map((p) => p.position);
+      const [foot, top] = [points[0]!, points[points.length - 1]!];
+      const line = top.map((c, i) => c - foot[i]!);
+      const reach = Math.hypot(...line);
+      // How far the trunk swings away from the straight line between its foot and its top.
+      const swings = points.map((p) => {
+        const out = p.map((c, i) => c - foot[i]!);
+        const along = out.reduce((sum, c, i) => sum + c * line[i]!, 0) / reach;
+        return Math.sqrt(Math.max(0, Math.hypot(...out) ** 2 - along ** 2)) / reach;
+      });
+      expect(Math.max(...swings), `Seed ${seed}`).toBeGreaterThan(0.1);
+      const lean = (Math.acos(line[1]! / reach) * 180) / Math.PI;
+      expect(lean, `Seed ${seed}`).toBeLessThan(30);
     }
   });
 
