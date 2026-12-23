@@ -7,70 +7,78 @@
   "description": "The English oak, a broad, long-lived tree with a rugged trunk and wide, spreading limbs. Its lobed leaves and acorns are classic woodland symbols.",
   "form": "broadleaf",
   "trunk": {
-    "length": 4.2,
-    "radius": 0.55,
-    "taper": 0.4,
-    "lengthVariation": 0.12,
-    "bend": 0.22,
+    "length": 4.7,
+    "radius": 0.56,
+    "taper": 0.5,
+    "lengthVariation": 0.08,
+    "bend": 0.12,
     "flare": 0.8,
-    "twist": 0.3,
+    "twist": 0.35,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.25,
+      "angleVariation": 0.06,
       "spiral": 137.5,
-      "lengthVariation": 0.25,
+      "lengthVariation": 0.12,
       "taper": 0.45,
-      "bend": 0.25,
+      "bend": 0.22,
       "gravity": 0.06,
       "lengthProfile": [
         {
-          "t": 0.45,
-          "value": 1
+          "t": 0.3,
+          "value": 1.15
         },
         {
-          "t": 0.75,
-          "value": 0.9
+          "t": 0.6,
+          "value": 1.05
         },
         {
           "t": 1,
-          "value": 0.6
+          "value": 0.9
         }
       ],
       "angleProfile": [
         {
-          "t": 0.45,
-          "value": 1.15
+          "t": 0.3,
+          "value": 1.07
+        },
+        {
+          "t": 0.6,
+          "value": 0.97
+        },
+        {
+          "t": 0.78,
+          "value": 0.75
         },
         {
           "t": 1,
-          "value": 0.6
+          "value": 0.25
         }
       ],
-      "count": 5,
-      "start": 0.45,
-      "end": 0.95,
-      "angle": 60,
-      "length": 0.85,
-      "radius": 0.62,
-      "twist": 0.4,
-      "twists": 2
+      "count": 11,
+      "start": 0.3,
+      "end": 1,
+      "angle": 70,
+      "length": 1.28,
+      "radius": 0.55,
+      "twist": 0.5,
+      "twists": 3
     },
     {
-      "angleVariation": 0.3,
+      "angleVariation": 0.12,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.25,
-      "gravity": 0.1,
-      "count": 3,
-      "start": 0.3,
+      "gravity": 0.22,
+      "count": 2,
+      "start": 0.32,
       "end": 1,
-      "angle": 48,
-      "length": 0.55,
+      "angle": 42,
+      "length": 0.5,
       "radius": 0.6,
-      "twist": 0.25,
+      "twist": 0.3,
       "twists": 2
     },
     {
@@ -79,21 +87,64 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.2,
-      "gravity": 0.15,
-      "count": 3,
+      "gravity": 0.25,
+      "count": 2,
       "start": 0.35,
       "end": 1,
-      "angle": 42,
-      "length": 0.5,
+      "angle": 38,
+      "length": 0.55,
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 8.2,
+    "radius": 6.38,
+    "profile": [
+      {
+        "t": 0.12,
+        "value": 0
+      },
+      {
+        "t": 0.16,
+        "value": 0.92
+      },
+      {
+        "t": 0.22,
+        "value": 1
+      },
+      {
+        "t": 0.35,
+        "value": 0.95
+      },
+      {
+        "t": 0.5,
+        "value": 0.86
+      },
+      {
+        "t": 0.65,
+        "value": 0.74
+      },
+      {
+        "t": 0.8,
+        "value": 0.58
+      },
+      {
+        "t": 0.91,
+        "value": 0.38
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "lobed",
-    "density": 0.45,
-    "size": 0.6,
+    "density": 0.54,
+    "size": 0.62,
     "sizeVariation": 0.25,
-    "start": 0.05,
+    "start": 0.15,
     "angle": 50
   },
   "bark": {
@@ -122,6 +173,10 @@
         "value": "#a5c45a"
       },
       {
+        "t": 0.1,
+        "value": "#85a23c"
+      },
+      {
         "t": 0.2,
         "value": "#3d6b2a"
       },
@@ -131,15 +186,15 @@
       },
       {
         "t": 0.6,
-        "value": "#b08a2e"
+        "value": "#968236"
       },
       {
         "t": 0.7,
-        "value": "#8a5a25"
+        "value": "#7f5e2e"
       },
       {
         "t": 0.97,
-        "value": "#8a5a25"
+        "value": "#7f5e2e"
       },
       {
         "t": 1,
@@ -208,6 +263,10 @@
             "value": "#a5c45a"
           },
           {
+            "t": 0.1,
+            "value": "#85a23c"
+          },
+          {
             "t": 0.2,
             "value": "#3d6b2a"
           },
@@ -217,28 +276,32 @@
           },
           {
             "t": 0.6,
-            "value": "#b08a2e"
+            "value": "#968236"
           },
           {
             "t": 0.7,
-            "value": "#8a5a25"
+            "value": "#7f5e2e"
           },
           {
             "t": 0.97,
-            "value": "#8a5a25"
+            "value": "#7f5e2e"
           },
           {
             "t": 1,
             "value": "#a5c45a"
           }
         ],
-        "accent": "#b08a2e"
+        "accent": "#968236"
       },
       {
         "leafColor": [
           {
             "t": 0,
             "value": "#a5c45a"
+          },
+          {
+            "t": 0.1,
+            "value": "#85a23c"
           },
           {
             "t": 0.2,
@@ -274,6 +337,10 @@
             "value": "#a5c45a"
           },
           {
+            "t": 0.1,
+            "value": "#85a23c"
+          },
+          {
             "t": 0.2,
             "value": "#3d6b2a"
           },
@@ -305,6 +372,10 @@
           {
             "t": 0,
             "value": "#a5c45a"
+          },
+          {
+            "t": 0.1,
+            "value": "#85a23c"
           },
           {
             "t": 0.2,

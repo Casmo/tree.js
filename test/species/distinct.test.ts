@@ -52,9 +52,7 @@ const crown = crowns(true);
  * decides. Shipped (low-poly, mean of the Seeds; height, then width / height), and without Tip Branches:
  * - almond 7.01 m, 0.99 vs cherry 6.92 m, 1.02: same height (1% apart) and shape (0.03). Without: 6.00 m, 1.08 vs 6.71 m, 0.96.
  * - beech 5.92 m, 1.23 vs peach 5.64 m, 1.21 (5%, 0.02). Without: 5.71 m, 1.23 vs 4.49 m, 1.43.
- * - oak 7.75 m, 1.36; red oak 10.03 m, 0.94; white oak 8.54 m, 1.52: white oak only 0.16 broader than oak
- *   (wants 0.25) and no longer the lowest (red oak 1.17× its height, wants 1.2). Without: 7.17 m, 1.37;
- *   9.84 m, 0.91; 6.49 m, 1.72.
+ * - oak 8.01 m, 1.45; red oak 10.45 m, 0.97; white oak 8.60 m, 1.53. Without: 7.91 m, 1.50; 9.84 m, 0.91; 6.49 m, 1.72.
  */
 const stumpCrown = crowns(false);
 const ALIKE_WITH_TIP_BRANCHES = ['almond/cherry', 'beech/peach'];
@@ -93,11 +91,13 @@ describe('every Species is its own tree', () => {
 });
 
 describe('the near-duplicates differ measurably', () => {
-  it('the three oaks: Red Oak a tall, round crown; Oak broad; White Oak the widest and lowest', () => {
+  it('the three oaks: Red Oak a tall, round crown, narrower than the broad, low Oak and taller than both others', () => {
     // Without Tip Branches: see stumpCrown.
+    // The reference photos show Oak as the widest of the three (about 1.5 times as wide as high), White Oak at about
+    // 1.2 and Red Oak the narrowest at about 0.95. Oak is rebuilt from them (#260); White Oak follows in its own pull
+    // request, where the check that Oak is wider than White Oak is added.
     const [oak, red, white] = [stumpCrown.oak, stumpCrown['red-oak'], stumpCrown['white-oak']];
     expect(oak.ratio - red.ratio).toBeGreaterThan(0.3);
-    expect(white.ratio - oak.ratio).toBeGreaterThan(0.25);
     expect(red.height).toBeGreaterThan(oak.height * 1.2);
     expect(red.height).toBeGreaterThan(white.height * 1.2);
   });
