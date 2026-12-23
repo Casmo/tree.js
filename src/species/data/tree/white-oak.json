@@ -7,66 +7,70 @@
   "description": "A majestic North American oak with pale, scaly bark and rounded leaf lobes. It grows wide and long-lived, and its leaves turn purple-red in autumn.",
   "form": "broadleaf",
   "trunk": {
-    "length": 2.8,
-    "radius": 0.55,
-    "taper": 0.35,
-    "lengthVariation": 0.12,
-    "bend": 0.18,
+    "length": 3.53,
+    "radius": 0.6,
+    "taper": 0.45,
+    "lengthVariation": 0.08,
+    "bend": 0.1,
     "flare": 0.8,
     "twist": 0.3,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.1,
+      "angleVariation": 0.08,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.12,
       "taper": 0.45,
-      "bend": 0.12,
-      "gravity": 0.12,
+      "bend": 0.25,
+      "gravity": 0.05,
       "lengthProfile": [
         {
-          "t": 0.6,
-          "value": 1
+          "t": 0.45,
+          "value": 1.1
         },
         {
           "t": 1,
-          "value": 0.8
+          "value": 1
         }
       ],
       "angleProfile": [
         {
-          "t": 0.6,
-          "value": 1.05
+          "t": 0.45,
+          "value": 1.03
+        },
+        {
+          "t": 0.7,
+          "value": 0.85
         },
         {
           "t": 1,
-          "value": 0.8
+          "value": 0.45
         }
       ],
-      "count": 5,
-      "start": 0.6,
-      "end": 0.98,
-      "angle": 84,
-      "length": 1.7,
-      "radius": 0.62,
-      "twist": 0.4,
-      "twists": 2
+      "count": 9,
+      "start": 0.45,
+      "end": 1,
+      "angle": 62,
+      "length": 1.6,
+      "radius": 0.6,
+      "twist": 0.5,
+      "twists": 3
     },
     {
-      "angleVariation": 0.15,
-      "spiral": 180,
+      "angleVariation": 0.12,
+      "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.15,
-      "gravity": 0.3,
-      "count": 3,
-      "start": 0.3,
+      "bend": 0.25,
+      "gravity": 0.35,
+      "count": 2,
+      "start": 0.35,
       "end": 1,
-      "angle": 55,
+      "angle": 48,
       "length": 0.45,
       "radius": 0.6,
-      "twist": 0.25,
+      "twist": 0.3,
       "twists": 2
     },
     {
@@ -74,27 +78,70 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.15,
-      "gravity": 0.3,
-      "count": 3,
+      "bend": 0.2,
+      "gravity": 0.25,
+      "count": 2,
       "start": 0.35,
       "end": 1,
-      "angle": 45,
-      "length": 0.5,
+      "angle": 38,
+      "length": 0.6,
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 8.39,
+    "radius": 5.55,
+    "profile": [
+      {
+        "t": 0.15,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 0.8
+      },
+      {
+        "t": 0.28,
+        "value": 0.97
+      },
+      {
+        "t": 0.42,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 0.93
+      },
+      {
+        "t": 0.75,
+        "value": 0.83
+      },
+      {
+        "t": 0.87,
+        "value": 0.63
+      },
+      {
+        "t": 0.95,
+        "value": 0.4
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "lobed",
-    "density": 0.45,
-    "size": 0.6,
+    "density": 0.35,
+    "size": 0.64,
     "sizeVariation": 0.25,
-    "start": 0.05,
+    "start": 0.15,
     "angle": 50
   },
   "bark": {
     "type": "furrowed",
-    "color": "#a8a196"
+    "color": "#b4aea3"
   },
   "fruit": {
     "type": "nut",
@@ -118,12 +165,16 @@
         "value": "#a5c45a"
       },
       {
+        "t": 0.1,
+        "value": "#8aa83c"
+      },
+      {
         "t": 0.2,
-        "value": "#5e8048"
+        "value": "#587a36"
       },
       {
         "t": 0.52,
-        "value": "#5e8048"
+        "value": "#587a36"
       },
       {
         "t": 0.6,
@@ -204,12 +255,16 @@
             "value": "#a5c45a"
           },
           {
+            "t": 0.1,
+            "value": "#8aa83c"
+          },
+          {
             "t": 0.2,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.52,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.6,
@@ -237,12 +292,16 @@
             "value": "#a5c45a"
           },
           {
+            "t": 0.1,
+            "value": "#8aa83c"
+          },
+          {
             "t": 0.2,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.52,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.6,
@@ -270,12 +329,16 @@
             "value": "#a5c45a"
           },
           {
+            "t": 0.1,
+            "value": "#8aa83c"
+          },
+          {
             "t": 0.2,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.52,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.6,
@@ -303,12 +366,16 @@
             "value": "#a5c45a"
           },
           {
+            "t": 0.1,
+            "value": "#8aa83c"
+          },
+          {
             "t": 0.2,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.52,
-            "value": "#5e8048"
+            "value": "#587a36"
           },
           {
             "t": 0.6,
