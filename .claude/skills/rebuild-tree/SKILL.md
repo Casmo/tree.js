@@ -45,7 +45,7 @@ Write down, before changing anything (fractions of the tree's height):
 | Where the crown starts: the underside of the leaf mass, leaving out a few hanging sprays (the script leaves out the lowest 2% of the leaves, and prints the lowest leaf too) | first `profile` point, `branches[0].start` |
 | Trunk width / height, how it narrows, flare at the foot | `trunk.radius`, `taper`, `flare`, `roots` (`flare` and `roots` within the Species' tier in `collection.test.ts`) |
 | One leader to the top, or a trunk that divides? Where? | `trunk.length`, `branches[0].start`, `end`, `count` |
-| Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity`, `bend`, `twist` |
+| Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity` (-1 to 1), `bend`, `twist` |
 | Closed crown, or separate leaf masses with sky between | `foliage.density`, `size`, `branches[].count` |
 | Season of the photo, from the leaves, flowers and ground | which keyframes its colours belong to |
 | Leaf colour in that Season | `season.leafColor` at those keyframes, and the same ones in `season.leafPalettes` |
@@ -87,7 +87,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 4. **Colour**: the row of the photo's Season (autumn row for an autumn photo), then every Leaf Palette.
 5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
-   `--style=low-poly` shows three Seeds of another Style.
+   `--style=low-poly` shows three Seeds of another Style. Look at whimsical too: many limbs with large leaves melt into one
+   blob there; some trunk should show.
 
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
