@@ -42,7 +42,7 @@ Write down, before changing anything (fractions of the tree's height):
 | --- | --- |
 | Crown width / height, from edge to edge | `crownOutline.radius` against `height` |
 | Outline: half width at 5 to 8 heights, bottom to top | `crownOutline.profile` (`t` = height 0..1, `value` = part of the radius) |
-| Where the crown starts: the lowest hanging leaves, leaving out a stray twig | first `profile` point, `branches[0].start` |
+| Where the crown starts: the underside of the leaf mass, leaving out a few hanging sprays (the script leaves out the lowest 2% of the leaves, and prints the lowest leaf too) | first `profile` point, `branches[0].start` |
 | Trunk width / height, how it narrows, flare at the foot | `trunk.radius`, `taper`, `flare`, `roots` |
 | One leader to the top, or a trunk that divides? Where? | `trunk.length`, `branches[0].start`, `end`, `count` |
 | Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity`, `bend`, `twist` |
@@ -88,7 +88,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
    `--style=low-poly` shows three Seeds of another Style.
 
-After each round that changes `branches` or `foliage`, check the triangle budgets, which takes seconds:
+After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
+another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about)"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
@@ -126,6 +127,7 @@ Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/
 
 Run the e2e specs that draw this Species (`grep -lwE "<id>" e2e/*.spec.ts`), after the four builds of `ci.yml`:
 `E2E_PORT=<a free port> env -u DISPLAY npx playwright test <specs> --workers=3 --update-snapshots=changed`. Look at each renewed screenshot.
+If no spec names the Species, run `species`, `catalogue` and `species-page`.
 Run a test that timed out again on its own before you call it a failure.
 In CI the e2e step fails on GitHub's runners whatever the change; the steps before it have to pass.
 

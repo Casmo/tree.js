@@ -93,6 +93,7 @@ async function measure() {
         'width / height': (width / height).toFixed(2),
         'trunk width / height': (trunk / height).toFixed(3),
         'crown base / height': (ys[Math.floor(ys.length * 0.02)] / height).toFixed(2),
+        'lowest leaf / height': (ys[0] / height).toFixed(2),
         triangles: (wood.indices.length + leaves.indices.length) / 3,
         halfWidths: halfWidths.map((half) => (half / height).toFixed(2)),
       };
