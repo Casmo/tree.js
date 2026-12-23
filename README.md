@@ -18,7 +18,7 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 - 🎨 **7 Styles**: low-poly, stylized, realistic, painterly, whimsical, enchanted and stylized painterly.
 - ⚡ **Fast**: Growth, Season and Wind are GPU uniforms, and Forests draw thousands of plants instanced.
 
-> **You are looking at 2.x, in beta** (`npm install @casmo/tree.js@next` once a beta is released). The stable 1.x lives on the
+> **You are looking at 2.x, in beta** (`npm install @casmo/tree.js@beta`). The stable 1.x lives on the
 > [`release/v1`](https://github.com/Casmo/tree.js/tree/release/v1) branch, with [its own site](https://casmo.github.io/tree.js/v1/). 2.x may look different: see the [plan for 2.0](docs/plan-2.0.md).
 >
 > Using 0.x? It lives on the [`release/v0`](https://github.com/Casmo/tree.js/tree/release/v0) branch.

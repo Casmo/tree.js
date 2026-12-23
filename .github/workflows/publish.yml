@@ -16,7 +16,7 @@ on:
         required: true
         type: string
       dist-tag:
-        description: npm dist-tag (empty = "next" for pre-release versions like v1.2.3-beta.1, otherwise "latest")
+        description: npm dist-tag (empty = chosen from the version, see "Choose the dist-tag")
         required: false
         type: string
 
@@ -89,10 +89,31 @@ jobs:
         if: steps.version.outputs.published != 'true'
         run: npm run build
 
+      # The npm dist-tag, so `npm install @casmo/tree.js` keeps giving the newest stable version:
+      # v2.0.0-beta.1 -> "beta", other pre-releases -> "next", a fix to an older major than the current
+      # "latest" (1.x once 2.0.0 is out) -> "latest-1", everything else -> "latest".
+      - name: Choose the dist-tag
+        if: steps.version.outputs.published != 'true'
+        id: dist-tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CHOSEN: ${{ inputs.dist-tag }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          MAJOR="${VERSION%%.*}"
+          LATEST="$(npm view @casmo/tree.js dist-tags.latest)"
+          if [ -n "$CHOSEN" ]; then DIST_TAG="$CHOSEN"
+          elif [[ "$VERSION" == *-beta* ]]; then DIST_TAG=beta
+          elif [[ "$VERSION" == *-* || "$PRERELEASE" == true ]]; then DIST_TAG=next
+          elif [ "$MAJOR" -lt "${LATEST%%.*}" ]; then DIST_TAG="latest-$MAJOR"
+          else DIST_TAG=latest
+          fi
+          echo "Publishing $VERSION as $DIST_TAG (latest is $LATEST)"
+          echo "tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+
       # --ignore-scripts: prepublishOnly would run all the checks above again (with the short timeout).
-      # GitHub pre-releases (and tags like v1.2.3-beta.1) go to the "next" dist-tag so they don't become "latest".
       - name: Publish
         if: steps.version.outputs.published != 'true'
         env:
-          DIST_TAG: ${{ inputs.dist-tag || ((github.event.release.prerelease || contains(env.TAG, '-')) && 'next' || 'latest') }}
+          DIST_TAG: ${{ steps.dist-tag.outputs.tag }}
         run: npm publish --provenance --ignore-scripts --tag "$DIST_TAG"

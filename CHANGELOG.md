@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (beta, unreleased)
+## 2.0.0-beta.1
 
 2.x is developed on `main`; 1.x lives on `release/v1`. So far nothing in the 1.x API is renamed or removed; what changes is marked **Breaking**. The plan:
 [docs/plan-2.0.md](docs/plan-2.0.md).

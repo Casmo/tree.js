@@ -6,11 +6,10 @@ features are still a new option, export or subpath where that works just as well
 
 ## Releasing
 
-- **2.x beta**: a GitHub pre-release tagged `v2.0.0-beta.1` from `main`. The publish workflow puts it on npm's `next`
+- **2.x beta**: a GitHub pre-release tagged `v2.0.0-beta.1` from `main`. The publish workflow puts it on npm's `beta`
   tag, so `npm install @casmo/tree.js` stays on 1.x.
-- **1.x fix**: commit on `release/v1`, release `v1.2.0` with that branch as target. It becomes `latest`.
-- **Before 2.0.0 final**: give `publish.yml` on `release/v1` its own dist-tag. Otherwise a 1.x fix released after 2.0.0
-  would take `latest` back.
+- **1.x fix**: commit on `release/v1`, release `v1.2.0` with that branch as target. It becomes `latest`,
+  or `latest-1` once 2.0.0 is out: `publish.yml` compares the version with the current `latest`.
 - **Site**: the root shows 2.x and `v1/` shows 1.x. Both are deployed from `main`; after a change on `release/v1`, run
   the Pages workflow by hand.
 
