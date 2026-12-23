@@ -238,6 +238,16 @@ export const FRUIT_FIELDS: Field[] = [
 ];
 
 /**
+ * The fields of the optional `crownOutline` block (shown while the Definition has a Crown Outline). Its profile
+ * is kept as it is; edit that in the exported JSON.
+ */
+export const CROWN_OUTLINE_FIELDS: Field[] = [
+  num('tree.crownOutline.height', 'Crown height', 0.5, 40, 0.1),
+  num('tree.crownOutline.radius', 'Crown radius', 0.2, 20, 0.1),
+  fraction('tree.crownOutline.strength', 'Outline strength'),
+];
+
+/**
  * The fields of the optional `roots` block (shown while the Definition has Roots). Their polygon
  * detail (`tree.roots.sides`, `tree.roots.sections`) is left to the Style.
  */

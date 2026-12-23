@@ -26,7 +26,7 @@ for (const style of ['low-poly', 'stylized', 'realistic']) {
     ['on', 1],
   ] as const) {
     test(`${style} broadleaf with Crown Normals ${name}`, async ({ page }) => {
-      const query = `style=${style}&form=broadleaf&seed=1${amount === null ? '' : `&crownNormals=${amount}`}`;
+      const query = `style=${style}&form=broadleaf&seed=1${amount === null ? '&features=off' : `&crownNormals=${amount}`}`;
       const { result, errors } = await render(page, 'vanilla', 'treeExample', query);
       expect(errors).toEqual([]);
       expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu' });

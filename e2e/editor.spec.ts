@@ -203,7 +203,7 @@ async function exportGltf(page: Page) {
   const download = await downloading;
   const glb = await readFile((await download.path())!);
   const report = await validateBytes(new Uint8Array(glb));
-  expect(report.issues.numErrors, JSON.stringify(report.issues.messages.slice(0, 5))).toBe(0);
+  expect(report.issues.numErrors, JSON.stringify(report.issues.messages.filter((m) => m.severity === 0).slice(0, 5))).toBe(0);
   return { name: download.suggestedFilename(), glb, json: glbJson(glb) };
 }
 

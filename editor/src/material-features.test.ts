@@ -14,6 +14,7 @@ import { treeOf } from './test-tree';
 /** An editor started from `id`, with undo history on a clock that moves 10 s per edit (no merging). */
 async function editor(id: string) {
   const store = createEditorStore({ definition: await loadStart(id), source: id, seed: 1 });
+  applyMaterialFeatures(store, {}); // the start has the Style's suggestion; these tests switch features on themselves
   let time = 0;
   const history = createHistory(store, { now: () => (time += 10_000) });
   return { store, history };
@@ -26,10 +27,10 @@ const featuresOf = (definition: { materials: { occlusion?: unknown; leaf: { crow
 });
 
 describe('Material features in the editor', () => {
-  it('start off for every built-in start', async () => {
-    const { store } = await editor('oak/stylized');
-    expect(hasMaterialFeatures(store.state.definition)).toBe(false);
-    expect(featuresOf(store.state.definition)).toEqual({ crownNormals: undefined, translucency: undefined, occlusion: undefined });
+  it("start with the Style's suggestion", async () => {
+    const definition = await loadStart('oak/stylized');
+    expect(hasMaterialFeatures(definition)).toBe(true);
+    expect(featuresOf(definition)).toEqual({ crownNormals: 1, translucency: { strength: 0.3, edge: 0.8, ambient: 0.2 }, occlusion: { strength: 0.9 } });
   });
 
   it("toggle a feature on with the Style's suggested value (else the library default) and off by removing it", async () => {

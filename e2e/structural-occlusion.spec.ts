@@ -18,7 +18,7 @@ for (const style of ['low-poly', 'stylized', 'realistic']) {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    await renderTree(page, `style=${style}&species=oak&seed=1`);
+    await renderTree(page, `style=${style}&species=oak&seed=1&features=off`);
     const off = await page.locator('canvas').screenshot(mask(page));
     await expect(page.locator('canvas')).toHaveScreenshot(`${style}-oak-occlusion-off.png`, mask(page));
 

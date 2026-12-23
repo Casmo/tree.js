@@ -120,7 +120,7 @@ export function wetnessHooks(settings: WetnessSettings & { wetness?: Wetness } =
 
   // One hook for every part (it reads the part from its input), marked ready-made so it runs first.
   const hook = readyMadeShaderHook((input: PlantShaderInput) => {
-    const { part, shading, color, roughness, normal, position } = input;
+    const { part, shading, color, roughness, surfaceNormal: normal, position } = input;
     const facing = smoothstep(u.dry, u.wet, normal.y);
     // Flat: each facet is wet or not; toon: bands of none, half and full; standard: smooth.
     const coverage: Node<'float'> =

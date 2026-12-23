@@ -4,8 +4,14 @@ import { describe, expect, it } from 'vitest';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { createForest, createTree, extendDefinition, hashPlantData, parseDefinition, type Shading, type PlantDefinition } from '../src/index';
 import { generatePlant } from '../src/generator';
+import { normalView } from 'three/tsl';
+import { surfaceNormalView } from '../src/materials/crown-normals';
 import { oak } from '../src/species';
-import lowPoly from '../src/styles/low-poly';
+import lowPolyStyle from '../src/styles/low-poly';
+import { plainStyle } from './definitions';
+
+// The Styles without the Material Features they set by default: these tests switch them on themselves.
+const lowPoly = plainStyle(lowPolyStyle);
 
 const SHADINGS: Shading[] = ['flat', 'standard', 'toon'];
 
@@ -51,6 +57,17 @@ describe.each(SHADINGS)('Crown Normals in %s shading', (shading) => {
     }
     off.dispose();
     on.dispose();
+  });
+});
+
+describe('the surface normal', () => {
+  it('is the lit normal without Crown Normals, and another one with them', () => {
+    for (const amount of [0, 0.5]) {
+      const tree = createTree(extendDefinition(plainStyle(lowPolyStyle).broadleaf, { materials: { leaf: { crownNormals: amount } } }), { seed: 1 });
+      const leaf = tree.leaves!.material as MeshStandardNodeMaterial;
+      expect(surfaceNormalView(leaf) === normalView).toBe(amount === 0);
+      expect(surfaceNormalView(leaf)).not.toBe(leaf.normalNode);
+    }
   });
 });
 

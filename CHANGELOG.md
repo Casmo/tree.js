@@ -2,15 +2,22 @@
 
 ## 2.0.0 (beta, unreleased)
 
-2.x is developed on `main`; 1.x lives on `release/v1`. So far nothing in the 1.x API is renamed or removed. The plan:
+2.x is developed on `main`; 1.x lives on `release/v1`. So far nothing in the 1.x API is renamed or removed; what changes is marked **Breaking**. The plan:
 [docs/plan-2.0.md](docs/plan-2.0.md).
 
 - **Bough Shading** (`materials.leaf.boughShading`, 0..1), a new Material Feature: crowns read as separate boughs, at no
-  shader cost, at every Detail Level and in Baked Plants (ADR 0040). `SUGGESTED_MATERIAL_FEATURES` now includes it for
-  low-poly, stylized and realistic, so Plants that use the suggestions look different.
+  shader cost, at every Detail Level and in Baked Plants (ADR 0040). `SUGGESTED_MATERIAL_FEATURES` includes it for
+  low-poly, stylized and realistic.
 - **Culling** (`lod.cull`): a Forest can leave out the trees outside the view, on the GPU (ADR 0041). Off by default.
-- **Walnut** is redesigned from a photo: a broad dome on a short, thick trunk, with a low skirt, about 9.5 m tall instead of
-  7 m. A given Seed grows a different walnut than in 1.x.
+- **Breaking: three r188 or newer** is required (1.x takes r187).
+- **Breaking (looks): every Style sets its suggested Material Features** (ADR 0042). `withMaterialFeatures(definition, {})`
+  gives the look without them. Saved Plant Definitions keep their look.
+- **Leaner Low-poly and Stylized**: the leaves of Trees are 14 to 22% smaller, so trunks and branches show. Shrubs keep their size.
+- **`surfaceNormal`** in Shader Hooks: which way a leaf or puff itself faces, without Crown Normals. Snow Cover, Wetness and
+  the whimsical rim light read it, so they still follow each leaf.
+- **Crown Outline** (`tree.crownOutline`, a Species' `crownOutline`): one shape the whole crown grows out to (ADR 0043).
+- **Walnut** is redesigned from a photo with it: a broad dome on a short, thick trunk, with a low skirt, about 9.5 m tall
+  instead of 7 m. A given Seed grows a different walnut than in 1.x.
 - The Tree Site shows 2.x; the 1.x site moves to `/v1/`.
 - Eight new Shrubs: Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood.
 

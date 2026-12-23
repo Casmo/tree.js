@@ -320,12 +320,13 @@ in [`results-rtx2080.json`](scripts/performance/results-rtx2080.json)).
 
 ![A stylized tree, a rock and a crate without (left) and with (right) the stylized Tree Effects](docs/images/effects.png)
 
-Everything here is opt-in: plants look good without it.
+Plants look good without any of this; only the Material Features are on by default.
 
 - **Tree Effects** (`@casmo/tree.js/effects`): outlines, ink lines, leaf glow and colour grading on plant pixels only.
 - **Scene Pipeline** (`@casmo/tree.js/scene`): a Style's suggested look for the whole scene (tone mapping,
   anti-aliasing, AO, bloom, fog, god rays) in one line.
-- **Material Features**: crowns lit as one soft volume, light glowing through leaves, darker insides.
+- **Material Features**: crowns lit as one soft volume, light glowing through leaves, darker insides. Every Style sets its own;
+  `withMaterialFeatures(definition, {})` turns them off.
 - **Weather** (`@casmo/tree.js/weather`): Snow Cover and Wetness, or your own Tree Shader Hook.
 
 ```ts

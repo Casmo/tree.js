@@ -64,6 +64,9 @@ function difference(a: number[], b: number[]): number {
 test('each feature toggle and slider changes the tree; the sliders without a new tree', async ({ page }) => {
   test.setTimeout(120_000); // many renders on the CPU (SwiftShader)
   await page.goto('/editor/?start=oak/stylized&seed=1');
+  // A start has its Style's suggestion: begin with everything off.
+  expect(features((await waitForEditor(page)).definition)).toEqual(STYLIZED);
+  await page.locator('#material-features-off').click();
   const initial = await waitForEditor(page);
   expect(features(initial.definition)).toEqual(OFF);
   const plain = await pixels(page);
@@ -118,12 +121,15 @@ test('each feature toggle and slider changes the tree; the sliders without a new
   expect(difference(dark, await pixels(page))).toBeGreaterThan(0.1);
 });
 
-test('"Use suggested for <Style>" and "Off" set and remove all three features, undoably, and the export carries them', async ({ page }) => {
+test('"Use suggested for <Style>" and "Off" set and remove all the features, undoably, and the export carries them', async ({ page }) => {
   await page.goto('/editor/?start=oak/stylized&seed=1');
   await waitForEditor(page);
   const suggested = page.getByRole('button', { name: 'Use suggested for stylized' });
   const off = page.locator('#material-features-off');
+  await off.click(); // a start has its Style's suggestion
+  await waitForEditor(page);
   await expect(off).toBeDisabled();
+  await page.waitForTimeout(900); // changes to the same setting within 800 ms are one step in the history
 
   await suggested.click();
   expect(features((await waitForEditor(page)).definition)).toEqual(STYLIZED);
@@ -162,6 +168,10 @@ test('"Use suggested for <Style>" and "Off" set and remove all three features, u
   // The button follows the Style the editor is in.
   await byId(page, 'start-style').selectOption('low-poly');
   await expect(page.getByRole('button', { name: 'Use suggested for low-poly' })).toBeVisible();
-  // Material Features are the app's choice, never a Style's: a Style switch keeps them.
-  expect(features((await waitForEditor(page)).definition)).toEqual(STYLIZED);
+  // Untouched suggestions follow the Style; tuned values are the designer's, so a Style switch keeps them.
+  expect(features((await waitForEditor(page)).definition)).toEqual({ ...OFF, crownNormals: 0.5, occlusion: { strength: 0.8 } });
+  await fill(page, 'materials.leaf.crownNormals', '0.4');
+  await waitForEditor(page);
+  await byId(page, 'start-style').selectOption('stylized');
+  expect(features((await waitForEditor(page)).definition)).toEqual({ ...OFF, crownNormals: 0.4, occlusion: { strength: 0.8 } });
 });

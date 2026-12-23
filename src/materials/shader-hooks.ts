@@ -1,4 +1,5 @@
 import {
+  cameraViewMatrix,
   cross,
   dot,
   float,
@@ -7,6 +8,7 @@ import {
   mix,
   materialRoughness,
   modelWorldMatrix,
+  normalView,
   normalWorld,
   positionWorld,
   select,
@@ -19,6 +21,7 @@ import {
 import { Group, type BufferGeometry, type MeshStandardNodeMaterial, type Node, type Object3DEventMap } from 'three/webgpu';
 import type { Habit, Shading } from '../definition';
 import { PLANT_PARTS, type PlantPart } from '../effects/mask';
+import { surfaceNormalView } from './crown-normals';
 import { setWindMotion, windMotionOf } from '../wind/motion';
 
 /** What a {@link PlantShaderHook} is given: TSL nodes of the fragment it shades, and which tree part it shades. */
@@ -52,6 +55,11 @@ export interface PlantShaderInput {
    * baked normal, turned with the tree and its sway.
    */
   normal: Node<'vec3'>;
+  /**
+   * As `normal`, but without Crown Normals: which way the leaf, puff or bark itself faces. For what lies on a
+   * surface, such as snow.
+   */
+  surfaceNormal: Node<'vec3'>;
   /** The fragment's world position (after Wind and Growth). */
   position: Node<'vec3'>;
   /**
@@ -343,9 +351,14 @@ export class LiveShaderHooks {
       let value: T | undefined;
       return () => (value ??= make());
     };
-    const normal = lazy(() => {
+    const swayed = (world: Node<'vec3'>): Node<'vec3'> => {
       const sway = target.sway === undefined ? windMotionOf(original.positionNode)?.offset : target.sway;
-      return sway && !material.flatShading ? swayedNormal(normalWorld, sway) : normalWorld;
+      return sway && !material.flatShading ? swayedNormal(world, sway) : world;
+    };
+    const normal = lazy(() => swayed(normalWorld));
+    const surfaceNormal = lazy(() => {
+      const view = surfaceNormalView(material);
+      return view === normalView ? normal() : swayed(view.transformNormalByInverseViewMatrix(cameraViewMatrix));
     });
     const plantPosition = lazy(() => {
       if (target.plantPosition) return target.plantPosition;
@@ -374,6 +387,7 @@ export class LiveShaderHooks {
         const input = { part, habit, shading: this.shading, color: partColor, roughness: partRoughness, position: positionWorld, season: target.season, growth: target.growth };
         Object.defineProperties(input, {
           normal: { get: normal, enumerable: true },
+          surfaceNormal: { get: surfaceNormal, enumerable: true },
           plantPosition: { get: plantPosition, enumerable: true },
         });
         const result = hook(input as PlantShaderInput);

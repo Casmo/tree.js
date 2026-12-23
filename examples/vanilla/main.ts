@@ -22,8 +22,9 @@
 //   ?shadows=1  enable shadow mapping (sun casts, ground receives)
 //   ?backlight=1  put the sun low behind the tree, facing the camera (to see Leaf Translucency)
 //   ?night=1  a night scene with no light at all (dark sky; only an Enchanted tree's Inner Glow shows)
-//   Material Features (off by default; applied with withMaterialFeatures):
-//   ?features=suggested  the ?style's SUGGESTED_MATERIAL_FEATURES (low-poly without a ?style)
+//   Material Features (the ?style's suggestion by default; applied with withMaterialFeatures):
+//   ?features=off  none at all
+//   ?features=suggested  the ?style's SUGGESTED_MATERIAL_FEATURES, for single features on top of them
 //   ?crownNormals=<0..1>  Crown Normals at that amount (overrides the suggestion)
 //   ?boughShading=<0..1>  Bough Shading at that amount (overrides the suggestion)
 //   ?translucency=<strength>,<edge>,<ambient>  Leaf Translucency (overrides the suggestion)
@@ -298,7 +299,8 @@ function withCustomTextures(
 
 /**
  * Material Features from the query: the Style's suggestion (`?features=suggested`), with any single
- * feature given in the query on top. Without any of these the Definition is left as it is (all off).
+ * feature given in the query on top (on their own, only those are on), or none (`?features=off`). Without any of
+ * these the Definition is left as it is: a Style's own trees have its suggestion.
  */
 function withFeatures(
   definition: PlantDefinitionInput | PlantDefinition,
@@ -323,7 +325,7 @@ function withFeatures(
   }
   const occlusion = params.get("occlusion");
   if (occlusion !== null) features.occlusion = { strength: Number(occlusion) };
-  return Object.keys(features).length === 0
+  return Object.keys(features).length === 0 && params.get("features") !== "off"
     ? definition
     : withMaterialFeatures(definition, features);
 }

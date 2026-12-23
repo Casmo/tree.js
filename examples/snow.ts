@@ -16,12 +16,12 @@ export interface SnowExampleOptions {
 let snowCover: SnowCoverHooks | undefined;
 
 /**
- * A test hook that paints what a surface faces, by the same world normal Snow Cover reads: magenta where
+ * A test hook that paints what a surface faces, by the same world normal (the surface's own) Snow Cover reads: magenta where
  * it faces up (normal y > 0.85), cyan where it faces down (normal y < -0.1), elsewhere the colour's grey
  * (so a Style's own teal or pink is never taken for either).
  */
-const facing: PlantShaderHook = ({ color, normal }) => {
-  const y = normal.normalize().y;
+const facing: PlantShaderHook = ({ color, surfaceNormal }) => {
+  const y = surfaceNormal.normalize().y;
   return select(y.greaterThan(0.85), vec3(1, 0, 1), select(y.lessThan(-0.1), vec3(0, 1, 1), vec3(dot(color, vec3(0.2126, 0.7152, 0.0722)))));
 };
 const facingHooks: PlantShaderHooks = { bark: facing, leaves: facing, fruit: facing };

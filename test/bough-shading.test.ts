@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { withMaterialFeatures, type PlantDefinition } from '../src/index';
 import { generateLightPlant, generatePlant, hashGeometry } from '../src/generator';
 import { hydrangea, oak } from '../src/species';
-import lowPoly from '../src/styles/low-poly';
-import painterly from '../src/styles/painterly';
-import realistic from '../src/styles/realistic';
+import lowPolyStyle from '../src/styles/low-poly';
+import painterlyStyle from '../src/styles/painterly';
+import realisticStyle from '../src/styles/realistic';
+import { plainStyle } from './definitions';
+
+// The Styles without the Material Features they set by default: these tests switch them on themselves.
+const lowPoly = plainStyle(lowPolyStyle);
+const painterly = plainStyle(painterlyStyle);
+const realistic = plainStyle(realisticStyle);
 
 const shaded = <D extends PlantDefinition>(definition: D, boughShading: number) => withMaterialFeatures(definition, { boughShading }) as D;
 const plain = realistic.apply(oak);

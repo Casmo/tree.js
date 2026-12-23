@@ -8,7 +8,7 @@
   "form": "broadleaf",
   "trunk": {
     "length": 5.4,
-    "radius": 0.62,
+    "radius": 0.72,
     "taper": 0.45,
     "lengthVariation": 0.12,
     "bend": 0.12,
@@ -57,7 +57,7 @@
         }
       ],
       "count": 6,
-      "start": 0.4,
+      "start": 0.42,
       "end": 0.94,
       "angle": 62,
       "length": 0.88,
@@ -106,10 +106,49 @@
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 9.4,
+    "radius": 7.3,
+    "profile": [
+      {
+        "t": 0.19,
+        "value": 0
+      },
+      {
+        "t": 0.24,
+        "value": 0.82
+      },
+      {
+        "t": 0.32,
+        "value": 1
+      },
+      {
+        "t": 0.42,
+        "value": 0.95
+      },
+      {
+        "t": 0.6,
+        "value": 0.8
+      },
+      {
+        "t": 0.77,
+        "value": 0.62
+      },
+      {
+        "t": 0.91,
+        "value": 0.38
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "compound",
-    "density": 0.48,
-    "size": 0.78,
+    "density": 0.5,
+    "size": 0.76,
     "sizeVariation": 0.25,
     "start": 0.15,
     "angle": 50

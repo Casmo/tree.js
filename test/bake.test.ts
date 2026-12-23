@@ -4,18 +4,26 @@ import { validateBytes } from 'gltf-validator';
 import { Box3, Color, DataTexture, FrontSide, Mesh, MeshStandardMaterial, NodeMaterial, RepeatWrapping, SRGBColorSpace, Texture, Vector3, type BufferGeometry } from 'three/webgpu';
 import { loadSpecies, oak } from '../src/species';
 import { bakePlant, createTree, crownNormal, exportBakedPlant, extendDefinition, hexToLinear, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Plant, type PlantDefinition } from '../src/index';
-import lowPoly from '../src/styles/low-poly';
-import realistic from '../src/styles/realistic';
-import stylized from '../src/styles/stylized';
-import painterly from '../src/styles/painterly';
-import enchanted from '../src/styles/enchanted';
-import whimsical from '../src/styles/whimsical';
+import lowPolyStyle from '../src/styles/low-poly';
+import realisticStyle from '../src/styles/realistic';
+import stylizedStyle from '../src/styles/stylized';
+import painterlyStyle from '../src/styles/painterly';
+import enchantedStyle from '../src/styles/enchanted';
+import whimsicalStyle from '../src/styles/whimsical';
 import { definitionForSeed, evaluateSeason } from '../src/season';
 import { generatePlant } from '../src/generator';
 import { growPositions } from '../src/growth';
 import { parseDefinition } from '../src/definition';
 import { installGltfExporterGlobals } from './fixtures/node-gltf';
-import { withoutTipBranches } from './definitions';
+import { plainStyle, withoutTipBranches } from './definitions';
+
+// The Styles without the Material Features they set by default: these tests switch them on themselves.
+const lowPoly = plainStyle(lowPolyStyle);
+const realistic = plainStyle(realisticStyle);
+const stylized = plainStyle(stylizedStyle);
+const painterly = plainStyle(painterlyStyle);
+const enchanted = plainStyle(enchantedStyle);
+const whimsical = plainStyle(whimsicalStyle);
 
 // GLTFExporter writes its buffers through FileReader, which plain Node lacks (browsers have it).
 beforeAll(() => {
@@ -338,11 +346,12 @@ describe('Baked Tree: Material Features off', () => {
   // no longer recolours leaves but is baked as Flowers (ADR 0026).
   // All three were re-recorded once for the Baked Plant extras (ADR 0033: root metadata, `plantPart`); their
   // binary chunk (the geometry) was checked to be byte-identical.
+  // Low-poly's and Stylized's leaves became smaller in 2.0: all three were re-recorded for that.
   // three's version in `asset.generator` is left out, so a new three release changes nothing here.
   const golden: [string, () => PlantDefinition, { seed: number; growth?: number; season?: number }, string][] = [
-    ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, '0ea1d313889431d85e8d85f19f527581f18b358aed808cb3a7f5f1ee34ff066c'],
-    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '67d3abae1d24868626ed6352caaaa7c9906b098093961d97ca0b13f3999ae702'],
-    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '262f0629db294bcb25e19a1982cdb498bc0b91a2d088f3e75ba688ff3480028c'],
+    ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, '05ebb152c9099a45e07f7eddd2ff19cb6a182988e45342475ccef4594eae130c'],
+    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '8698af76b6d2c5bc41f36e5b008870425c882f2d696c2164e498be3294d72032'],
+    ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oak), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '47d1383763fc98353e451204c16dd28c8997ea6733761cb1e266e2ceb0b83c25'],
   ];
   for (const [name, definition, options, hash] of golden) {
     it(`exports the same glTF as before (${name})`, async () => {
@@ -734,5 +743,17 @@ describe('Baked Tree: the Fantasy Styles', () => {
       for (let y = 1; y < width; y++) for (let x = 0; x < width - 1; x++) expect(Math.abs(at(x + 1, y - 1) - at(x, y))).toBeLessThanOrEqual(1);
       tree.dispose();
     });
+  });
+});
+
+describe('the default look of the Styles', () => {
+  it.each([lowPolyStyle, stylizedStyle, realisticStyle, whimsicalStyle])('bakes vertex colours glTF allows: Bough Shading brightens none past 1 (%#)', (style) => {
+    for (const definition of [style.broadleaf, style.apply(oak)]) {
+      const baked = bakePlant(createTree(definition, { seed: 3 }), { growth: 0.9, season: 0.62 });
+      for (const mesh of baked.children as Mesh[]) {
+        const colors = mesh.geometry.getAttribute('color')?.array ?? [];
+        expect(Array.from(colors).every((c) => c >= 0 && c <= 1), mesh.name).toBe(true);
+      }
+    }
   });
 });

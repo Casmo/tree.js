@@ -276,7 +276,7 @@ renderer.setAnimationLoop(() => pipeline.render());
 
 **Inner Glow** is the optional `materials.innerGlow: { leaf, veins }` (each 0..4; 1 = the Enchanted Style's
 own glow, absent = none). Only the `enchanted` shading draws it; other shadings ignore the field. It is not a
-[Material Feature](#material-features) (no Style turns those on) and not the Leaf Glow Tree Effect (a
+[Material Feature](#material-features) (it has its own field and only this Style draws it) and not the Leaf Glow Tree Effect (a
 screen-space bloom). The leaves glow in their own Season colour (so the glow turns magenta with them), the
 bark veins in the tree's Season leaf colour. In a [Forest](#forests) the pulse phase is per placement (each
 tree instance has its own), so trees that share a Variant still breathe out of step, Impostors included.
@@ -723,6 +723,28 @@ curves over where a branch sits on its parent (0 = base .. 1 = tip) that multipl
 and `angle` (linear between keyframes, flat = 1 when absent). A cone is
 `lengthProfile: [{ t: 0.2, value: 1 }, { t: 1, value: 0.1 }]` on the first level; a ball, column, vase
 or flat top are other curves.
+
+A Tree can also have a **Crown Outline**: one shape that the whole crown grows out to, for a silhouette you can count on.
+Every branch grows longer or shorter so that the last twigs, and the leaves on them, end on it:
+
+```ts
+import { createPlant, extendDefinition } from '@casmo/tree.js';
+import { oak } from '@casmo/tree.js/species';
+import stylized from '@casmo/tree.js/styles/stylized';
+
+const dome = createPlant(
+  extendDefinition(stylized.apply(oak), {
+    tree: {
+      crownOutline: {
+        height: 8, // metres, from the ground to the top
+        radius: 5, // metres, at the widest
+        profile: [{ t: 0.2, value: 0 }, { t: 0.35, value: 1 }, { t: 0.75, value: 0.7 }, { t: 1, value: 0 }], // width by height
+        strength: 1, // 0 = every branch keeps its own length
+      },
+    },
+  }),
+);
+```
 
 A branch level's **Tip Branches** (`tipBranches`, integer 0..4) are how many of its branches grow from the
 very tip of each parent (a Stem for the first level, a branch of the level above for the others), so the
@@ -1340,7 +1362,7 @@ calls are the indirect draws of every Variant and level, issued even when a leve
 
 ![The same stylized tree without (left) and with (right) the suggested Material Features: the crown is lit as one rounded shape, glows at its edge against the low sun and is darker inside](images/material-features.png)
 
-*The same tree and lights, without (left) and with (right) `SUGGESTED_MATERIAL_FEATURES.stylized`.*
+*The same tree and lights, without (left) and with (right) the Material Features Stylized sets by default.*
 
 Material Features make a crown read as one soft volume instead of a noise of leaf cards. There are
 four, each an optional field in the Definition's `materials` section:
@@ -1352,28 +1374,30 @@ four, each an optional field in the Definition's `materials` section:
 | `materials.leaf.translucency` | `{ strength, edge, ambient }`, each 0..1 | **Leaf Translucency**: leaves glow in their own Season colour when you look towards a light through them. `strength` per direct light (shadowed leaves don't glow), `edge` = how much more the thin edge of the crown glows than its inside, `ambient` = the sky shining through, dimmed by occlusion. Leaves only, never bark or Fruit. |
 | `materials.occlusion` | `{ strength }`, 0..1 | **Structural Occlusion**: the inside of the crown and the trunk under it get less ambient light. Worked out once from the tree's shape (baked per vertex, the same for every Season), for wood, leaves and Fruit. Changing `strength` doesn't regenerate the tree. |
 
-**They are strictly opt-in and pass-free.** Absent means off, and no built-in Style or Species turns one
-on, so a game that sets nothing sees exactly the trees it saw before (same geometry, attributes and
-materials). Turning one on only changes the tree's own node materials: your renderer, scene, lights and
+**Every built-in Style sets its suggested values by default** (since 2.0), on the Species it draws and on its own
+`broadleaf` and `conifer`. In the Definition absent still means off, so a saved Plant Definition keeps the look it was
+saved with. **They are pass-free**: a feature only changes the tree's own node materials: your renderer, scene, lights and
 post-processing are left alone, and there is no extra render pass, only some shader math per pixel. They
 work in every Style (flat, standard, toon, painted, whimsical and enchanted shading), with Growth and Wind, and in Forests.
 
-Each Style has suggested values. Opt in with one line: `withMaterialFeatures(definition, features)`
-returns a new Definition whose Material Features are exactly `features` (a feature you leave out is off,
+To change or drop them, `withMaterialFeatures(definition, features)` returns a new Definition whose Material Features are exactly `features` (a feature you leave out is off,
 `{}` turns them all off) and leaves its input unchanged:
 
 ```ts
-import { createPlant, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
+import { createPlant, withMaterialFeatures } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
 import realistic from '@casmo/tree.js/styles/realistic';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tree = createPlant(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized), { seed: 3 });
+const tree = createPlant(stylized.apply(oak), { seed: 3 }); // Stylized's Material Features
 
-// Or your own values, e.g. only a little crown shading and occlusion:
+// Your own values, e.g. only a little crown shading and occlusion:
 const subtle = withMaterialFeatures(realistic.apply(oak), { crownNormals: 0.4, occlusion: { strength: 0.5 } });
-const off = withMaterialFeatures(subtle, {}); // the plain Style tree again
+const off = withMaterialFeatures(subtle, {}); // none: for your own ambient occlusion, or the last bit of speed
 ```
+
+The values per Style, also in `SUGGESTED_MATERIAL_FEATURES`. Re-styling a Definition that still has them gives it the new
+Style's; features you changed or switched off stay as they are.
 
 | Style | `crownNormals` | `boughShading` | `translucency` | `occlusion` |
 | --- | --- | --- | --- | --- |
@@ -1394,10 +1418,10 @@ feature that is off throws (switching one on or off needs a new Tree or Forest).
 with the values as tuned.
 
 ```ts
-import { createPlant, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tree = createPlant(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized));
+const tree = createPlant(stylized.broadleaf);
 tree.crownNormals = 0.8;                         // number | null (null = off)
 tree.translucency = { strength: 0.6 };           // any of strength, edge, ambient; the others are kept
 tree.occlusionStrength = 0.5;                    // number | null
@@ -1447,6 +1471,7 @@ roughness:
 | `color` | The base colour (linear rgb): after Season, Ground Tint, textures and the Seed's tint, before lighting |
 | `roughness` | The part's roughness before the hook |
 | `normal` | The world-space normal the fragment is lit with, after Wind and Growth (and Crown Normals, the bark normal map) |
+| `surfaceNormal` | As `normal`, without Crown Normals: which way the leaf, puff or bark itself faces. Snow Cover and Wetness read this one |
 | `position`, `plantPosition` | The fragment's world position, and where the plant roots (the foot of a Tree's trunk, a Shrub's clump centre, a Climber's Rooting Point, also when it Rides a Tree) |
 | `season`, `growth` | The Season and Growth (0..1) the plant is drawn with: a riding Climber's Season is its Host Tree's unless overridden, its Growth capped by the Host's |
 | `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |

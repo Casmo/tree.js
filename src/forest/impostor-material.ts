@@ -32,6 +32,7 @@ import { createShadedMaterial, paintsLeafMasses } from '../materials';
 import { innerGlowPulse, leafGlowNode, veinGlowNode, type InnerGlowUniforms } from '../materials/enchanted';
 import { paintGradient, PaintedNodeMaterial, softenLeafShadows, type LeafMassPaint } from '../materials/painted';
 import { crownAt } from '../materials/crown-nodes';
+import { setSurfaceNormal } from '../materials/crown-normals';
 import { applyLeafTranslucencyTerm } from '../materials/leaf-translucency-model';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import type { ShaderHookTarget } from '../materials/shader-hooks';
@@ -505,6 +506,7 @@ function applyImpostorFeatures(
   const crown = crownAt(features.crown, featurePoint(texel, bounds));
   if (nodes.crownNormals) {
     const own = material.normalNode as Node<'vec3'>;
+    setSurfaceNormal(material, own);
     const crownView = transformNormalToView(instanceRotate(crown.normal)).normalize();
     const blend = mix(own, crownView, nodes.crownNormals.mul(leaf));
     material.normalNode = select(blend.length().greaterThan(1e-4), blend.normalize(), crownView);

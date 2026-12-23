@@ -13,13 +13,14 @@ export interface SpeciesShape {
   trunk?: unknown;
   stems?: unknown;
   branches?: unknown;
+  crownOutline?: unknown;
   roots?: unknown;
   climber?: unknown;
 }
 
 /** A Species' Habit Block: `habit` plus the block named after it, with no Sculpts yet. */
 export type SpeciesHabitBlock =
-  | { habit: 'tree'; tree: { trunk: object; branches: object[]; roots?: object; sculpts: object[] } }
+  | { habit: 'tree'; tree: { trunk: object; branches: object[]; crownOutline?: object; roots?: object; sculpts: object[] } }
   | { habit: 'climber'; climber: object }
   | { habit: 'shrub'; shrub: { stems: object; branches: object[]; sculpts: object[] } };
 
@@ -37,5 +38,5 @@ export function speciesHabitBlock(species: SpeciesShape, detail: object = {}, cl
     return { habit: 'climber', climber: isObject(climber) ? { ...climber, ...climberDetail, sculpts: [] } : (climber as object) };
   }
   if (species.habit === 'shrub') return { habit: 'shrub', shrub: { stems: withDetail(species.stems), branches: levels, sculpts: [] } };
-  return { habit: 'tree', tree: { trunk: withDetail(species.trunk), branches: levels, sculpts: [], ...present('roots', species.roots as object | undefined) } };
+  return { habit: 'tree', tree: { trunk: withDetail(species.trunk), branches: levels, sculpts: [], ...present('crownOutline', species.crownOutline as object | undefined), ...present('roots', species.roots as object | undefined) } };
 }

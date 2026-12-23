@@ -385,7 +385,7 @@ function bakeLeaves(
     const state = leafSeason(definition.season, season, partSeasonAt(aSeason, v));
     shown[v] = state.visible ? 1 : 0;
     const color = window ? youngLeafColorAt(state.color, at.growth, window[v * 3 + 1]!) : state.color;
-    for (let c = 0; c < 3; c++) colors[v * 3 + c] = color[c]! * (leaves.colors?.[v * 3 + c] ?? 1);
+    for (let c = 0; c < 3; c++) colors[v * 3 + c] = Math.min(1, color[c]! * (leaves.colors?.[v * 3 + c] ?? 1)); // Bough Shading can brighten past 1; glTF allows up to 1
   }
   const masses = paintedMasses(definition, leaves);
   if (masses) masses.paint(colors, sprayValue);

@@ -11,6 +11,7 @@ import {
   type InnerGlowDefinition,
   type Keyframe,
   type OcclusionDefinition,
+  type CrownOutlineDefinition,
   type RootsDefinition,
   type ShrubDefinition,
   type TranslucencyDefinition,
@@ -50,6 +51,21 @@ export const DEFAULT_FLOWERS: FlowersDefinition = {
   count: 2,
   size: 0.05,
   sizeVariation: 0.2,
+};
+
+/** Defaults for the fields of a `tree.crownOutline` block (a Tree has no Crown Outline unless it has the block): a round dome. */
+export const DEFAULT_CROWN_OUTLINE: CrownOutlineDefinition = {
+  height: 7,
+  radius: 3.5,
+  profile: [
+    { t: 0.2, value: 0 },
+    { t: 0.3, value: 0.8 },
+    { t: 0.45, value: 1 },
+    { t: 0.7, value: 0.85 },
+    { t: 0.9, value: 0.45 },
+    { t: 1, value: 0 },
+  ],
+  strength: 1,
 };
 
 /** Defaults for the fields of a `tree.roots` block (a Tree has no Roots unless it has the block). */

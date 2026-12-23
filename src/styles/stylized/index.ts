@@ -4,6 +4,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type SeasonProfileDefinition, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import type { PlantStyle } from '../types';
 
 /**
@@ -50,7 +51,7 @@ const evergreen: SeasonProfileDefinition = {
  * Stylized broadleaf: a curvy trunk with a round crown of big, soft foliage clumps.
  * Flowers pink in early spring, then follows the deciduous year.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('stylized', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized broadleaf',
   habit: 'tree',
@@ -62,7 +63,7 @@ export const broadleaf: TreeDefinition = {
     ],
     sculpts: [],
   },
-  leaves: { count: 2, shape: 'puff', size: 1.1, sizeVariation: 0.3, start: 0.6, angle: 30 },
+  leaves: { count: 2, shape: 'puff', size: 0.86, sizeVariation: 0.3, start: 0.6, angle: 30 },
   flowers: { type: 'blossom', count: 4, size: 0.3, sizeVariation: 0.25 },
   materials: {
     shading: 'toon',
@@ -72,14 +73,14 @@ export const broadleaf: TreeDefinition = {
   season: blossoming,
   wind: { trunk: 0.15, branches: 0.45, leaves: 0.6, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Stylized conifer: a straight trunk with soft, upturned whorls that shrink towards the top
  * (a cone Crown Shape), each carrying a few rounded clumps, so the tree reads as a stack of puffs.
  * Evergreen: it only darkens a little in winter.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('stylized', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized conifer',
   habit: 'tree',
@@ -92,7 +93,7 @@ export const conifer: TreeDefinition = {
     ],
     sculpts: [],
   },
-  leaves: { count: 4, shape: 'puff', size: 0.6, sizeVariation: 0.2, start: 0.1, angle: 20 },
+  leaves: { count: 4, shape: 'puff', size: 0.51, sizeVariation: 0.2, start: 0.1, angle: 20 },
   materials: {
     shading: 'toon',
     bark: { color: '#6e4a35', roughness: 1, map: null, normalMap: null },
@@ -101,7 +102,7 @@ export const conifer: TreeDefinition = {
   season: evergreen,
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The stylized Style. */
 const stylized: PlantStyle = { name: 'stylized', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('stylized', source, overrides, options) };

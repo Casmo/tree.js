@@ -16,8 +16,12 @@ import {
 import { SUGGESTED_PLANT_EFFECTS, plantPartOf } from '../../src/effects';
 import { SUGGESTED_SCENE_EFFECTS } from '../../src/scene';
 import { PaintedNodeMaterial } from '../../src/materials';
-import painterly from '../../src/styles/painterly';
+import painterlyStyle from '../../src/styles/painterly';
 import { oak } from '../../src/species';
+import { plainStyle } from '../definitions';
+
+// The Styles without the Material Features they set by default: these tests switch them on themselves.
+const painterly = plainStyle(painterlyStyle);
 
 const painted = (material: unknown) => material as PaintedNodeMaterial;
 const FEATURES = { crownNormals: 0.5, translucency: { strength: 0.4, edge: 0.6, ambient: 0.2 }, occlusion: { strength: 0.7 } };

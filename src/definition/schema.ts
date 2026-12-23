@@ -9,6 +9,7 @@ import {
   DEFAULT_GROUND_TINT,
   DEFAULT_INNER_GLOW,
   DEFAULT_OCCLUSION,
+  DEFAULT_CROWN_OUTLINE,
   DEFAULT_ROOTS,
   DEFAULT_TRANSLUCENCY,
 } from './defaults';
@@ -30,6 +31,7 @@ import {
   type BarkMaterialDefinition,
   type BranchLevelDefinition,
   type ClimberBlock,
+  type CrownOutlineDefinition,
   type ClimberCutSculpt,
   type ClimberLeavesSculpt,
   type ClimberMoveSculpt,
@@ -263,6 +265,10 @@ const treeBlockFields: { [K in keyof TreeBlock]-?: Schema<TreeBlock[K]> } = {
     flareSections: optional(intAtLeast(1)),
   }),
   branches: arr(branchLevel, { max: MAX_BRANCH_LEVELS, itemFallback: DEFAULT_BRANCH_LEVEL }),
+  crownOutline: optionalBlock<CrownOutlineDefinition>(
+    obj<CrownOutlineDefinition>({ height: positive, radius: positive, profile: track(nonNegative), strength: unit }),
+    DEFAULT_CROWN_OUTLINE,
+  ),
   roots: optionalBlock<RootsDefinition>(
     obj<RootsDefinition>({
       count: intRange(0, 12),

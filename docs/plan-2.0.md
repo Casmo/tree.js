@@ -21,13 +21,15 @@ features are still a new option, export or subpath where that works just as well
 | Readability | Bough Shading ([ADR 0040](adr/0040-bough-shading-is-painted-into-the-leaf-colours.md)) |
 | Performance | GPU Culling, `lod.cull` ([ADR 0041](adr/0041-a-forest-culls-its-trees-on-the-gpu-when-asked.md)) |
 | More shrubs | 8 new Species, 10 in total |
-| Design from a photo | Walnut: a broad dome on a short, thick trunk, with a low skirt |
+| Design from a photo | Walnut, with a Crown Outline ([ADR 0043](adr/0043-a-crown-outline-fits-branch-lengths.md)): a broad dome on a short, thick trunk |
+| Better looks by default | Every Style sets its suggested Material Features ([ADR 0042](adr/0042-styles-set-their-suggested-material-features.md)); leaner Low-poly and Stylized |
+| three.js | r188 |
 
 ## Next, in this order
 
 1. **Species silhouettes from reference images.** Many broadleaf trees share one outline (compare apple, beech and
    plum on the [contact sheet](species/contact-sheet.jpg)). For each Species: one reference photo in summer and one in
-   winter, tune the Crown Shape curves, branch angles and leaf size to it, and compare the outlines side by side. This
+   winter, tune a Crown Outline, branch angles and leaf size to it, and compare the outlines side by side. This
    changes the shape of existing Species for a given Seed, so it belongs in a major version.
 2. **Realistic leaves.** Smaller leaves per spray, normal and roughness maps on the leaf cards, and alpha-to-coverage for
    soft edges with MSAA.
@@ -102,28 +104,3 @@ our part is to work well with it. **Skip**: does not fit trees, or WebGPU.
 | Weathering, Grime, Dirt Masks | Build, as part of Moss | On a tree this is moss, lichen and soil splash. One hook with a few colours. |
 | Curvature Maps, Wear and Tear, Edge Wear | Skip | For metal and painted props. We know each branch's shape, so nothing has to be baked from curvature. |
 | Decals | App | three's `DecalGeometry` does not follow Growth or Wind. A carved heart needs a hook placed in tree space instead. |
-
-## Open decisions
-
-### Materials: what a Style gives you without asking
-
-**Suggestion: in 2.0 every built-in Style sets its own suggested Material Features** (Crown Normals, Bough Shading, Leaf
-Translucency and Structural Occlusion, at the values of `SUGGESTED_MATERIAL_FEATURES`). Most apps are games, seen from
-some distance, where the shape of the crown matters more than the single leaf; that is what these features draw.
-
-- **Cost** (RTX 2080, 1920 x 1080, average frame, two runs each): same draw calls and triangles.
-
-  | Forest | Off | Suggested |
-  | --- | --- | --- |
-  | 5,000 realistic oaks, `lod` | 7.8 to 8.0 ms | 8.9 to 9.1 ms |
-  | 5,000 stylized oaks, `lod` | 6.6 to 7.5 ms | 7.7 to 7.9 ms |
-  | 5,000 low-poly oaks, `lod` | 5.9 to 6.0 ms | 6.7 to 6.8 ms |
-  | 100 realistic oaks, all in full detail | 5.8 to 5.9 ms | 7.7 to 7.8 ms |
-
-- **API**: no new names. `style.apply(species)` returns a Definition with the features set; `withMaterialFeatures(definition, {})`
-  turns them all off, for games that bring their own ambient occlusion or want the last bit of speed.
-- **What stays**: a saved Plant Definition keeps what it says, so existing `.plant.json` files do not change.
-- **Price**: ADR 0008 is replaced, and the look screenshots and gallery are rendered again. That is one change of its own.
-
-Considered: **leaving them off** (every new user first sees the flattest look), and **a preset name per game camera**
-(more to learn, and the differences are small).

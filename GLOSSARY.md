@@ -228,6 +228,10 @@ _Avoid_: Moss, dirt, base colour
 The outline of a tree's branches, set by how branch length and branch angle change from the base to the tip of the parent they grow from, such as a cone, a ball, a column, a vase or a flat top.
 _Avoid_: Silhouette, profile
 
+**Crown Outline**:
+The shape a Tree's whole crown grows out to, set by a height, a radius and a curve of its width from the ground to the top; branches grow longer or shorter so that the last twigs and their leaves end on it.
+_Avoid_: Envelope, hull, Crown Shape (that is how one level's branches differ along their parent), Crown Volume (that is measured from the grown leaves)
+
 **Tip Branch**:
 A branch that grows from the tip of its parent (a Stem or a branch) instead of from its side, starting just inside that tip so the joint shows no gap; the parent ends in a branch rather than a cut-off stump, and one Tip Branch carries the parent on, two or more fork it.
 _Avoid_: Leader (that is the upper third of a Stem that Trunk gravity bends), terminal branch, continuation
@@ -313,7 +317,7 @@ A number that tells which single Plant (a Plant or one plant of a Forest) drew a
 _Avoid_: Object id, instance id, pick id
 
 **Material Feature**:
-An opt-in change to how a tree's own materials are lit or shaded, such as Crown Normals, Bough Shading, Leaf Translucency or Structural Occlusion; unlike a Tree Effect it needs no extra pass and works with the app's own lights.
+A change to how a tree's own materials are lit or shaded, such as Crown Normals, Bough Shading, Leaf Translucency or Structural Occlusion, set by every built-in Style by default and removable; unlike a Tree Effect it needs no extra pass and works with the app's own lights.
 _Avoid_: Shader effect, material effect, post effect
 
 **Tree Shader Hook**:

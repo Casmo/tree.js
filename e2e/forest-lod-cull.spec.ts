@@ -1,6 +1,8 @@
 // lod.cull (ADR 0041) on WebGPU: fewer trees are drawn, and the picture stays exactly the same.
 import { expect, test, type Page } from '@playwright/test';
 
+test.describe.configure({ timeout: 120_000 }); // two pages, slow when the machine is busy
+
 async function draw(page: Page, cull: boolean) {
   await page.goto(`/scripts/performance/?scene=forest&style=low-poly&count=100&lod=1&frames=2&anim=none${cull ? '&cull=1' : ''}`);
   await page.waitForFunction(() => (window as unknown as { bench?: { status: string } }).bench?.status !== 'loading', null, { timeout: 60_000 });

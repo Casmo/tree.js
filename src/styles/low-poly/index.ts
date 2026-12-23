@@ -4,13 +4,14 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import type { PlantStyle } from '../types';
 
 /**
  * Low-poly broadleaf: a short, stout trunk and a few branches, crowned by faceted foliage
  * clumps. Deciduous Season Profile: fresh green in spring, autumn colours, bare in winter.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('low-poly', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Low-poly broadleaf',
   habit: 'tree',
@@ -22,7 +23,7 @@ export const broadleaf: TreeDefinition = {
     ],
     sculpts: [],
   },
-  leaves: { count: 2, shape: 'clump', size: 1, sizeVariation: 0.25, start: 0.55, angle: 25 },
+  leaves: { count: 2, shape: 'clump', size: 0.8, sizeVariation: 0.25, start: 0.55, angle: 25 },
   materials: {
     shading: 'flat',
     bark: { color: '#7a5233', roughness: 1, map: null, normalMap: null },
@@ -31,13 +32,13 @@ export const broadleaf: TreeDefinition = {
   season: SEASON_PROFILES.deciduous,
   wind: { trunk: 0.15, branches: 0.4, leaves: 0.5, frequency: 1 },
   variation: { color: 0.12, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Low-poly conifer: a straight trunk with drooping whorls that shrink towards the top
  * (a cone Crown Shape), covered in faceted needle tufts. Evergreen Season Profile: it only darkens a little in winter.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('low-poly', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Low-poly conifer',
   habit: 'tree',
@@ -50,7 +51,7 @@ export const conifer: TreeDefinition = {
     ],
     sculpts: [],
   },
-  leaves: { count: 7, shape: 'needle', size: 0.65, sizeVariation: 0.2, start: 0, angle: 35 },
+  leaves: { count: 7, shape: 'needle', size: 0.56, sizeVariation: 0.2, start: 0, angle: 35 },
   materials: {
     shading: 'flat',
     bark: { color: '#5c4030', roughness: 1, map: null, normalMap: null },
@@ -59,7 +60,7 @@ export const conifer: TreeDefinition = {
   season: SEASON_PROFILES.evergreen,
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.3, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The low-poly Style. */
 const lowPoly: PlantStyle = { name: 'low-poly', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('low-poly', source, overrides, options) };

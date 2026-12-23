@@ -6,6 +6,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import { fantasySeason } from '../fantasy';
 import type { PlantStyle } from '../types';
 import { WHIMSICAL } from './recipe';
@@ -21,7 +22,7 @@ const materials: TreeDefinition['materials'] = {
  * Curve, a few long branches that follow its swirl, and a big pom-pom at each tip. Deciduous,
  * in the five candy Leaf Palettes.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('whimsical', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Whimsical broadleaf',
   habit: 'tree',
@@ -41,13 +42,13 @@ export const broadleaf: TreeDefinition = {
   season: fantasySeason(WHIMSICAL, SEASON_PROFILES.deciduous),
   wind: { trunk: 0.2, branches: 0.5, leaves: 0.5, frequency: 0.9 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Whimsical conifer: a helter-skelter, a cone of upturned whorls spiralling up a trunk that corkscrews
  * eight times, each whorl following its swirl, with stacks of small pom-poms. Evergreen, in candy colours.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('whimsical', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Whimsical conifer',
   habit: 'tree',
@@ -69,7 +70,7 @@ export const conifer: TreeDefinition = {
   season: fantasySeason(WHIMSICAL, SEASON_PROFILES.evergreen),
   wind: { trunk: 0.1, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.06, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The whimsical Style. */
 const whimsical: PlantStyle = { name: 'whimsical', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('whimsical', source, overrides, options) };
