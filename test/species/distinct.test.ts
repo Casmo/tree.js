@@ -109,10 +109,10 @@ describe('the near-duplicates differ measurably', () => {
     expect(sequoia.trunk).toBeGreaterThan(redwood.trunk * 1.8);
   });
 
-  it('Spruce is the narrowest cone, Douglas Fir the tallest, Hemlock the broadest of the three', () => {
+  // As in the owner's reference photos (issues #269 and #255).
+  it('Spruce is a broad, dense cone, Hemlock a slim one, Douglas Fir the tallest of the three', () => {
     const [fir, spruce, hemlock] = [crown['douglas-fir'], crown.spruce, crown.hemlock];
-    expect(fir.ratio - spruce.ratio).toBeGreaterThan(0.1);
-    expect(hemlock.ratio - spruce.ratio).toBeGreaterThan(0.1);
+    expect(spruce.ratio - hemlock.ratio).toBeGreaterThan(0.1);
     expect(fir.height).toBeGreaterThan(hemlock.height * 1.15);
     expect(fir.height).toBeGreaterThan(spruce.height * 1.15);
   });
