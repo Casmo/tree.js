@@ -106,8 +106,11 @@ and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.3
 and whimsical has no leaves below 0.25. A conifer also needs a minimum leaf
 area for its height (`distinct.test.ts`). Conifers have finer steps: 14, 8 and 6 (the triangles jump at
 0.179 in low-poly and 0.188 in stylized); low-poly and whimsical are their tightest budgets. Painterly may cost at most 1.3 times
-stylized. The other budgets leave out Tip Branches, so more limbs with fewer side branches give more leafy twigs for the
+stylized, which can limit `density` between those steps too (chestnut: 0.56 fits, 0.62 doesn't). The other budgets leave out Tip Branches, so more limbs with fewer side branches give more leafy twigs for the
 same count. The script's trunk width is that of one Stem.
+
+To change only the height, scale `trunk.length`, `trunk.radius`, `crownOutline.height`, `crownOutline.radius` and `foliage.size` together.
+Roots look like spider legs under a trunk that became much thinner: shorten `roots.length` and raise `roots.radius`, within the tier.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet
 yourself each time, and judge the worst of the three Seeds; Seed 1 is the one in the gallery.
@@ -133,6 +136,7 @@ git status --short                    # only this Species' snapshots may have ch
 Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/2`, `npm run typecheck`, `npm run lint`.
 
 - When a check depends on a tree in another open PR, run it with that PR's JSON in place, restore it, and give the merge order in the PR.
+  Run `distinct.test.ts` both ways, with `main`'s trees and with those of the open PRs. If a PR changes a test's rule, use its test file too.
 - **distinct.test.ts**: the tree is too much like another one, or breaks a known difference (the three oaks, redwood
   and sequoia, spruce, Douglas fir and hemlock). Change this tree so the difference shows. When the photo contradicts the
   test, keep the photo's shape, leave the test failing and explain it in the PR: the owner decides. Never loosen a test.
