@@ -8,11 +8,11 @@
   "form": "conifer",
   "trunk": {
     "length": 10.9,
-    "radius": 1.18,
-    "taper": 0.18,
+    "radius": 1.5,
+    "taper": 0.03,
     "lengthVariation": 0.1,
     "bend": 0.02,
-    "flare": 0.9,
+    "flare": 0.6,
     "twist": 0.12,
     "twists": 2
   },
@@ -145,7 +145,7 @@
   },
   "bark": {
     "type": "furrowed",
-    "color": "#f5965f"
+    "color": "#c27c56"
   },
   "fruit": {
     "type": "cone",
@@ -155,11 +155,11 @@
     "hang": 0.4
   },
   "roots": {
-    "count": 7,
-    "length": 0.12,
-    "lengthVariation": 0.3,
-    "radius": 0.45,
-    "angle": 10,
+    "count": 8,
+    "length": 0.1,
+    "lengthVariation": 0.15,
+    "radius": 0.35,
+    "angle": 12,
     "bend": 0.35
   },
   "season": {
