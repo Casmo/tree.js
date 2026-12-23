@@ -5,7 +5,7 @@
 //   node scripts/compare-reference.mjs <species> <out.jpg> [photo ...] [--style=realistic] [--season=0.1] [--port=<a free one>]
 //
 // Rows: the photos; the Style at three Seeds in summer; the same in autumn, on the last day of full leaf, and in
-// winter (deciduous Species), and at --season (0..1, for a photo of spring); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk, crown base and
+// winter (deciduous Species), in full flower and with ripe Fruit (every Style, when they come and go), and at --season (0..1, for a photo of spring); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk, crown base and
 // outline per Seed, to hold against the photo: widths from edge to edge, as a photo shows them, averaged over 8 sides.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createSocket } from 'node:net';
@@ -32,6 +32,10 @@ const autumn = deciduous ? coverage.filter((k) => k.value >= 1).at(-1).t : undef
 /** The middle of the leafless time after it (to the year's end when the leaves come back in spring); undefined for an evergreen. */
 const bare = coverage.filter((k) => k.value === 0 && k.t > autumn).map((k) => k.t);
 const winter = bare.length > 0 ? (bare[0] + (bare.length > 1 ? bare.at(-1) : 1)) / 2 : undefined;
+
+/** The day of most Flowers, and the one of ripe Fruit (its last colour, as in the gallery); undefined when they don't come and go. */
+const flowering = species.flowers && species.season.flowers?.reduce((most, k) => (k.value > most.value ? k : most)).t;
+const ripe = species.fruit && species.season.fruit?.some((k) => k.value === 0) ? species.season.fruitColor?.at(-1)?.t : undefined;
 
 /** A port nothing listens on, so several sheets can be made at once. */
 const freePort = () =>
@@ -78,7 +82,7 @@ async function measure() {
       throw new Error('No Seed below 1000 picks one of the Leaf Palettes');
     });
     const table = SEEDS.map((seed) => {
-      const { skeleton, wood, leaves } = generatePlant(parseDefinition(chosen.apply(species)), seed);
+      const { skeleton, wood, leaves, fruit } = generatePlant(parseDefinition(chosen.apply(species)), seed);
       const ys = [];
       const p = leaves.positions;
       for (let i = 1; i < p.length; i += 3) ys.push(p[i]);
@@ -94,7 +98,7 @@ async function measure() {
         'trunk width / height': (trunk / height).toFixed(3),
         'crown base / height': (ys[Math.floor(ys.length * 0.02)] / height).toFixed(2),
         'lowest leaf / height': (ys[0] / height).toFixed(2),
-        triangles: (wood.indices.length + leaves.indices.length) / 3,
+        triangles: (wood.indices.length + leaves.indices.length + fruit.indices.length) / 3,
         halfWidths: halfWidths.map((half) => (half / height).toFixed(2)),
       };
     });
@@ -129,6 +133,8 @@ try {
     options.season === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `Season ${options.season}, Seed ${seed}`, style, seed, season: Number(options.season) }))),
     winter === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `winter, Seed ${seed}`, style, seed, season: winter }))),
     await row(STYLES.map((name) => ({ label: name, style: name, seed: 1, season: SUMMER }))),
+    flowering === undefined ? [] : await row(STYLES.map((name) => ({ label: `${name}, in flower`, style: name, seed: 1, season: flowering }))),
+    ripe === undefined ? [] : await row(STYLES.map((name) => ({ label: `${name}, ripe Fruit`, style: name, seed: 1, season: ripe }))),
   ].filter((cells) => cells.length > 0);
   const mime = (path) => `image/${extname(path).slice(1).replace('jpg', 'jpeg')}`;
   const figure = ({ label, path }) => `<figure><img src="data:${mime(path)};base64,${readFileSync(path).toString('base64')}"><figcaption>${label}</figcaption></figure>`;

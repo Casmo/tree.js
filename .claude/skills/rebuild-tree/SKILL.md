@@ -51,7 +51,7 @@ Write down, before changing anything (fractions of the tree's height):
 | Leaf colour in that Season | `season.leafColor` at those keyframes, and the same ones in `season.leafPalettes` |
 | Bark colour, on a part in open shade | `bark.color`; `bark.type` too when its realistic texture has the wrong hue (say so in the PR) |
 
-A photo from below makes the crown look lower and wider than it is. One photo is one individual: take the shape that is
+A photo from below makes the crown look lower and wider than it is. When a photo cuts off the crown, estimate its width and say so. One photo is one individual: take the shape that is
 typical of the Species and leave out accidents such as a broken limb. Where several photos differ, aim between them; when
 they show different kinds of tree, or one is a drawing, follow the first photo, unless the owner's text says otherwise. Real heights are often much
 larger than in this library: keep the Species' present height class unless the issue asks otherwise.
@@ -86,7 +86,9 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
    flat crown stays too narrow, make the limbs flatter (`angle`) rather than `radius` larger.
 3. **Leaves**: size and density, until as much sky and branch shows as in the photo.
 4. **Colour**: the row of the photo's Season (autumn row for an autumn photo, `--season=0.1` adds one for spring), then every Leaf Palette.
-5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
+5. **Flowers and Fruit**, when the photo shows them or they are what people know the tree by: the sheet has a row of each. They
+   have to show between the leaves in every Style. For Fruit, a low `hang` (about 0.35) keeps it out of the puff above it.
+6. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
    `--style=low-poly` shows three Seeds of another Style. Look at whimsical too: many limbs with large leaves melt into one
    blob there; some trunk should show, unless
