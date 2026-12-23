@@ -347,12 +347,13 @@ describe('Baked Tree: Material Features off', () => {
   // All three were re-recorded once for the Baked Plant extras (ADR 0033: root metadata, `plantPart`); their
   // binary chunk (the geometry) was checked to be byte-identical.
   // Low-poly's and Stylized's leaves became smaller in 2.0: all three were re-recorded for that.
+  // The stylized broadleaf again, when the triangles under a blossom's petals were turned the right way round.
   // three's version in `asset.generator` is left out, so a new three release changes nothing here.
   // The oak is drawn in its own leaf colours, without the Leaf Palettes it got in 2.0.
   const oneColour = (species: typeof oak): typeof oak => ({ ...species, season: { ...species.season, leafPalettes: undefined } });
   const golden: [string, () => PlantDefinition, { seed: number; growth?: number; season?: number }, string][] = [
     ['low-poly broadleaf', () => lowPoly.broadleaf, { seed: 42, growth: 0.8, season: 0.3 }, '05ebb152c9099a45e07f7eddd2ff19cb6a182988e45342475ccef4594eae130c'],
-    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '8698af76b6d2c5bc41f36e5b008870425c882f2d696c2164e498be3294d72032'],
+    ['stylized broadleaf', () => stylized.broadleaf, { seed: 3, growth: 0.9, season: 0.02 }, '90dedf20ce21a874986315c2f2a055b4e54acb883af8ea45f51e3c2c4e4101c6'],
     ['low-poly oak with Fruit', () => extendDefinition(lowPoly.apply(oneColour(oak)), { fruit: { type: 'round', count: 2, size: 0.2 } }), { seed: 2, season: 0.5 }, '47d1383763fc98353e451204c16dd28c8997ea6733761cb1e266e2ceb0b83c25'],
   ];
   for (const [name, definition, options, hash] of golden) {

@@ -105,7 +105,7 @@ const FRUIT_ROUGHNESS = 0.45;
 /**
  * Flower material (ADR 0026): like the Fruit material, the Definition's shading and no textures. `.color` is
  * the flower colour at Season 0; `Plant` sets the Season colour (`createFlowerSeasonNodes`), multiplied by the
- * per-Flower vertex colours (the Seed's tint). Draws both sides, so a thin petal shows from behind too.
+ * per-Flower vertex colours (the Seed's tint). A Flower is a closed solid, so a thin petal shows from behind too.
  */
 export function createFlowerMaterial(definition: PlantDefinition): MeshStandardNodeMaterial {
   const material = createShadedMaterial(definition.materials.shading);

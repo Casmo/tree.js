@@ -103,8 +103,9 @@ describe('Definition migration', () => {
   // Tip Branches (ADR 0019) add branches to these trees; turned off, the trees are exactly as before.
   // The broadleaf's blossom migrates to Flowers (ADR 0026), re-recorded in the one Tree re-baseline (#210); without
   // its Flowers it hashed 528a77fb, f654c2bb and 33e534b7 as before (wood and leaves are unchanged).
+  // Re-recorded in 2.0 when the triangles under a blossom's petals were turned the right way round (same vertices, same triangles).
   const before = {
-    broadleaf: { 1: '346db114', 7: 'df71119b', 42: '99845c35' },
+    broadleaf: { 1: 'b6497994', 7: 'e6d2341b', 42: '7a99c9b5' },
     conifer: { 1: '2c27f8d2', 7: '9947b4f3', 42: 'f7031b28' },
   } as const;
   for (const [form, hashes] of Object.entries(before)) {
