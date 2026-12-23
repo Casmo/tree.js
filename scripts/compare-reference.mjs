@@ -2,10 +2,10 @@
 // A Tree Species next to its reference photos, on one sheet, with its measurements: for rebuilding a tree
 // from a photo (.claude/skills/rebuild-tree).
 //
-//   node scripts/compare-reference.mjs <species> <out.jpg> [photo ...] [--style=realistic] [--port=<a free one>]
+//   node scripts/compare-reference.mjs <species> <out.jpg> [photo ...] [--style=realistic] [--season=0.1] [--port=<a free one>]
 //
 // Rows: the photos; the Style at three Seeds in summer; the same in autumn, on the last day of full leaf, and in
-// winter (deciduous Species); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk, crown base and
+// winter (deciduous Species), and at --season (0..1, for a photo of spring); one tree per Leaf Palette in autumn and summer; every Style at Seed 1. Prints height, crown width, trunk, crown base and
 // outline per Seed, to hold against the photo: widths from edge to edge, as a photo shows them, averaged over 8 sides.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createSocket } from 'node:net';
@@ -126,6 +126,7 @@ try {
     await row(SEEDS.map((seed) => ({ label: `${style}, Seed ${seed}`, style, seed, season: SUMMER }))),
     autumn === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `autumn, Seed ${seed}`, style, seed, season: autumn }))),
     await row(paletteSeeds.flatMap((seed, i) => [autumn, SUMMER].filter((s) => s !== undefined).map((season) => ({ label: `palette ${i + 1}, ${season === SUMMER ? 'summer' : 'autumn'}, Seed ${seed}`, style, seed, season })))),
+    options.season === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `Season ${options.season}, Seed ${seed}`, style, seed, season: Number(options.season) }))),
     winter === undefined ? [] : await row(SEEDS.map((seed) => ({ label: `winter, Seed ${seed}`, style, seed, season: winter }))),
     await row(STYLES.map((name) => ({ label: name, style: name, seed: 1, season: SUMMER }))),
   ].filter((cells) => cells.length > 0);

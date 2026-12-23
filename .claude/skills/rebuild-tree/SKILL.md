@@ -85,7 +85,7 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
    trunk: higher is more pointed. A limb is cut where its straight line leaves the outline, often through the top: when a
    flat crown stays too narrow, make the limbs flatter (`angle`) rather than `radius` larger.
 3. **Leaves**: size and density, until as much sky and branch shows as in the photo.
-4. **Colour**: the row of the photo's Season (autumn row for an autumn photo), then every Leaf Palette.
+4. **Colour**: the row of the photo's Season (autumn row for an autumn photo, `--season=0.1` adds one for spring), then every Leaf Palette.
 5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
    `--style=low-poly` shows three Seeds of another Style. Look at whimsical too: many limbs with large leaves melt into one
@@ -96,7 +96,7 @@ A negative crown base or lowest leaf means leaves below the ground: aim the lowe
 
 Before tuning, `grep -rn "<id>" test/species/*.test.ts` for limits on this Species (`conifers.test.ts` has several).
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
-another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
+another (`npx vitest run test/species/distinct.test.ts`, which measures the low-poly branches, 1 to 1.5 m lower than the sheet), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
