@@ -43,7 +43,7 @@ Write down, before changing anything (fractions of the tree's height):
 | Crown width / height, from edge to edge | `crownOutline.radius` against `height` |
 | Outline: half width at 5 to 8 heights, bottom to top | `crownOutline.profile` (`t` = height 0..1, `value` = part of the radius) |
 | Where the crown starts: the underside of the leaf mass, leaving out a few hanging sprays (the script leaves out the lowest 2% of the leaves, and prints the lowest leaf too) | first `profile` point, `branches[0].start` |
-| Trunk width / height, how it narrows, flare at the foot | `trunk.radius`, `taper`, `flare`, `roots` |
+| Trunk width / height, how it narrows, flare at the foot | `trunk.radius`, `taper`, `flare`, `roots` (`flare` and `roots` within the Species' tier in `collection.test.ts`) |
 | One leader to the top, or a trunk that divides? Where? | `trunk.length`, `branches[0].start`, `end`, `count` |
 | Limbs: up, level or hanging; straight or crooked | `angle`, `angleProfile`, `gravity`, `bend`, `twist` |
 | Closed crown, or separate leaf masses with sky between | `foliage.density`, `size`, `branches[].count` |
@@ -81,7 +81,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
    `length` and `lengthProfile` near the shape first. Conifers have not used it before the first one you do: if
    the level lengths alone give the cone, leave it out. Its `radius` is smaller than the photo's half width: leaves stick out
    past the twigs (birch: 3.65 gave 4.3 m). `value` at the end of level 0's `lengthProfile` also sets the top of the
-   trunk: higher is more pointed.
+   trunk: higher is more pointed. A limb is cut where its straight line leaves the outline, often through the top: when a
+   flat crown stays too narrow, make the limbs flatter (`angle`) rather than `radius` larger.
 3. **Leaves**: size and density, until as much sky and branch shows as in the photo.
 4. **Colour**: the row of the photo's Season (autumn row for an autumn photo), then every Leaf Palette.
 5. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
@@ -90,7 +91,7 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`), which takes seconds:
-`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about)"`. Each Style draws
+`npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about)|tier"`. Each Style draws
 round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
 and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6. Painterly may cost at most 1.3 times
@@ -127,7 +128,8 @@ Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/
 
 Run the e2e specs that draw this Species (`grep -lwE "<id>" e2e/*.spec.ts`), after the four builds of `ci.yml`:
 `E2E_PORT=<a free port> env -u DISPLAY npx playwright test <specs> --workers=3 --update-snapshots=changed`. Look at each renewed screenshot.
-If no spec names the Species, run `species`, `catalogue` and `species-page`.
+If no spec names the Species, run `species`, `catalogue` and `species-page`; and `site` for a Species
+in `FEATURED` (`site/src/home-content.ts`).
 Run a test that timed out again on its own before you call it a failure.
 In CI the e2e step fails on GitHub's runners whatever the change; the steps before it have to pass.
 
