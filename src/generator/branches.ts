@@ -15,12 +15,13 @@ const GRAVITY_PER_BRANCH = 1.5;
 /**
  * The Stems and then every branch on them, before Sculpts: the Stems from `random` ({@link buildStems}),
  * the branches from `random.fork('branches')`, with each Corkscrew Stem passed on for Follow Twist.
+ * `outlineLevels`: the branch levels the Crown Outline makes room for; a Light tree passes the Full tree's.
  */
-export function growStemsAndBranches(definition: TreeDefinition, random: Random): SkeletonBranch[] {
+export function growStemsAndBranches(definition: TreeDefinition, random: Random, outlineLevels = definition.tree.branches): SkeletonBranch[] {
   const corkscrews = new Map<string, CorkscrewAlong>();
   const stems = buildStems(definition, random, corkscrews);
   const { trunk, branches, crownOutline } = definition.tree;
-  const fit = crownOutline && fitToOutline(crownOutline, branches, Math.max(...stems.map(pathLength)) / trunk.length);
+  const fit = crownOutline && fitToOutline(crownOutline, outlineLevels, Math.max(...stems.map(pathLength)) / trunk.length);
   return [...stems, ...growBranchLevels(branches, stems, random.fork('branches'), corkscrews, fit)];
 }
 
