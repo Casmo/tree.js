@@ -67,14 +67,15 @@ describe('the Species collection', () => {
   }
 
   // Root Flare tiers (spec #43): heavy-based trees flare strongly, fruit trees and most broadleaves
-  // lightly, birch and the conifers minimally. Tuned within a tier by looking at renders.
+  // lightly (cedar too: an old one has a spreading foot), birch and the other conifers minimally.
+  // Tuned within a tier by looking at renders.
   const FLARE_TIERS = {
     strong: { range: [0.6, 1], ids: ['oak', 'white-oak', 'red-oak', 'chestnut', 'mahogany', 'teak', 'redwood', 'sequoia'] },
     light: {
       range: [0.25, 0.55],
-      ids: ['apple', 'baobab', 'pear', 'cherry', 'plum', 'peach', 'almond', 'olive', 'walnut', 'hickory', 'beech', 'elm', 'ash', 'maple'],
+      ids: ['apple', 'baobab', 'pear', 'cherry', 'plum', 'peach', 'almond', 'olive', 'walnut', 'hickory', 'beech', 'elm', 'ash', 'maple', 'cedar'],
     },
-    minimal: { range: [0.05, 0.25], ids: ['birch', 'cedar', 'douglas-fir', 'hemlock', 'juniper', 'pine', 'spruce'] },
+    minimal: { range: [0.05, 0.25], ids: ['birch', 'douglas-fir', 'hemlock', 'juniper', 'pine', 'spruce'] },
   } as const;
 
   it('puts every Tree Species in exactly one Root Flare tier (a Shrub has none)', () => {

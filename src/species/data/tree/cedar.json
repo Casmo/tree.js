@@ -7,131 +7,200 @@
   "description": "The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches.",
   "form": "conifer",
   "trunk": {
-    "length": 7,
-    "radius": 0.3,
-    "taper": 0.2,
-    "lengthVariation": 0.12,
-    "bend": 0.06,
+    "length": 7.9,
+    "radius": 0.53,
+    "taper": 0.35,
+    "lengthVariation": 0.03,
+    "bend": 0.04,
     "stems": 2,
-    "spread": 8,
-    "flare": 0.15,
-    "twist": 0.22,
+    "spread": 5,
+    "flare": 0.55,
+    "twist": 0.1,
     "twists": 2
+  },
+  "crownOutline": {
+    "height": 9.4,
+    "radius": 8.3,
+    "profile": [
+      {
+        "t": 0.18,
+        "value": 0
+      },
+      {
+        "t": 0.24,
+        "value": 0.95
+      },
+      {
+        "t": 0.4,
+        "value": 1
+      },
+      {
+        "t": 0.55,
+        "value": 1
+      },
+      {
+        "t": 0.68,
+        "value": 0.88
+      },
+      {
+        "t": 0.8,
+        "value": 0.74
+      },
+      {
+        "t": 0.92,
+        "value": 0.6
+      },
+      {
+        "t": 1,
+        "value": 0.4
+      }
+    ],
+    "strength": 0.9
   },
   "branches": [
     {
-      "angleVariation": 0.1,
+      "angleVariation": 0.03,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.3,
-      "bend": 0.06,
-      "gravity": 0.06,
+      "lengthVariation": 0.06,
+      "taper": 0.35,
+      "bend": 0.03,
+      "gravity": 0.02,
       "lengthProfile": [
         {
-          "t": 0.18,
-          "value": 1.0
+          "t": 0.31,
+          "value": 1
         },
         {
-          "t": 0.6,
-          "value": 0.85
+          "t": 0.7,
+          "value": 1
         },
         {
           "t": 0.92,
-          "value": 0.45
+          "value": 0.75
         },
         {
-          "t": 1.0,
-          "value": 0.35
+          "t": 1,
+          "value": 0.08
         }
       ],
       "angleProfile": [
         {
-          "t": 0.18,
-          "value": 1.05
+          "t": 0.31,
+          "value": 0.94
         },
         {
-          "t": 1.0,
-          "value": 0.85
+          "t": 0.6,
+          "value": 0.98
+        },
+        {
+          "t": 1,
+          "value": 1
         }
       ],
-      "count": 9,
-      "start": 0.2,
-      "end": 0.97,
+      "count": 4,
+      "start": 0.31,
+      "end": 1,
       "angle": 88,
-      "length": 0.5,
-      "radius": 0.4,
-      "twist": 0.32,
+      "length": 0.8,
+      "radius": 0.42,
+      "twist": 0.06,
       "twists": 2
     },
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.1,
       "spiral": 180,
-      "lengthVariation": 0.15,
-      "taper": 0.3,
+      "lengthVariation": 0.1,
+      "taper": 0.6,
       "bend": 0.04,
-      "gravity": 0.05,
+      "gravity": 1,
+      "count": 2,
+      "start": 0.35,
+      "end": 0.95,
+      "angle": 26,
+      "length": 0.1,
+      "radius": 0.5
+    },
+    {
+      "angleVariation": 0.08,
+      "spiral": 100,
+      "lengthVariation": 0.12,
+      "taper": 0.4,
+      "bend": 0.05,
+      "gravity": 0.24,
       "count": 4,
-      "start": 0.2,
+      "start": 0.6,
       "end": 1,
-      "angle": 62,
-      "length": 0.4,
-      "radius": 0.5,
-      "twist": 0.2,
-      "twists": 2
+      "angle": 84,
+      "length": 1.9,
+      "radius": 0.7,
+      "lengthProfile": [
+        {
+          "t": 0.6,
+          "value": 1
+        },
+        {
+          "t": 0.97,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.2
+        }
+      ]
     }
   ],
   "foliage": {
     "type": "scale",
-    "density": 0.17,
-    "size": 1.0,
+    "density": 0.187,
+    "size": 0.85,
     "sizeVariation": 0.2,
-    "start": 0,
-    "angle": 55
+    "start": 0.2,
+    "angle": 22
   },
   "bark": {
-    "type": "fibrous",
-    "color": "#a88070"
+    "type": "furrowed",
+    "color": "#8f8378"
   },
   "fruit": {
     "type": "cone",
-    "count": 0.15,
+    "count": 0.1,
     "size": 0.13,
     "sizeVariation": 0.2,
     "hang": 0
   },
   "roots": {
-    "count": 3,
-    "length": 0.1,
-    "lengthVariation": 0.3,
-    "radius": 0.22,
-    "angle": 20,
+    "count": 4,
+    "length": 0.25,
+    "lengthVariation": 0.2,
+    "radius": 0.35,
+    "angle": 12,
     "bend": 0.25
   },
   "season": {
     "leafColor": [
       {
         "t": 0,
-        "value": "#5c8f42"
+        "value": "#668149"
       },
       {
         "t": 0.25,
-        "value": "#4a7a60"
+        "value": "#486237"
       },
       {
         "t": 0.55,
-        "value": "#4a7a60"
+        "value": "#486237"
       },
       {
         "t": 0.75,
-        "value": "#4a6a35"
+        "value": "#3f5833"
       },
       {
         "t": 0.92,
-        "value": "#4a6a35"
+        "value": "#3f5833"
       },
       {
         "t": 1,
-        "value": "#5c8f42"
+        "value": "#668149"
       }
     ],
     "leafCoverage": [
