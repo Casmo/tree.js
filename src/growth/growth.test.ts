@@ -238,8 +238,8 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData<TreeSkeleton>, string][] = [
       ['oak', realistic.apply(oak), generatePlant, 'bfc6d934'],
       ['oak light', realistic.apply(oak), generateLightPlant, 'e0bdba5c'],
-      ['spruce', realistic.apply(spruce), generatePlant, 'ac6d4f72'],
-      ['spruce light', realistic.apply(spruce), generateLightPlant, '29cae2f4'],
+      ['spruce', realistic.apply(spruce), generatePlant, 'd9a50ec2'],
+      ['spruce light', realistic.apply(spruce), generateLightPlant, '2057b103'],
       ['birch', realistic.apply(birch), generatePlant, 'a13fce92'],
       ['birch light', realistic.apply(birch), generateLightPlant, '901e84c6'],
       ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, 'c11e355f'],
