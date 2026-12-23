@@ -78,7 +78,7 @@ export const cedar = cedarData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Cherry, Prunus avium (broadleaf). A wild cherry with clouds of white blossom in spring and glossy dark red cherries in early summer. Its leaves turn orange and red in autumn. */
 export const cherry = cherryData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
+/** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with a full, broadly conical crown on a short trunk of deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
 export const chestnut = chestnutData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Chinese Wisteria, Wisteria sinensis (climber). A vigorous stem Twiner that winds anticlockwise round posts, wires and trellis, and flops over and sprawls where it finds nothing thin to climb. Long lilac racemes hang from its bare wood in spring, followed by velvety pods that last into winter. */
