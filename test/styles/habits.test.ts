@@ -134,7 +134,8 @@ describe('a Species\' own Twist (its natural curves)', () => {
     for (const name of ['low-poly', 'stylized', 'painterly'] as const) expect(gravityOf(await apply(name, SPECIES_BY_NAME.spruce))).toEqual([boughs, twigs! / 2]);
     expect(gravityOf(await apply('realistic', SPECIES_BY_NAME.spruce))).toEqual([boughs, twigs]);
     // Twigs that reach up are left as they are.
-    expect(gravityOf(await apply('stylized', SPECIES_BY_NAME.maple))).toEqual(SPECIES_BY_NAME.maple.branches.map((level) => level.gravity));
+    const reaching = { ...SPECIES_BY_NAME.spruce, branches: SPECIES_BY_NAME.spruce.branches.map((level) => ({ ...level, gravity: 0.2 })) };
+    expect(gravityOf(await apply('stylized', reaching))).toEqual([0.2, 0.2]);
   });
 
   it('re-styling brings the Species\' own droop back, and applying a Style twice does not halve it twice', async () => {
