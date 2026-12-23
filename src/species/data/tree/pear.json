@@ -4,73 +4,148 @@
   "speciesVersion": 1,
   "name": "Pear",
   "scientificName": "Pyrus communis",
-  "description": "A fruit tree with an upright, rounded crown and white blossom in spring. Its pears ripen from green to golden yellow in late summer.",
+  "description": "A fruit tree with an upright crown, taller than wide, on a crooked trunk and limbs, covered in white blossom in spring. Its pears ripen from green to golden yellow in late summer.",
   "form": "broadleaf",
   "trunk": {
-    "length": 6,
-    "radius": 0.26,
+    "length": 6.3,
+    "radius": 0.27,
     "taper": 0.35,
-    "lengthVariation": 0.12,
-    "bend": 0.1,
+    "lengthVariation": 0.08,
+    "bend": 0.2,
     "flare": 0.4,
-    "twist": 0.22,
-    "twists": 2
+    "twist": 0.35,
+    "twists": 3
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.2,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.18,
       "taper": 0.4,
-      "bend": 0.1,
-      "gravity": 0.12,
+      "bend": 0.35,
+      "gravity": 0.08,
       "lengthProfile": [
         {
-          "t": 0.3,
+          "t": 0.22,
+          "value": 1
+        },
+        {
+          "t": 0.5,
           "value": 0.9
         },
         {
-          "t": 0.55,
+          "t": 0.75,
+          "value": 0.7
+        },
+        {
+          "t": 1,
+          "value": 0.4
+        }
+      ],
+      "angleProfile": [
+        {
+          "t": 0.22,
+          "value": 0.78
+        },
+        {
+          "t": 0.45,
+          "value": 1.05
+        },
+        {
+          "t": 0.8,
           "value": 1
         },
         {
           "t": 1,
-          "value": 0.35
+          "value": 0.7
         }
       ],
-      "count": 8,
-      "start": 0.3,
-      "end": 0.96,
-      "angle": 28,
-      "length": 0.44,
-      "radius": 0.5,
-      "twist": 0.32,
+      "count": 9,
+      "start": 0.24,
+      "end": 0.95,
+      "angle": 64,
+      "length": 0.46,
+      "radius": 0.6,
+      "twist": 0.5,
+      "twists": 3
+    },
+    {
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "lengthVariation": 0.2,
+      "taper": 0.45,
+      "bend": 0.3,
+      "gravity": 0.05,
+      "count": 3,
+      "start": 0.35,
+      "end": 1,
+      "angle": 48,
+      "length": 0.48,
+      "radius": 0.55,
+      "twist": 0.35,
       "twists": 2
     },
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.2,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.2,
       "taper": 0.45,
-      "bend": 0.1,
-      "gravity": 0.15,
-      "count": 5,
-      "start": 0.3,
+      "bend": 0.25,
+      "gravity": 0,
+      "count": 2,
+      "start": 0.35,
       "end": 1,
-      "angle": 35,
-      "length": 0.45,
-      "radius": 0.6,
-      "twist": 0.2,
-      "twists": 2
+      "angle": 48,
+      "length": 0.55,
+      "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 7.4,
+    "radius": 2.45,
+    "strength": 0.9,
+    "profile": [
+      {
+        "t": 0.23,
+        "value": 0
+      },
+      {
+        "t": 0.29,
+        "value": 0.65
+      },
+      {
+        "t": 0.37,
+        "value": 0.95
+      },
+      {
+        "t": 0.48,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 0.83
+      },
+      {
+        "t": 0.8,
+        "value": 0.6
+      },
+      {
+        "t": 0.92,
+        "value": 0.36
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ]
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.45,
-    "size": 0.45,
+    "density": 0.32,
+    "size": 0.27,
     "sizeVariation": 0.25,
-    "start": 0.05,
-    "angle": 45
+    "start": 0.25,
+    "angle": 50
   },
   "bark": {
     "type": "plated",
@@ -78,16 +153,16 @@
   },
   "flowers": {
     "type": "blossom",
-    "count": 3,
-    "size": 0.03,
-    "sizeVariation": 0.2
+    "count": 4,
+    "size": 0.3,
+    "sizeVariation": 0.25
   },
   "fruit": {
     "type": "pear",
-    "count": 0.4,
-    "size": 0.36,
+    "count": 0.8,
+    "size": 0.34,
     "sizeVariation": 0.15,
-    "hang": 1
+    "hang": 0.35
   },
   "roots": {
     "count": 5,
@@ -130,11 +205,11 @@
         "value": 0
       },
       {
-        "t": 0.04,
+        "t": 0.06,
         "value": 0
       },
       {
-        "t": 0.16,
+        "t": 0.17,
         "value": 1
       },
       {
@@ -156,11 +231,15 @@
         "value": 0
       },
       {
-        "t": 0.07,
+        "t": 0.05,
+        "value": 0.9
+      },
+      {
+        "t": 0.08,
         "value": 1
       },
       {
-        "t": 0.10600000000000001,
+        "t": 0.11,
         "value": 0.9
       },
       {
@@ -198,8 +277,12 @@
         "value": "#8fb23e"
       },
       {
-        "t": 0.45,
+        "t": 0.42,
         "value": "#b9c04a"
+      },
+      {
+        "t": 0.51,
+        "value": "#d9b44a"
       },
       {
         "t": 0.56,

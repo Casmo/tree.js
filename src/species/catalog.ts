@@ -141,7 +141,7 @@ export const olive = oliveData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Peach, Prunus persica (broadleaf). A small fruit tree with narrow leaves and bright pink blossom in early spring. Its velvety peaches ripen in summer. */
 export const peach = peachData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Pear, Pyrus communis (broadleaf). A fruit tree with an upright, rounded crown and white blossom in spring. Its pears ripen from green to golden yellow in late summer. */
+/** Pear, Pyrus communis (broadleaf). A fruit tree with an upright crown, taller than wide, on a crooked trunk and limbs, covered in white blossom in spring. Its pears ripen from green to golden yellow in late summer. */
 export const pear = pearData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Pine, Pinus sylvestris (conifer). The Scots pine, an evergreen conifer with long needles in pairs and orange-tinted, flaking upper bark. Mature trees lose their lower branches and carry a flat-topped crown. */
