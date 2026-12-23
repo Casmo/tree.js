@@ -79,7 +79,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 1. **Bare structure** (winter row): trunk, where it divides, the limbs. Leaves can't hide a wrong skeleton.
 2. **Outline**: `crownOutline` (`strength` about 0.9). It makes branches 0.35 to 1.6 times as long, so get their own
    `length` and `lengthProfile` near the shape first. A regular cone needs none: the level lengths alone
-   give it (spruce). An irregular conifer does (pine). Its `radius` is smaller than the photo's half width: leaves stick out
+   give it (spruce). An irregular conifer does (pine). For level
+   tiers (cedar), give `profile` two or more narrow waists between wide values. Its `radius` is smaller than the photo's half width: leaves stick out
    past the twigs (birch: 3.65 gave 4.3 m). `value` at the end of level 0's `lengthProfile` also sets the top of the
    trunk: higher is more pointed. A limb is cut where its straight line leaves the outline, often through the top: when a
    flat crown stays too narrow, make the limbs flatter (`angle`) rather than `radius` larger.
@@ -101,7 +102,8 @@ round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For bro
 and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
 and whimsical has no leaves below 0.25. Conifers have finer steps: 14, 8 and 6 (the triangles jump at
 0.179 in low-poly and 0.188 in stylized); low-poly and whimsical are their tightest budgets. Painterly may cost at most 1.3 times
-stylized.
+stylized. The other budgets leave out Tip Branches, so more limbs with fewer side branches give more leafy twigs for the
+same count. The script's trunk width is that of one Stem.
 
 Renders look slightly down on the tree, the photo usually up. Compare the shape, not the tilt. Look at the sheet
 yourself each time, and judge the worst of the three Seeds; Seed 1 is the one in the gallery.
