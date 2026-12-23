@@ -23,6 +23,8 @@
   Shapes don't change. `season.leafPalettes` in the Species data; remove it to draw every tree in `season.leafColor`.
 - Fix: Flowers of type `blossom` are whole from below. Half of the triangles under their petals were turned inside out, so they looked
   like dark stars. No extra triangles.
+- **Drooping twigs** in Low-poly, Stylized and Painterly slant instead of folding down (ADR 0044): they are drawn as one straight
+  piece, which now gets half the Species' downward gravity. Birch and Elm change most; the others with drooping twigs a little.
 - The Tree Site shows 2.x; the 1.x site moves to `/v1/`.
 - Eight new Shrubs: Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood.
 
