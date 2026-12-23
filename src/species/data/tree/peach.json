@@ -4,12 +4,12 @@
   "speciesVersion": 1,
   "name": "Peach",
   "scientificName": "Prunus persica",
-  "description": "A small fruit tree with narrow leaves and bright pink blossom in early spring. Its velvety peaches ripen in summer.",
+  "description": "A small, low fruit tree: the trunk forks near the ground into an open vase, covered in bright pink blossom in early spring. Its velvety peaches ripen in summer.",
   "form": "broadleaf",
   "trunk": {
-    "length": 1.6,
-    "radius": 0.2,
-    "taper": 0.45,
+    "length": 1.8,
+    "radius": 0.24,
+    "taper": 0.7,
     "lengthVariation": 0.12,
     "bend": 0.2,
     "flare": 0.4,
@@ -22,39 +22,57 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.15,
-      "gravity": 0.02,
+      "bend": 0.3,
+      "gravity": 0.27,
       "angleProfile": [
         {
-          "t": 0.6,
-          "value": 1.0
+          "t": 0.5,
+          "value": 0.82
         },
         {
-          "t": 1.0,
-          "value": 0.95
+          "t": 0.75,
+          "value": 1
+        },
+        {
+          "t": 0.96,
+          "value": 1.12
         }
       ],
-      "count": 4,
-      "start": 0.6,
-      "end": 1,
-      "angle": 55,
-      "length": 1.6,
-      "radius": 0.65,
+      "count": 5,
+      "start": 0.5,
+      "end": 0.96,
+      "angle": 42,
+      "length": 1.4,
+      "radius": 0.6,
       "twist": 0.4,
-      "twists": 2
+      "twists": 2,
+      "lengthProfile": [
+        {
+          "t": 0.5,
+          "value": 1
+        },
+        {
+          "t": 0.96,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.2
+        }
+      ]
     },
     {
       "angleVariation": 0.15,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.25,
       "taper": 0.45,
-      "bend": 0.15,
-      "gravity": 0.15,
-      "count": 3,
-      "start": 0.3,
+      "bend": 0.25,
+      "gravity": 0.25,
+      "count": 4,
+      "start": 0.43,
       "end": 1,
-      "angle": 45,
-      "length": 0.45,
+      "angle": 40,
+      "length": 0.5,
       "radius": 0.6,
       "twist": 0.25,
       "twists": 2
@@ -62,42 +80,81 @@
     {
       "angleVariation": 0.15,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.3,
       "taper": 0.45,
-      "bend": 0.12,
-      "gravity": 0.15,
+      "bend": 0.15,
+      "gravity": 0.4,
       "count": 3,
       "start": 0.3,
       "end": 1,
       "angle": 40,
-      "length": 0.45,
+      "length": 0.5,
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 5.15,
+    "radius": 3.2,
+    "profile": [
+      {
+        "t": 0.16,
+        "value": 0
+      },
+      {
+        "t": 0.23,
+        "value": 0.45
+      },
+      {
+        "t": 0.35,
+        "value": 0.72
+      },
+      {
+        "t": 0.5,
+        "value": 0.88
+      },
+      {
+        "t": 0.68,
+        "value": 1
+      },
+      {
+        "t": 0.84,
+        "value": 0.97
+      },
+      {
+        "t": 0.94,
+        "value": 0.78
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.85
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.45,
-    "size": 0.42,
+    "density": 0.28,
+    "size": 0.25,
     "sizeVariation": 0.25,
     "start": 0.1,
-    "angle": 55
+    "angle": 50
   },
   "bark": {
     "type": "smooth",
-    "color": "#957569"
+    "color": "#8f7a64"
   },
   "flowers": {
     "type": "blossom",
     "count": 3,
-    "size": 0.035,
-    "sizeVariation": 0.2
+    "size": 0.4,
+    "sizeVariation": 0.3
   },
   "fruit": {
     "type": "round",
     "count": 0.6,
-    "size": 0.32,
+    "size": 0.26,
     "sizeVariation": 0.15,
-    "hang": 0.9
+    "hang": 0.35
   },
   "roots": {
     "count": 5,
@@ -140,11 +197,11 @@
         "value": 0
       },
       {
-        "t": 0.05,
+        "t": 0.11,
         "value": 0
       },
       {
-        "t": 0.16,
+        "t": 0.2,
         "value": 1
       },
       {
@@ -162,16 +219,16 @@
         "value": 0
       },
       {
-        "t": 0.01,
-        "value": 0
+        "t": 0.02,
+        "value": 0.95
       },
       {
-        "t": 0.06,
+        "t": 0.055,
         "value": 1
       },
       {
-        "t": 0.092,
-        "value": 0.9
+        "t": 0.1,
+        "value": 0.95
       },
       {
         "t": 0.14,
@@ -181,7 +238,7 @@
     "flowerColor": [
       {
         "t": 0,
-        "value": "#f39ab8"
+        "value": "#ef8cb2"
       }
     ],
     "fruit": [
@@ -212,7 +269,11 @@
         "value": "#f0b048"
       },
       {
-        "t": 0.44,
+        "t": 0.42,
+        "value": "#e66a3e"
+      },
+      {
+        "t": 0.47,
         "value": "#e66a3e"
       }
     ]
