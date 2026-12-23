@@ -147,7 +147,7 @@ export const pear = pearData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Pine, Pinus sylvestris (conifer). The Scots pine, an evergreen conifer with long needles in pairs and orange-tinted, flaking upper bark. Mature trees lose their lower branches and carry a flat-topped crown. */
 export const pine = pineData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Plum, Prunus domestica (broadleaf). A small orchard tree covered in white blossom in early spring. Its plums ripen from green to deep purple in late summer. */
+/** Plum, Prunus domestica (broadleaf). A small orchard tree with a short trunk and a broad, open crown of rising limbs, covered in white blossom in early spring. Its plums ripen from green to blue in summer. */
 export const plum = plumData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Red Oak, Quercus rubra (broadleaf). A fast-growing North American oak with pointed, bristle-tipped lobed leaves. It is named for its brilliant red autumn foliage. */
