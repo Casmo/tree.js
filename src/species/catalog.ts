@@ -138,7 +138,7 @@ export const oak = oakData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Olive, Olea europaea (broadleaf). An evergreen Mediterranean tree with silvery-green leaves and a gnarled, often multi-stemmed trunk. It can live for centuries and bears small olives in autumn. */
 export const olive = oliveData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Peach, Prunus persica (broadleaf). A small fruit tree with narrow leaves and bright pink blossom in early spring. Its velvety peaches ripen in summer. */
+/** Peach, Prunus persica (broadleaf). A small, low fruit tree: the trunk forks near the ground into an open vase, covered in bright pink blossom in early spring. Its velvety peaches ripen in summer. */
 export const peach = peachData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Pear, Pyrus communis (broadleaf). A fruit tree with an upright crown, taller than wide, on a crooked trunk and limbs, covered in white blossom in spring. Its pears ripen from green to golden yellow in late summer. */
