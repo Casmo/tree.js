@@ -17,7 +17,15 @@ describe('starting points', () => {
     ]);
     const shrubs = SPECIES_GROUPS.find((group) => group.habit === 'shrub');
     expect(shrubs?.species).toEqual([
+      { id: 'boxwood', label: 'Boxwood' },
+      { id: 'elderberry', label: 'Elderberry' },
+      { id: 'forsythia', label: 'Forsythia' },
+      { id: 'hazel', label: 'Hazel' },
       { id: 'hydrangea', label: 'Hydrangea' },
+      { id: 'lavender', label: 'Lavender' },
+      { id: 'lilac', label: 'Lilac' },
+      { id: 'red-osier-dogwood', label: 'Red Osier Dogwood' },
+      { id: 'rhododendron', label: 'Rhododendron' },
       { id: 'rugosa-rose', label: 'Rugosa Rose' },
     ]);
   });

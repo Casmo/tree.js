@@ -434,7 +434,7 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
     materials: {
       shading: styleShading(name),
       bark: { type: bark.type, color: bark.color, ...look.bark(bark.type), ...present('groundTint', bark.groundTint) },
-      leaf: { ...leaf.material, ...present('crownNormals', features.crownNormals), ...present('translucency', features.translucency) },
+      leaf: { ...leaf.material, ...present('crownNormals', features.crownNormals), ...present('boughShading', features.boughShading), ...present('translucency', features.translucency) },
       ...present('occlusion', features.occlusion),
       ...present('innerGlow', innerGlow),
     },

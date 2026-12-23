@@ -25,6 +25,7 @@
 //   Material Features (off by default; applied with withMaterialFeatures):
 //   ?features=suggested  the ?style's SUGGESTED_MATERIAL_FEATURES (low-poly without a ?style)
 //   ?crownNormals=<0..1>  Crown Normals at that amount (overrides the suggestion)
+//   ?boughShading=<0..1>  Bough Shading at that amount (overrides the suggestion)
 //   ?translucency=<strength>,<edge>,<ambient>  Leaf Translucency (overrides the suggestion)
 //   ?occlusion=<0..1>  Structural Occlusion at that strength (overrides the suggestion)
 //   ?baked=1  show the tree as a Baked Tree: exportBakedPlant, loaded back with three's GLTFLoader
@@ -309,6 +310,8 @@ function withFeatures(
       : {};
   const crownNormals = params.get("crownNormals");
   if (crownNormals !== null) features.crownNormals = Number(crownNormals);
+  const boughShading = params.get("boughShading");
+  if (boughShading !== null) features.boughShading = Number(boughShading);
   const translucency = params.get("translucency");
   if (translucency) {
     const [strength, edge, ambient] = translucency.split(",").map(Number);

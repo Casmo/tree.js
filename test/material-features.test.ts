@@ -94,6 +94,7 @@ describe('Material Feature validation', () => {
 describe('Material Features and Styles', () => {
   const features: Required<MaterialFeatures> = {
     crownNormals: 0.6,
+    boughShading: 0.5,
     translucency: { strength: 0.6, edge: 0.7, ambient: 0.3 },
     occlusion: { strength: 0.8 },
   };

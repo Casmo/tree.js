@@ -6,6 +6,8 @@
 export type NavSection = '' | 'plants' | 'styles' | 'getting-started' | 'editor';
 
 export const GITHUB_URL = 'https://github.com/Casmo/tree.js';
+/** The Tree Site of the stable 1.x: the deploy workflow puts it next to this one (.github/workflows/pages.yml), so it only exists online. */
+export const V1_URL = 'https://casmo.github.io/tree.js/v1/';
 export const NPM_URL = 'https://www.npmjs.com/package/@casmo/tree.js';
 
 /** Internal entries: path from the site root. Tree Site pages carry the remembered Style (`data-site-link`); the Tree Editor does not read it. */
@@ -40,7 +42,7 @@ export function renderNav(pagePath: string): string {
       .join(' ');
     return `<li><a ${attrs}>${label}</a></li>`;
   });
-  items.push(`<li><a href="${GITHUB_URL}" rel="noopener">GitHub</a></li>`, `<li><a href="${NPM_URL}" rel="noopener">npm</a></li>`);
+  items.push(`<li><a href="${GITHUB_URL}" rel="noopener">GitHub</a></li>`, `<li><a href="${NPM_URL}" rel="noopener">npm</a></li>`, `<li><a href="${V1_URL}">1.x</a></li>`);
   return [
     '<a class="skip-link" href="#main">Skip to content</a>',
     '<header class="site-header">',

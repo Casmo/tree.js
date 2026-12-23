@@ -9,6 +9,7 @@ import baobabData from './data/tree/baobab.json';
 import beechData from './data/tree/beech.json';
 import birchData from './data/tree/birch.json';
 import bostonIvyData from './data/climber/boston-ivy.json';
+import boxwoodData from './data/shrub/boxwood.json';
 import cedarData from './data/tree/cedar.json';
 import cherryData from './data/tree/cherry.json';
 import chestnutData from './data/tree/chestnut.json';
@@ -17,11 +18,16 @@ import clematisMontanaData from './data/climber/clematis-montana.json';
 import climbingRoseData from './data/climber/climbing-rose.json';
 import commonIvyData from './data/climber/common-ivy.json';
 import douglasFirData from './data/tree/douglas-fir.json';
+import elderberryData from './data/shrub/elderberry.json';
 import elmData from './data/tree/elm.json';
+import forsythiaData from './data/shrub/forsythia.json';
+import hazelData from './data/shrub/hazel.json';
 import hemlockData from './data/tree/hemlock.json';
 import hickoryData from './data/tree/hickory.json';
 import hydrangeaData from './data/shrub/hydrangea.json';
 import juniperData from './data/tree/juniper.json';
+import lavenderData from './data/shrub/lavender.json';
+import lilacData from './data/shrub/lilac.json';
 import mahoganyData from './data/tree/mahogany.json';
 import mapleData from './data/tree/maple.json';
 import oakData from './data/tree/oak.json';
@@ -31,7 +37,9 @@ import pearData from './data/tree/pear.json';
 import pineData from './data/tree/pine.json';
 import plumData from './data/tree/plum.json';
 import redOakData from './data/tree/red-oak.json';
+import redOsierDogwoodData from './data/shrub/red-osier-dogwood.json';
 import redwoodData from './data/tree/redwood.json';
+import rhododendronData from './data/shrub/rhododendron.json';
 import rugosaRoseData from './data/shrub/rugosa-rose.json';
 import sequoiaData from './data/tree/sequoia.json';
 import spruceData from './data/tree/spruce.json';
@@ -61,6 +69,9 @@ export const birch = birchData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Boston Ivy, Parthenocissus tricuspidata (climber). A deciduous clinger that covers walls in a flat, dense mat, holding on with tendrils ending in sticky pads. Its glossy three-lobed leaves are green all summer and turn scarlet to burgundy in autumn before they fall, leaving blue-black berries on the bare stems. */
 export const bostonIvy = bostonIvyData as Extract<SpeciesDefinition, { habit: 'climber' }>;
 
+/** Boxwood, Buxus sempervirens (shrub). A slow, dense evergreen dome of tiny glossy leaves, right down to the ground. It is the classic shrub for low hedges and clipped balls. */
+export const boxwood = boxwoodData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
+
 /** Cedar, Cedrus libani (conifer). The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches. */
 export const cedar = cedarData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
@@ -85,8 +96,17 @@ export const commonIvy = commonIvyData as Extract<SpeciesDefinition, { habit: 'c
 /** Douglas Fir, Pseudotsuga menziesii (conifer). A towering conifer of western North America with soft needles and a narrow, conical crown. Its hanging cones have distinctive three-pointed bracts. */
 export const douglasFir = douglasFirData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
+/** Elderberry, Sambucus nigra (shrub). A loose, fast-growing shrub of arching, corky stems with compound leaves. Flat plates of creamy flowers in early summer become hanging clusters of black berries by autumn. */
+export const elderberry = elderberryData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
+
 /** Elm, Ulmus americana (broadleaf). The American elm, famous for its tall, vase-shaped crown that once arched over city streets. Its leaves are lopsided at the base and turn yellow in autumn. */
 export const elm = elmData as Extract<SpeciesDefinition, { habit: 'tree' }>;
+
+/** Forsythia, Forsythia × intermedia (shrub). A fountain of long, arching canes that turns solid yellow in early spring, before a single leaf is out. It is plain green in summer and dull purple-green in autumn. */
+export const forsythia = forsythiaData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
+
+/** Hazel, Corylus avellana (shrub). A large woodland shrub of many straight stems from one stool, spreading into a broad vase. Its round leaves turn clear yellow in autumn, when the hazelnuts are ripe. */
+export const hazel = hazelData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
 /** Hemlock, Tsuga canadensis (conifer). A shade-loving evergreen conifer with short, flat needles and a gracefully nodding leader. Tiny cones hang from the tips of its drooping branches. */
 export const hemlock = hemlockData as Extract<SpeciesDefinition, { habit: 'tree' }>;
@@ -99,6 +119,12 @@ export const hydrangea = hydrangeaData as Extract<SpeciesDefinition, { habit: 's
 
 /** Juniper, Juniperus communis (conifer). A low, often multi-stemmed evergreen with scale-like and prickly foliage. Its blue-black berry-like cones are used to flavour gin. */
 export const juniper = juniperData as Extract<SpeciesDefinition, { habit: 'tree' }>;
+
+/** Lavender, Lavandula angustifolia (shrub). A low, silvery cushion of narrow evergreen leaves that sends up a halo of thin purple flower spikes in midsummer. The dried spikes are cut back in late summer. */
+export const lavender = lavenderData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
+
+/** Lilac, Syringa vulgaris (shrub). A tall, upright garden shrub with heart-shaped leaves, bare at the foot and full at the top. In late spring it carries upright, scented flower clusters in lilac, purple or white. */
+export const lilac = lilacData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
 /** Mahogany, Swietenia macrophylla (broadleaf). A tropical hardwood of Central and South America with a tall, straight trunk and a broad crown of compound leaves. Its woody, pear-shaped seed capsules split open to release winged seeds. */
 export const mahogany = mahoganyData as Extract<SpeciesDefinition, { habit: 'tree' }>;
@@ -127,8 +153,14 @@ export const plum = plumData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Red Oak, Quercus rubra (broadleaf). A fast-growing North American oak with pointed, bristle-tipped lobed leaves. It is named for its brilliant red autumn foliage. */
 export const redOak = redOakData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
+/** Red Osier Dogwood, Cornus sericea (shrub). A thicket of slim, upright stems that glow crimson through the winter once the leaves are down. It has small white flower plates in early summer and wine-red autumn leaves. */
+export const redOsierDogwood = redOsierDogwoodData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
+
 /** Redwood, Sequoia sempervirens (conifer). The coast redwood of California, the tallest tree on Earth, with a slender, soaring trunk and thick fibrous red bark. It thrives in the fog of the Pacific coast. */
 export const redwood = redwoodData as Extract<SpeciesDefinition, { habit: 'tree' }>;
+
+/** Rhododendron, Rhododendron ponticum (shrub). A broad evergreen mound with whorls of long, leathery dark leaves. In late spring nearly every shoot ends in a round truss of pink, mauve or white flowers. */
+export const rhododendron = rhododendronData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
 /** Rugosa Rose, Rosa rugosa (shrub). A tough, rounded rose bush of many arching stems with wrinkled leaves. Its pink or white cup flowers come in early summer and again until autumn, followed by glossy red hips that last into winter. */
 export const rugosaRose = rugosaRoseData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
@@ -163,6 +195,7 @@ export const SPECIES_BY_NAME = {
   'beech': beech,
   'birch': birch,
   'boston-ivy': bostonIvy,
+  'boxwood': boxwood,
   'cedar': cedar,
   'cherry': cherry,
   'chestnut': chestnut,
@@ -171,11 +204,16 @@ export const SPECIES_BY_NAME = {
   'climbing-rose': climbingRose,
   'common-ivy': commonIvy,
   'douglas-fir': douglasFir,
+  'elderberry': elderberry,
   'elm': elm,
+  'forsythia': forsythia,
+  'hazel': hazel,
   'hemlock': hemlock,
   'hickory': hickory,
   'hydrangea': hydrangea,
   'juniper': juniper,
+  'lavender': lavender,
+  'lilac': lilac,
   'mahogany': mahogany,
   'maple': maple,
   'oak': oak,
@@ -185,7 +223,9 @@ export const SPECIES_BY_NAME = {
   'pine': pine,
   'plum': plum,
   'red-oak': redOak,
+  'red-osier-dogwood': redOsierDogwood,
   'redwood': redwood,
+  'rhododendron': rhododendron,
   'rugosa-rose': rugosaRose,
   'sequoia': sequoia,
   'spruce': spruce,

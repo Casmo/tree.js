@@ -10,6 +10,7 @@ export type SpeciesName =
   | 'beech'
   | 'birch'
   | 'boston-ivy'
+  | 'boxwood'
   | 'cedar'
   | 'cherry'
   | 'chestnut'
@@ -18,11 +19,16 @@ export type SpeciesName =
   | 'climbing-rose'
   | 'common-ivy'
   | 'douglas-fir'
+  | 'elderberry'
   | 'elm'
+  | 'forsythia'
+  | 'hazel'
   | 'hemlock'
   | 'hickory'
   | 'hydrangea'
   | 'juniper'
+  | 'lavender'
+  | 'lilac'
   | 'mahogany'
   | 'maple'
   | 'oak'
@@ -32,7 +38,9 @@ export type SpeciesName =
   | 'pine'
   | 'plum'
   | 'red-oak'
+  | 'red-osier-dogwood'
   | 'redwood'
+  | 'rhododendron'
   | 'rugosa-rose'
   | 'sequoia'
   | 'spruce'
@@ -50,6 +58,7 @@ export const SPECIES_HABITS = {
   'beech': 'tree',
   'birch': 'tree',
   'boston-ivy': 'climber',
+  'boxwood': 'shrub',
   'cedar': 'tree',
   'cherry': 'tree',
   'chestnut': 'tree',
@@ -58,11 +67,16 @@ export const SPECIES_HABITS = {
   'climbing-rose': 'climber',
   'common-ivy': 'climber',
   'douglas-fir': 'tree',
+  'elderberry': 'shrub',
   'elm': 'tree',
+  'forsythia': 'shrub',
+  'hazel': 'shrub',
   'hemlock': 'tree',
   'hickory': 'tree',
   'hydrangea': 'shrub',
   'juniper': 'tree',
+  'lavender': 'shrub',
+  'lilac': 'shrub',
   'mahogany': 'tree',
   'maple': 'tree',
   'oak': 'tree',
@@ -72,7 +86,9 @@ export const SPECIES_HABITS = {
   'pine': 'tree',
   'plum': 'tree',
   'red-oak': 'tree',
+  'red-osier-dogwood': 'shrub',
   'redwood': 'tree',
+  'rhododendron': 'shrub',
   'rugosa-rose': 'shrub',
   'sequoia': 'tree',
   'spruce': 'tree',
@@ -91,6 +107,7 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'beech': () => import('./data/tree/beech.json'),
   'birch': () => import('./data/tree/birch.json'),
   'boston-ivy': () => import('./data/climber/boston-ivy.json'),
+  'boxwood': () => import('./data/shrub/boxwood.json'),
   'cedar': () => import('./data/tree/cedar.json'),
   'cherry': () => import('./data/tree/cherry.json'),
   'chestnut': () => import('./data/tree/chestnut.json'),
@@ -99,11 +116,16 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'climbing-rose': () => import('./data/climber/climbing-rose.json'),
   'common-ivy': () => import('./data/climber/common-ivy.json'),
   'douglas-fir': () => import('./data/tree/douglas-fir.json'),
+  'elderberry': () => import('./data/shrub/elderberry.json'),
   'elm': () => import('./data/tree/elm.json'),
+  'forsythia': () => import('./data/shrub/forsythia.json'),
+  'hazel': () => import('./data/shrub/hazel.json'),
   'hemlock': () => import('./data/tree/hemlock.json'),
   'hickory': () => import('./data/tree/hickory.json'),
   'hydrangea': () => import('./data/shrub/hydrangea.json'),
   'juniper': () => import('./data/tree/juniper.json'),
+  'lavender': () => import('./data/shrub/lavender.json'),
+  'lilac': () => import('./data/shrub/lilac.json'),
   'mahogany': () => import('./data/tree/mahogany.json'),
   'maple': () => import('./data/tree/maple.json'),
   'oak': () => import('./data/tree/oak.json'),
@@ -113,7 +135,9 @@ export const SPECIES_LOADERS: Record<SpeciesName, () => Promise<{ default: unkno
   'pine': () => import('./data/tree/pine.json'),
   'plum': () => import('./data/tree/plum.json'),
   'red-oak': () => import('./data/tree/red-oak.json'),
+  'red-osier-dogwood': () => import('./data/shrub/red-osier-dogwood.json'),
   'redwood': () => import('./data/tree/redwood.json'),
+  'rhododendron': () => import('./data/shrub/rhododendron.json'),
   'rugosa-rose': () => import('./data/shrub/rugosa-rose.json'),
   'sequoia': () => import('./data/tree/sequoia.json'),
   'spruce': () => import('./data/tree/spruce.json'),

@@ -50,7 +50,7 @@ npm install @casmo/tree.js three
 | --- | --- |
 | `@casmo/tree.js` | `createPlant` (`createTree` for short), `createForest`, Definitions, Wind, Baked Plant export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 37 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 45 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -394,7 +394,9 @@ scene.add(rose, winter, createPlant(mound, { seed: 3, growth: 0.4 }));
 **Rugosa Rose** has cup Flowers in pink or white Flower Palettes that bloom in June and again on and off until
 autumn, red round hips from late summer into winter and yellow-orange autumn leaves. **Hydrangea** has mophead
 `head` Flowers in white, pink or blue Palettes that fade to a papery brown and stay on the bare Stems through
-winter. Shrubs do not form Forests yet. The [Tree Editor](#tree-editor) starts a Shrub from either Species.
+winter. The other eight are Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood
+(see the [gallery](species/README.md)). Shrubs form [Forests](#shrub-forests-and-dressed-variants) too, and the
+[Tree Editor](#tree-editor) starts a Shrub from any of them.
 
 ## Climbers
 
@@ -1286,6 +1288,11 @@ await forest.lodReady; // Detail Levels drawn, Impostors baked (far trees draw L
 forest.lod = { impostor: 120 }; // distances, fade and the camera that picks the levels are live: no rebuild
 ```
 
+- `cull: true` leaves out the trees outside the view on the GPU (ADR 0041): in our bench about half to three quarters
+  fewer triangles. It is off by default, because every render of the frame draws the same trees. With
+  shadows, give it a margin of about a shadow's length, so a tree just outside the view still casts its shadow into it:
+  `lod: { light: 30, impostor: 90, cull: { margin: 25 } }`. Leave it off when a mirror or a second camera looks elsewhere.
+  It is live: `forest.lod = { cull: false }`.
 - Detail Levels need WebGPU (compute and indirect draws). On WebGPURenderer's WebGL2 fallback a `lod`
   Forest draws every tree in full, exactly as without `lod`, with one console warning. Without `lod` nothing
   changes: no extra meshes, buffers or bake.
@@ -1336,11 +1343,12 @@ calls are the indirect draws of every Variant and level, issued even when a leve
 *The same tree and lights, without (left) and with (right) `SUGGESTED_MATERIAL_FEATURES.stylized`.*
 
 Material Features make a crown read as one soft volume instead of a noise of leaf cards. There are
-three, each an optional field in the Definition's `materials` section:
+four, each an optional field in the Definition's `materials` section:
 
 | Field | Range | What it does |
 | --- | --- | --- |
 | `materials.leaf.crownNormals` | 0..1 | **Crown Normals**: each leaf's normal is blended towards the [Crown Volume](#tree-definitions-and-seeds)'s, so the crown is lit as one rounded shape (0 = each leaf on its own .. 1 = fully). With flat shading the facets stay visible below 1. |
+| `materials.leaf.boughShading` | 0..1 | **Bough Shading**: light and shade painted onto the leaves bough by bough (dark underneath and inside, light and warmer on top), so the crown reads as separate masses, near and far. Written into the vertex colours when the Plant is generated: no shader cost, and Impostors and Baked Plants carry it, but it can't be tuned live. No effect on Climbers or on painted Leaf Masses, which paint their own depth. |
 | `materials.leaf.translucency` | `{ strength, edge, ambient }`, each 0..1 | **Leaf Translucency**: leaves glow in their own Season colour when you look towards a light through them. `strength` per direct light (shadowed leaves don't glow), `edge` = how much more the thin edge of the crown glows than its inside, `ambient` = the sky shining through, dimmed by occlusion. Leaves only, never bark or Fruit. |
 | `materials.occlusion` | `{ strength }`, 0..1 | **Structural Occlusion**: the inside of the crown and the trunk under it get less ambient light. Worked out once from the tree's shape (baked per vertex, the same for every Season), for wood, leaves and Fruit. Changing `strength` doesn't regenerate the tree. |
 
@@ -1367,20 +1375,20 @@ const subtle = withMaterialFeatures(realistic.apply(oak), { crownNormals: 0.4, o
 const off = withMaterialFeatures(subtle, {}); // the plain Style tree again
 ```
 
-| Style | `crownNormals` | `translucency` | `occlusion` |
-| --- | --- | --- | --- |
-| `low-poly` | 0.5 | (off: it would soften the flat look) | `{ strength: 0.8 }` |
-| `stylized` | 1 | `{ strength: 0.3, edge: 0.8, ambient: 0.2 }` | `{ strength: 0.9 }` |
-| `realistic` | 0.6 | `{ strength: 0.45, edge: 0.7, ambient: 0.25 }` | `{ strength: 0.9 }` |
-| `painterly` | 0.3 (on top of its own Leaf Mass normals) | `{ strength: 0.3, edge: 0.8, ambient: 0.15 }` | `{ strength: 0.35 }` (it paints its own depth) |
-| `whimsical` | 1 (each pom-pom lit as one ball) | (off: the rim light does the edges) | `{ strength: 0.7 }` |
-| `enchanted` | 0.4 | `{ strength: 0.6, edge: 0.8, ambient: 0.2 }` (backlit edges glow on top of the Inner Glow) | `{ strength: 0.8 }` |
+| Style | `crownNormals` | `boughShading` | `translucency` | `occlusion` |
+| --- | --- | --- | --- | --- |
+| `low-poly` | 0.5 | 0.8 | (off: it would soften the flat look) | `{ strength: 0.8 }` |
+| `stylized` | 1 | 0.7 | `{ strength: 0.3, edge: 0.8, ambient: 0.2 }` | `{ strength: 0.9 }` |
+| `realistic` | 0.6 | 0.8 | `{ strength: 0.45, edge: 0.7, ambient: 0.25 }` | `{ strength: 0.9 }` |
+| `painterly` | 0.3 (on top of its own Leaf Mass normals) | (off: painted already) | `{ strength: 0.3, edge: 0.8, ambient: 0.15 }` | `{ strength: 0.35 }` (it paints its own depth) |
+| `whimsical` | 1 (each pom-pom lit as one ball) | (off) | (off: the rim light does the edges) | `{ strength: 0.7 }` |
+| `enchanted` | 0.4 | (off) | `{ strength: 0.6, edge: 0.8, ambient: 0.2 }` (backlit edges glow on top of the Inner Glow) | `{ strength: 0.8 }` |
 
 The fields are plain numbers, so they are saved in the Definition JSON (the Tree Editor exports them) and
 can be set with `extendDefinition` too (`{ materials: { leaf: { crownNormals: 1 } } }`). Validation
 rejects values outside 0..1.
 
-**Tuning live.** A feature that is on can be retuned on a Tree or Forest without regenerating it: the
+**Tuning live.** Every feature but Bough Shading that is on can be retuned on a Tree or Forest without regenerating it: the
 values are uniforms, so there is no new geometry and no recompile. Values are clamped to 0..1; setting a
 feature that is off throws (switching one on or off needs a new Tree or Forest). A Baked Tree is baked
 with the values as tuned.

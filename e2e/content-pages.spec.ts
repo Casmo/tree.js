@@ -55,7 +55,7 @@ test.describe('Styles page', () => {
 });
 
 test.describe('Getting started page', () => {
-  test('shows the install command, the first-tree example and a README link', async ({ page }) => {
+  test('shows the install command, the first-tree example and a link to the guide', async ({ page }) => {
     await open(page, 'getting-started/');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['1. Install', '2. Grow your first tree', '3. Next steps']);
     await expect(page.locator('#install-command')).toHaveText('npm install @casmo/tree.js three');
@@ -63,7 +63,7 @@ test.describe('Getting started page', () => {
     const code = (await page.locator('#first-tree-code').textContent())!;
     expect(code.startsWith("import * as THREE from 'three/webgpu';")).toBe(true);
     expect(example.trimEnd().endsWith(code)).toBe(true);
-    await expect(page.getByRole('link', { name: 'README' })).toHaveAttribute('href', 'https://github.com/Casmo/tree.js#readme');
+    await expect(page.getByRole('link', { name: 'full guide' })).toHaveAttribute('href', 'https://github.com/Casmo/tree.js/blob/main/docs/guide.md');
   });
 
   test('the example can be copied to the clipboard', async ({ page, context }) => {

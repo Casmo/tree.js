@@ -25,6 +25,7 @@ const featuresOf = materialFeaturesOf;
 const withoutFeatures = (definition: PlantDefinition): unknown => {
   const leaf = { ...definition.materials.leaf };
   delete leaf.crownNormals;
+  delete leaf.boughShading;
   delete leaf.translucency;
   const materials = { ...definition.materials, leaf };
   delete materials.occlusion;
@@ -62,6 +63,7 @@ describe('SUGGESTED_MATERIAL_FEATURES', () => {
 describe('withMaterialFeatures', () => {
   const all: Required<MaterialFeatures> = {
     crownNormals: 0.4,
+    boughShading: 0.5,
     translucency: { strength: 0.5, edge: 0.6, ambient: 0.3 },
     occlusion: { strength: 0.7 },
   };

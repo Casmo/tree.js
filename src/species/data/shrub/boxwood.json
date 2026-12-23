@@ -1,0 +1,109 @@
+{
+  "id": "boxwood",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Boxwood",
+  "scientificName": "Buxus sempervirens",
+  "description": "A slow, dense evergreen dome of tiny glossy leaves, right down to the ground. It is the classic shrub for low hedges and clipped balls.",
+  "stems": {
+    "count": [
+      11,
+      12
+    ],
+    "length": 0.7,
+    "lengthVariation": 0.08,
+    "radius": 0.012,
+    "taper": 0.5,
+    "bend": 0.12,
+    "clumpRadius": 0.16,
+    "fan": 46,
+    "arch": 0.0,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 0.84
+      },
+      {
+        "t": 0.5,
+        "value": 0.97
+      },
+      {
+        "t": 1,
+        "value": 0.95
+      }
+    ],
+    "twist": 0.1,
+    "twists": 2
+  },
+  "branches": [
+    {
+      "count": 4,
+      "start": 0.2,
+      "end": 0.95,
+      "angle": 50,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.42,
+      "lengthVariation": 0.1,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0,
+      "twist": 0.28,
+      "twists": 2
+    }
+  ],
+  "foliage": {
+    "type": "broad",
+    "density": 0.42,
+    "size": 0.2,
+    "sizeVariation": 0.22,
+    "start": 0.1,
+    "angle": 62
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#8f8264"
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#33562a"
+      },
+      {
+        "t": 0.08,
+        "value": "#7fa03e"
+      },
+      {
+        "t": 0.16,
+        "value": "#7fa03e"
+      },
+      {
+        "t": 0.28,
+        "value": "#33562a"
+      },
+      {
+        "t": 1,
+        "value": "#33562a"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 1
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.5,
+    "leaves": 0.65,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0 (beta, unreleased)
+
+2.x is developed on `main`; 1.x lives on `release/v1`. So far nothing in the 1.x API is renamed or removed. The plan:
+[docs/plan-2.0.md](docs/plan-2.0.md).
+
+- **Bough Shading** (`materials.leaf.boughShading`, 0..1), a new Material Feature: crowns read as separate boughs, at no
+  shader cost, at every Detail Level and in Baked Plants (ADR 0040). `SUGGESTED_MATERIAL_FEATURES` now includes it for
+  low-poly, stylized and realistic, so Plants that use the suggestions look different.
+- **Culling** (`lod.cull`): a Forest can leave out the trees outside the view, on the GPU (ADR 0041). Off by default.
+- **Walnut** is redesigned from a photo: a broad dome on a short, thick trunk, with a low skirt, about 9.5 m tall instead of
+  7 m. A given Seed grows a different walnut than in 1.x.
+- The Tree Site shows 2.x; the 1.x site moves to `/v1/`.
+- Eight new Shrubs: Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood.
+
 ## 1.1.0
 
 - `createForestAsync`: `createForest` with the Variants generated before the constructor, one at a time, in a

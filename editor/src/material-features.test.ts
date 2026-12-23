@@ -67,7 +67,7 @@ describe('Material features in the editor', () => {
   it('offers the suggestion of the Style the editor is in', async () => {
     expect(suggestedMaterialFeatures((await editor('oak/stylized')).store.state)).toEqual({
       style: 'stylized',
-      features: { crownNormals: 1, translucency: { strength: 0.3, edge: 0.8, ambient: 0.2 }, occlusion: { strength: 0.9 } },
+      features: { crownNormals: 1, boughShading: 0.7, translucency: { strength: 0.3, edge: 0.8, ambient: 0.2 }, occlusion: { strength: 0.9 } },
     });
     // Imported JSON: the Style its shading belongs to.
     const { store } = await editor('oak/low-poly');

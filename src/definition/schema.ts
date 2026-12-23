@@ -411,6 +411,7 @@ const lookFields: { [K in Exclude<LookKey, keyof typeof aboutFields>]-?: Schema<
       alphaTest: unit,
       // Material Features (ADR 0008): optional, absent = off.
       crownNormals: optional(unit),
+      boughShading: optional(unit),
       translucency: optionalBlock<TranslucencyDefinition>(
         obj<TranslucencyDefinition>({ strength: unit, edge: unit, ambient: unit }),
         DEFAULT_TRANSLUCENCY,

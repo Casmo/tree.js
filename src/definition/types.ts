@@ -436,6 +436,13 @@ export interface LeafMaterialDefinition {
    * Crown Volume's normal, 0 (each leaf lit on its own) .. 1 (the crown lit as one shape). Absent or 0 = off.
    */
   crownNormals?: number;
+  /**
+   * Bough Shading (a Material Feature, ADR 0040): how strongly light and shade are painted onto the leaves
+   * bough by bough, 0 .. 1, so the crown reads as separate masses. Written into the vertex colours when the
+   * Plant is generated (no shader cost, not tunable live). No effect on a Climber or on painted Leaf Masses,
+   * which paint their own depth. Absent or 0 = off.
+   */
+  boughShading?: number;
   /** Leaf Translucency (a Material Feature, ADR 0008). Absent = off. */
   translucency?: TranslucencyDefinition;
 }
@@ -460,11 +467,13 @@ export interface OcclusionDefinition {
 }
 
 /**
- * The three Material Features (GLOSSARY, ADR 0008), with the same shapes as in a Definition
- * (`materials.leaf.crownNormals`, `materials.leaf.translucency`, `materials.occlusion`). Absent = off.
+ * The Material Features (GLOSSARY, ADR 0008, ADR 0040), with the same shapes as in a Definition
+ * (`materials.leaf.crownNormals`, `materials.leaf.boughShading`, `materials.leaf.translucency`, `materials.occlusion`). Absent = off.
  */
 export interface MaterialFeatures {
   crownNormals?: number;
+  /** Fixed when the Plant is generated: a new value needs a new Plant or Forest. */
+  boughShading?: number;
   translucency?: TranslucencyDefinition;
   occlusion?: OcclusionDefinition;
 }

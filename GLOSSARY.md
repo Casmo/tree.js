@@ -313,7 +313,7 @@ A number that tells which single Plant (a Plant or one plant of a Forest) drew a
 _Avoid_: Object id, instance id, pick id
 
 **Material Feature**:
-An opt-in change to how a tree's own materials are lit or shaded, such as Crown Normals, Leaf Translucency or Structural Occlusion; unlike a Tree Effect it needs no extra pass and works with the app's own lights.
+An opt-in change to how a tree's own materials are lit or shaded, such as Crown Normals, Bough Shading, Leaf Translucency or Structural Occlusion; unlike a Tree Effect it needs no extra pass and works with the app's own lights.
 _Avoid_: Shader effect, material effect, post effect
 
 **Tree Shader Hook**:
@@ -339,6 +339,14 @@ _Avoid_: Crown hull, crown sphere, bounding volume
 **Crown Normals**:
 A Material Feature that bends each leaf's lighting direction towards the surface of the Crown Volume, from 0 (each leaf lit on its own) to 1 (the crown lit as one soft shape).
 _Avoid_: Spherical normals, bent normals, foliage normals
+
+**Bough**:
+The part of a crown carried by one first-level branch of a Tree, or by one Stem of a Shrub, with all the leaves on it; the mass Bough Shading shades as one shape.
+_Avoid_: Clump, cluster, Leaf Mass (that is Painterly's)
+
+**Bough Shading**:
+A Material Feature that paints light and shade onto the leaves Bough by Bough, dark underneath and inside and light on top, so a crown reads as separate masses; it is fixed when the Plant is generated.
+_Avoid_: Crown gradient, fake AO, vertex paint
 
 **Leaf Translucency**:
 A Material Feature where light shining through the leaves towards the viewer makes them glow in their own colour, more at the thin edge of the crown.
@@ -379,6 +387,10 @@ _Avoid_: Ivy variant, decorated tree
 **Detail Level**:
 How finely one Plant of a Forest, or one Strand of a standalone Climber, is drawn for its distance from the camera: Full, Light (the same Variant or routing with fewer faces, leaves and Flowers) or Impostor (Forests only), cross-fading between neighbouring levels; there are only Detail Levels when the app asks for them.
 _Avoid_: LOD, level of detail, quality
+
+**Culling**:
+Leaving out the trees of a Forest that lie outside the view of the camera that picks the Detail Levels, on the GPU, when the app asks for it.
+_Avoid_: Frustum test, occlusion culling (hidden behind something is not outside the view)
 
 **Impostor**:
 A picture of a fully grown Variant, taken from many directions and drawn as a card turned to the camera that is still lit, follows Season and sways in the Wind; the farthest Detail Level.

@@ -2,6 +2,7 @@ import { extendDefinition, type BranchingDefinition, type BranchLevelDefinition,
 import { createRandom, seedRandom, type Random } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { growStemsAndBranches } from './branches';
+import { shadeBoughs } from './bough-shading';
 import { crownVolume } from './crown';
 import { COARSE_SIDES, emptyGeometry, fruitGeometry, fruitGrowth, placeFruit } from './fruit';
 import { flowerGeometry, flowerGrowth, placeFlowers } from './flowers';
@@ -211,6 +212,7 @@ export function generateLightPlant<D extends BranchingDefinition>(definition: D,
   const skeleton = shrub ? { habit: 'shrub' as const, branches, leaves, fruit, flowers, roots: [] } : { habit: 'tree' as const, branches, leaves, fruit, flowers, roots };
   const height = trunkHeight(skeleton);
   for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, height);
+  shadeBoughs(leafBuffers, leaves, light, seed);
   const crown = crownVolume(leafBuffers.positions, branches);
   if (definition.materials.occlusion) bakeOcclusion([wood, leafBuffers, fruitBuffers, flowerBuffers], leafBuffers, crown);
   return { seed, skeleton, wood, leaves: leafBuffers, fruit: fruitBuffers, flowers: flowerBuffers, growth, crown, windHeight: height } as PlantData<SkeletonOf<D>>;

@@ -32,7 +32,7 @@ export function applyMaterialFeatures(store: EditorStore, features: MaterialFeat
 }
 
 /** Value a feature gets when switched on: the current Style's suggestion, else the library default. */
-const FALLBACK: Required<MaterialFeatures> = { crownNormals: 1, translucency: DEFAULT_TRANSLUCENCY, occlusion: DEFAULT_OCCLUSION };
+const FALLBACK: Required<MaterialFeatures> = { crownNormals: 1, boughShading: 0.7, translucency: DEFAULT_TRANSLUCENCY, occlusion: DEFAULT_OCCLUSION };
 
 /** Switches one Material Feature on (keeping its values if it is already on) or off (removing its field). */
 export function setMaterialFeature(store: EditorStore, key: keyof MaterialFeatures, on: boolean): void {

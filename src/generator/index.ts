@@ -3,6 +3,7 @@ import { hashBytes, seedRandom } from '../random';
 import { woodSeasonAttribute } from '../season/profile';
 import { buildClimberSkeleton } from './climber';
 import { dressedLightSkeleton, dropStrandSegments, lightClimberSkeleton, strandChunks, type ClimberLevels } from './climber-levels';
+import { shadeBoughs } from './bough-shading';
 import { crownVolume } from './crown';
 import { flowerGeometry } from './flowers';
 import { fruitGeometry } from './fruit';
@@ -20,6 +21,7 @@ import type { PartSeason } from '../season/profile';
 export { growthTiming } from './growth';
 export type { ClimberLevel, ClimberLevels, IndexRange, PlantPart, StrandChunks } from './climber-levels';
 export { generateLightPlant, lightDefinition } from './light';
+export { leafColorRange } from './bough-shading';
 export { crownDistance, crownNormal, type CrownVolume } from './crown';
 export { trunkHeight } from './tree';
 export { GROUND, type ClearZone, type HostPoint, type HostSurface, type RideSample, type SurfaceHit } from './host-surface';
@@ -115,6 +117,8 @@ function meshPlantParts(definition: PlantDefinition, seed: number, built: HabitS
   const fruitBuffers = fruitGeometry(fruit, definition.fruit ?? { type: 'round' }, levels + 2, seed, definition.variation, growth.fruit, built.fruitSway);
   const flowerBuffers = flowerGeometry(flowers, definition.flowers?.type ?? 'blossom', levels + 3, seed, definition.variation, growth.flowers, built.flowerSway, coarseFlowers || definition.flowers?.coarse === true);
   if (built.wind.trunk) for (const buffers of [wood, leafBuffers, fruitBuffers, flowerBuffers]) writeTrunkSway(buffers, built.wind.height);
+  // Bough Shading (ADR 0040): only with `materials.leaf.boughShading`.
+  shadeBoughs(leafBuffers, leaves, definition, seed);
   // The Crown Volume sits next to the geometry, not in it: the buffers and their hash are unchanged.
   const crown = crownVolume(leafBuffers.positions, skeleton.habit === 'climber' ? [] : skeleton.branches);
   // Structural Occlusion (ADR 0008): only with `materials.occlusion`, so without it the buffers are as before.

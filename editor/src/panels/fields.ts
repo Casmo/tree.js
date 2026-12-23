@@ -287,6 +287,12 @@ export const MATERIAL_FEATURES: {
     fields: [fraction('materials.leaf.crownNormals', 'Crown Normals amount')],
   },
   {
+    key: 'boughShading',
+    label: 'Bough Shading',
+    path: 'materials.leaf.boughShading',
+    fields: [fraction('materials.leaf.boughShading', 'Bough Shading amount')],
+  },
+  {
     key: 'translucency',
     label: 'Leaf Translucency',
     path: 'materials.leaf.translucency',

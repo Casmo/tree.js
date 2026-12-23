@@ -45,7 +45,7 @@ test('the Start picker groups Species by Habit; a Shrub is started, edited in St
   const species = page.getByLabel('Species', { exact: true });
   const groups = await species.locator('optgroup').evaluateAll((elements) => elements.map((element) => (element as HTMLOptGroupElement).label));
   expect(groups).toEqual(['Trees: Generic', 'Trees: Broadleaf', 'Trees: Conifer', 'Climbers', 'Shrubs']);
-  await expect(species.locator('optgroup[label="Shrubs"] option')).toHaveText(['Hydrangea', 'Rugosa Rose']);
+  await expect(species.locator('optgroup[label="Shrubs"] option')).toHaveText(['Boxwood', 'Elderberry', 'Forsythia', 'Hazel', 'Hydrangea', 'Lavender', 'Lilac', 'Red Osier Dogwood', 'Rhododendron', 'Rugosa Rose']);
 
   // A Tree shows Trunk and Roots, no Stems.
   await expect(page.locator('#panel-trunk')).toBeVisible();

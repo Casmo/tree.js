@@ -8,6 +8,9 @@ import type { StyleName } from './names';
  * Suggested Material Features for each built-in Style (like `SUGGESTED_PLANT_EFFECTS`). Nothing uses
  * them by default; pass one to {@link withMaterialFeatures} to opt a Definition in.
  *
+ * Bough Shading is for the Styles that draw loose leaves, clumps or puffs in the Species' own colours; the painted
+ * Styles paint their Leaf Masses already, and the Fantasy Styles keep their even candy colours and glow.
+ *
  * Tuned against the e2e screenshots (e2e/material-features.spec.ts). Structural Occlusion only darkens
  * ambient light, so it is set high; translucency stays low enough that a crown against the sun keeps its shape.
  */
@@ -15,17 +18,20 @@ export const SUGGESTED_MATERIAL_FEATURES: Record<StyleName, MaterialFeatures> = 
   // Facets stay visible (half-way crown normals); no translucency, which would soften the flat look.
   'low-poly': {
     crownNormals: 0.5,
+    boughShading: 0.8,
     occlusion: { strength: 0.8 },
   },
   // The crown lit as one soft shape, with a glow mostly at its thin edge against the sun.
   stylized: {
     crownNormals: 1,
+    boughShading: 0.7,
     translucency: { strength: 0.3, edge: 0.8, ambient: 0.2 },
     occlusion: { strength: 0.9 },
   },
   // Some per-card detail stays; a natural glow, strongest at the thin edge of the crown.
   realistic: {
     crownNormals: 0.6,
+    boughShading: 0.8,
     translucency: { strength: 0.45, edge: 0.7, ambient: 0.25 },
     occlusion: { strength: 0.9 },
   },
@@ -59,15 +65,16 @@ export const SUGGESTED_MATERIAL_FEATURES: Record<StyleName, MaterialFeatures> = 
 };
 
 /**
- * The Material Features a Tree Definition has (`materials.leaf.crownNormals`, `materials.leaf.translucency`,
+ * The Material Features a Tree Definition has (`materials.leaf.crownNormals`, `materials.leaf.boughShading`, `materials.leaf.translucency`,
  * `materials.occlusion`), in the shape {@link withMaterialFeatures} takes. A feature that is absent is left
  * out; the values are the Definition's own (not copies).
  */
 export function materialFeaturesOf(definition: PlantDefinition): MaterialFeatures {
-  const { crownNormals, translucency } = definition.materials.leaf;
+  const { crownNormals, boughShading, translucency } = definition.materials.leaf;
   const { occlusion } = definition.materials;
   return {
     ...(crownNormals === undefined ? {} : { crownNormals }),
+    ...(boughShading === undefined ? {} : { boughShading }),
     ...(translucency === undefined ? {} : { translucency }),
     ...(occlusion === undefined ? {} : { occlusion }),
   };
@@ -87,10 +94,11 @@ export function withMaterialFeatures(definition: PlantDefinition | PlantDefiniti
   // parseDefinition returns fresh objects, so the copies can drop the old features.
   const leaf = { ...parsed.materials.leaf };
   delete leaf.crownNormals;
+  delete leaf.boughShading;
   delete leaf.translucency;
   const materials = { ...parsed.materials };
   delete materials.occlusion;
-  const { crownNormals, translucency, occlusion } = features;
+  const { crownNormals, boughShading, translucency, occlusion } = features;
   return parseDefinition({
     ...parsed,
     materials: {
@@ -98,6 +106,7 @@ export function withMaterialFeatures(definition: PlantDefinition | PlantDefiniti
       leaf: {
         ...leaf,
         ...(crownNormals === undefined ? {} : { crownNormals }),
+        ...(boughShading === undefined ? {} : { boughShading }),
         ...(translucency === undefined ? {} : { translucency: { ...translucency } }),
       },
       ...(occlusion === undefined ? {} : { occlusion: { ...occlusion } }),

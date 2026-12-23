@@ -1,13 +1,13 @@
 // A Forest's Detail Levels (ADR 0010): what a lod Forest adds to a plain one. The settings and their
 // uniforms, the backend found on the first render, the Variants' Detail Level meshes, the Impostor
 // bake and `lodReady`. The Forest owns one when `lod` is set and forwards to it.
-import { Matrix4, Vector3, type Camera, type Mesh, type Object3D, type Renderer, type Scene } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { Matrix4, Vector3, Vector4, type Camera, type Mesh, type Object3D, type Renderer, type Scene } from 'three/webgpu';
+import { uniform, uniformArray } from 'three/tsl';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import { webgpuRenderer } from '../renderer';
 import type { ForestVariant } from './Forest';
 import { LevelSelection, type DetailLevelUniforms } from './levels';
-import { checkDetailLevelDistances, DetailLevel, type DetailLevelDistances, type ForestLodSettings, type ForestLodUpdate } from './lod';
+import { checkDetailLevelDistances, DetailLevel, resolveCull, type DetailLevelDistances, type ForestLodSettings, type ForestLodUpdate } from './lod';
 
 /** What the Detail Levels need from their Forest. */
 export interface ForestLodHost {
@@ -64,6 +64,9 @@ export class ForestLod {
       forest: uniform(new Matrix4()),
       // Until the Impostors are baked, trees beyond the Impostor distance draw Light.
       farthest: uniform(DetailLevel.Light, 'uint'),
+      cull: uniform(settings.cull ? 1 : 0, 'uint'),
+      cullMargin: uniform(settings.cull?.margin ?? 0),
+      planes: uniformArray<'vec4'>(Array.from({ length: 6 }, () => new Vector4()), 'vec4'),
     };
     this.selection = new LevelSelection(this.uniforms);
     this.ready = new Promise((resolve) => (this.resolveReady = resolve));
@@ -71,10 +74,10 @@ export class ForestLod {
 
   /** The settings (a copy). */
   get values(): ForestLodSettings {
-    return { ...this.settings, impostorAtlas: { ...this.settings.impostorAtlas } };
+    return { ...this.settings, impostorAtlas: { ...this.settings.impostorAtlas }, cull: this.settings.cull && { ...this.settings.cull } };
   }
 
-  /** Sets distances, fade or camera (the others kept): only uniforms. Throws a RangeError for invalid values, keeping the old ones. */
+  /** Sets distances, fade, camera or culling (the others kept): only uniforms. Throws a RangeError for invalid values, keeping the old ones. */
   update(value: ForestLodUpdate): void {
     const { settings, uniforms } = this;
     const next: DetailLevelDistances = {
@@ -83,11 +86,15 @@ export class ForestLod {
       fade: value.fade ?? settings.fade,
     };
     checkDetailLevelDistances(next);
+    const cull = value.cull === undefined ? settings.cull : resolveCull(value.cull);
     Object.assign(settings, next);
     if (value.camera !== undefined) settings.camera = value.camera;
     uniforms.light.value = next.light;
     uniforms.impostor.value = next.impostor;
     uniforms.fade.value = next.fade;
+    settings.cull = cull;
+    uniforms.cull.value = cull ? 1 : 0;
+    uniforms.cullMargin.value = cull?.margin ?? 0;
   }
 
   /** Whether the Detail Levels are drawn: the first render was on WebGPU (not the WebGL2 fallback). */
