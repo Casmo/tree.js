@@ -69,7 +69,8 @@ describe('Crown Volume', () => {
     expect(generatePlant(definition, 3).crown).not.toEqual(generatePlant(definition, 4).crown);
   });
 
-  it.each([juniper, olive])('is one Volume around the leaves of every Stem of a multi-Stem tree (%s)', (species) => {
+  // A juniper has one trunk: here it gets several Stems.
+  it.each([{ ...juniper, trunk: { ...juniper.trunk, stems: 3 } }, olive])('is one Volume around the leaves of every Stem of a multi-Stem tree (%s)', (species) => {
     const definition = stylized.apply(species);
     expect(definition.tree.trunk.stems).toBeGreaterThan(1);
     const data = generatePlant(definition, 5);

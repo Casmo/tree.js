@@ -43,12 +43,29 @@ describe('the conifer Species', () => {
     }
   });
 
-  it('cedar and juniper grow several Stems with scale leaves', async () => {
-    for (const id of ['cedar', 'juniper'] as const) {
-      const species = await load(id);
-      expect(species.trunk.stems, id).toBeGreaterThan(1);
-      expect(species.foliage.type).toBe('scale');
-      expect((await grow(id)).skeleton.branches.filter((b) => b.level === 0)).toHaveLength(species.trunk.stems!);
+  it('cedar grows several Stems with scale leaves', async () => {
+    const species = await load('cedar');
+    expect(species.trunk.stems).toBeGreaterThan(1);
+    expect(species.foliage.type).toBe('scale');
+    expect((await grow('cedar')).skeleton.branches.filter((b) => b.level === 0)).toHaveLength(species.trunk.stems!);
+  });
+
+  it('juniper is a bonsai: scale leaves on one trunk in one long curve, about halfway back, under limbs that wind', async () => {
+    const species = await load('juniper');
+    expect(species.foliage.type).toBe('scale');
+    expect(species.branches[0]!.sweeps).toBeGreaterThan(1);
+    for (const seed of [1, 7, 42]) {
+      const stems = (await grow('juniper', seed)).skeleton.branches.filter((b) => b.level === 0);
+      expect(stems).toHaveLength(1);
+      const points = stems[0]!.points.map((p) => p.position);
+      const top = points[points.length - 1]!;
+      // Where the trunk is furthest out from above its foot, and how much of that way it has come back at its top.
+      const [x, , z] = points.reduce((a, b) => (Math.hypot(b[0], b[2]) > Math.hypot(a[0], a[2]) ? b : a));
+      const out = Math.hypot(x, z);
+      expect(out / top[1], `Seed ${seed}`).toBeGreaterThan(0.4);
+      const back = 1 - (top[0] * x + top[2] * z) / out ** 2;
+      expect(back, `Seed ${seed}`).toBeGreaterThan(0.35);
+      expect(back, `Seed ${seed}`).toBeLessThan(0.65);
     }
   });
 

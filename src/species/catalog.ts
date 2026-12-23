@@ -117,7 +117,7 @@ export const hickory = hickoryData as Extract<SpeciesDefinition, { habit: 'tree'
 /** Hydrangea, Hydrangea macrophylla (shrub). A rounded garden shrub with large, glossy leaves and big mophead flower balls in white, pink or blue through summer. The heads fade to papery brown and stay on the bare stems all winter. */
 export const hydrangea = hydrangeaData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
-/** Juniper, Juniperus communis (conifer). A low, often multi-stemmed evergreen with scale-like and prickly foliage. Its blue-black berry-like cones are used to flavour gin. */
+/** Juniper, Juniperus communis (conifer). A low, slow-growing evergreen with scale-like and prickly foliage. On windy rocks it grows a gnarled, winding trunk under a flat crown. Its blue-black berry-like cones are used to flavour gin. */
 export const juniper = juniperData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Lavender, Lavandula angustifolia (shrub). A low, silvery cushion of narrow evergreen leaves that sends up a halo of thin purple flower spikes in midsummer. The dried spikes are cut back in late summer. */
