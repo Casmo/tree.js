@@ -121,10 +121,10 @@
   "foliage": {
     "type": "broad",
     "density": 0.3,
-    "size": 0.35,
+    "size": 0.37,
     "sizeVariation": 0.25,
-    "start": 0.2,
-    "angle": 50
+    "start": 0.55,
+    "angle": 25
   },
   "bark": {
     "type": "furrowed",
