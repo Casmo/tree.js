@@ -7,86 +7,145 @@
   "description": "The giant sequoia of the Sierra Nevada, the most massive tree on Earth, with a huge trunk and spongy, cinnamon-red bark. It can live for more than 3,000 years.",
   "form": "conifer",
   "trunk": {
-    "length": 10,
-    "radius": 0.9,
-    "taper": 0.15,
+    "length": 10.9,
+    "radius": 1.18,
+    "taper": 0.18,
     "lengthVariation": 0.1,
     "bend": 0.02,
-    "flare": 0.8,
+    "flare": 0.9,
     "twist": 0.12,
     "twists": 2
+  },
+  "crownOutline": {
+    "height": 12.4,
+    "radius": 3.2,
+    "profile": [
+      {
+        "t": 0.5,
+        "value": 0
+      },
+      {
+        "t": 0.54,
+        "value": 0.9
+      },
+      {
+        "t": 0.61,
+        "value": 1
+      },
+      {
+        "t": 0.68,
+        "value": 0.74
+      },
+      {
+        "t": 0.78,
+        "value": 0.76
+      },
+      {
+        "t": 0.87,
+        "value": 0.68
+      },
+      {
+        "t": 0.94,
+        "value": 0.48
+      },
+      {
+        "t": 1,
+        "value": 0.1
+      }
+    ],
+    "strength": 0.9
   },
   "branches": [
     {
       "angleVariation": 0.15,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.2,
       "taper": 0.3,
-      "bend": 0.1,
-      "gravity": 0.18,
+      "bend": 0.14,
+      "gravity": 0.15,
       "lengthProfile": [
         {
-          "t": 0.38,
-          "value": 0.75
+          "t": 0.56,
+          "value": 1.3
         },
         {
-          "t": 0.55,
-          "value": 1.0
+          "t": 0.64,
+          "value": 1.25
+        },
+        {
+          "t": 0.71,
+          "value": 0.88
         },
         {
           "t": 0.85,
-          "value": 0.8
+          "value": 0.85
         },
         {
-          "t": 1.0,
-          "value": 0.45
+          "t": 0.93,
+          "value": 0.62
+        },
+        {
+          "t": 1,
+          "value": 0.3
         }
       ],
       "angleProfile": [
         {
-          "t": 0.38,
-          "value": 1.2
+          "t": 0.56,
+          "value": 1.12
         },
         {
-          "t": 1.0,
-          "value": 0.55
+          "t": 0.68,
+          "value": 1.1
+        },
+        {
+          "t": 0.85,
+          "value": 1
+        },
+        {
+          "t": 0.94,
+          "value": 0.7
+        },
+        {
+          "t": 1,
+          "value": 0.35
         }
       ],
-      "count": 16,
-      "start": 0.38,
-      "end": 0.98,
-      "angle": 70,
-      "length": 0.26,
-      "radius": 0.2,
+      "count": 30,
+      "start": 0.56,
+      "end": 0.99,
+      "angle": 80,
+      "length": 0.2,
+      "radius": 0.18,
       "twist": 0.22,
       "twists": 2
     },
     {
       "angleVariation": 0.15,
-      "spiral": 137.5,
+      "spiral": 180,
       "lengthVariation": 0.15,
       "taper": 0.3,
       "bend": 0.1,
       "gravity": 0.2,
-      "count": 4,
+      "count": 2,
       "start": 0.3,
       "end": 1,
-      "angle": 40,
-      "length": 0.4,
+      "angle": 48,
+      "length": 0.45,
       "radius": 0.5
     }
   ],
   "foliage": {
     "type": "scale",
-    "density": 0.18,
-    "size": 1.0,
+    "density": 0.187,
+    "size": 0.67,
     "sizeVariation": 0.2,
-    "start": 0.1,
+    "start": 0,
     "angle": 40
   },
   "bark": {
-    "type": "fibrous",
-    "color": "#d4955e"
+    "type": "furrowed",
+    "color": "#f5965f"
   },
   "fruit": {
     "type": "cone",
@@ -99,7 +158,7 @@
     "count": 7,
     "length": 0.12,
     "lengthVariation": 0.3,
-    "radius": 0.4,
+    "radius": 0.45,
     "angle": 10,
     "bend": 0.35
   },
@@ -107,27 +166,27 @@
     "leafColor": [
       {
         "t": 0,
-        "value": "#6a9450"
+        "value": "#647f50"
       },
       {
         "t": 0.25,
-        "value": "#4b7a42"
+        "value": "#4a663e"
       },
       {
         "t": 0.55,
-        "value": "#4b7a42"
+        "value": "#4a663e"
       },
       {
         "t": 0.75,
-        "value": "#3f6a3a"
+        "value": "#3f5837"
       },
       {
         "t": 0.92,
-        "value": "#3f6a3a"
+        "value": "#3f5837"
       },
       {
         "t": 1,
-        "value": "#6a9450"
+        "value": "#647f50"
       }
     ],
     "leafCoverage": [
