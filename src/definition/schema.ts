@@ -21,6 +21,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   LEAF_TYPES,
   SPINS,
+  MAX_SWEEPS,
   TWIST_STYLES,
   MAX_BRANCH_LEVELS,
   MAX_TIP_BRANCHES,
@@ -49,6 +50,7 @@ import {
   type OcclusionDefinition,
   type RootsDefinition,
   type TranslucencyDefinition,
+  type SweepSettings,
   type TwistSettings,
   type SeasonProfileDefinition,
   type Keyframe,
@@ -208,6 +210,12 @@ const twistFields: { [K in keyof TwistSettings]-?: Schema<TwistSettings[K]> } = 
   twistCurve: optional(unit),
 };
 
+/** The Sweep fields shared by branch levels and the trunk (SweepSettings). */
+const sweepFields: { [K in keyof SweepSettings]-?: Schema<SweepSettings[K]> } = {
+  sweep: optional(unit),
+  sweeps: optional(intRange(1, MAX_SWEEPS)),
+};
+
 const branchLevel = refine(
   obj<BranchLevelDefinition>({
     count: intAtLeast(0),
@@ -227,6 +235,7 @@ const branchLevel = refine(
     gravity: range(-1, 1),
     ...twistFields,
     followTwist: optional(bool),
+    ...sweepFields,
     lengthProfile: optional(track(nonNegative)),
     angleProfile: optional(track(nonNegative)),
   }),
@@ -263,6 +272,7 @@ const treeBlockFields: { [K in keyof TreeBlock]-?: Schema<TreeBlock[K]> } = {
     ...twistFields,
     flare: optional(unit),
     flareSections: optional(intAtLeast(1)),
+    ...sweepFields,
   }),
   branches: arr(branchLevel, { max: MAX_BRANCH_LEVELS, itemFallback: DEFAULT_BRANCH_LEVEL }),
   crownOutline: optionalBlock<CrownOutlineDefinition>(

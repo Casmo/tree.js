@@ -15,6 +15,7 @@ import { mergeBuffers, sweepBranch } from './mesh';
 import { bakeOcclusion } from './occlusion';
 import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
+import { flareClearance, sweptSections } from './sweep';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
 import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData, SkeletonOf } from './types';
@@ -182,10 +183,13 @@ export function generateLightPlant<D extends BranchingDefinition>(definition: D,
   const sway = new Map([...branchSway(branches, lightLevels, shrub), ...branchSway(fullBranches, fullLevels, shrub)]);
 
   const partOf = (level: number) => (level === 0 ? lightShape.stems : lightShape.branches[level - 1]!);
-  // A twisted Stem or branch keeps the Sections its Twist needs (ADR 0015), or coarsening would straighten it again.
-  const sectionsOf = (level: number) => twistedSections(partOf(level).sections, partOf(level));
+  // A swept or twisted Stem or branch keeps the Sections its curves need (ADR 0045, 0015), or coarsening would straighten it again.
+  const sectionsOf = (level: number) => {
+    const part = partOf(level);
+    return twistedSections('fan' in part ? part.sections : sweptSections(part.sections, part, level === 0 ? 'stem' : 'branch'), part);
+  };
   // A Shrub's Stems sink into the ground like a trunk but have no Root Flare.
-  const stemSweep = light.habit === 'tree' ? { flare: light.tree.trunk.flare ?? 0, sections: light.tree.trunk.flareSections ?? FLARE_SECTIONS } : { flare: 0, sections: 0 };
+  const stemSweep = light.habit === 'tree' ? { flare: light.tree.trunk.flare ?? 0, sections: light.tree.trunk.flareSections ?? FLARE_SECTIONS, ...flareClearance(light.tree.trunk) } : { flare: 0, sections: 0 };
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
   const wood = mergeBuffers([
     ...branches.map((b, i) =>

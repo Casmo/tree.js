@@ -5,6 +5,7 @@ import { sampleTrack } from '../season/profile';
 import { fitToOutline, type FitToOutline } from './crown-outline';
 import { branchFrames, pathLength, sampleBranch, type BranchSample, type Frame } from './frames';
 import { buildStems } from './trunk';
+import { sweepPath, sweptSections } from './sweep';
 import { twistPath, type CorkscrewAlong } from './twist';
 import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
 import { add, DEG, length, lerp, normalize, scale, sub } from './vec';
@@ -174,7 +175,8 @@ function growBranch(
   followed: CorkscrewAlong | undefined,
   corkscrews: Map<string, CorkscrewAlong>,
 ): SkeletonBranch {
-  const twisting = twistPath(level, level.sections, start, r.fork('twist'), followed?.(attach));
+  const steer = sweepPath(level, start, r.fork('sweep'), 'branch');
+  const twisting = twistPath(level, sweptSections(level.sections, level, 'branch'), start, r.fork('twist'), followed?.(attach));
   const sections = twisting.sections;
   // Gravity bends the branch up (+) or down (-) a little more with every Section; spread over the
   // Sections, so a Twist's extra Sections do not add to its total pull (ADR 0015).
@@ -194,7 +196,7 @@ function growBranch(
     const wander: Vec3 | null = twisting.takesBend(s) ? [r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)] : null;
     course = normalize(add(wander ? add(course, scale(wander, level.bend)) : course, pull));
     courses?.push(course);
-    position = add(position, scale(twisting.steer(course, (s + 0.5) / sections), step));
+    position = add(position, scale(twisting.steer(steer(course, (s + 0.5) / sections), (s + 0.5) / sections), step));
   }
   // A Corkscrew rolls its bark and what grows on it with its Corkscrew turn (ADR 0016).
   if (courses) corkscrews.set(path, (u) => twisting.corkscrewAt(courses[Math.min(Math.floor(u * sections), sections - 1)]!, u));

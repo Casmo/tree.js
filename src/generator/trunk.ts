@@ -2,6 +2,7 @@ import { cos, sin } from '../math';
 import type { TreeDefinition, TrunkDefinition } from '../definition';
 import type { Random } from '../random';
 import type { SkeletonBranch, SkeletonPoint, Vec3 } from './types';
+import { sweepPath, sweptSections } from './sweep';
 import { originalSectionStart, turnCorkscrew, twistPath, type CorkscrewAlong, type TwistPath } from './twist';
 import { add, cross, DEG, length, rotate, scale, sub } from './vec';
 
@@ -71,8 +72,8 @@ export function buildStems(definition: TreeDefinition, random: Random, corkscrew
  * A Corkscrew Stem (6 × Twists Sections, ADR 0016) corkscrews the same way, around its upright course.
  */
 function centreLine(trunk: TrunkDefinition, random: Random): { points: SkeletonPoint[]; twisting: TwistPath; courses: Vec3[] } {
-  const line = straightLine(trunk, random);
-  const twisting = twistPath(trunk, trunk.sections, [0, 1, 0], random.fork('twist'));
+  const line = swept(straightLine(trunk, random), trunk, random);
+  const twisting = twistPath(trunk, line.length - 1, [0, 1, 0], random.fork('twist'));
   if ((trunk.twist ?? 0) <= 0) return { points: line, twisting, courses: [] };
 
   // Today's line on the Twist's Sections (Bend's drift stays tied to the original Sections), then every
@@ -91,6 +92,22 @@ function centreLine(trunk: TrunkDefinition, random: Random): { points: SkeletonP
     points.push({ position: add(points[k]!.position, scale(direction, size)), radius: untwisted[k + 1]!.radius });
   }
   return { points, twisting, courses };
+}
+
+/** The centre line curved by the trunk's Sweep, on its Sections; the line itself without one. */
+function swept(line: SkeletonPoint[], trunk: TrunkDefinition, random: Random): SkeletonPoint[] {
+  if (!trunk.sweep) return line;
+  const sections = sweptSections(trunk.sections, trunk, 'stem');
+  const plain = resample(line, sections);
+  const steer = sweepPath(trunk, [0, 1, 0], random.fork('sweep'), 'stem');
+  const points: SkeletonPoint[] = [plain[0]!];
+  for (let k = 0; k < sections; k++) {
+    const segment = sub(plain[k + 1]!.position, plain[k]!.position);
+    const size = length(segment);
+    const direction = size > 0 ? scale(steer(scale(segment, 1 / size), (k + 0.5) / sections), size) : segment;
+    points.push({ position: add(points[k]!.position, direction), radius: plain[k + 1]!.radius });
+  }
+  return points;
 }
 
 /** Today's centre line: upright, drifting sideways by up to `bend` per Section. */
