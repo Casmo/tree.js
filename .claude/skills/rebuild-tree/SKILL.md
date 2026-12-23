@@ -80,7 +80,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
 2. **Outline**: `crownOutline` (`strength` about 0.9). It makes branches 0.35 to 1.6 times as long, so get their own
    `length` and `lengthProfile` near the shape first. A regular cone needs none: the level lengths alone
    give it (spruce). An irregular conifer does (pine). For level
-   tiers (cedar), give `profile` two or more narrow waists between wide values. Its `radius` is smaller than the photo's half width: leaves stick out
+   plates with sky between (cedar): few limbs per Stem at the same heights (low `lengthVariation`), short upright side branches,
+   and on those a few long twigs at an `angle` of about 84, which then spread level. The outline's `radius` is smaller than the photo's half width: leaves stick out
    past the twigs (birch: 3.65 gave 4.3 m). `value` at the end of level 0's `lengthProfile` also sets the top of the
    trunk: higher is more pointed. A limb is cut where its straight line leaves the outline, often through the top: when a
    flat crown stays too narrow, make the limbs flatter (`angle`) rather than `radius` larger.
