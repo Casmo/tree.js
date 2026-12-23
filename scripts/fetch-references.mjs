@@ -40,8 +40,10 @@ export function imageType(bytes) {
 async function main() {
   const [issue, outDir] = process.argv.slice(2);
   if (!/^\d+$/.test(issue ?? '') || !outDir) throw new Error('Usage: node scripts/fetch-references.mjs <issue number> <outDir>');
-  const pages = JSON.parse(execFileSync('gh', ['api', '--paginate', '--slurp', `repos/{owner}/{repo}/issues/${issue}/comments`], { encoding: 'utf8' }));
-  const comments = pages.flat().filter((comment) => TRUSTED.includes(comment.author_association));
+  // One JSON object per line: `--paginate` prints each page as it comes.
+  const query = '.[] | {author_association, body}';
+  const lines = execFileSync('gh', ['api', '--paginate', '-q', query, `repos/{owner}/{repo}/issues/${issue}/comments`], { encoding: 'utf8' });
+  const comments = lines.split('\n').filter(Boolean).map((line) => JSON.parse(line)).filter((comment) => TRUSTED.includes(comment.author_association));
   mkdirSync(outDir, { recursive: true });
   let count = 0;
   for (const { body } of comments) {
