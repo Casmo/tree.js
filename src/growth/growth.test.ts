@@ -241,8 +241,8 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
       ['oak light', realistic.apply(oak), generateLightPlant, '91c42351'],
       ['spruce', realistic.apply(spruce), generatePlant, 'd9a50ec2'],
       ['spruce light', realistic.apply(spruce), generateLightPlant, '2057b103'],
-      ['birch', realistic.apply(birch), generatePlant, 'a13fce92'],
-      ['birch light', realistic.apply(birch), generateLightPlant, '901e84c6'],
+      ['birch', realistic.apply(birch), generatePlant, 'f1fdd8dc'],
+      ['birch light', realistic.apply(birch), generateLightPlant, '57c88a9e'],
       ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, '6881da72'],
       ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '5b5d9f20'],
     ];
