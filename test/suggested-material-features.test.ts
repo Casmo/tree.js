@@ -1,8 +1,9 @@
-// SUGGESTED_MATERIAL_FEATURES and withMaterialFeatures (#57, ADR 0008): suggested values per Style
-// that an app applies explicitly; built-in Styles and Species never set a Material Feature.
+// SUGGESTED_MATERIAL_FEATURES and withMaterialFeatures (#57, ADR 0042): the values per Style that the Style
+// sets by default, and how an app changes them or switches them off. Species never set a Material Feature.
 import { describe, expect, it } from 'vitest';
 import {
   extendDefinition,
+  loadStyle,
   materialFeaturesOf,
   parseDefinition,
   STYLE_NAMES,
@@ -11,6 +12,7 @@ import {
   withMaterialFeatures,
   type MaterialFeatures,
   type PlantDefinition,
+  type StyleName,
 } from '../src/index';
 import * as allSpecies from '../src/species';
 import { oak, type SpeciesDefinition } from '../src/species';
@@ -25,6 +27,7 @@ const featuresOf = materialFeaturesOf;
 const withoutFeatures = (definition: PlantDefinition): unknown => {
   const leaf = { ...definition.materials.leaf };
   delete leaf.crownNormals;
+  delete leaf.boughShading;
   delete leaf.translucency;
   const materials = { ...definition.materials, leaf };
   delete materials.occlusion;
@@ -37,6 +40,13 @@ const deepFreeze = <T>(value: T): T => {
     Object.freeze(value);
   }
   return value;
+};
+
+const all: Required<MaterialFeatures> = {
+  crownNormals: 0.4,
+  boughShading: 0.5,
+  translucency: { strength: 0.5, edge: 0.6, ambient: 0.3 },
+  occlusion: { strength: 0.7 },
 };
 
 describe('SUGGESTED_MATERIAL_FEATURES', () => {
@@ -60,11 +70,6 @@ describe('SUGGESTED_MATERIAL_FEATURES', () => {
 });
 
 describe('withMaterialFeatures', () => {
-  const all: Required<MaterialFeatures> = {
-    crownNormals: 0.4,
-    translucency: { strength: 0.5, edge: 0.6, ambient: 0.3 },
-    occlusion: { strength: 0.7 },
-  };
 
   it('returns a new Definition and leaves its input untouched', () => {
     const input = deepFreeze(structuredClone(realistic.broadleaf));
@@ -97,7 +102,7 @@ describe('withMaterialFeatures', () => {
     expect(featuresOf(withMaterialFeatures(opted, { crownNormals: 0.5 }))).toEqual({ crownNormals: 0.5 });
     const off = withMaterialFeatures(opted, {});
     expect(featuresOf(off)).toEqual({});
-    expect(off).toEqual(stylized.broadleaf);
+    expect(off).toEqual(withoutFeatures(stylized.broadleaf));
   });
 
   it('accepts a Definition input and returns a full, valid Definition', () => {
@@ -137,7 +142,7 @@ describe('materialFeaturesOf', () => {
   });
 
   it('leaves out the features that are off', () => {
-    expect(materialFeaturesOf(stylized.broadleaf)).toEqual({});
+    expect(materialFeaturesOf(withMaterialFeatures(stylized.broadleaf, {}))).toEqual({});
     const only = parseDefinition({ schemaVersion: 4, habit: 'tree', tree: {}, materials: { occlusion: { strength: 0.3 } } });
     expect(materialFeaturesOf(only)).toEqual({ occlusion: { strength: 0.3 } });
     expect(Object.keys(materialFeaturesOf(only))).toEqual(['occlusion']);
@@ -154,19 +159,28 @@ describe('materialFeaturesOf', () => {
 describe('built-in Styles and Species', () => {
   const species = Object.values(allSpecies).filter((v): v is SpeciesDefinition => typeof v === 'object' && v !== null && 'bark' in v);
 
-  it('no built-in Style Definition sets a Material Feature', () => {
-    for (const style of [lowPoly, stylized, realistic, painterly]) {
+  it("every built-in Style's own Definitions have its suggested Material Features", async () => {
+    for (const name of STYLE_NAMES) {
+      const style = await loadStyle(name);
       for (const form of ['broadleaf', 'conifer'] as const) {
-        expect(featuresOf(style[form]), `${style.name} ${form}`).toEqual({});
+        expect(featuresOf(style[form]), `${name} ${form}`).toEqual(SUGGESTED_MATERIAL_FEATURES[name]);
       }
     }
   });
 
-  it('no built-in Species sets a Material Feature, in any Style', () => {
+  it('a re-styled Definition takes the new suggestion only while it still has the old one', () => {
+    const fresh = stylized.apply(oak);
+    expect(featuresOf(realistic.apply(fresh))).toEqual(SUGGESTED_MATERIAL_FEATURES.realistic);
+    // Switched off, or tuned: the app's choice, kept in every Style.
+    expect(featuresOf(realistic.apply(withMaterialFeatures(fresh, {})))).toEqual({});
+    expect(featuresOf(realistic.apply(withMaterialFeatures(fresh, all)))).toEqual(all);
+  });
+
+  it("no built-in Species sets a Material Feature; it gets the Style's", () => {
     expect(species.length).toBeGreaterThan(0);
     for (const s of species) {
-      expect(JSON.stringify(s), s.id).not.toMatch(/crownNormals|translucency|occlusion/);
-      for (const style of [lowPoly, stylized, realistic, painterly]) expect(featuresOf(style.apply(s)), `${style.name} ${s.id}`).toEqual({});
+      expect(JSON.stringify(s), s.id).not.toMatch(/crownNormals|boughShading|translucency|occlusion/);
+      for (const style of [lowPoly, stylized, realistic, painterly]) expect(featuresOf(style.apply(s)), `${style.name} ${s.id}`).toEqual(SUGGESTED_MATERIAL_FEATURES[style.name as StyleName]);
     }
   }, 30_000); // applies every Species in every Style (Painterly measures each tree: slow under load)
 });

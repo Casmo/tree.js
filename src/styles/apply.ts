@@ -29,7 +29,7 @@ import { present, speciesHabitBlock, type SpeciesHabitBlock } from '../species/h
 import { parseSpecies } from '../species/parse';
 import type { SpeciesBarkDefinition, SpeciesDefinition, SpeciesDefinitionInput, SpeciesFoliageDefinition } from '../species/types';
 import { styleOfShading, styleShading, type StyleName } from './names';
-import { materialFeaturesOf } from './material-features';
+import { materialFeaturesOf, SUGGESTED_MATERIAL_FEATURES } from './material-features';
 import { BARK_TEXTURES, LEAF_TEXTURES } from './realistic/textures';
 import { COARSE_SIDES } from '../generator/fruit';
 import { applyTargetHeight, type TargetHeight } from './target-height';
@@ -68,8 +68,8 @@ interface LeafLook {
   shrub?: number;
 }
 
-/** Clumps and puffs on a Shrub: a little over half their size on a Tree. */
-const SOLID_SHRUB = 0.6;
+/** Clumps and puffs on a Shrub: three quarters of their size on a Tree (whose own are lean, to show its branches). */
+const SOLID_SHRUB = 0.76;
 
 /** A Climber's Strand detail in a Style (ADR 0028): Side Strands are drawn one step coarser by the Generator. */
 interface StrandDetail {
@@ -166,8 +166,8 @@ const LOOKS = {
     straight: true,
     leaf: (type) =>
       isNeedleLike(type)
-        ? { shape: 'needle', perDensity: 14, sizeScale: 1.86, material: untexturedLeaf, climber: { size: 1.6, spacing: 1.6 } }
-        : { shape: 'clump', perDensity: 4, sizeScale: 2.86, material: untexturedLeaf, climber: { size: 2.2, spacing: 2.2 }, shrub: SOLID_SHRUB },
+        ? { shape: 'needle', perDensity: 14, sizeScale: 1.6, material: untexturedLeaf, climber: { size: 1.6, spacing: 1.6 } }
+        : { shape: 'clump', perDensity: 4, sizeScale: 2.3, material: untexturedLeaf, climber: { size: 2.2, spacing: 2.2 }, shrub: SOLID_SHRUB },
   },
   stylized: {
     trunk: { sides: 10, sections: 8, flareSections: 3 },
@@ -181,8 +181,8 @@ const LOOKS = {
     // All puffs; smaller and denser for needle / scale foliage.
     leaf: (type) =>
       isNeedleLike(type)
-        ? { shape: 'puff', perDensity: 8, sizeScale: 1.7, material: untexturedLeaf, climber: { size: 1.6, spacing: 1.6 } }
-        : { shape: 'puff', perDensity: 4, sizeScale: 3.14, material: untexturedLeaf, climber: { size: 2, spacing: 1.8 }, shrub: SOLID_SHRUB },
+        ? { shape: 'puff', perDensity: 8, sizeScale: 1.45, material: untexturedLeaf, climber: { size: 1.6, spacing: 1.6 } }
+        : { shape: 'puff', perDensity: 4, sizeScale: 2.45, material: untexturedLeaf, climber: { size: 2, spacing: 1.8 }, shrub: SOLID_SHRUB },
   },
   realistic: {
     trunk: { sides: 12, sections: 10, flareSections: 3 },
@@ -318,7 +318,7 @@ function withoutTwist(species: SpeciesDefinition): SpeciesDefinition {
   return species;
 }
 
-function fromSpecies(species: SpeciesDefinition): Neutral {
+function fromSpecies(species: SpeciesDefinition, style: StyleName): Neutral {
   const { id, name, scientificName, description, season, wind, variation, flowers, fruit, foliage, bark } = species;
   // The Habit Block: the Species' own shape, with no Sculpts yet.
   const block = speciesHabitBlock(species);
@@ -338,11 +338,28 @@ function fromSpecies(species: SpeciesDefinition): Neutral {
     },
     foliage,
     bark,
-    features: {},
+    features: SUGGESTED_MATERIAL_FEATURES[style],
   };
 }
 
-function fromDefinition(input: PlantDefinition | PlantDefinitionInput): Neutral {
+/** Whether two sets of Material Features have the same values. */
+function sameFeatures(a: MaterialFeatures, b: MaterialFeatures): boolean {
+  const values = ({ crownNormals, boughShading, translucency: t, occlusion }: MaterialFeatures) =>
+    [crownNormals, boughShading, t?.strength, t?.edge, t?.ambient, occlusion?.strength];
+  const other = values(b);
+  return values(a).every((value, i) => value === other[i]);
+}
+
+/**
+ * The Material Features a Definition gets in the Style `name`: the Style's own suggestion when it still has the
+ * suggestion of the Style it was drawn in, else its own (set, or switched off, on purpose).
+ */
+function restyledFeatures(definition: PlantDefinition, name: StyleName): MaterialFeatures {
+  const own = materialFeaturesOf(definition);
+  return sameFeatures(own, SUGGESTED_MATERIAL_FEATURES[styleOfShading(definition.materials.shading)]) ? SUGGESTED_MATERIAL_FEATURES[name] : own;
+}
+
+function fromDefinition(input: PlantDefinition | PlantDefinitionInput, name: StyleName): Neutral {
   const definition = parseDefinition(input);
   const { leaves, materials, ...base } = definition;
   // Definitions not made by `apply` carry no Leaf / Bark Type: guess them from how they are drawn.
@@ -365,7 +382,7 @@ function fromDefinition(input: PlantDefinition | PlantDefinitionInput): Neutral 
       color: materials.bark.color,
       ...present('groundTint', materials.bark.groundTint),
     },
-    features: materialFeaturesOf(definition),
+    features: restyledFeatures(definition, name),
     ...present('innerGlow', materials.innerGlow),
     ...present('leafStart', leaves.growthStart),
   };
@@ -434,7 +451,7 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
     materials: {
       shading: styleShading(name),
       bark: { type: bark.type, color: bark.color, ...look.bark(bark.type), ...present('groundTint', bark.groundTint) },
-      leaf: { ...leaf.material, ...present('crownNormals', features.crownNormals), ...present('translucency', features.translucency) },
+      leaf: { ...leaf.material, ...present('crownNormals', features.crownNormals), ...present('boughShading', features.boughShading), ...present('translucency', features.translucency) },
       ...present('occlusion', features.occlusion),
       ...present('innerGlow', innerGlow),
     },
@@ -452,8 +469,8 @@ export function applyStyle<S extends StyleSource>(name: StyleName, source: S, ov
   const look: StyleLook = LOOKS[name];
   // A `straight` Style draws a Species without its own Twist (a Definition's Twist passes through, as below).
   const neutral = species
-    ? fromSpecies(look.straight ? withoutTwist(species) : species)
-    : fromDefinition(source as PlantDefinition | PlantDefinitionInput);
+    ? fromSpecies(look.straight ? withoutTwist(species) : species, name)
+    : fromDefinition(source as PlantDefinition | PlantDefinitionInput, name);
   // A Climber has no Form: it is drawn as a broadleaf (its Twist comes with the per-Habit Style detail).
   const form = species?.habit === 'tree' ? species.form : formOfLeafType(neutral.foliage.type);
   let definition = draw(name, neutral);

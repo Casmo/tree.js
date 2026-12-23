@@ -39,7 +39,7 @@ const COMMON_FIELDS = ['id', 'name', 'scientificName', 'description', 'habit', '
 const COMMON_REQUIRED = ['id', 'name', 'habit', 'speciesVersion', 'foliage', 'bark', 'season', 'wind', 'variation'];
 /** Each Habit's own Species fields (its shape): all of them, and the required ones. */
 const HABIT_FIELDS: Record<SpeciesDefinition['habit'], { fields: string[]; required: string[] }> = {
-  tree: { fields: ['form', 'trunk', 'branches', 'roots'], required: ['form', 'trunk', 'branches'] },
+  tree: { fields: ['form', 'trunk', 'branches', 'crownOutline', 'roots'], required: ['form', 'trunk', 'branches'] },
   climber: { fields: ['climber'], required: ['climber'] },
   shrub: { fields: ['stems', 'branches'], required: ['stems', 'branches'] },
 };

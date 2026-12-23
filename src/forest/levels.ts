@@ -2,11 +2,13 @@
 // list per Detail Level and fills the indirect draw arguments of the meshes that draw each level.
 import {
   BufferGeometry,
+  Frustum,
   IndirectStorageBufferAttribute,
   Matrix4,
   Mesh,
   StorageBufferAttribute,
   Vector3,
+  type Vector4,
   type Camera,
   type ComputeNode,
   type Material,
@@ -15,12 +17,13 @@ import {
   type Renderer,
   type Scene,
   type StorageBufferNode,
+  type UniformArrayNode,
   type UniformNode,
 } from 'three/webgpu';
-import { atomicAdd, atomicLoad, atomicStore, float, Fn, If, instanceIndex, screenCoordinate, select, storage, uint, uniform, varying, vec4 } from 'three/tsl';
+import { atomicAdd, atomicLoad, atomicStore, bool, float, Fn, If, instanceIndex, max, screenCoordinate, select, storage, uint, uniform, varying, vec3, vec4 } from 'three/tsl';
 import { isShadowPass } from '../renderer';
 import { DetailLevel, DITHER_SIZE, MIN_LOD_SCALE } from './lod';
-import { drawsDetailLevel, INSTANCE_STRIDE, type LevelInstance } from './nodes';
+import { drawsDetailLevel, INSTANCE_STRIDE, rotateByQuaternion, type LevelInstance } from './nodes';
 
 /** Detail Levels a Variant can draw: Full, Light and Impostor. Lists and draw arguments have room for all three. */
 export const LEVEL_COUNT = 3;
@@ -45,6 +48,18 @@ export interface DetailLevelUniforms {
    * beyond it draw at it, without a cross-fade into the level that is not there.
    */
   farthest: UniformNode<'uint', number>;
+  /** 1: trees outside the level camera's view are left out (`lod.cull`, ADR 0041); 0: every tree is drawn. */
+  cull: UniformNode<'uint', number>;
+  /** How far outside the view a tree may lie and still be drawn, world units. */
+  cullMargin: UniformNode<'float', number>;
+  /** The level camera's six view planes in world space: inward unit normal, constant. Only written while culling. */
+  planes: UniformArrayNode<'vec4'>;
+}
+
+/** A sphere around a Variant's fully grown tree with its Wind sway, tree space. */
+export interface TreeBounds {
+  center: readonly [number, number, number];
+  radius: number;
 }
 
 /** One mesh of a Detail Level: the geometry (shared vertex data) and the material it draws with. */
@@ -118,14 +133,16 @@ export class VariantLevels {
     capacity: number,
     private readonly uniforms: DetailLevelUniforms,
     private readonly setupMesh: (mesh: Mesh) => void,
+    /** Around one tree of the Variant (what culling tests). */
+    private readonly bounds: TreeBounds = { center: [0, 0, 0], radius: Infinity },
   ) {
     this.capacityValue = capacity;
     this.treeData = new StorageBufferAttribute(new Float32Array(capacity * TREE_VEC4S * 4), 4);
     this.lists = new StorageBufferAttribute(new Uint32Array(LEVEL_COUNT * capacity), 1);
     this.dithers = new StorageBufferAttribute(new Float32Array(LEVEL_COUNT * capacity), 1);
-    this.treeNode = storage(this.treeData, 'vec4', capacity * TREE_VEC4S).toReadOnly();
-    this.listNode = storage(this.lists, 'uint', LEVEL_COUNT * capacity).toReadOnly();
-    this.ditherNode = storage(this.dithers, 'float', LEVEL_COUNT * capacity).toReadOnly();
+    this.treeNode = storage(this.treeData, 'vec4').toReadOnly();
+    this.listNode = storage(this.lists, 'uint').toReadOnly();
+    this.ditherNode = storage(this.dithers, 'float').toReadOnly();
 
     // The entry of the level list this instance draws: the level's base (per mesh) + instanceIndex.
     // A flat varying, so the fragment stage reads the same entry.
@@ -315,12 +332,13 @@ export class VariantLevels {
    */
   private createDispatches(): ComputeNode[] {
     const capacity = this.capacityValue;
-    const { light, impostor, fade, camera, forest, farthest } = this.uniforms;
-    const counters = storage(this.counters, 'uint', LEVEL_COUNT).toAtomic();
-    const trees = storage(this.treeData, 'vec4', capacity * TREE_VEC4S).toReadOnly();
-    const lists = storage(this.lists, 'uint', LEVEL_COUNT * capacity);
-    const dithers = storage(this.dithers, 'float', LEVEL_COUNT * capacity);
-    const args = storage(this.args, 'uint', LEVEL_COUNT * MAX_LEVEL_PARTS * ARGS_STRIDE);
+    const { light, impostor, fade, camera, forest, farthest, cull, cullMargin, planes } = this.uniforms;
+    const { center, radius } = this.bounds;
+    const counters = storage(this.counters, 'uint').toAtomic();
+    const trees = storage(this.treeData, 'vec4').toReadOnly();
+    const lists = storage(this.lists, 'uint');
+    const dithers = storage(this.dithers, 'float');
+    const args = storage(this.args, 'uint');
     const count = this.countNode;
 
     const reset = Fn(() => {
@@ -336,9 +354,28 @@ export class VariantLevels {
       dithers.element(entry).assign(dither);
     };
 
+    /** Whether tree `i` is drawn: always without culling, else when its bounding sphere is in view (`inView`). */
+    const shown = (i: Node<'uint'>): Node<'bool'> => {
+      if (!Number.isFinite(radius)) return bool(true);
+      const visible = bool(true).toVar();
+      If(cull.equal(uint(1)), () => {
+        const rotation = trees.element(i.mul(TREE_VEC4S));
+        const scale = trees.element(i.mul(TREE_VEC4S).add(1)).x;
+        const base = trees.element(i.mul(TREE_VEC4S).add(2)).xyz;
+        const middle = forest.mul(vec4(base.add(rotateByQuaternion(rotation, vec3(...center)).mul(scale)), 1)).xyz;
+        const stretch = max(max(forest.mul(vec4(1, 0, 0, 0)).xyz.length(), forest.mul(vec4(0, 1, 0, 0)).xyz.length()), forest.mul(vec4(0, 0, 1, 0)).xyz.length());
+        const reach = scale.mul(radius).mul(stretch).add(cullMargin);
+        for (let p = 0; p < 6; p++) {
+          const plane = planes.element(p) as unknown as Node<'vec4'>;
+          visible.assign(visible.and(plane.xyz.dot(middle).add(plane.w).greaterThanEqual(reach.negate())));
+        }
+      });
+      return visible;
+    };
+
     const select_ = Fn(() => {
       const i = instanceIndex;
-      If(i.lessThan(count), () => {
+      If(i.lessThan(count).and(shown(i)), () => {
         const state = trees.element(i.mul(TREE_VEC4S).add(1));
         const base = trees.element(i.mul(TREE_VEC4S).add(2)).xyz;
         const world = forest.mul(vec4(base, 1)).xyz;
@@ -406,6 +443,8 @@ export class LevelSelection {
   /** What the last selection was made from (see `inputs`). */
   private last: number[] = [];
   private readonly position = new Vector3();
+  private readonly frustum = new Frustum();
+  private readonly viewProjection = new Matrix4();
 
   constructor(private readonly uniforms: DetailLevelUniforms) {}
 
@@ -441,12 +480,23 @@ export class LevelSelection {
     void renderer.compute(variants.flatMap((v) => v.dispatches));
   }
 
+  /** Writes the camera's view planes to the uniforms and returns their numbers. */
+  private view(camera: Camera): number[] {
+    this.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.viewProjection, camera.coordinateSystem, camera.reversedDepth);
+    const planes = this.uniforms.planes.array as Vector4[];
+    this.frustum.planes.forEach(({ normal, constant }, i) => planes[i]!.set(normal.x, normal.y, normal.z, constant));
+    return planes.flatMap((plane) => plane.toArray());
+  }
+
   /** Everything the selection reads (leaves the camera's world position in `this.position`). */
   private inputs(camera: Camera, forest: Object3D, variants: readonly VariantLevels[]): number[] {
     camera.updateMatrixWorld();
     camera.getWorldPosition(this.position);
-    const { light, impostor, fade, farthest } = this.uniforms;
+    const { light, impostor, fade, farthest, cull, cullMargin } = this.uniforms;
     return [
+      cull.value,
+      ...(cull.value ? [cullMargin.value, ...this.view(camera)] : []),
       ...this.position.toArray(),
       ...forest.matrixWorld.elements,
       light.value,

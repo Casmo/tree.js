@@ -93,8 +93,8 @@ test('a Forest of a Species shows its Root Flare and Roots on every Variant', as
 // inputs: the leaves pipeline failed and every frame was dropped. On WebGPU the matrices now live in a
 // storage buffer; the WebGL2 fallback keeps the plain attribute (no storage buffers there).
 for (const [name, extra] of [
-  ['WebGPU', '&species=oak&style=stylized&features=suggested'],
-  ['WebGPU, Detail Levels', '&species=oak&style=stylized&features=suggested&lod=12,40,0.1'],
+  ['WebGPU', '&species=oak&style=stylized'],
+  ['WebGPU, Detail Levels', '&species=oak&style=stylized&lod=12,40,0.1'],
   ['WebGL2 fallback, plain matrices', '&backend=webgl'],
 ] as const) {
   test(`a Variant of 1,100 trees builds its leaves pipeline (${name})`, async ({ page }) => {

@@ -193,7 +193,7 @@ describe('ForestOptions.lod', () => {
     const camera = new PerspectiveCamera();
     const lightDefinition = { leaves: { count: 1 } };
     const forest = createForest(definition, placements, { lod: { light: 12, impostor: 50, impostorAtlas: { size: 1024 }, lightDefinition, camera } });
-    expect(forest.lod).toEqual({ light: 12, impostor: 50, fade: 0.1, impostorAtlas: { frames: 12, size: 1024 }, lightDefinition, camera });
+    expect(forest.lod).toEqual({ light: 12, impostor: 50, fade: 0.1, impostorAtlas: { frames: 12, size: 1024 }, lightDefinition, camera, cull: null });
     expect(createForest(definition, placements, { lod: { light: 12, impostor: 12, fade: 0 } }).lod).toMatchObject({ light: 12, impostor: 12, fade: 0 });
   });
 

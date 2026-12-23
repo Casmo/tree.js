@@ -23,7 +23,7 @@ const IMAGES = resolve(DOCS, 'images');
 const SIZE = 400;
 const QUALITY = 80;
 /** The contact sheet's JPEG quality: lower, to keep the README's image under 600 kB with every Species on it. */
-const SHEET_QUALITY = 72;
+const SHEET_QUALITY = 62;
 const SEED = 1;
 
 /** Climbers grow on the Tree Site's wall Demo Host with its Attachment Points, as on their Catalogue cards (ADR 0034). */

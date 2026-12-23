@@ -17,10 +17,10 @@ describe('the Catalogue', () => {
     expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([
       ['tree', 'Trees', 29],
       ['climber', 'Climbers', 6],
-      ['shrub', 'Shrubs', 2],
+      ['shrub', 'Shrubs', 10],
     ]);
     expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Boston Ivy', 'Chinese Wisteria', 'Clematis montana', "Climbing Rose 'New Dawn'", 'Common Ivy', 'Virginia Creeper']);
-    expect(groups[2]!.cards.map((card) => card.name)).toEqual(['Hydrangea', 'Rugosa Rose']);
+    expect(groups[2]!.cards.map((card) => card.name)).toEqual(['Boxwood', 'Elderberry', 'Forsythia', 'Hazel', 'Hydrangea', 'Lavender', 'Lilac', 'Red Osier Dogwood', 'Rhododendron', 'Rugosa Rose']);
     expect(forms(groups[0])).toEqual([
       ['broadleaf', 'Broadleaf', 21],
       ['conifer', 'Conifer', 8],
@@ -35,7 +35,7 @@ describe('the Catalogue', () => {
     expect(groups.map((group) => [group.habit, group.label, group.cards.length])).toEqual([
       ['tree', 'Trees', 29],
       ['climber', 'Climbers', 7],
-      ['shrub', 'Shrubs', 2],
+      ['shrub', 'Shrubs', 10],
     ]);
     expect(groups[1]!.cards.map((card) => card.name)).toEqual(['Boston Ivy', 'Chinese Wisteria', 'Clematis montana', "Climbing Rose 'New Dawn'", 'Common Ivy', 'Trumpet Vine', 'Virginia Creeper']);
     expect(groups[1]!.forms).toBeUndefined();
@@ -58,13 +58,13 @@ describe('the Catalogue', () => {
   });
 
   it('narrows to the chosen Leaf Types (any of them)', () => {
-    expect(ids({ leafTypes: ['needle'] })).toEqual(['douglas-fir', 'hemlock', 'pine', 'redwood', 'spruce']);
+    expect(ids({ leafTypes: ['needle'] })).toEqual(['douglas-fir', 'hemlock', 'pine', 'redwood', 'spruce', 'lavender']);
     expect(ids({ leafTypes: ['lobed', 'scale'] })).toEqual(['oak', 'red-oak', 'white-oak', 'cedar', 'juniper', 'sequoia', 'boston-ivy', 'common-ivy']);
   });
 
   it('narrows to the Species that bear Fruit', () => {
     const fruiting = ids({ bearsFruit: true });
-    expect(fruiting).toHaveLength(30);
+    expect(fruiting).toHaveLength(33);
     expect(fruiting).toContain('rugosa-rose');
     for (const bare of ['ash', 'beech', 'birch', 'elm', 'maple', 'teak']) expect(fruiting).not.toContain(bare);
     expect(ids({ bearsFruit: true, leafTypes: ['palmate'] })).toEqual(['baobab', 'virginia-creeper']);

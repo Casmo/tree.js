@@ -7,6 +7,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import type { PlantStyle } from '../types';
 import { BARK_TEXTURES, LEAF_TEXTURES, TEXTURES } from './textures';
 
@@ -16,7 +17,7 @@ export { BARK_TEXTURES, LEAF_TEXTURES, TEXTURES };
  * Realistic broadleaf: a tall, slightly leaning trunk with three branching levels and many
  * leaf-spray cards. Deciduous Season Profile: fresh green in spring, autumn colours, bare in winter.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('realistic', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Realistic broadleaf',
   habit: 'tree',
@@ -38,13 +39,13 @@ export const broadleaf: TreeDefinition = {
   season: SEASON_PROFILES.deciduous,
   wind: { trunk: 0.15, branches: 0.45, leaves: 0.8, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Realistic conifer: a straight trunk with dense, drooping whorls that shrink towards the top
  * (a cone Crown Shape), covered in needle-spray cards. Evergreen Season Profile.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('realistic', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Realistic conifer',
   habit: 'tree',
@@ -67,7 +68,7 @@ export const conifer: TreeDefinition = {
   season: SEASON_PROFILES.evergreen,
   wind: { trunk: 0.08, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The realistic Style. */
 const realistic: PlantStyle = { name: 'realistic', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('realistic', source, overrides, options) };

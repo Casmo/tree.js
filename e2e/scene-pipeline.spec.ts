@@ -361,7 +361,8 @@ test.describe('custom Tree Effects in the Scene Pipeline', () => {
           const diff = Math.max(Math.abs(da[i]! - db[i]!), Math.abs(da[i + 1]! - db[i + 1]!), Math.abs(da[i + 2]! - db[i + 2]!));
           if (diff === 0) continue;
           changed++;
-          if (!leaf) offLeaves++;
+          // One step of 255 beside a leaf edge is rounding (its coverage is too small for the 8-bit mask).
+          if (!leaf && diff > 1) offLeaves++;
         }
         return { changed, offLeaves, leaves };
       },

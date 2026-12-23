@@ -1,0 +1,207 @@
+{
+  "id": "red-osier-dogwood",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Red Osier Dogwood",
+  "scientificName": "Cornus sericea",
+  "description": "A thicket of slim, upright stems that glow crimson through the winter once the leaves are down. It has small white flower plates in early summer and wine-red autumn leaves.",
+  "stems": {
+    "count": [
+      16,
+      19
+    ],
+    "length": 1.9,
+    "lengthVariation": 0.18,
+    "radius": 0.013,
+    "taper": 0.6,
+    "bend": 0.12,
+    "clumpRadius": 0.42,
+    "fan": 30,
+    "arch": 0.06,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 0.9
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 0.9
+      }
+    ],
+    "twist": 0.22,
+    "twists": 2
+  },
+  "branches": [
+    {
+      "count": 3,
+      "start": 0.35,
+      "end": 0.93,
+      "angle": 32,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.34,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0.3,
+      "twist": 0.28,
+      "twists": 2
+    }
+  ],
+  "foliage": {
+    "type": "broad",
+    "density": 0.36,
+    "size": 0.17,
+    "sizeVariation": 0.22,
+    "start": 0.1,
+    "angle": 48
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#d8343a"
+  },
+  "flowers": {
+    "type": "umbel",
+    "count": 0.5,
+    "size": 0.09,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.45,
+    "palettes": [
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#f6f3e6"
+          }
+        ]
+      }
+    ]
+  },
+  "fruit": {
+    "type": "berry",
+    "count": 0.35,
+    "size": 0.05,
+    "sizeVariation": 0.2,
+    "hang": 0.2
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#a5c95c"
+      },
+      {
+        "t": 0.08,
+        "value": "#a5c95c"
+      },
+      {
+        "t": 0.2,
+        "value": "#568a3c"
+      },
+      {
+        "t": 0.55,
+        "value": "#568a3c"
+      },
+      {
+        "t": 0.62,
+        "value": "#a8433f"
+      },
+      {
+        "t": 0.68,
+        "value": "#7f2338"
+      },
+      {
+        "t": 1,
+        "value": "#7f2338"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.05,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 1
+      },
+      {
+        "t": 0.73,
+        "value": 0
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.22,
+        "value": 0
+      },
+      {
+        "t": 0.27,
+        "value": 1
+      },
+      {
+        "t": 0.35,
+        "value": 1
+      },
+      {
+        "t": 0.42,
+        "value": 0
+      }
+    ],
+    "fruit": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.42,
+        "value": 0
+      },
+      {
+        "t": 0.52,
+        "value": 1
+      },
+      {
+        "t": 0.66,
+        "value": 1
+      },
+      {
+        "t": 0.74,
+        "value": 0
+      }
+    ],
+    "fruitColor": [
+      {
+        "t": 0,
+        "value": "#e9ebe6"
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.5,
+    "leaves": 0.65,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

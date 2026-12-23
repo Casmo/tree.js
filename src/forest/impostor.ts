@@ -24,9 +24,10 @@ import {
   type Renderer,
   type Texture,
 } from 'three/webgpu';
-import { attribute, float, frontFacing, mrt, normalGeometry, output, positionGeometry, select, vec4 } from 'three/tsl';
+import { attribute, float, frontFacing, mrt, normalGeometry, output, positionGeometry, select, vec3, vec4 } from 'three/tsl';
 import type { PlantDefinition } from '../definition';
 import type { CrownVolume, GeometryBuffers } from '../generator';
+import { leafColorRange } from '../generator/bough-shading';
 import { createBarkMaterial, createLeafMaterial, paintsLeafMasses } from '../materials';
 import { crownAt } from '../materials/crown-nodes';
 import { barkVeins, crownEdgeGlow, type InnerGlowUniforms } from '../materials/enchanted';
@@ -235,6 +236,9 @@ function bakeMaterials(
     leaves.colorNode = vec4(card.rgb, 1);
     leaves.maskNode = card.a.greaterThanEqual(leaf.alphaTest);
   }
+  // Bough Shading's bright leaves would clip in the 8-bit atlas: stored scaled down, scaled back when drawn.
+  const range = leafColorRange(definition);
+  if (range !== 1) leaves.colorNode = leaf.map ? vec4((leaf.colorNode as Node<'vec4'>).rgb.div(range), 1) : vec4(vec3(1 / range), 1);
   const paint = leaf instanceof PaintedNodeMaterial ? leaf.massPaint : null;
   leaf.dispose();
   return { wood, leaves, paint, veins };

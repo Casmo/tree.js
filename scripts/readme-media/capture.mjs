@@ -75,7 +75,7 @@ async function serveCdnExample(page) {
   if (!existsSync(join(root, 'dist/index.js'))) throw new Error('The CDN example needs the built library: run `npm run build` first.');
   const sites = {
     'https://example.test/': join(root, 'examples/cdn'),
-    'https://cdn.jsdelivr.net/npm/three@0.187.0/': join(root, 'node_modules/three'),
+    'https://cdn.jsdelivr.net/npm/three@0.188.0/': join(root, 'node_modules/three'),
     'https://cdn.jsdelivr.net/npm/@casmo/tree.js/': root,
   };
   await page.route('**/*', async (route) => {

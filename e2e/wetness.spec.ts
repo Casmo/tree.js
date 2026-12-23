@@ -62,7 +62,8 @@ for (const { style, backend } of cases) {
     const wet = await shot(page, { hooks: true, amount: 1 });
     const wetting = await compare(page, dry, wet);
     expect(wetting.changed).toBeGreaterThan(1000);
-    expect(wetting.after).toBeLessThan(wetting.before * 0.9);
+    // At least 8% darker: since three r188 a glossy wet leaf also reflects the hemisphere light, which brightens it a little.
+    expect(wetting.after).toBeLessThan(wetting.before * 0.92);
 
     const darker = await compare(page, wet, await shot(page, { settings: { darkening: 0.9 } }));
     expect(darker.changed).toBeGreaterThan(1000);

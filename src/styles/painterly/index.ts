@@ -6,6 +6,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import type { PlantStyle } from '../types';
 import { BARK_TEXTURES, LEAF_TEXTURES } from './textures';
 
@@ -16,7 +17,7 @@ export { BARK_TEXTURES, LEAF_TEXTURES };
  * round crown of eight ragged Leaf Masses, dark and cool inside, warm yellow-green on the sunlit tops.
  * Deciduous Season Profile.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('painterly', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Painterly broadleaf',
   habit: 'tree',
@@ -39,7 +40,7 @@ export const broadleaf: TreeDefinition = {
   season: SEASON_PROFILES.deciduous,
   wind: { trunk: 0.12, branches: 0.4, leaves: 0.5, frequency: 1 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Painterly conifer, 3.5 m at full Growth: a straight trunk with many level whorls that shrink towards the
@@ -47,7 +48,7 @@ export const broadleaf: TreeDefinition = {
  * (`massLayering`), each a ragged clump of painted needle sprays (ADR 0014: no Tier geometry).
  * Evergreen Season Profile.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('painterly', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Painterly conifer',
   habit: 'tree',
@@ -69,7 +70,7 @@ export const conifer: TreeDefinition = {
   season: SEASON_PROFILES.evergreen,
   wind: { trunk: 0.08, branches: 0.3, leaves: 0.4, frequency: 0.8 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The painterly Style. */
 const painterly: PlantStyle = { name: 'painterly', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('painterly', source, overrides, options) };

@@ -437,7 +437,9 @@ export class ForestVariant {
     features: MaterialFeatureNodes | null = null,
   ): void {
     if (this.levels) return;
-    const levels = new VariantLevels(this.capacity, uniforms, setupMesh);
+    const bounds = impostorBounds([this.data.wood, this.data.leaves, ...(this.climber ? [this.climber.data.wood, this.climber.data.leaves] : [])]);
+    const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
+    const levels = new VariantLevels(this.capacity, uniforms, setupMesh, { center: bounds.center, radius: bounds.half + margin });
     const parts = (level: string, wood: BufferGeometry, leaves: BufferGeometry, fruit: BufferGeometry | null, flowers: BufferGeometry | null = null): LevelPart[] => {
       const list: LevelPart[] = [
         { name: `forest wood ${this.index} ${level}`, geometry: wood, material: this.barkMaterial },
@@ -459,7 +461,6 @@ export class ForestVariant {
     const override = settings.lightDefinition ?? undefined;
     const light = this.preparedLight ?? generateLightPlant(this.definition, this.seed, override);
     this.preparedLight = null;
-    const margin = trunkHeight(this.data.skeleton) * WIND_BOUNDS;
     this.lightSources = [light.wood, light.leaves, light.fruit, light.flowers].map((buffers) => interleavedGeometry(buffers, margin));
     const [wood, leaves, fruit, flowers] = this.lightSources as [BufferGeometry, BufferGeometry, BufferGeometry, BufferGeometry];
     // About half the Flowers, coarser (ADR 0026); Impostors draw none, they tint by flower rank.
@@ -471,7 +472,7 @@ export class ForestVariant {
     this.impostor = new VariantImpostor({
       definition: this.definition,
       sources: { wood: this.woodSource, leaves: this.leafSource },
-      bounds: impostorBounds([this.data.wood, this.data.leaves, ...(this.climber ? [this.climber.data.wood, this.climber.data.leaves] : [])]),
+      bounds,
       atlas: settings.impostorAtlas,
       name: `forest impostor ${this.index}`,
       textures: this.textures,
@@ -687,8 +688,8 @@ export class Forest extends ShaderHookedGroup {
   }
 
   /**
-   * The Detail Level settings (a copy), null without lod. Setting `light`, `impostor`, `fade` or
-   * `camera` (the others kept) only writes uniforms: no rebuild, no recompile. Throws a RangeError for
+   * The Detail Level settings (a copy), null without lod. Setting `light`, `impostor`, `fade`,
+   * `camera` or `cull` (the others kept) only writes uniforms: no rebuild, no recompile. Throws a RangeError for
    * invalid values (keeping the old ones), and on a forest without lod (switching it on needs a new Forest).
    */
   get lod(): ForestLodSettings | null {

@@ -1,7 +1,7 @@
-// A panel for an optional Definition block (Flowers, Fruit, Roots): "Add" writes the block with its defaults,
+// A panel for an optional Definition block (Flowers, Fruit, Crown Outline, Roots): "Add" writes the block with its defaults,
 // then the block's fields and a "Remove" button are shown; "Remove" deletes the block again.
 // Also the shared pieces for any optional-block control (the Ground Tint toggle uses them too).
-import type { FlowersDefinition, FruitDefinition, Habit, RootsDefinition } from '@casmo/tree.js';
+import type { CrownOutlineDefinition, FlowersDefinition, FruitDefinition, Habit, RootsDefinition } from '@casmo/tree.js';
 import { getAt } from '../definition-path';
 import { errorMessage, fieldControl, setDefinitionValue } from './controls';
 import type { Field } from './fields';
@@ -11,6 +11,7 @@ import type { Panel, PanelContext } from './types';
 interface OptionalBlocks {
   flowers: { path: 'flowers'; block: FlowersDefinition };
   fruit: { path: 'fruit'; block: FruitDefinition };
+  'crown-outline': { path: 'tree.crownOutline'; block: CrownOutlineDefinition };
   roots: { path: 'tree.roots'; block: RootsDefinition };
 }
 export type OptionalBlockKey = keyof OptionalBlocks;

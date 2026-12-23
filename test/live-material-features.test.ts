@@ -5,8 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { Mesh } from 'three/webgpu';
 import { bakePlant, createForest, createTree, withMaterialFeatures, type PlantDefinition } from '../src/index';
 import { oak } from '../src/species';
-import lowPoly from '../src/styles/low-poly';
-import stylized from '../src/styles/stylized';
+import lowPolyStyle from '../src/styles/low-poly';
+import stylizedStyle from '../src/styles/stylized';
+import { plainStyle } from './definitions';
+
+// The Styles without the Material Features they set by default: these tests switch them on themselves.
+const lowPoly = plainStyle(lowPolyStyle);
+const stylized = plainStyle(stylizedStyle);
 
 const TRANSLUCENCY = { strength: 0.6, edge: 0.7, ambient: 0.3 };
 const ON = withMaterialFeatures(stylized.apply(oak), { crownNormals: 0.5, translucency: TRANSLUCENCY });

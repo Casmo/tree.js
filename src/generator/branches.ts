@@ -2,6 +2,7 @@ import { cos, sin } from '../math';
 import { tipBranchesOf, type BranchLevelDefinition, type TreeDefinition } from '../definition';
 import type { Random } from '../random';
 import { sampleTrack } from '../season/profile';
+import { fitToOutline, type FitToOutline } from './crown-outline';
 import { branchFrames, pathLength, sampleBranch, type BranchSample, type Frame } from './frames';
 import { buildStems } from './trunk';
 import { twistPath, type CorkscrewAlong } from './twist';
@@ -18,7 +19,9 @@ const GRAVITY_PER_BRANCH = 1.5;
 export function growStemsAndBranches(definition: TreeDefinition, random: Random): SkeletonBranch[] {
   const corkscrews = new Map<string, CorkscrewAlong>();
   const stems = buildStems(definition, random, corkscrews);
-  return [...stems, ...growBranchLevels(definition.tree.branches, stems, random.fork('branches'), corkscrews)];
+  const { trunk, branches, crownOutline } = definition.tree;
+  const fit = crownOutline && fitToOutline(crownOutline, branches, Math.max(...stems.map(pathLength)) / trunk.length);
+  return [...stems, ...growBranchLevels(branches, stems, random.fork('branches'), corkscrews, fit)];
 }
 
 /**
@@ -32,13 +35,14 @@ export function growStemsAndBranches(definition: TreeDefinition, random: Random)
  * only on its ancestors and its own path, never on its siblings' subtrees, on deeper levels or on leaves.
  *
  * `stemCorkscrews` holds each Corkscrew Stem's phase along its length (by path), which first-level
- * branches with Follow Twist pick up; a Stem without one is not followed.
+ * branches with Follow Twist pick up; a Stem without one is not followed. `fit` fits each branch to a Tree's Crown Outline.
  */
 export function growBranchLevels(
   levels: readonly BranchLevelDefinition[],
   stems: SkeletonBranch[],
   random: Random,
   stemCorkscrews: ReadonlyMap<string, CorkscrewAlong>,
+  fit?: FitToOutline,
 ): SkeletonBranch[] {
   const out: SkeletonBranch[] = [];
   const queue: SkeletonBranch[] = [...stems];
@@ -48,7 +52,8 @@ export function growBranchLevels(
     const parent = queue[q]!;
     const level = levels[parent.level];
     if (!level) continue;
-    const children = growChildren(parent, level, random, corkscrews);
+    const grown = growChildren(parent, level, random, corkscrews);
+    const children = fit ? grown.map((child) => ({ ...child, points: fit(child.points, parent.level) })) : grown;
     out.push(...children);
     queue.push(...children);
   }

@@ -169,8 +169,8 @@ export function snowCoverShading(input: PlantShaderInput, settings: SnowCoverSha
   const { amount, bare, covered } = settings;
 
   // How much a surface faces up, from bare (as steep as `slope`, or steeper, or facing down) to covered.
-  // The normal is the one lit, after Wind: snow sways with the branch it lies on.
-  const lies = smoothstep(bare, covered, input.normal.normalize().y);
+  // The surface's own normal, after Wind: snow sways with the branch it lies on, and caps each leaf or puff.
+  const lies = smoothstep(bare, covered, input.surfaceNormal.normalize().y);
 
   let cover: Node<'float'>;
   let snow: Node<'vec3'> = settings.color;

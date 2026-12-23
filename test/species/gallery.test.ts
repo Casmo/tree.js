@@ -29,8 +29,8 @@ function section(markdown: string, name: string): string {
 const targets = (markdown: string) => [...markdown.matchAll(/\]\(([^)#\s]+)\)|src="([^"]+)"/g)].map((m) => m[1] ?? m[2]!);
 
 describe('the Species gallery page', () => {
-  it('lists all 37 Species, Climbers too', () => {
-    expect(SPECIES_NAMES).toHaveLength(37);
+  it('lists all 45 Species, Climbers too', () => {
+    expect(SPECIES_NAMES).toHaveLength(45);
     expect(gallery).toMatch(/^- \*\*Climber\*\*: .*\[Common Ivy\]\(#common-ivy\)/m);
     for (const id of SPECIES_NAMES) expect(section(gallery, speciesOf(id).name), id).not.toBe('');
   });
@@ -87,7 +87,7 @@ describe("the README's Trees, Shrubs and Climbers sections", () => {
     expect(section(readme, 'Trees')).toContain('](docs/species/README.md)');
   });
 
-  it('list all 37 Species', () => {
+  it('list all 45 Species', () => {
     // In a list, a table or a code example.
     for (const id of ALL_SPECIES) expect(text, id).toMatch(new RegExp(`\\b${camelCase(id)}\\b`));
   });

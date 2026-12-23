@@ -46,9 +46,12 @@ export class LiveMaterialFeatures {
   private readonly crown: FloatUniform | null;
   private readonly translucencyValues: { strength: FloatUniform; edge: FloatUniform; ambient: FloatUniform } | null;
   private readonly occlusion: FloatUniform | null;
+  /** Bough Shading, as generated into the leaves' vertex colours (not a uniform: it cannot be tuned live). */
+  private readonly boughShading: number | undefined;
 
   constructor(definition: PlantDefinition, targets: readonly MaterialFeatureTarget[]) {
-    const { crownNormals, translucency, occlusion } = materialFeaturesOf(definition);
+    const { crownNormals, boughShading, translucency, occlusion } = materialFeaturesOf(definition);
+    this.boughShading = boughShading;
     this.crown = crownNormals ? uniform(crownNormals) : null;
     this.translucencyValues = translucency
       ? { strength: uniform(translucency.strength), edge: uniform(translucency.edge), ambient: uniform(translucency.ambient) }
@@ -70,6 +73,7 @@ export class LiveMaterialFeatures {
   get values(): MaterialFeatures {
     return {
       ...(this.crown ? { crownNormals: this.crown.value } : {}),
+      ...(this.boughShading === undefined ? {} : { boughShading: this.boughShading }),
       ...(this.translucencyValues
         ? {
             translucency: {

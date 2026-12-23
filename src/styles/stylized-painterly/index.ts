@@ -8,6 +8,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import { BARK_TEXTURES, LEAF_TEXTURES } from '../painterly/textures';
 import type { PlantStyle } from '../types';
 
@@ -21,7 +22,7 @@ export { BARK_TEXTURES, LEAF_TEXTURES };
  * spreading Roots, with long serpentine boughs low down that wind out and sag, crowned with eight ragged
  * painted Leaf Masses, dark and cool inside, warm yellow-green on the sunlit tops. Deciduous Season Profile.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('stylized-painterly', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized Painterly broadleaf',
   habit: 'tree',
@@ -49,14 +50,14 @@ export const broadleaf: TreeDefinition = {
   season: SEASON_PROFILES.deciduous,
   wind: { trunk: 0.08, branches: 0.35, leaves: 0.5, frequency: 0.8 },
   variation: { color: 0.1, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Stylized Painterly conifer: the Enchanted conifer's slim spire that snakes up, with drooping, sinuous
  * branches that shrink towards the top (a cone Crown Shape), its needles grouped into wide, flat painted
  * Leaf Masses stacked in layers (`massLayering`). Evergreen Season Profile.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('stylized-painterly', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Stylized Painterly conifer',
   habit: 'tree',
@@ -82,7 +83,7 @@ export const conifer: TreeDefinition = {
   season: SEASON_PROFILES.evergreen,
   wind: { trunk: 0.06, branches: 0.3, leaves: 0.4, frequency: 0.7 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The stylized-painterly Style. */
 const stylizedPainterly: PlantStyle = {

@@ -7,12 +7,15 @@ import { createForest, loadStyle, withMaterialFeatures, type Forest, type Forest
 import { generateLightPlant, generatePlant } from '../../src/generator';
 import { PaintedNodeMaterial } from '../../src/materials';
 import { loadSpecies, speciesNames } from '../../src/species';
+import { plainStyle } from '../definitions';
+
 
 /** A Forest grows Trees only for now (Shrub Forests come with their own Light level). */
 const SPECIES_NAMES = speciesNames('tree');
 
-const painterly = await loadStyle('painterly');
-const stylized = await loadStyle('stylized');
+// Without the Material Features the Styles set by default: these tests switch them on themselves.
+const painterly = plainStyle(await loadStyle('painterly'));
+const stylized = plainStyle(await loadStyle('stylized'));
 const placements: ForestPlacement[] = Array.from({ length: 6 }, (_, i) => ({ id: i, position: [i * 4, 0, 0], rotation: i }));
 
 /** A WebGPURenderer as the Forest sees it: the backend, `render` and `setRenderTarget` (mocks), other getters/setters no-ops. */

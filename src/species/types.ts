@@ -3,6 +3,7 @@ import type {
   ClimberBlock,
   Habit,
   BranchLevelDefinition,
+  CrownOutlineDefinition,
   FlowersDefinition,
   FruitDefinition,
   HexColor,
@@ -112,6 +113,8 @@ export interface TreeSpeciesDefinition extends SpeciesBase {
   trunk: SpeciesTrunkDefinition;
   /** Branch levels below the trunk, with their Crown Shape curves. */
   branches: SpeciesBranchLevelDefinition[];
+  /** Optional Crown Outline: the shape its branches grow out to. */
+  crownOutline?: CrownOutlineDefinition;
   /** Optional Roots. */
   roots?: SpeciesRootsDefinition;
 }

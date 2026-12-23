@@ -87,8 +87,14 @@ function scaleBlock(definition: PlantDefinition, factor: number): Partial<PlantD
     const { stems } = definition.shrub;
     return { shrub: { ...definition.shrub, stems: { ...stems, length: stems.length * factor, radius: stems.radius * factor, clumpRadius: stems.clumpRadius * factor } } };
   }
-  const { trunk } = definition.tree;
-  return { tree: { ...definition.tree, trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor } } };
+  const { trunk, crownOutline } = definition.tree;
+  return {
+    tree: {
+      ...definition.tree,
+      trunk: { ...trunk, length: trunk.length * factor, radius: trunk.radius * factor },
+      ...(crownOutline && { crownOutline: { ...crownOutline, height: crownOutline.height * factor, radius: crownOutline.radius * factor } }),
+    },
+  };
 }
 
 /**

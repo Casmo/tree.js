@@ -27,11 +27,12 @@ import {
   vec4,
 } from 'three/tsl';
 import type { PlantDefinition } from '../definition';
-import type { CrownVolume } from '../generator';
+import { leafColorRange, type CrownVolume } from '../generator';
 import { createShadedMaterial, paintsLeafMasses } from '../materials';
 import { innerGlowPulse, leafGlowNode, veinGlowNode, type InnerGlowUniforms } from '../materials/enchanted';
 import { paintGradient, PaintedNodeMaterial, softenLeafShadows, type LeafMassPaint } from '../materials/painted';
 import { crownAt } from '../materials/crown-nodes';
+import { setSurfaceNormal } from '../materials/crown-normals';
 import { applyLeafTranslucencyTerm } from '../materials/leaf-translucency-model';
 import type { MaterialFeatureNodes } from '../materials/material-features';
 import type { ShaderHookTarget } from '../materials/shader-hooks';
@@ -353,6 +354,8 @@ export function createImpostorMaterial(
   const climberFlower = dressed ? flowersOf(climber) : null;
   const maxShift = Math.max(definition.variation.season, dressed ? climber.variation.season : 0);
   const glows = glow !== null && GLOW_CHANNEL in atlases.textures;
+  // Bough Shading brightens leaves past 1: the bake stored them divided by their range (ADR 0040).
+  const range = leafColorRange(definition);
   const frameStates = new Map<ImpostorFrame, { color: Node<'vec4'>; normal: Node<'vec4'>; glow: Node<'vec4'> | null; flowers: Node<'vec4'>; climber: Node<'vec4'> | null }>();
   const frameState = (frame: ImpostorFrame) => {
     let state = frameStates.get(frame);
@@ -383,7 +386,8 @@ export function createImpostorMaterial(
             }
           : hostOpen;
       const shownLeaf = flower ? leaf.shown.or(flower.open) : leaf.shown;
-      const leafColor = flower ? select(flower.open, flower.color, leaf.color) : leaf.color;
+      const seasonColor = flower ? select(flower.open, flower.color, leaf.color) : leaf.color;
+      const leafColor = range === 1 ? seasonColor : seasonColor.mul(isClimber ? select(isClimber, float(1), float(range)) : range);
       // How much of the texel is leaves that are not shown now: that share is the wood layer's.
       const dropped = flag.mul(select(shownLeaf, float(0), float(1))).toVar();
       const shown = vec4(texel.rgb.mul(mix(vec3(1), leafColor, flag)), texel.a);
@@ -502,6 +506,7 @@ function applyImpostorFeatures(
   const crown = crownAt(features.crown, featurePoint(texel, bounds));
   if (nodes.crownNormals) {
     const own = material.normalNode as Node<'vec3'>;
+    setSurfaceNormal(material, own);
     const crownView = transformNormalToView(instanceRotate(crown.normal)).normalize();
     const blend = mix(own, crownView, nodes.crownNormals.mul(leaf));
     material.normalNode = select(blend.length().greaterThan(1e-4), blend.normalize(), crownView);

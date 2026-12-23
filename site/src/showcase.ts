@@ -8,7 +8,7 @@
 // What it draws comes from site/src/showcase-plan.ts; how much from the ShowcaseTier it is given.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createForest, loadStyle, type Habit, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
+import { createForest, loadStyle, type Habit, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
 import { SUGGESTED_PLANT_EFFECTS, type PlantPart } from '@casmo/tree.js/effects';
 import { createScenePipeline, type ScenePipeline } from '@casmo/tree.js/scene';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
@@ -123,12 +123,11 @@ async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () =>
   const dispose = () => [...trees, ...shrubs].forEach((forest) => forest.dispose());
   // Detail Levels: the distances are set once the trees' height is known (below); a uniform update.
   const lod = tier.detailLevels ? { light: 1e4, impostor: 2e4, impostorAtlas: { frames: 8, size: 1024 } } : undefined;
-  const features = SUGGESTED_MATERIAL_FEATURES[style];
   const forestOf = async (definition: (typeof species)[number] | (typeof shrubSpecies)[number], climber?: SpeciesName): Promise<Forest | null> => {
     if (!isCurrent()) return null;
     // Generating a Species' Variants takes a moment: let the page breathe in between.
     await yieldToPage();
-    const plant = withMaterialFeatures(loaded.apply(definition), features);
+    const plant = loaded.apply(definition);
     // A Dressed Variant's Climber draws with the Forest's Style (ADR 0036).
     const dress = climber ? { climber: loaded.apply(climbers[climberIds.indexOf(climber)]!), share: SHOWCASE_DRESSED_SHARE } : undefined;
     return createForest(plant, [], { variants: VARIANTS, seed: SHOWCASE_SEED, season: SEASON, lod, dress });

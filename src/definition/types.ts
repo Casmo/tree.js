@@ -436,6 +436,13 @@ export interface LeafMaterialDefinition {
    * Crown Volume's normal, 0 (each leaf lit on its own) .. 1 (the crown lit as one shape). Absent or 0 = off.
    */
   crownNormals?: number;
+  /**
+   * Bough Shading (a Material Feature, ADR 0040): how strongly light and shade are painted onto the leaves
+   * bough by bough, 0 .. 1, so the crown reads as separate masses. Written into the vertex colours when the
+   * Plant is generated (no shader cost, not tunable live). No effect on a Climber or on painted Leaf Masses,
+   * which paint their own depth. Absent or 0 = off.
+   */
+  boughShading?: number;
   /** Leaf Translucency (a Material Feature, ADR 0008). Absent = off. */
   translucency?: TranslucencyDefinition;
 }
@@ -460,11 +467,13 @@ export interface OcclusionDefinition {
 }
 
 /**
- * The three Material Features (GLOSSARY, ADR 0008), with the same shapes as in a Definition
- * (`materials.leaf.crownNormals`, `materials.leaf.translucency`, `materials.occlusion`). Absent = off.
+ * The Material Features (GLOSSARY, ADR 0008, ADR 0040), with the same shapes as in a Definition
+ * (`materials.leaf.crownNormals`, `materials.leaf.boughShading`, `materials.leaf.translucency`, `materials.occlusion`). Absent = off.
  */
 export interface MaterialFeatures {
   crownNormals?: number;
+  /** Fixed when the Plant is generated: a new value needs a new Plant or Forest. */
+  boughShading?: number;
   translucency?: TranslucencyDefinition;
   occlusion?: OcclusionDefinition;
 }
@@ -597,11 +606,28 @@ export type TreeSculpt = CutSculpt | MoveSculpt | LeavesSculpt;
 /** A Sculpt of any Habit (each Habit Block holds its own kind). */
 export type Sculpt = TreeSculpt | ClimberSculpt;
 
+/**
+ * Crown Outline (GLOSSARY.md): the shape the whole crown grows out to, a solid of revolution around the Tree's upright
+ * axis. Branches grow longer or shorter so that the last twigs, and the leaves on them, end on it.
+ */
+export interface CrownOutlineDefinition {
+  /** Height of the crown's top above the ground, metres (> 0), for a trunk of its own length; it varies with the trunk. */
+  height: number;
+  /** Radius at the crown's widest, metres (> 0). */
+  radius: number;
+  /** Share of `radius` by height: `t` 0 = the ground .. 1 = the top, values >= 0. */
+  profile: Keyframe<number>[];
+  /** How closely branches keep to it: 0 = their own lengths, 1 = right up to the outline (0..1). */
+  strength: number;
+}
+
 /** The Habit Block of a Tree (ADR 0035): its shape (a trunk and branch levels) and the Sculpts made on it. */
 export interface TreeBlock {
   trunk: TrunkDefinition;
   /** Branching levels below the trunk (0..{@link MAX_BRANCH_LEVELS} entries). */
   branches: BranchLevelDefinition[];
+  /** The shape the branches grow out to; absent = none, every branch keeps its own length. */
+  crownOutline?: CrownOutlineDefinition;
   /** Roots on every Stem; absent = none. */
   roots?: RootsDefinition;
   sculpts: TreeSculpt[];

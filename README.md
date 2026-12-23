@@ -13,11 +13,14 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 ![A realistic garden: an oak with ivy climbing its trunk, wisteria on a trellis, Boston ivy turning red on a wall, and flowering hydrangea and rose shrubs](docs/images/plants.png)
 
 - 🌳 **Trees**: 29 real Species, from oak and birch to redwood and baobab, plus generic broadleaf and conifer.
-- 🌸 **Shrubs**: hydrangea and rugosa rose, flowering and fruiting through the year.
+- 🌸 **Shrubs**: 10 Species, from lavender and boxwood to lilac and hazel, flowering and fruiting through the year.
 - 🌿 **Climbers**: ivy, Boston ivy, Virginia creeper, wisteria, clematis and climbing rose, growing over *your* meshes.
 - 🎨 **7 Styles**: low-poly, stylized, realistic, painterly, whimsical, enchanted and stylized painterly.
 - ⚡ **Fast**: Growth, Season and Wind are GPU uniforms, and Forests draw thousands of plants instanced.
 
+> **You are looking at 2.x, in beta** (`npm install @casmo/tree.js@beta`). The stable 1.x lives on the
+> [`release/v1`](https://github.com/Casmo/tree.js/tree/release/v1) branch, with [its own site](https://casmo.github.io/tree.js/v1/). 2.x may look different: see the [plan for 2.0](docs/plan-2.0.md).
+>
 > Using 0.x? It lives on the [`release/v0`](https://github.com/Casmo/tree.js/tree/release/v0) branch.
 > 1.0 renames "tree" APIs to "plant" APIs; see [Migrating to 1.0](docs/migrating-to-1.0.md).
 
@@ -49,7 +52,7 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 npm install @casmo/tree.js three
 ```
 
-`three` r187 or newer. For React, also install `react` 19 and `@react-three/fiber` v9.
+`three` r188 or newer. For React, also install `react` 19 and `@react-three/fiber` v9.
 
 ### 2. Grow a tree
 
@@ -131,8 +134,18 @@ const rose = createPlant(realistic.apply(rugosaRose), { seed: 2, season: 0.3 });
 const hydra = createPlant(realistic.apply(hydrangea), { seed: 1, season: 0.85 }); // dried heads in winter
 ```
 
-- **Rugosa Rose**: pink or white cup flowers through summer, red hips into winter.
-- **Hydrangea**: white, pink or blue mophead flowers that fade to papery brown and stay all winter.
+| Species | Import | Looks like |
+| --- | --- | --- |
+| Lavender | `lavender` | a low silver cushion with purple spikes in midsummer |
+| Boxwood | `boxwood` | a dense evergreen dome, for hedges |
+| Rugosa Rose | `rugosaRose` | pink or white cups through summer, red hips into winter |
+| Hydrangea | `hydrangea` | white, pink or blue mopheads that dry to brown and stay all winter |
+| Rhododendron | `rhododendron` | a broad evergreen mound with round flower trusses |
+| Red Osier Dogwood | `redOsierDogwood` | bare crimson stems in winter |
+| Forsythia | `forsythia` | arching canes, solid yellow before the leaves |
+| Lilac | `lilac` | tall and upright, scented flower spikes in late spring |
+| Elderberry | `elderberry` | loose and arching, cream flower plates, then black berries |
+| Hazel | `hazel` | a tall vase of straight stems, yellow in autumn, with nuts |
 
 Shrubs work in Forests too, for hedges and flower beds.
 
@@ -307,12 +320,13 @@ in [`results-rtx2080.json`](scripts/performance/results-rtx2080.json)).
 
 ![A stylized tree, a rock and a crate without (left) and with (right) the stylized Tree Effects](docs/images/effects.png)
 
-Everything here is opt-in: plants look good without it.
+Plants look good without any of this; only the Material Features are on by default.
 
 - **Tree Effects** (`@casmo/tree.js/effects`): outlines, ink lines, leaf glow and colour grading on plant pixels only.
 - **Scene Pipeline** (`@casmo/tree.js/scene`): a Style's suggested look for the whole scene (tone mapping,
   anti-aliasing, AO, bloom, fog, god rays) in one line.
-- **Material Features**: crowns lit as one soft volume, light glowing through leaves, darker insides.
+- **Material Features**: crowns lit as one soft volume, light glowing through leaves, darker insides. Every Style sets its own;
+  `withMaterialFeatures(definition, {})` turns them off.
 - **Weather** (`@casmo/tree.js/weather`): Snow Cover and Wetness, or your own Tree Shader Hook.
 
 ```ts
@@ -433,7 +447,7 @@ Every query option is listed in the [guide's Examples table](docs/guide.md#examp
 | --- | --- |
 | `@casmo/tree.js` | `createPlant` (`createTree`), `createForest`, Wind, glTF export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/<name>` | one Style: `low-poly`, `stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`, `stylized-painterly` |
-| `@casmo/tree.js/species` | the 37 Species and `loadSpecies` |
+| `@casmo/tree.js/species` | the 45 Species and `loadSpecies` |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing on plants) |
 | `@casmo/tree.js/scene` | the Scene Pipeline |
 | `@casmo/tree.js/weather` | Snow Cover and Wetness |

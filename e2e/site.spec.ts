@@ -30,7 +30,7 @@ for (const { path, heading, current } of ROUTES) {
     await sitePage(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
     const nav = page.getByRole('navigation', { name: 'Main' });
-    for (const name of ['Home', 'Plants', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm']) {
+    for (const name of ['Home', 'Plants', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm', '1.x']) {
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
     }
     await expect(nav.locator('[aria-current="page"]')).toHaveText(current);
@@ -119,11 +119,11 @@ test.describe('nav keyboard and small screens', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
     const order: string[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
       await page.keyboard.press('Tab');
       order.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
     }
-    expect(order).toEqual(['tree.js', 'Home', 'Plants', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm']);
+    expect(order).toEqual(['tree.js', 'Home', 'Plants', 'Styles', 'Getting started', 'Editor', 'GitHub', 'npm', '1.x']);
   });
 
   test('on a phone the links fold behind a Menu button that opens and closes by keyboard', async ({ page }) => {

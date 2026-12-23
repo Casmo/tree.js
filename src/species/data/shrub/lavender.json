@@ -1,0 +1,164 @@
+{
+  "id": "lavender",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Lavender",
+  "scientificName": "Lavandula angustifolia",
+  "description": "A low, silvery cushion of narrow evergreen leaves that sends up a halo of thin purple flower spikes in midsummer. The dried spikes are cut back in late summer.",
+  "stems": {
+    "count": [
+      14,
+      17
+    ],
+    "length": 0.36,
+    "lengthVariation": 0.18,
+    "radius": 0.006,
+    "taper": 0.5,
+    "bend": 0.12,
+    "clumpRadius": 0.12,
+    "fan": 46,
+    "arch": 0.02,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 0.85
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 0.95
+      }
+    ],
+    "twist": 0.1,
+    "twists": 2
+  },
+  "branches": [
+    {
+      "count": 2,
+      "start": 0.2,
+      "end": 0.75,
+      "angle": 30,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.42,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0.35,
+      "twist": 0.28,
+      "twists": 2
+    }
+  ],
+  "foliage": {
+    "type": "needle",
+    "density": 0.2,
+    "size": 0.065,
+    "sizeVariation": 0.22,
+    "start": 0.1,
+    "angle": 32
+  },
+  "bark": {
+    "type": "fibrous",
+    "color": "#8b8272"
+  },
+  "flowers": {
+    "type": "spike",
+    "count": 2,
+    "size": 0.16,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.4,
+    "palettes": [
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#7a5fc0"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#8f7ad0"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#5f4bab"
+          }
+        ]
+      }
+    ]
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#71826c"
+      },
+      {
+        "t": 0.08,
+        "value": "#8d9d80"
+      },
+      {
+        "t": 0.16,
+        "value": "#8d9d80"
+      },
+      {
+        "t": 0.28,
+        "value": "#71826c"
+      },
+      {
+        "t": 1,
+        "value": "#71826c"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 1
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.27,
+        "value": 0
+      },
+      {
+        "t": 0.33,
+        "value": 1
+      },
+      {
+        "t": 0.48,
+        "value": 1
+      },
+      {
+        "t": 0.56,
+        "value": 0
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.5,
+    "leaves": 0.65,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

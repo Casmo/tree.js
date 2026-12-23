@@ -1,0 +1,204 @@
+{
+  "id": "lilac",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Lilac",
+  "scientificName": "Syringa vulgaris",
+  "description": "A tall, upright garden shrub with heart-shaped leaves, bare at the foot and full at the top. In late spring it carries upright, scented flower clusters in lilac, purple or white.",
+  "stems": {
+    "count": [
+      5,
+      7
+    ],
+    "length": 3.0,
+    "lengthVariation": 0.18,
+    "radius": 0.035,
+    "taper": 0.5,
+    "bend": 0.12,
+    "clumpRadius": 0.28,
+    "fan": 20,
+    "arch": 0.04,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 0.85
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 0.88
+      }
+    ],
+    "twist": 0.22,
+    "twists": 2
+  },
+  "branches": [
+    {
+      "count": 4,
+      "start": 0.4,
+      "end": 0.95,
+      "angle": 38,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.34,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0.2,
+      "twist": 0.28,
+      "twists": 2
+    },
+    {
+      "count": 2,
+      "start": 0.35,
+      "end": 1,
+      "angle": 38,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.45,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0.2,
+      "twist": 0.28,
+      "twists": 2
+    }
+  ],
+  "foliage": {
+    "type": "broad",
+    "density": 0.36,
+    "size": 0.25,
+    "sizeVariation": 0.22,
+    "start": 0.1,
+    "angle": 50
+  },
+  "bark": {
+    "type": "fibrous",
+    "color": "#7d7060"
+  },
+  "flowers": {
+    "type": "spike",
+    "count": 1,
+    "size": 0.34,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.5,
+    "palettes": [
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#a883cf"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#7b4fa6"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#f3eff5"
+          }
+        ]
+      }
+    ]
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#9cc466"
+      },
+      {
+        "t": 0.08,
+        "value": "#9cc466"
+      },
+      {
+        "t": 0.2,
+        "value": "#4a7a36"
+      },
+      {
+        "t": 0.55,
+        "value": "#4a7a36"
+      },
+      {
+        "t": 0.62,
+        "value": "#8f9a3e"
+      },
+      {
+        "t": 0.68,
+        "value": "#94853c"
+      },
+      {
+        "t": 1,
+        "value": "#94853c"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.05,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 1
+      },
+      {
+        "t": 0.73,
+        "value": 0
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.15,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 1
+      },
+      {
+        "t": 0.27,
+        "value": 1
+      },
+      {
+        "t": 0.32,
+        "value": 0
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.5,
+    "leaves": 0.65,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

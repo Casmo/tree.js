@@ -43,14 +43,14 @@ Upgrading from 0.x? See [Migrating to 1.0](migrating-to-1.0.md). Looking for the
 npm install @casmo/tree.js three
 ```
 
-`three` (r187 or newer) is a peer dependency. For the React bindings also install `react` (19) and
+`three` (r188 or newer) is a peer dependency. For the React bindings also install `react` (19) and
 `@react-three/fiber` (v9); vanilla three.js apps don't need them.
 
 | Import | What |
 | --- | --- |
 | `@casmo/tree.js` | `createPlant` (`createTree` for short), `createForest`, Definitions, Wind, Baked Plant export, `loadStyle`, ... |
 | `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
-| `@casmo/tree.js/species` | the 37 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
+| `@casmo/tree.js/species` | the 45 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
 | `@casmo/tree.js/weather` | ready-made weather Tree Shader Hooks: [Snow Cover](#snow-cover), [Wetness](#wetness) |
@@ -276,7 +276,7 @@ renderer.setAnimationLoop(() => pipeline.render());
 
 **Inner Glow** is the optional `materials.innerGlow: { leaf, veins }` (each 0..4; 1 = the Enchanted Style's
 own glow, absent = none). Only the `enchanted` shading draws it; other shadings ignore the field. It is not a
-[Material Feature](#material-features) (no Style turns those on) and not the Leaf Glow Tree Effect (a
+[Material Feature](#material-features) (it has its own field and only this Style draws it) and not the Leaf Glow Tree Effect (a
 screen-space bloom). The leaves glow in their own Season colour (so the glow turns magenta with them), the
 bark veins in the tree's Season leaf colour. In a [Forest](#forests) the pulse phase is per placement (each
 tree instance has its own), so trees that share a Variant still breathe out of step, Impostors included.
@@ -394,7 +394,9 @@ scene.add(rose, winter, createPlant(mound, { seed: 3, growth: 0.4 }));
 **Rugosa Rose** has cup Flowers in pink or white Flower Palettes that bloom in June and again on and off until
 autumn, red round hips from late summer into winter and yellow-orange autumn leaves. **Hydrangea** has mophead
 `head` Flowers in white, pink or blue Palettes that fade to a papery brown and stay on the bare Stems through
-winter. Shrubs do not form Forests yet. The [Tree Editor](#tree-editor) starts a Shrub from either Species.
+winter. The other eight are Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood
+(see the [gallery](species/README.md)). Shrubs form [Forests](#shrub-forests-and-dressed-variants) too, and the
+[Tree Editor](#tree-editor) starts a Shrub from any of them.
 
 ## Climbers
 
@@ -721,6 +723,28 @@ curves over where a branch sits on its parent (0 = base .. 1 = tip) that multipl
 and `angle` (linear between keyframes, flat = 1 when absent). A cone is
 `lengthProfile: [{ t: 0.2, value: 1 }, { t: 1, value: 0.1 }]` on the first level; a ball, column, vase
 or flat top are other curves.
+
+A Tree can also have a **Crown Outline**: one shape that the whole crown grows out to, for a silhouette you can count on.
+Every branch grows longer or shorter so that the last twigs, and the leaves on them, end on it:
+
+```ts
+import { createPlant, extendDefinition } from '@casmo/tree.js';
+import { oak } from '@casmo/tree.js/species';
+import stylized from '@casmo/tree.js/styles/stylized';
+
+const dome = createPlant(
+  extendDefinition(stylized.apply(oak), {
+    tree: {
+      crownOutline: {
+        height: 8, // metres, from the ground to the top
+        radius: 5, // metres, at the widest
+        profile: [{ t: 0.2, value: 0 }, { t: 0.35, value: 1 }, { t: 0.75, value: 0.7 }, { t: 1, value: 0 }], // width by height
+        strength: 1, // 0 = every branch keeps its own length
+      },
+    },
+  }),
+);
+```
 
 A branch level's **Tip Branches** (`tipBranches`, integer 0..4) are how many of its branches grow from the
 very tip of each parent (a Stem for the first level, a branch of the level above for the others), so the
@@ -1286,6 +1310,11 @@ await forest.lodReady; // Detail Levels drawn, Impostors baked (far trees draw L
 forest.lod = { impostor: 120 }; // distances, fade and the camera that picks the levels are live: no rebuild
 ```
 
+- `cull: true` leaves out the trees outside the view on the GPU (ADR 0041): in our bench about half to three quarters
+  fewer triangles. It is off by default, because every render of the frame draws the same trees. With
+  shadows, give it a margin of about a shadow's length, so a tree just outside the view still casts its shadow into it:
+  `lod: { light: 30, impostor: 90, cull: { margin: 25 } }`. Leave it off when a mirror or a second camera looks elsewhere.
+  It is live: `forest.lod = { cull: false }`.
 - Detail Levels need WebGPU (compute and indirect draws). On WebGPURenderer's WebGL2 fallback a `lod`
   Forest draws every tree in full, exactly as without `lod`, with one console warning. Without `lod` nothing
   changes: no extra meshes, buffers or bake.
@@ -1333,63 +1362,66 @@ calls are the indirect draws of every Variant and level, issued even when a leve
 
 ![The same stylized tree without (left) and with (right) the suggested Material Features: the crown is lit as one rounded shape, glows at its edge against the low sun and is darker inside](images/material-features.png)
 
-*The same tree and lights, without (left) and with (right) `SUGGESTED_MATERIAL_FEATURES.stylized`.*
+*The same tree and lights, without (left) and with (right) the Material Features Stylized sets by default.*
 
 Material Features make a crown read as one soft volume instead of a noise of leaf cards. There are
-three, each an optional field in the Definition's `materials` section:
+four, each an optional field in the Definition's `materials` section:
 
 | Field | Range | What it does |
 | --- | --- | --- |
 | `materials.leaf.crownNormals` | 0..1 | **Crown Normals**: each leaf's normal is blended towards the [Crown Volume](#tree-definitions-and-seeds)'s, so the crown is lit as one rounded shape (0 = each leaf on its own .. 1 = fully). With flat shading the facets stay visible below 1. |
+| `materials.leaf.boughShading` | 0..1 | **Bough Shading**: light and shade painted onto the leaves bough by bough (dark underneath and inside, light and warmer on top), so the crown reads as separate masses, near and far. Written into the vertex colours when the Plant is generated: no shader cost, and Impostors and Baked Plants carry it, but it can't be tuned live. No effect on Climbers or on painted Leaf Masses, which paint their own depth. |
 | `materials.leaf.translucency` | `{ strength, edge, ambient }`, each 0..1 | **Leaf Translucency**: leaves glow in their own Season colour when you look towards a light through them. `strength` per direct light (shadowed leaves don't glow), `edge` = how much more the thin edge of the crown glows than its inside, `ambient` = the sky shining through, dimmed by occlusion. Leaves only, never bark or Fruit. |
 | `materials.occlusion` | `{ strength }`, 0..1 | **Structural Occlusion**: the inside of the crown and the trunk under it get less ambient light. Worked out once from the tree's shape (baked per vertex, the same for every Season), for wood, leaves and Fruit. Changing `strength` doesn't regenerate the tree. |
 
-**They are strictly opt-in and pass-free.** Absent means off, and no built-in Style or Species turns one
-on, so a game that sets nothing sees exactly the trees it saw before (same geometry, attributes and
-materials). Turning one on only changes the tree's own node materials: your renderer, scene, lights and
+**Every built-in Style sets its suggested values by default** (since 2.0), on the Species it draws and on its own
+`broadleaf` and `conifer`. In the Definition absent still means off, so a saved Plant Definition keeps the look it was
+saved with. **They are pass-free**: a feature only changes the tree's own node materials: your renderer, scene, lights and
 post-processing are left alone, and there is no extra render pass, only some shader math per pixel. They
 work in every Style (flat, standard, toon, painted, whimsical and enchanted shading), with Growth and Wind, and in Forests.
 
-Each Style has suggested values. Opt in with one line: `withMaterialFeatures(definition, features)`
-returns a new Definition whose Material Features are exactly `features` (a feature you leave out is off,
+To change or drop them, `withMaterialFeatures(definition, features)` returns a new Definition whose Material Features are exactly `features` (a feature you leave out is off,
 `{}` turns them all off) and leaves its input unchanged:
 
 ```ts
-import { createPlant, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
+import { createPlant, withMaterialFeatures } from '@casmo/tree.js';
 import { oak } from '@casmo/tree.js/species';
 import realistic from '@casmo/tree.js/styles/realistic';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tree = createPlant(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized), { seed: 3 });
+const tree = createPlant(stylized.apply(oak), { seed: 3 }); // Stylized's Material Features
 
-// Or your own values, e.g. only a little crown shading and occlusion:
+// Your own values, e.g. only a little crown shading and occlusion:
 const subtle = withMaterialFeatures(realistic.apply(oak), { crownNormals: 0.4, occlusion: { strength: 0.5 } });
-const off = withMaterialFeatures(subtle, {}); // the plain Style tree again
+const off = withMaterialFeatures(subtle, {}); // none: for your own ambient occlusion, or the last bit of speed
 ```
 
-| Style | `crownNormals` | `translucency` | `occlusion` |
-| --- | --- | --- | --- |
-| `low-poly` | 0.5 | (off: it would soften the flat look) | `{ strength: 0.8 }` |
-| `stylized` | 1 | `{ strength: 0.3, edge: 0.8, ambient: 0.2 }` | `{ strength: 0.9 }` |
-| `realistic` | 0.6 | `{ strength: 0.45, edge: 0.7, ambient: 0.25 }` | `{ strength: 0.9 }` |
-| `painterly` | 0.3 (on top of its own Leaf Mass normals) | `{ strength: 0.3, edge: 0.8, ambient: 0.15 }` | `{ strength: 0.35 }` (it paints its own depth) |
-| `whimsical` | 1 (each pom-pom lit as one ball) | (off: the rim light does the edges) | `{ strength: 0.7 }` |
-| `enchanted` | 0.4 | `{ strength: 0.6, edge: 0.8, ambient: 0.2 }` (backlit edges glow on top of the Inner Glow) | `{ strength: 0.8 }` |
+The values per Style, also in `SUGGESTED_MATERIAL_FEATURES`. Re-styling a Definition that still has them gives it the new
+Style's; features you changed or switched off stay as they are.
+
+| Style | `crownNormals` | `boughShading` | `translucency` | `occlusion` |
+| --- | --- | --- | --- | --- |
+| `low-poly` | 0.5 | 0.8 | (off: it would soften the flat look) | `{ strength: 0.8 }` |
+| `stylized` | 1 | 0.7 | `{ strength: 0.3, edge: 0.8, ambient: 0.2 }` | `{ strength: 0.9 }` |
+| `realistic` | 0.6 | 0.8 | `{ strength: 0.45, edge: 0.7, ambient: 0.25 }` | `{ strength: 0.9 }` |
+| `painterly` | 0.3 (on top of its own Leaf Mass normals) | (off: painted already) | `{ strength: 0.3, edge: 0.8, ambient: 0.15 }` | `{ strength: 0.35 }` (it paints its own depth) |
+| `whimsical` | 1 (each pom-pom lit as one ball) | (off) | (off: the rim light does the edges) | `{ strength: 0.7 }` |
+| `enchanted` | 0.4 | (off) | `{ strength: 0.6, edge: 0.8, ambient: 0.2 }` (backlit edges glow on top of the Inner Glow) | `{ strength: 0.8 }` |
 
 The fields are plain numbers, so they are saved in the Definition JSON (the Tree Editor exports them) and
 can be set with `extendDefinition` too (`{ materials: { leaf: { crownNormals: 1 } } }`). Validation
 rejects values outside 0..1.
 
-**Tuning live.** A feature that is on can be retuned on a Tree or Forest without regenerating it: the
+**Tuning live.** Every feature but Bough Shading that is on can be retuned on a Tree or Forest without regenerating it: the
 values are uniforms, so there is no new geometry and no recompile. Values are clamped to 0..1; setting a
 feature that is off throws (switching one on or off needs a new Tree or Forest). A Baked Tree is baked
 with the values as tuned.
 
 ```ts
-import { createPlant, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures } from '@casmo/tree.js';
+import { createPlant } from '@casmo/tree.js';
 import stylized from '@casmo/tree.js/styles/stylized';
 
-const tree = createPlant(withMaterialFeatures(stylized.broadleaf, SUGGESTED_MATERIAL_FEATURES.stylized));
+const tree = createPlant(stylized.broadleaf);
 tree.crownNormals = 0.8;                         // number | null (null = off)
 tree.translucency = { strength: 0.6 };           // any of strength, edge, ambient; the others are kept
 tree.occlusionStrength = 0.5;                    // number | null
@@ -1439,6 +1471,7 @@ roughness:
 | `color` | The base colour (linear rgb): after Season, Ground Tint, textures and the Seed's tint, before lighting |
 | `roughness` | The part's roughness before the hook |
 | `normal` | The world-space normal the fragment is lit with, after Wind and Growth (and Crown Normals, the bark normal map) |
+| `surfaceNormal` | As `normal`, without Crown Normals: which way the leaf, puff or bark itself faces. Snow Cover and Wetness read this one |
 | `position`, `plantPosition` | The fragment's world position, and where the plant roots (the foot of a Tree's trunk, a Shrub's clump centre, a Climber's Rooting Point, also when it Rides a Tree) |
 | `season`, `growth` | The Season and Growth (0..1) the plant is drawn with: a riding Climber's Season is its Host Tree's unless overridden, its Growth capped by the Host's |
 | `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
@@ -2259,10 +2292,10 @@ subpaths):
 <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
       "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
       "@casmo/tree.js": "https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/index.js",
       "@casmo/tree.js/": "https://cdn.jsdelivr.net/npm/@casmo/tree.js/dist/"

@@ -15,11 +15,11 @@ const TRANSLUCENCY = '&translucency=0.6,0.7,0.3';
 const shots = [
   // Off and on per Style, the low sun behind the tree.
   ...styles.flatMap((style) => [
-    { name: `${style}-backlit-off`, query: `?style=${style}${backlit}` },
+    { name: `${style}-backlit-off`, query: `?style=${style}${backlit}&features=off` },
     { name: `${style}-backlit-on`, query: `?style=${style}${backlit}${TRANSLUCENCY}` },
   ]),
   // With shadows: leaf cards in the shadow of other leaves don't glow, sunlit ones do.
-  { name: 'realistic-backlit-shadows-off', query: `?style=realistic${backlit}&shadows=1` },
+  { name: 'realistic-backlit-shadows-off', query: `?style=realistic${backlit}&shadows=1&features=off` },
   { name: 'realistic-backlit-shadows-on', query: `?style=realistic${backlit}&shadows=1${TRANSLUCENCY}` },
   // Autumn leaves glow orange: the glow is the leaf's own Season colour.
   { name: 'stylized-backlit-autumn-on', query: `?style=stylized${backlit}${TRANSLUCENCY}&season=0.62` },

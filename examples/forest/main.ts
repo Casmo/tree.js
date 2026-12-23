@@ -14,7 +14,8 @@
 //   ?species=<id>  that Species (loadSpecies, e.g. oak) in the ?style (default low-poly), with its Root Flare and Roots
 //   ?fruit=round|pear|nut|cone|berry  add Fruit of that Fruit Type (a third instanced mesh per Variant)
 //   Material Features (off by default; applied with withMaterialFeatures):
-//   ?features=suggested  the ?style's SUGGESTED_MATERIAL_FEATURES (low-poly without a ?style)
+//   ?features=off  no Material Features (the ?style's suggestion is the default)
+//   ?features=suggested  the ?style's SUGGESTED_MATERIAL_FEATURES, for single features on top of them
 //   ?crownNormals=<0..1>  Crown Normals at that amount (overrides the suggestion)
 //   ?occlusion=<0..1>  Structural Occlusion at that strength (overrides the suggestion)
 //   ?translucency=<strength>,<edge>,<ambient>  Leaf Translucency with those settings (overrides the suggestion)
@@ -185,7 +186,7 @@ function withFruit(definition: PlantDefinitionInput | PlantDefinition): PlantDef
   });
 }
 
-/** Material Features from the query: the Style's suggestion (`?features=suggested`), single features on top. */
+/** Material Features from the query: the Style's suggestion (`?features=suggested`), single features on top, or none (`?features=off`). */
 function withFeatures(definition: PlantDefinitionInput | PlantDefinition): PlantDefinitionInput | PlantDefinition {
   const style = (params.get('style') ?? 'low-poly') as StyleName;
   const features: MaterialFeatures = params.get('features') === 'suggested' ? { ...SUGGESTED_MATERIAL_FEATURES[style] } : {};
@@ -195,7 +196,7 @@ function withFeatures(definition: PlantDefinitionInput | PlantDefinition): Plant
   if (occlusion !== null) features.occlusion = { strength: Number(occlusion) };
   const translucency = params.get('translucency')?.split(',').map(Number);
   if (translucency) features.translucency = { strength: translucency[0]!, edge: translucency[1]!, ambient: translucency[2]! };
-  return Object.keys(features).length === 0 ? definition : withMaterialFeatures(definition, features);
+  return Object.keys(features).length === 0 && params.get('features') !== 'off' ? definition : withMaterialFeatures(definition, features);
 }
 
 /** `?lod=1` or `?lod=<light>,<impostor>[,<fade>]`; undefined without (or with `?lod=0`). */

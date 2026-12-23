@@ -5,9 +5,15 @@ import type { Material, NodeMaterial } from 'three/webgpu';
 import { generatePlant } from '../src/generator';
 import { createForest, createTree, crownDistance, extendDefinition, hashPlantData, type PlantData, type PlantDefinition, type Vec3 } from '../src/index';
 import { juniper, oak, pear, spruce } from '../src/species';
-import lowPoly from '../src/styles/low-poly';
-import realistic from '../src/styles/realistic';
-import stylized from '../src/styles/stylized';
+import lowPolyStyle from '../src/styles/low-poly';
+import realisticStyle from '../src/styles/realistic';
+import stylizedStyle from '../src/styles/stylized';
+import { plainStyle } from './definitions';
+
+// The Styles without the Material Features they set by default: these tests switch them on themselves.
+const lowPoly = plainStyle(lowPolyStyle);
+const realistic = plainStyle(realisticStyle);
+const stylized = plainStyle(stylizedStyle);
 
 const STYLES = [lowPoly, stylized, realistic];
 const withOcclusion = (definition: PlantDefinition, strength = 0.7): PlantDefinition =>

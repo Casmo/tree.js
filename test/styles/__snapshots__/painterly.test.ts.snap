@@ -23,8 +23,17 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
     },
     "leaf": {
       "alphaTest": 0.5,
+      "crownNormals": 0.3,
       "map": "painterly/spray-broad.png",
       "roughness": 1,
+      "translucency": {
+        "ambient": 0.15,
+        "edge": 0.8,
+        "strength": 0.3,
+      },
+    },
+    "occlusion": {
+      "strength": 0.35,
     },
     "shading": "painted",
   },
@@ -170,7 +179,7 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > bro
 }
 `;
 
-exports[`painterly Style (dynamic import of the /styles/painterly subpath) > broadleaf: matches the golden Definition and geometry hash (determinism across releases) 2`] = `"e51e610c"`;
+exports[`painterly Style (dynamic import of the /styles/painterly subpath) > broadleaf: matches the golden Definition and geometry hash (determinism across releases) 2`] = `"835052cf"`;
 
 exports[`painterly Style (dynamic import of the /styles/painterly subpath) > conifer (#113, ADR 0014: clumped spray cards, no Tier) > matches the golden Definition and geometry hash (determinism across releases) 1`] = `
 {
@@ -196,8 +205,17 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > con
     },
     "leaf": {
       "alphaTest": 0.5,
+      "crownNormals": 0.3,
       "map": "painterly/spray-needle.png",
       "roughness": 1,
+      "translucency": {
+        "ambient": 0.15,
+        "edge": 0.8,
+        "strength": 0.3,
+      },
+    },
+    "occlusion": {
+      "strength": 0.35,
     },
     "shading": "painted",
   },
@@ -297,4 +315,4 @@ exports[`painterly Style (dynamic import of the /styles/painterly subpath) > con
 }
 `;
 
-exports[`painterly Style (dynamic import of the /styles/painterly subpath) > conifer (#113, ADR 0014: clumped spray cards, no Tier) > matches the golden Definition and geometry hash (determinism across releases) 2`] = `"6c4d2ef2"`;
+exports[`painterly Style (dynamic import of the /styles/painterly subpath) > conifer (#113, ADR 0014: clumped spray cards, no Tier) > matches the golden Definition and geometry hash (determinism across releases) 2`] = `"bc2eec19"`;

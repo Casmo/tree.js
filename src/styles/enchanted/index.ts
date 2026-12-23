@@ -7,6 +7,7 @@ import { coneCurve } from '../../definition/crown-shape';
 import { CURRENT_SCHEMA_VERSION, type TreeDefinition } from '../../definition/types';
 import { SEASON_PROFILES } from '../../season/profiles';
 import { applyStyle } from '../apply';
+import { withSuggestedFeatures } from '../material-features';
 import { fantasySeason } from '../fantasy';
 import type { PlantStyle } from '../types';
 import { ENCHANTED } from './recipe';
@@ -26,7 +27,7 @@ const materials = (leafMap: string): TreeDefinition['materials'] => ({
  * serpentine boughs low down that wind out and sag, and sparse glowing cards. Deciduous: teal, turning
  * magenta in autumn.
  */
-export const broadleaf: TreeDefinition = {
+export const broadleaf: TreeDefinition = withSuggestedFeatures('enchanted', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Enchanted broadleaf',
   habit: 'tree',
@@ -50,13 +51,13 @@ export const broadleaf: TreeDefinition = {
   season: fantasySeason(ENCHANTED, SEASON_PROFILES.deciduous),
   wind: { trunk: 0.08, branches: 0.35, leaves: 0.6, frequency: 0.7 },
   variation: { color: 0.08, growth: 0.1, season: 0.05 },
-};
+});
 
 /**
  * Enchanted conifer: a slim spire that snakes up, with drooping, sinuous branches that shrink towards
  * the top (a cone Crown Shape) and glowing needle cards. Evergreen: teal all year.
  */
-export const conifer: TreeDefinition = {
+export const conifer: TreeDefinition = withSuggestedFeatures('enchanted', {
   schemaVersion: CURRENT_SCHEMA_VERSION,
   name: 'Enchanted conifer',
   habit: 'tree',
@@ -78,7 +79,7 @@ export const conifer: TreeDefinition = {
   season: fantasySeason(ENCHANTED, SEASON_PROFILES.evergreen),
   wind: { trunk: 0.06, branches: 0.3, leaves: 0.4, frequency: 0.7 },
   variation: { color: 0.06, growth: 0.1, season: 0.05 },
-};
+});
 
 /** The enchanted Style. */
 const enchanted: PlantStyle = { name: 'enchanted', broadleaf, conifer, apply: (source, overrides, options) => applyStyle('enchanted', source, overrides, options) };

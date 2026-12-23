@@ -31,7 +31,7 @@ test('the import map (CDN) example runs the built ES modules without a bundler',
   page.on('pageerror', (error) => errors.push(error.message));
   const requested = await serveStatic(page, {
     [SITE]: resolve(root, 'examples/cdn'),
-    [`${CDN}three@0.187.0/`]: resolve(root, 'node_modules/three'),
+    [`${CDN}three@0.188.0/`]: resolve(root, 'node_modules/three'),
     [`${CDN}three-mesh-bvh@0.10.0/`]: resolve(root, 'node_modules/three-mesh-bvh'),
     [`${CDN}@casmo/tree.js/`]: root,
   });

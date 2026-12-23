@@ -59,8 +59,6 @@ import {
   createTree,
   loadStyle,
   sceneWind,
-  SUGGESTED_MATERIAL_FEATURES,
-  withMaterialFeatures,
   type ForestPlant,
   type StyleName,
   type Plant,
@@ -137,7 +135,7 @@ function foliageOnly(demo: boolean): CustomPlantEffect<{ strength: number }> {
 
 async function main(): Promise<void> {
   const style = await loadStyle(styleName);
-  const definition = withMaterialFeatures(style.broadleaf, SUGGESTED_MATERIAL_FEATURES[styleName]);
+  const definition = style.broadleaf;
   const tree = createTree(definition, { seed: 1, season: 0.37 });
   await tree.ready;
 

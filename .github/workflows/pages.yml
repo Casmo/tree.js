@@ -1,5 +1,8 @@
 name: Deploy Tree Site to GitHub Pages
 
+# The root shows 2.x (main); v1/ shows the stable 1.x (branch release/v1), each a whole site of its own.
+# After a change on release/v1, run this workflow by hand (Actions -> Run workflow) from main to publish it.
+#
 # One artefact (ADR 0022): the Tree Site (site/) at the root and the Tree Editor (editor/) at /editor/,
 # both static, rebuilt from the library sources on every push to main (`npm run build:pages` -> site/dist).
 # One-time repo setting: Settings -> Pages -> Source: "GitHub Actions".
@@ -22,16 +25,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: v2
+      - uses: actions/checkout@v4
+        with:
+          ref: release/v1
+          path: v1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build:pages
+          cache-dependency-path: |
+            v2/package-lock.json
+            v1/package-lock.json
+      - run: npm ci && npm run build:pages
+        working-directory: v2
+      - run: npm ci && npm run build:pages
+        working-directory: v1
+      - run: cp -r v1/site/dist v2/site/dist/v1
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: v2/site/dist
 
   deploy:
     needs: build

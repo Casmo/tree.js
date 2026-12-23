@@ -49,7 +49,7 @@ async function impostors(page: Page, features: string): Promise<number[]> {
 
 test('each Material Feature visibly applies to Impostors', async ({ page }) => {
   test.setTimeout(120_000); // four forests, each baked on the CPU (SwiftShader)
-  const plain = await impostors(page, '');
+  const plain = await impostors(page, 'features=off');
   for (const features of ['crownNormals=1', 'translucency=1,1,1', 'occlusion=1']) {
     // The trees cover about a third of the view: each feature changes a good part of them.
     expect(changed(plain, await impostors(page, features)), features).toBeGreaterThan(0.03);

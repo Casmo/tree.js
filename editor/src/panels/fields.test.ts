@@ -59,7 +59,7 @@ const FULL_DEFINITION = parseDefinition({
   materials: {
     ...DEFAULT_DEFINITION.materials,
     bark: { ...DEFAULT_DEFINITION.materials.bark, type: 'smooth', groundTint: {} },
-    leaf: { ...DEFAULT_DEFINITION.materials.leaf, crownNormals: 0.5, translucency: {} },
+    leaf: { ...DEFAULT_DEFINITION.materials.leaf, crownNormals: 0.5, boughShading: 0.5, translucency: {} },
     occlusion: {},
     innerGlow: {},
   },
@@ -180,12 +180,14 @@ describe('parameter panels', () => {
   it('offer a Material features group: one toggle per feature, sliders over its 0..1 range', () => {
     expect(MATERIAL_FEATURES.map((feature) => [feature.key, feature.label, feature.path])).toEqual([
       ['crownNormals', 'Crown Normals', 'materials.leaf.crownNormals'],
+      ['boughShading', 'Bough Shading', 'materials.leaf.boughShading'],
       ['translucency', 'Leaf Translucency', 'materials.leaf.translucency'],
       ['occlusion', 'Structural Occlusion', 'materials.occlusion'],
     ]);
     const sliders = MATERIAL_FEATURES.flatMap((feature) => feature.fields);
     expect(sliders.map((field) => field.path)).toEqual([
       'materials.leaf.crownNormals',
+      'materials.leaf.boughShading',
       'materials.leaf.translucency.strength',
       'materials.leaf.translucency.edge',
       'materials.leaf.translucency.ambient',

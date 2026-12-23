@@ -1,5 +1,7 @@
 # Material Features are opt-in and pass-free
 
+*Since 2.0 the built-in Styles set their suggested features by default ([ADR 0042](0042-styles-set-their-suggested-material-features.md)). The rest still holds: fields that mean off when absent, no pass, and nothing outside the tree's own materials.*
+
 tree.js is embedded in games that bring their own renderer setup, lights, post-processing and look, so Material Features (Crown Normals, Leaf Translucency, Structural Occlusion) are optional fields in the Tree Definition's `materials` section. They are off when absent, never switched on by a built-in Style or Species, and live entirely inside the tree's own node materials. Turning one on never touches the app's renderer, scene, lights or pipeline and adds no render pass. With nothing set, every tree (every Style and Species, Forest and Baked Tree) has byte-identical geometry and attributes and the same materials as before. Suggested values per Style are published as data (`SUGGESTED_MATERIAL_FEATURES`, like `SUGGESTED_TREE_EFFECTS`) for the app to pass in explicitly.
 
 ## Considered Options

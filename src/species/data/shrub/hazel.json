@@ -1,0 +1,196 @@
+{
+  "id": "hazel",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Hazel",
+  "scientificName": "Corylus avellana",
+  "description": "A large woodland shrub of many straight stems from one stool, spreading into a broad vase. Its round leaves turn clear yellow in autumn, when the hazelnuts are ripe.",
+  "stems": {
+    "count": [
+      6,
+      7
+    ],
+    "length": 3.8,
+    "lengthVariation": 0.18,
+    "radius": 0.045,
+    "taper": 0.5,
+    "bend": 0.12,
+    "clumpRadius": 0.35,
+    "fan": 30,
+    "arch": 0.12,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 0.78
+      },
+      {
+        "t": 0.35,
+        "value": 0.92
+      },
+      {
+        "t": 0.7,
+        "value": 0.95
+      },
+      {
+        "t": 1,
+        "value": 0.8
+      }
+    ],
+    "twist": 0.22,
+    "twists": 2
+  },
+  "branches": [
+    {
+      "count": 4,
+      "start": 0.32,
+      "end": 0.95,
+      "angle": 42,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.38,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0.05,
+      "twist": 0.28,
+      "twists": 2
+    },
+    {
+      "count": 2,
+      "start": 0.3,
+      "end": 1,
+      "angle": 40,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.45,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": 0,
+      "twist": 0.28,
+      "twists": 2
+    }
+  ],
+  "foliage": {
+    "type": "broad",
+    "density": 0.36,
+    "size": 0.3,
+    "sizeVariation": 0.22,
+    "start": 0.1,
+    "angle": 52
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#8b7455"
+  },
+  "fruit": {
+    "type": "nut",
+    "count": 0.5,
+    "size": 0.035,
+    "sizeVariation": 0.15,
+    "hang": 0.5
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#a4cb62"
+      },
+      {
+        "t": 0.08,
+        "value": "#a4cb62"
+      },
+      {
+        "t": 0.2,
+        "value": "#5c8a3a"
+      },
+      {
+        "t": 0.55,
+        "value": "#5c8a3a"
+      },
+      {
+        "t": 0.62,
+        "value": "#d3b43a"
+      },
+      {
+        "t": 0.68,
+        "value": "#c4962f"
+      },
+      {
+        "t": 1,
+        "value": "#c4962f"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.05,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 1
+      },
+      {
+        "t": 0.73,
+        "value": 0
+      }
+    ],
+    "fruit": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.35,
+        "value": 0
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 0.64,
+        "value": 1
+      },
+      {
+        "t": 0.7,
+        "value": 0
+      }
+    ],
+    "fruitColor": [
+      {
+        "t": 0,
+        "value": "#9db45a"
+      },
+      {
+        "t": 0.5,
+        "value": "#9db45a"
+      },
+      {
+        "t": 0.62,
+        "value": "#a5713a"
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.5,
+    "leaves": 0.65,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

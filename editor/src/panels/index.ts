@@ -10,6 +10,7 @@ import { hostPanel } from './host-panel';
 import { fruitPanel } from './fruit-panel';
 import { leavesPanel, materialsPanel, treePanel, trunkPanel, variationPanel } from './parameter-panels';
 import { previewPanel } from './preview-panel';
+import { crownOutlinePanel } from './crown-outline-panel';
 import { rootsPanel } from './roots-panel';
 import { sculptPanel } from './sculpt-panel';
 import { seasonPanel } from './season-panel';
@@ -32,6 +33,7 @@ export const PANELS: Panel[] = [
   climberPanel,
   rootsPanel,
   branchesPanel,
+  crownOutlinePanel,
   leavesPanel,
   flowersPanel,
   fruitPanel,

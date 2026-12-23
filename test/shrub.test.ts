@@ -11,7 +11,7 @@ import {
   STYLE_NAMES,
   type ShrubDefinitionInput,
 } from '../src/index';
-import { hydrangea, rugosaRose, speciesNames } from '../src/species';
+import { hydrangea, rugosaRose, SPECIES_BY_NAME, speciesNames } from '../src/species';
 import { growPositions } from '../src/growth';
 import { hashPlantData } from '../src/generator';
 
@@ -144,9 +144,9 @@ describe('Sculpts on a Shrub', () => {
 });
 
 describe('the Shrub Species', () => {
-  it('Rugosa Rose and Hydrangea are in the catalogue under Habit Shrub, and validate', () => {
-    expect(speciesNames('shrub')).toEqual(['hydrangea', 'rugosa-rose']);
-    for (const species of [rugosaRose, hydrangea]) {
+  it('are in the catalogue under Habit Shrub, and validate', () => {
+    expect(speciesNames('shrub')).toEqual(['boxwood', 'elderberry', 'forsythia', 'hazel', 'hydrangea', 'lavender', 'lilac', 'red-osier-dogwood', 'rhododendron', 'rugosa-rose']);
+    for (const species of speciesNames('shrub').map((id) => SPECIES_BY_NAME[id])) {
       expect(species.habit).toBe('shrub');
       expect(parseSpecies(species)).toEqual(species);
     }

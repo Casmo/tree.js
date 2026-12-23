@@ -43,6 +43,7 @@ const input = (shading: Shading): PlantShaderInput => ({
   color: vec3(0.1, 0.4, 0.3),
   roughness: float(0.8),
   normal: vec3(0, 1, 0),
+  surfaceNormal: vec3(0, 1, 0),
   position: vec3(1, 2, 3),
   plantPosition: vec3(0, 0, 0),
   season: float(0.4),

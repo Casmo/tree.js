@@ -19,6 +19,15 @@ export interface ImpostorAtlasOptions {
   size?: number;
 }
 
+/** GPU culling of a Forest's trees (`lod.cull`, ADR 0041). */
+export interface ForestCullOptions {
+  /**
+   * World units a tree may lie outside the view and still be drawn. Trees outside the view cast no shadow into
+   * it, so with shadows give it about the length of a tree's shadow. Default 0.
+   */
+  margin?: number;
+}
+
 /** The Detail Levels of a Forest (`ForestOptions.lod`). */
 export interface ForestLodOptions {
   /** Camera distance (world units, divided by the tree's placement scale) from which a tree draws Light. */
@@ -33,6 +42,12 @@ export interface ForestLodOptions {
   lightDefinition?: DefinitionPatch;
   /** The camera whose distance picks every tree's level. Default: the first non-shadow camera that draws the Forest in a frame. */
   camera?: Camera | null;
+  /**
+   * Leaves out the trees outside the view of the camera that picks the levels, on the GPU (ADR 0041). Every
+   * other render of the frame (shadow maps, mirrors, a second camera) draws the same trees, so with shadows
+   * give it a `margin`, and leave it off when other cameras look elsewhere. Default false: every tree is drawn.
+   */
+  cull?: boolean | ForestCullOptions;
 }
 
 /** A Forest's current Detail Level settings (`forest.lod`), every default filled in. */
@@ -44,10 +59,12 @@ export interface ForestLodSettings {
   lightDefinition: DefinitionPatch | null;
   /** null: the first non-shadow camera that draws the Forest in a frame. */
   camera: Camera | null;
+  /** null: no culling. */
+  cull: Required<ForestCullOptions> | null;
 }
 
 /** What `forest.lod = …` can change live (only uniforms are written: no rebuild, no recompile). */
-export type ForestLodUpdate = Partial<Pick<ForestLodSettings, 'light' | 'impostor' | 'fade' | 'camera'>>;
+export type ForestLodUpdate = Partial<Pick<ForestLodSettings, 'light' | 'impostor' | 'fade' | 'camera'>> & { cull?: ForestLodOptions['cull'] | null };
 
 /** The distances the level selection needs. */
 export type DetailLevelDistances = Pick<ForestLodSettings, 'light' | 'impostor' | 'fade'>;
@@ -117,6 +134,22 @@ export function checkDetailLevelDistances({ light, impostor, fade }: DetailLevel
   if (!(fade >= 0 && fade <= 1)) throw new RangeError(`Forest lod.fade must be within 0..1, got ${fade}`);
 }
 
+/** `lod.cull` with its defaults filled in; null when off. Throws a RangeError for an invalid margin. */
+export function resolveCull(cull: ForestLodOptions['cull'] | null): Required<ForestCullOptions> | null {
+  if (!cull) return null;
+  const margin = cull === true ? 0 : (cull.margin ?? 0);
+  checkDistance('cull.margin', margin);
+  return { margin };
+}
+
+/**
+ * Whether a sphere is (partly) inside the view, `planes` being the view's six planes as [x, y, z, constant]
+ * with unit normals pointing inwards. The GPU compute pass mirrors it.
+ */
+export function inView(planes: readonly (readonly number[])[], center: readonly number[], radius: number): boolean {
+  return planes.every((p) => p[0]! * center[0]! + p[1]! * center[1]! + p[2]! * center[2]! + p[3]! >= -radius);
+}
+
 function checkAtlas(name: keyof ImpostorAtlasOptions, value: number): void {
   if (!Number.isInteger(value) || value < 1) throw new RangeError(`Forest lod.impostorAtlas.${name} must be an integer >= 1, got ${value}`);
 }
@@ -141,6 +174,7 @@ export function resolveForestLod(lod: boolean | ForestLodOptions | undefined, tr
     impostorAtlas: { ...DEFAULT_IMPOSTOR_ATLAS, ...options.impostorAtlas },
     lightDefinition: options.lightDefinition ?? null,
     camera: options.camera ?? null,
+    cull: resolveCull(options.cull),
   };
   checkDetailLevelDistances(settings);
   checkAtlas('frames', settings.impostorAtlas.frames);

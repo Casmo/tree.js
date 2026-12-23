@@ -11,10 +11,8 @@ import {
   DefinitionError,
   type MaterialFeatures,
 } from '../src/index';
-import * as allSpecies from '../src/species';
-import { oak, type SpeciesDefinition } from '../src/species';
+import { oak } from '../src/species';
 import lowPoly from '../src/styles/low-poly';
-import painterly from '../src/styles/painterly';
 import realistic from '../src/styles/realistic';
 import stylized from '../src/styles/stylized';
 
@@ -94,21 +92,10 @@ describe('Material Feature validation', () => {
 describe('Material Features and Styles', () => {
   const features: Required<MaterialFeatures> = {
     crownNormals: 0.6,
+    boughShading: 0.5,
     translucency: { strength: 0.6, edge: 0.7, ambient: 0.3 },
     occlusion: { strength: 0.8 },
   };
-
-  it('no built-in Style turns one on for any Species', () => {
-    const species = Object.values(allSpecies).filter((v): v is SpeciesDefinition => typeof v === 'object' && v !== null && 'bark' in v);
-    for (const style of [lowPoly, stylized, realistic, painterly]) {
-      for (const s of species) {
-        const { materials } = style.apply(s);
-        expect(materials.leaf, `${style.name} ${s.id}`).not.toHaveProperty('crownNormals');
-        expect(materials.leaf, `${style.name} ${s.id}`).not.toHaveProperty('translucency');
-        expect(materials, `${style.name} ${s.id}`).not.toHaveProperty('occlusion');
-      }
-    }
-  }, 30_000); // applies every Species in every Style (Painterly measures each tree: slow under load)
 
   it('survive re-styling a Definition (they are the app\'s choice, not part of a look)', () => {
     const { occlusion, ...leaf } = features;

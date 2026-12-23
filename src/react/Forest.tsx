@@ -48,7 +48,7 @@ export interface ForestProps extends GroupProps {
   /**
    * Detail Levels (ADR 0010), as `createForest`'s `lod`: `true` for the automatic distances, or the
    * distances. Switching it on or off, or a new `impostorAtlas` or `lightDefinition` (by value),
-   * rebuilds the forest; new `light`, `impostor`, `fade` or `camera` only write `forest.lod`.
+   * rebuilds the forest; new `light`, `impostor`, `fade`, `camera` or `cull` only write `forest.lod`.
    */
   lod?: boolean | ForestLodOptions;
   /**
@@ -189,11 +189,11 @@ export function Forest({
   useLayoutEffect(() => {
     const current = forest.lod;
     if (!live || !current) return;
-    const { light, impostor, fade, camera } = live;
-    if (light !== current.light || impostor !== current.impostor || fade !== current.fade || camera !== current.camera) {
-      forest.lod = { light, impostor, fade, camera };
+    const { light, impostor, fade, camera, cull } = live;
+    if (light !== current.light || impostor !== current.impostor || fade !== current.fade || camera !== current.camera || cull?.margin !== current.cull?.margin) {
+      forest.lod = { light, impostor, fade, camera, cull };
     }
-  }, [forest, live?.light, live?.impostor, live?.fade, live?.camera]);
+  }, [forest, live?.light, live?.impostor, live?.fade, live?.camera, live?.cull?.margin]);
 
   useLayoutEffect(() => {
     syncForest(forest, placements, growth, season);

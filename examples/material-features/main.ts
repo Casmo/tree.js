@@ -1,5 +1,5 @@
 // Material Features example: the same tree twice, on the left as the Style draws it (no Material
-// Features) and on the right with that Style's SUGGESTED_MATERIAL_FEATURES, applied with
+// Features) and on the right with that Style's SUGGESTED_MATERIAL_FEATURES, which the Style sets by default; switched off with
 // withMaterialFeatures. The sun stands low behind the trees, so Leaf Translucency shows as well as
 // Crown Normals and Structural Occlusion. Nothing else changes: same renderer, scene, lights.
 // Query parameters (used by the Playwright tests):
@@ -11,7 +11,7 @@
 //   ?light=front  the sun behind the camera instead of behind the trees
 //   ?backend=webgl  force WebGPURenderer's WebGL2 fallback
 import * as THREE from 'three/webgpu';
-import { createTree, loadStyle, SUGGESTED_MATERIAL_FEATURES, withMaterialFeatures, type StyleName } from '@casmo/tree.js';
+import { createTree, loadStyle, withMaterialFeatures, type StyleName } from '@casmo/tree.js';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
 import { framingBox } from '../framing';
 
@@ -35,11 +35,11 @@ async function main(): Promise<void> {
     ? style.apply(await loadSpecies(species as SpeciesName))
     : style[params.get('form') === 'conifer' ? 'conifer' : 'broadleaf'];
 
-  // The whole opt-in: one line.
-  const withFeatures = withMaterialFeatures(definition, SUGGESTED_MATERIAL_FEATURES[styleName]);
+  // The Style's suggestion is on by default; switching everything off is one line.
+  const withoutFeatures = withMaterialFeatures(definition, {});
 
-  const off = createTree(definition, { seed, season });
-  const on = createTree(withFeatures, { seed, season });
+  const off = createTree(withoutFeatures, { seed, season });
+  const on = createTree(definition, { seed, season });
   await Promise.all([off.ready, on.ready]);
 
   // Side by side, a little more than a crown apart.

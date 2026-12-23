@@ -1,0 +1,184 @@
+{
+  "id": "forsythia",
+  "habit": "shrub",
+  "speciesVersion": 1,
+  "name": "Forsythia",
+  "scientificName": "Forsythia × intermedia",
+  "description": "A fountain of long, arching canes that turns solid yellow in early spring, before a single leaf is out. It is plain green in summer and dull purple-green in autumn.",
+  "stems": {
+    "count": [
+      10,
+      11
+    ],
+    "length": 2.2,
+    "lengthVariation": 0.2,
+    "radius": 0.016,
+    "taper": 0.5,
+    "bend": 0.12,
+    "clumpRadius": 0.25,
+    "fan": 26,
+    "arch": 0.38,
+    "lengthProfile": [
+      {
+        "t": 0,
+        "value": 0.8
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 1,
+        "value": 0.95
+      }
+    ],
+    "twist": 0.22,
+    "twists": 2
+  },
+  "branches": [
+    {
+      "count": 6,
+      "start": 0.2,
+      "end": 0.96,
+      "angle": 36,
+      "angleVariation": 0.2,
+      "spiral": 137.5,
+      "length": 0.28,
+      "lengthVariation": 0.2,
+      "radius": 0.7,
+      "taper": 0.55,
+      "bend": 0.12,
+      "gravity": -0.1,
+      "twist": 0.28,
+      "twists": 2
+    }
+  ],
+  "foliage": {
+    "type": "broad",
+    "density": 0.36,
+    "size": 0.16,
+    "sizeVariation": 0.22,
+    "start": 0.1,
+    "angle": 45
+  },
+  "bark": {
+    "type": "smooth",
+    "color": "#a08a52"
+  },
+  "flowers": {
+    "type": "blossom",
+    "count": 8,
+    "size": 0.11,
+    "sizeVariation": 0.15,
+    "floweringGrowth": 0.4,
+    "palettes": [
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#f6cf1f"
+          }
+        ]
+      },
+      {
+        "flowerColor": [
+          {
+            "t": 0,
+            "value": "#fbe04a"
+          }
+        ]
+      }
+    ]
+  },
+  "season": {
+    "leafColor": [
+      {
+        "t": 0,
+        "value": "#a9cc58"
+      },
+      {
+        "t": 0.08,
+        "value": "#a9cc58"
+      },
+      {
+        "t": 0.2,
+        "value": "#568436"
+      },
+      {
+        "t": 0.55,
+        "value": "#568436"
+      },
+      {
+        "t": 0.62,
+        "value": "#8c8a3c"
+      },
+      {
+        "t": 0.68,
+        "value": "#7d5a4a"
+      },
+      {
+        "t": 1,
+        "value": "#7d5a4a"
+      }
+    ],
+    "leafCoverage": [
+      {
+        "t": 0,
+        "value": 0
+      },
+      {
+        "t": 0.12,
+        "value": 0
+      },
+      {
+        "t": 0.24,
+        "value": 1
+      },
+      {
+        "t": 0.64,
+        "value": 1
+      },
+      {
+        "t": 0.76,
+        "value": 0
+      }
+    ],
+    "flowers": [
+      {
+        "t": 0,
+        "value": 0.25
+      },
+      {
+        "t": 0.03,
+        "value": 1
+      },
+      {
+        "t": 0.12,
+        "value": 1
+      },
+      {
+        "t": 0.18,
+        "value": 0
+      },
+      {
+        "t": 0.95,
+        "value": 0
+      },
+      {
+        "t": 1,
+        "value": 0.25
+      }
+    ]
+  },
+  "wind": {
+    "trunk": 0.05,
+    "branches": 0.5,
+    "leaves": 0.65,
+    "frequency": 1.2
+  },
+  "variation": {
+    "color": 0.1,
+    "growth": 0.15,
+    "season": 0.05
+  }
+}

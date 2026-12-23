@@ -65,7 +65,7 @@ describe('Tree Shader Hook on a Tree', () => {
       expect(input.shading).toBe('flat');
       expect(input.season).toBe(tree.seasonUniform);
       expect(input.growth).toBe(tree.growthUniform);
-      for (const key of ['color', 'roughness', 'normal', 'position', 'plantPosition'] as const) {
+      for (const key of ['color', 'roughness', 'normal', 'surfaceNormal', 'position', 'plantPosition'] as const) {
         expect((input[key] as Node).isNode, key).toBe(true);
       }
     }

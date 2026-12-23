@@ -4,11 +4,13 @@
 //   ?scene=plants   `count` single Plants (createPlant), each its own geometry and draw calls
 //   ?scene=ivy      `count` walls, each with its own Climber (common ivy) routed over it
 // Common: &species=<id> &style=<name> &count=<n> &lod=0|1 &anim=none|season|grow (grow = Growth and Season)
+//         &cull=1 (lod.cull: leave out trees outside the view)
+//         &features=off (without the Material Features the Style sets by default)
 //         &frames=<n> &spacing=<m>
 // Frame time = from the animation update (Growth/Season setters) until the GPU has finished the frame
 // (`queue.onSubmittedWorkDone`), so it holds the CPU cost of animating too; `update` is that part alone.
 import * as THREE from 'three/webgpu';
-import { createForest, createPlant, createRandom, loadStyle, type Forest, type ForestPlacement, type Plant, type StyleName } from '@casmo/tree.js';
+import { createForest, createPlant, createRandom, loadStyle, withMaterialFeatures, type Forest, type ForestPlacement, type Plant, type PlantDefinition, type StyleName } from '@casmo/tree.js';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
 import { drawnTriangles, frameStats, type FrameStats } from '../../examples/large-forest/stats';
 
@@ -83,6 +85,7 @@ async function main(): Promise<void> {
   }
 
   const style = await loadStyle((params.get('style') ?? 'realistic') as StyleName);
+  const withFeatures = (definition: PlantDefinition) => (params.get('features') === 'off' ? withMaterialFeatures(definition, {}) : definition);
   const start = performance.now();
   let forest: Forest | null = null;
   const plants: Plant[] = [];
@@ -92,11 +95,12 @@ async function main(): Promise<void> {
     const species = await loadSpecies((params.get('species') ?? 'oak') as SpeciesName);
     const placements: ForestPlacement[] = spots.map(({ x, z }, i) => ({ id: i, position: [x, 0, z], rotation: (i * 2.399) % (Math.PI * 2), scale: 0.85 + ((i * 0.618) % 0.3) }));
     const dress = params.get('dress') === '1' ? { climber: style.apply(await loadSpecies('common-ivy')), share: 0.5 } : undefined;
-    forest = createForest(style.apply(species), placements, { variants: num('variants', 4), seed: 1, season: num('season', 0.4), lod: lod || undefined, ...(dress && { dress }) });
+    forest = createForest(withFeatures(style.apply(species)), placements, { variants: num('variants', 4), seed: 1, season: num('season', 0.4), lod: lod || undefined, ...(dress && { dress }) });
+    if (params.get('cull') === '1') forest.lod = { cull: true };
     await forest.ready;
     scene.add(forest);
   } else if (kind === 'plants') {
-    const definition = style.apply(await loadSpecies((params.get('species') ?? 'oak') as SpeciesName));
+    const definition = withFeatures(style.apply(await loadSpecies((params.get('species') ?? 'oak') as SpeciesName)));
     for (const [i, { x, z }] of spots.entries()) {
       const plant = createPlant(definition, { seed: i + 1, season: 0.4 });
       plant.position.set(x, 0, z);
