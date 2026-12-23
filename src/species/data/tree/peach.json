@@ -152,7 +152,7 @@
   "fruit": {
     "type": "round",
     "count": 0.6,
-    "size": 0.26,
+    "size": 0.21,
     "sizeVariation": 0.15,
     "hang": 0.35
   },
