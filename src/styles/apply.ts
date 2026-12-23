@@ -7,6 +7,7 @@ import { extendDefinition, parseDefinition, type DefinitionPatch } from '../defi
 import {
   CURRENT_SCHEMA_VERSION,
   type BarkMaterialDefinition,
+  type BranchLevelDefinition,
   type ClimberBlock,
   type FlowersDefinition,
   type InnerGlowDefinition,
@@ -110,9 +111,13 @@ interface StyleLook {
    * Draws a Species straight: without the Species' own Twist (its natural curves), which needs 3 Sections per
    * Twists, more than the Style's few Sections and triangle budget allow. Low-poly, Stylized and Painterly
    * (which costs about what Stylized does); Realistic draws it, and the Fantasy Styles write their own.
+   * A drooping branch drawn in one Section gets the slant of the curve it can't show (ADR 0044).
    */
   straight?: true;
 }
+
+/** The Polygon detail of a branch level. */
+const detailOf = (look: StyleLook, level: number): Detail => look.branches[Math.min(level, look.branches.length - 1)]!;
 
 const isNeedleLike = (type: LeafType) => type === 'needle' || type === 'scale';
 /** The Form of a tree drawn with this Leaf Type: needle and scale foliage is a conifer's. */
@@ -318,6 +323,24 @@ function withoutTwist(species: SpeciesDefinition): SpeciesDefinition {
   return species;
 }
 
+/**
+ * How much of a drooping level's gravity a branch of one Section gets. Over many Sections gravity turns a branch
+ * little by little, so from end to end it is turned half as far as its tip; one Section takes all of it at once and
+ * would fold down (ADR 0044).
+ */
+const STRAIGHT_DROOP = 0.5;
+
+/** Whether a branch level, drawn with this many Sections in this Style, gets {@link STRAIGHT_DROOP}. */
+const droopsStraight = (look: StyleLook, gravity: number | undefined, sections: number) => Boolean(look.straight) && (gravity ?? 0) < 0 && sections === 1;
+
+/** The branch levels of a Definition with the Species' own gravity again (the Style it was drawn in may have changed it). */
+function withoutStraightDroop<T extends { branches: BranchLevelDefinition[] }>(block: T, look: StyleLook): T {
+  return {
+    ...block,
+    branches: block.branches.map((level) => (droopsStraight(look, level.gravity, level.sections) ? { ...level, gravity: level.gravity / STRAIGHT_DROOP } : level)),
+  };
+}
+
 function fromSpecies(species: SpeciesDefinition, style: StyleName): Neutral {
   const { id, name, scientificName, description, season, wind, variation, flowers, fruit, foliage, bark } = species;
   // The Habit Block: the Species' own shape, with no Sculpts yet.
@@ -364,11 +387,16 @@ function fromDefinition(input: PlantDefinition | PlantDefinitionInput, name: Sty
   const { leaves, materials, ...base } = definition;
   // Definitions not made by `apply` carry no Leaf / Bark Type: guess them from how they are drawn.
   const leafType = leaves.type ?? (leaves.shape === 'needle' || /needle/.test(materials.leaf.map ?? '') ? 'needle' : 'broad');
-  const source: LeafLook = LOOKS[styleOfShading(materials.shading)].leaf(leafType);
-  const climber = base.habit === 'climber';
+  const look: StyleLook = LOOKS[styleOfShading(materials.shading)];
+  const source = look.leaf(leafType);
   return {
-    // A Climber's leaf spacing back to the Species' (the Style it was drawn in scaled it).
-    base: climber ? { ...base, climber: { ...base.climber, leafSpacing: base.climber.leafSpacing / source.climber.spacing } } : base,
+    // A Climber's leaf spacing and the droop of one-Section branches back to the Species' (the Style it was drawn in scaled them).
+    base:
+      base.habit === 'climber'
+        ? { ...base, climber: { ...base.climber, leafSpacing: base.climber.leafSpacing / source.climber.spacing } }
+        : base.habit === 'tree'
+          ? { ...base, tree: withoutStraightDroop(base.tree, look) }
+          : { ...base, shrub: withoutStraightDroop(base.shrub, look) },
     foliage: {
       type: leafType,
       density: leaves.count / source.perDensity,
@@ -411,7 +439,14 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
   const leaf = look.leaf(foliage.type);
   const fruit = base.fruit as PlantDefinition['fruit'];
   const flowers = base.flowers as PlantDefinition['flowers'];
-  const levelDetail = (i: number) => look.branches[Math.min(i, look.branches.length - 1)];
+  /** A branch level in this Style: its Polygon detail and, drawn in one Section, its droop as a slant. */
+  const drawLevel = <T extends { gravity?: number }>(level: T, i: number) => {
+    const detail = detailOf(look, i);
+    if (level.gravity === undefined) return { ...level, ...detail };
+    const gravity = droopsStraight(look, level.gravity, detail.sections) ? level.gravity * STRAIGHT_DROOP : level.gravity;
+    // A Definition with more droop than a Style gives (set by hand) stays within the field's range.
+    return { ...level, ...detail, gravity: Math.max(-1, gravity) };
+  };
   // A Shrub's thin Stems take the first branch level's detail, and each branch level the next one's (ADR 0028).
   const block =
     base.habit === 'tree'
@@ -419,7 +454,7 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
           tree: {
             ...base.tree,
             trunk: { ...base.tree.trunk, ...look.trunk },
-            branches: base.tree.branches.map((level, i) => ({ ...level, ...levelDetail(i) })),
+            branches: base.tree.branches.map((level, i) => drawLevel(level, i)),
             ...present('roots', base.tree.roots && { ...base.tree.roots, ...look.roots }),
           },
         }
@@ -428,8 +463,8 @@ function draw(name: StyleName, { base, foliage, bark, features, innerGlow, leafS
         : {
           shrub: {
             ...base.shrub,
-            stems: { ...base.shrub.stems, ...levelDetail(0) },
-            branches: base.shrub.branches.map((level, i) => ({ ...level, ...levelDetail(i + 1) })),
+            stems: { ...base.shrub.stems, ...detailOf(look, 0) },
+            branches: base.shrub.branches.map((level, i) => drawLevel(level, i + 1)),
           },
         };
   return parseDefinition({
