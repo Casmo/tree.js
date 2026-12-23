@@ -7,53 +7,112 @@
   "description": "The Scots pine, an evergreen conifer with long needles in pairs and orange-tinted, flaking upper bark. Mature trees lose their lower branches and carry a flat-topped crown.",
   "form": "conifer",
   "trunk": {
-    "length": 9,
-    "radius": 0.3,
-    "taper": 0.35,
+    "length": 8.7,
+    "radius": 0.4,
+    "taper": 0.4,
     "lengthVariation": 0.12,
-    "bend": 0.12,
+    "bend": 0.1,
     "flare": 0.15,
     "twist": 0.22,
     "twists": 2
   },
+  "crownOutline": {
+    "height": 13,
+    "radius": 4.6,
+    "profile": [
+      {
+        "t": 0.25,
+        "value": 0
+      },
+      {
+        "t": 0.31,
+        "value": 0.9
+      },
+      {
+        "t": 0.4,
+        "value": 1
+      },
+      {
+        "t": 0.5,
+        "value": 0.78
+      },
+      {
+        "t": 0.6,
+        "value": 0.7
+      },
+      {
+        "t": 0.72,
+        "value": 0.9
+      },
+      {
+        "t": 0.85,
+        "value": 0.72
+      },
+      {
+        "t": 0.95,
+        "value": 0.45
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "branches": [
     {
-      "angleVariation": 0.2,
+      "angleVariation": 0.1,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.12,
       "taper": 0.35,
-      "bend": 0.18,
-      "gravity": 0.05,
+      "bend": 0.22,
+      "gravity": 0.04,
       "lengthProfile": [
         {
-          "t": 0.58,
-          "value": 0.8
+          "t": 0.5,
+          "value": 1.15
         },
         {
-          "t": 0.8,
-          "value": 1.0
+          "t": 0.6,
+          "value": 0.95
         },
         {
-          "t": 1.0,
-          "value": 0.85
+          "t": 0.7,
+          "value": 1
+        },
+        {
+          "t": 0.9,
+          "value": 0.7
+        },
+        {
+          "t": 1,
+          "value": 0.42
         }
       ],
       "angleProfile": [
         {
-          "t": 0.58,
-          "value": 1.25
+          "t": 0.5,
+          "value": 1.3
         },
         {
-          "t": 1.0,
-          "value": 0.9
+          "t": 0.62,
+          "value": 1.1
+        },
+        {
+          "t": 0.8,
+          "value": 0.95
+        },
+        {
+          "t": 1,
+          "value": 0.7
         }
       ],
-      "count": 11,
-      "start": 0.58,
-      "end": 0.98,
-      "angle": 72,
-      "length": 0.3,
-      "radius": 0.45,
+      "count": 7,
+      "start": 0.5,
+      "end": 0.97,
+      "angle": 74,
+      "length": 0.38,
+      "radius": 0.42,
       "twist": 0.32,
       "twists": 2
     },
@@ -63,28 +122,52 @@
       "lengthVariation": 0.15,
       "taper": 0.35,
       "bend": 0.15,
-      "gravity": 0.25,
+      "gravity": 0.55,
       "count": 4,
-      "start": 0.3,
-      "end": 1,
-      "angle": 45,
-      "length": 0.42,
+      "start": 0.58,
+      "end": 0.97,
+      "angle": 54,
+      "length": 0.34,
       "radius": 0.5,
       "twist": 0.2,
-      "twists": 2
+      "twists": 2,
+      "lengthProfile": [
+        {
+          "t": 0.58,
+          "value": 1.1
+        },
+        {
+          "t": 1,
+          "value": 0.8
+        }
+      ]
+    },
+    {
+      "angleVariation": 0.15,
+      "spiral": 137.5,
+      "lengthVariation": 0.15,
+      "taper": 0.35,
+      "bend": 0.15,
+      "gravity": 0.4,
+      "count": 2,
+      "start": 0.35,
+      "end": 0.95,
+      "angle": 50,
+      "length": 0.5,
+      "radius": 0.55
     }
   ],
   "foliage": {
     "type": "needle",
-    "density": 0.3,
-    "size": 1.0,
+    "density": 0.18,
+    "size": 0.68,
     "sizeVariation": 0.2,
-    "start": 0.4,
-    "angle": 40
+    "start": 0.35,
+    "angle": 34
   },
   "bark": {
     "type": "plated",
-    "color": "#b08a70"
+    "color": "#bd8d68"
   },
   "fruit": {
     "type": "cone",
@@ -105,27 +188,27 @@
     "leafColor": [
       {
         "t": 0,
-        "value": "#5a8a40"
+        "value": "#5f8054"
       },
       {
         "t": 0.25,
-        "value": "#41703a"
+        "value": "#48694c"
       },
       {
         "t": 0.55,
-        "value": "#41703a"
+        "value": "#48694c"
       },
       {
         "t": 0.75,
-        "value": "#355f33"
+        "value": "#3d5d44"
       },
       {
         "t": 0.92,
-        "value": "#355f33"
+        "value": "#3d5d44"
       },
       {
         "t": 1,
-        "value": "#5a8a40"
+        "value": "#5f8054"
       }
     ],
     "leafCoverage": [
