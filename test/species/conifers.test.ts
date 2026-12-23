@@ -50,24 +50,22 @@ describe('the conifer Species', () => {
     expect((await grow('cedar')).skeleton.branches.filter((b) => b.level === 0)).toHaveLength(species.trunk.stems!);
   });
 
-  it('juniper has scale leaves on one trunk, which winds more than it leans for every Seed', async () => {
-    expect((await load('juniper')).foliage.type).toBe('scale');
+  it('juniper is a bonsai: scale leaves on one trunk in one long curve, about halfway back, under limbs that wind', async () => {
+    const species = await load('juniper');
+    expect(species.foliage.type).toBe('scale');
+    expect(species.branches[0]!.sweeps).toBeGreaterThan(1);
     for (const seed of [1, 7, 42]) {
       const stems = (await grow('juniper', seed)).skeleton.branches.filter((b) => b.level === 0);
       expect(stems).toHaveLength(1);
       const points = stems[0]!.points.map((p) => p.position);
-      const [foot, top] = [points[0]!, points[points.length - 1]!];
-      const line = top.map((c, i) => c - foot[i]!);
-      const reach = Math.hypot(...line);
-      // How far the trunk swings away from the straight line between its foot and its top.
-      const swings = points.map((p) => {
-        const out = p.map((c, i) => c - foot[i]!);
-        const along = out.reduce((sum, c, i) => sum + c * line[i]!, 0) / reach;
-        return Math.sqrt(Math.max(0, Math.hypot(...out) ** 2 - along ** 2)) / reach;
-      });
-      expect(Math.max(...swings), `Seed ${seed}`).toBeGreaterThan(0.1);
-      const lean = (Math.acos(line[1]! / reach) * 180) / Math.PI;
-      expect(lean, `Seed ${seed}`).toBeLessThan(30);
+      const top = points[points.length - 1]!;
+      // Where the trunk is furthest out from above its foot, and how much of that way it has come back at its top.
+      const [x, , z] = points.reduce((a, b) => (Math.hypot(b[0], b[2]) > Math.hypot(a[0], a[2]) ? b : a));
+      const out = Math.hypot(x, z);
+      expect(out / top[1], `Seed ${seed}`).toBeGreaterThan(0.4);
+      const back = 1 - (top[0] * x + top[2] * z) / out ** 2;
+      expect(back, `Seed ${seed}`).toBeGreaterThan(0.35);
+      expect(back, `Seed ${seed}`).toBeLessThan(0.65);
     }
   });
 
