@@ -93,6 +93,7 @@ export function livePlantHighlight(
     if (renderId === refreshed) return;
     refreshed = renderId;
     let n = 0;
+    const values = ids.array!; // typed as nullable since three r188; an array node always has it
     for (const entry of highlighted) {
       const id = idOfHighlighted(entry);
       if (id === undefined) continue;
@@ -101,9 +102,9 @@ export function livePlantHighlight(
         warned = true;
         break;
       }
-      ids.array[n++] = id;
+      values[n++] = id;
     }
-    ids.array.fill(0, n);
+    values.fill(0, n);
     count.value = n;
   };
   count.onRenderUpdate((frame) => {

@@ -33,6 +33,11 @@ export const MAX_LEVEL_PARTS = 8;
 const ARGS_STRIDE = 5;
 /** vec4s per tree in the GPU tree data: rotation, state (as the instance data), position. */
 const TREE_VEC4S = 3;
+/**
+ * `storage()` with the element count, which three r187 needs. r188 takes the count from the buffer and dropped the
+ * parameter (a third argument is ignored), so this keeps one call that type-checks with both.
+ */
+const storageBuffer: <const T extends 'vec4' | 'uint' | 'float'>(value: StorageBufferAttribute, type: T, count: number) => StorageBufferNode<T> = storage;
 
 /** The live values every Variant's level selection reads (one set per Forest). */
 export interface DetailLevelUniforms {
@@ -140,9 +145,9 @@ export class VariantLevels {
     this.treeData = new StorageBufferAttribute(new Float32Array(capacity * TREE_VEC4S * 4), 4);
     this.lists = new StorageBufferAttribute(new Uint32Array(LEVEL_COUNT * capacity), 1);
     this.dithers = new StorageBufferAttribute(new Float32Array(LEVEL_COUNT * capacity), 1);
-    this.treeNode = storage(this.treeData, 'vec4', capacity * TREE_VEC4S).toReadOnly();
-    this.listNode = storage(this.lists, 'uint', LEVEL_COUNT * capacity).toReadOnly();
-    this.ditherNode = storage(this.dithers, 'float', LEVEL_COUNT * capacity).toReadOnly();
+    this.treeNode = storageBuffer(this.treeData, 'vec4', capacity * TREE_VEC4S).toReadOnly();
+    this.listNode = storageBuffer(this.lists, 'uint', LEVEL_COUNT * capacity).toReadOnly();
+    this.ditherNode = storageBuffer(this.dithers, 'float', LEVEL_COUNT * capacity).toReadOnly();
 
     // The entry of the level list this instance draws: the level's base (per mesh) + instanceIndex.
     // A flat varying, so the fragment stage reads the same entry.
@@ -334,11 +339,11 @@ export class VariantLevels {
     const capacity = this.capacityValue;
     const { light, impostor, fade, camera, forest, farthest, cull, cullMargin, planes } = this.uniforms;
     const { center, radius } = this.bounds;
-    const counters = storage(this.counters, 'uint', LEVEL_COUNT).toAtomic();
-    const trees = storage(this.treeData, 'vec4', capacity * TREE_VEC4S).toReadOnly();
-    const lists = storage(this.lists, 'uint', LEVEL_COUNT * capacity);
-    const dithers = storage(this.dithers, 'float', LEVEL_COUNT * capacity);
-    const args = storage(this.args, 'uint', LEVEL_COUNT * MAX_LEVEL_PARTS * ARGS_STRIDE);
+    const counters = storageBuffer(this.counters, 'uint', LEVEL_COUNT).toAtomic();
+    const trees = storageBuffer(this.treeData, 'vec4', capacity * TREE_VEC4S).toReadOnly();
+    const lists = storageBuffer(this.lists, 'uint', LEVEL_COUNT * capacity);
+    const dithers = storageBuffer(this.dithers, 'float', LEVEL_COUNT * capacity);
+    const args = storageBuffer(this.args, 'uint', LEVEL_COUNT * MAX_LEVEL_PARTS * ARGS_STRIDE);
     const count = this.countNode;
 
     const reset = Fn(() => {
