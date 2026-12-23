@@ -7,70 +7,119 @@
   "description": "The giant baobab of Madagascar, with a smooth, column-like trunk crowned by a flat tuft of branches. It stores water in its swollen trunk to survive the dry season.",
   "form": "broadleaf",
   "trunk": {
-    "length": 9.5,
-    "radius": 1.05,
-    "taper": 0.68,
-    "lengthVariation": 0.12,
-    "bend": 0.03,
-    "flare": 0.45,
-    "twist": 0.22,
+    "length": 11.9,
+    "radius": 1.25,
+    "taper": 0.8,
+    "lengthVariation": 0.08,
+    "bend": 0.008,
+    "flare": 0.25,
+    "twist": 0.1,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.2,
+      "angleVariation": 0.03,
       "spiral": 137.5,
-      "lengthVariation": 0.25,
-      "taper": 0.35,
-      "bend": 0.3,
-      "gravity": 0.4,
+      "lengthVariation": 0.12,
+      "taper": 0.5,
+      "bend": 0.12,
+      "gravity": 0.08,
       "angleProfile": [
         {
-          "t": 0.9,
+          "t": 0.95,
+          "value": 1.02
+        },
+        {
+          "t": 1,
+          "value": 0.94
+        }
+      ],
+      "count": 9,
+      "start": 0.95,
+      "end": 1,
+      "angle": 67,
+      "length": 0.5,
+      "radius": 0.48,
+      "twist": 0.25,
+      "twists": 2,
+      "lengthProfile": [
+        {
+          "t": 0.95,
           "value": 1.1
         },
         {
-          "t": 1.0,
-          "value": 0.7
+          "t": 0.99,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.22
         }
-      ],
-      "count": 8,
-      "start": 0.9,
-      "end": 1,
-      "angle": 68,
-      "length": 0.34,
-      "radius": 0.42,
-      "twist": 0.32,
-      "twists": 2
+      ]
     },
     {
-      "angleVariation": 0.2,
+      "angleVariation": 0.12,
       "spiral": 137.5,
-      "lengthVariation": 0.2,
-      "taper": 0.4,
-      "bend": 0.3,
-      "gravity": 0.35,
-      "count": 3,
+      "lengthVariation": 0.15,
+      "taper": 0.45,
+      "bend": 0.18,
+      "gravity": 0.5,
+      "count": 4,
       "start": 0.45,
-      "end": 1,
-      "angle": 42,
-      "length": 0.45,
-      "radius": 0.45,
+      "end": 0.95,
+      "angle": 33,
+      "length": 0.6,
+      "radius": 0.55,
       "twist": 0.2,
       "twists": 2
     }
   ],
+  "crownOutline": {
+    "height": 14.7,
+    "radius": 7.7,
+    "profile": [
+      {
+        "t": 0.78,
+        "value": 0
+      },
+      {
+        "t": 0.8,
+        "value": 0.6
+      },
+      {
+        "t": 0.83,
+        "value": 0.95
+      },
+      {
+        "t": 0.87,
+        "value": 1
+      },
+      {
+        "t": 0.92,
+        "value": 0.86
+      },
+      {
+        "t": 0.96,
+        "value": 0.6
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "palmate",
-    "density": 0.3,
-    "size": 0.9,
+    "density": 0.6,
+    "size": 0.65,
     "sizeVariation": 0.25,
-    "start": 0.55,
+    "start": 0.5,
     "angle": 45
   },
   "bark": {
     "type": "smooth",
-    "color": "#b08670"
+    "color": "#d08c67"
   },
   "flowers": {
     "type": "cup",
@@ -86,12 +135,12 @@
     "hang": 1
   },
   "roots": {
-    "count": 5,
-    "length": 0.18,
+    "count": 4,
+    "length": 0.15,
     "lengthVariation": 0.3,
-    "radius": 0.32,
-    "angle": 13,
-    "bend": 0.3
+    "radius": 0.25,
+    "angle": 16,
+    "bend": 0.25
   },
   "season": {
     "leafColor": [
@@ -101,11 +150,11 @@
       },
       {
         "t": 0.15,
-        "value": "#5e8a36"
+        "value": "#738349"
       },
       {
         "t": 0.6,
-        "value": "#5e8a36"
+        "value": "#738349"
       },
       {
         "t": 0.7,
