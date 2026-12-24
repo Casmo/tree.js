@@ -16,11 +16,21 @@
 - **`surfaceNormal`** in Shader Hooks: which way a leaf or puff itself faces, without Crown Normals. Snow Cover, Wetness and
   the whimsical rim light read it, so they still follow each leaf.
 - **Crown Outline** (`tree.crownOutline`, a Species' `crownOutline`): one shape the whole crown grows out to (ADR 0043).
+- **28 Trees rebuilt from reference photos**: every Tree Species but the Walnut, which came first, has a new shape, bark and leaves, so it
+  is recognisable from a distance. The same Seed grows a different tree than before, and some sizes changed (the Ash is now about 17 m).
+- **Sweep** (`sweep` and `sweeps` on `tree.trunk` and on a branch level, also in a Species): long, smooth curves, as on a bonsai,
+  drawn in every Style (ADR 0045). Off by default: no existing tree changes.
 - **Walnut** is redesigned from a photo with it: a broad dome on a short, thick trunk, with a low skirt, about 9.5 m tall
   instead of 7 m. A given Seed grows a different walnut than in 1.x.
+- Fix: at the Light Detail Level, a Tree with a Crown Outline (the Walnut) keeps its branches where the Full tree has them.
+  They came out up to 1.4 m off, so trees changed shape where the levels switch.
 - **Leaf Palettes on seven Trees**: Maple, Beech, Oak, Red Oak, White Oak, Cherry and Pear come in four sets of leaf colours, one
   per Seed, so a Forest of one Species turns gold, orange and red at once, and about one Beech in four is a copper beech.
   Shapes don't change. `season.leafPalettes` in the Species data; remove it to draw every tree in `season.leafColor`.
+- Fix: Flowers of type `blossom` are whole from below. Half of the triangles under their petals were turned inside out, so they looked
+  like dark stars. No extra triangles.
+- **Drooping twigs** in Low-poly, Stylized and Painterly slant instead of folding down (ADR 0044): they are drawn as one straight
+  piece, which now gets half the Species' downward gravity. Birch and Elm change most; the others with drooping twigs a little.
 - The Tree Site shows 2.x; the 1.x site moves to `/v1/`.
 - Eight new Shrubs: Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood.
 

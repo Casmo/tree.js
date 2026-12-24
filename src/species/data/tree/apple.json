@@ -7,48 +7,56 @@
   "description": "The familiar orchard tree, with a rounded, spreading crown and white-pink blossom in spring. Its apples ripen from green to red by autumn.",
   "form": "broadleaf",
   "trunk": {
-    "length": 2,
-    "radius": 0.26,
-    "taper": 0.45,
-    "lengthVariation": 0.12,
-    "bend": 0.28,
-    "flare": 0.4,
+    "length": 3.5,
+    "radius": 0.17,
+    "taper": 0.4,
+    "lengthVariation": 0.1,
+    "bend": 0.12,
+    "flare": 0.35,
     "twist": 0.3,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.25,
+      "angleVariation": 0.2,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.25,
-      "gravity": 0.2,
+      "bend": 0.2,
+      "gravity": 0.1,
       "lengthProfile": [
         {
-          "t": 0.55,
-          "value": 1.0
+          "t": 0.58,
+          "value": 1
         },
         {
-          "t": 1.0,
-          "value": 0.7
+          "t": 0.8,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.75
         }
       ],
       "angleProfile": [
         {
-          "t": 0.55,
-          "value": 1.1
+          "t": 0.58,
+          "value": 0.98
         },
         {
-          "t": 1.0,
-          "value": 0.65
+          "t": 0.75,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.55
         }
       ],
-      "count": 5,
-      "start": 0.55,
-      "end": 0.98,
-      "angle": 62,
-      "length": 1.45,
+      "count": 9,
+      "start": 0.58,
+      "end": 0.97,
+      "angle": 52,
+      "length": 0.62,
       "radius": 0.62,
       "twist": 0.4,
       "twists": 2
@@ -59,12 +67,12 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.25,
-      "gravity": 0.2,
+      "gravity": 0.05,
       "count": 3,
-      "start": 0.3,
+      "start": 0.4,
       "end": 1,
-      "angle": 48,
-      "length": 0.55,
+      "angle": 40,
+      "length": 0.5,
       "radius": 0.6,
       "twist": 0.25,
       "twists": 2
@@ -75,26 +83,65 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.2,
-      "gravity": 0.1,
-      "count": 3,
-      "start": 0.35,
+      "gravity": 0,
+      "count": 2,
+      "start": 0.4,
       "end": 1,
       "angle": 45,
-      "length": 0.5,
+      "length": 0.55,
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 6,
+    "radius": 2.2,
+    "profile": [
+      {
+        "t": 0.24,
+        "value": 0
+      },
+      {
+        "t": 0.3,
+        "value": 0.65
+      },
+      {
+        "t": 0.38,
+        "value": 0.95
+      },
+      {
+        "t": 0.5,
+        "value": 1
+      },
+      {
+        "t": 0.72,
+        "value": 0.97
+      },
+      {
+        "t": 0.84,
+        "value": 0.85
+      },
+      {
+        "t": 0.93,
+        "value": 0.6
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.45,
-    "size": 0.45,
+    "density": 0.32,
+    "size": 0.25,
     "sizeVariation": 0.25,
-    "start": 0.05,
-    "angle": 50
+    "start": 0.6,
+    "angle": 36
   },
   "bark": {
     "type": "furrowed",
-    "color": "#8c8070"
+    "color": "#7d6b5a"
   },
   "flowers": {
     "type": "blossom",
@@ -104,10 +151,10 @@
   },
   "fruit": {
     "type": "round",
-    "count": 0.45,
-    "size": 0.34,
+    "count": 1,
+    "size": 0.3,
     "sizeVariation": 0.15,
-    "hang": 0.95
+    "hang": 0.35
   },
   "roots": {
     "count": 5,
@@ -125,11 +172,11 @@
       },
       {
         "t": 0.2,
-        "value": "#3d6a2c"
+        "value": "#47702a"
       },
       {
         "t": 0.5800000000000001,
-        "value": "#3d6a2c"
+        "value": "#47702a"
       },
       {
         "t": 0.64,
@@ -218,12 +265,16 @@
         "value": "#8db33a"
       },
       {
-        "t": 0.42,
+        "t": 0.4,
         "value": "#a7a83a"
       },
       {
+        "t": 0.5,
+        "value": "#c4281e"
+      },
+      {
         "t": 0.55,
-        "value": "#c22f22"
+        "value": "#c4281e"
       }
     ]
   },

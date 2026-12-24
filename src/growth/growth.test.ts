@@ -235,15 +235,16 @@ describe('the leaf model: leaves ride on their growing twig from Leaf Start', ()
     // sized a tree by its height with them. Painterly now draws at real size (ADR 0028); at Target Height [2, 4]
     // (the old Painterly mapping) it grows the same wood as before. The realistic ones were re-recorded when the
     // Species got their natural curves (a gentle Snake Twist), which Realistic draws and Painterly does not.
+    // The four of the oak were re-recorded when it was rebuilt from photos (#260).
     const golden: [string, TreeDefinition, (d: TreeDefinition, seed: number) => PlantData<TreeSkeleton>, string][] = [
-      ['oak', realistic.apply(oak), generatePlant, 'bfc6d934'],
-      ['oak light', realistic.apply(oak), generateLightPlant, 'e0bdba5c'],
-      ['spruce', realistic.apply(spruce), generatePlant, 'ac6d4f72'],
-      ['spruce light', realistic.apply(spruce), generateLightPlant, '29cae2f4'],
-      ['birch', realistic.apply(birch), generatePlant, 'a13fce92'],
-      ['birch light', realistic.apply(birch), generateLightPlant, '901e84c6'],
-      ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, 'c11e355f'],
-      ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '1a9c9edb'],
+      ['oak', realistic.apply(oak), generatePlant, '945e5ad5'],
+      ['oak light', realistic.apply(oak), generateLightPlant, '91c42351'],
+      ['spruce', realistic.apply(spruce), generatePlant, 'd9a50ec2'],
+      ['spruce light', realistic.apply(spruce), generateLightPlant, '2057b103'],
+      ['birch', realistic.apply(birch), generatePlant, 'f1fdd8dc'],
+      ['birch light', realistic.apply(birch), generateLightPlant, '88d34e6e'],
+      ['painterly oak', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generatePlant, '6881da72'],
+      ['painterly oak light', painterly.apply(oak, undefined, { targetHeight: [2, 4] }), generateLightPlant, '5b5d9f20'],
     ];
     for (const [name, definition, generate, hash] of golden) {
       // Without Tip Branches (ADR 0019), which came later and add wood.

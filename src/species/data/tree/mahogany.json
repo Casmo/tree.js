@@ -4,52 +4,64 @@
   "speciesVersion": 1,
   "name": "Mahogany",
   "scientificName": "Swietenia macrophylla",
-  "description": "A tropical hardwood of Central and South America with a tall, straight trunk and a broad crown of compound leaves. Its woody, pear-shaped seed capsules split open to release winged seeds.",
+  "description": "A tropical hardwood of Central and South America with a broad, domed crown of compound leaves on a trunk that divides into rising limbs. Its woody, pear-shaped seed capsules split open to release winged seeds.",
   "form": "broadleaf",
   "trunk": {
-    "length": 8,
-    "radius": 0.46,
-    "taper": 0.34,
+    "length": 6.5,
+    "radius": 0.37,
+    "taper": 0.45,
     "lengthVariation": 0.1,
-    "bend": 0.06,
-    "flare": 0.8,
+    "bend": 0.08,
+    "flare": 0.65,
     "twist": 0.22,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.1,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.12,
       "taper": 0.42,
-      "bend": 0.1,
-      "gravity": 0.12,
+      "bend": 0.14,
+      "gravity": 0,
       "lengthProfile": [
         {
-          "t": 0.66,
-          "value": 1.0
+          "t": 0.52,
+          "value": 1
         },
         {
-          "t": 1.0,
-          "value": 0.55
+          "t": 0.8,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.8
         }
       ],
       "angleProfile": [
         {
-          "t": 0.66,
-          "value": 1.05
+          "t": 0.52,
+          "value": 0.81
         },
         {
-          "t": 1.0,
-          "value": 0.6
+          "t": 0.72,
+          "value": 0.87
+        },
+        {
+          "t": 0.85,
+          "value": 0.82
+        },
+        {
+          "t": 1,
+          "value": 0.3
         }
       ],
-      "count": 6,
-      "start": 0.66,
-      "end": 0.97,
-      "angle": 62,
-      "length": 0.5,
-      "radius": 0.62,
+      "count": 11,
+      "start": 0.52,
+      "end": 1,
+      "angle": 60,
+      "length": 0.8,
+      "radius": 0.64,
       "twist": 0.32,
       "twists": 2
     },
@@ -59,12 +71,12 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.12,
-      "gravity": 0.18,
-      "count": 3,
-      "start": 0.3,
+      "gravity": 0.17,
+      "count": 2,
+      "start": 0.42,
       "end": 1,
-      "angle": 48,
-      "length": 0.55,
+      "angle": 44,
+      "length": 0.5,
       "radius": 0.6,
       "twist": 0.2,
       "twists": 2
@@ -75,37 +87,37 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.1,
-      "gravity": 0.15,
+      "gravity": 0.08,
       "count": 2,
-      "start": 0.4,
+      "start": 0.35,
       "end": 1,
-      "angle": 40,
-      "length": 0.5,
+      "angle": 42,
+      "length": 0.55,
       "radius": 0.6
     }
   ],
   "foliage": {
     "type": "compound",
-    "density": 0.5,
-    "size": 0.7,
-    "sizeVariation": 0.2,
-    "start": 0.15,
-    "angle": 50
+    "density": 0.55,
+    "size": 0.65,
+    "sizeVariation": 0.25,
+    "start": 0.2,
+    "angle": 42
   },
   "bark": {
-    "type": "plated",
-    "color": "#9a7462"
+    "type": "furrowed",
+    "color": "#aca085"
   },
   "fruit": {
     "type": "pear",
-    "count": 0.3,
+    "count": 0.2,
     "size": 0.18,
     "sizeVariation": 0.15,
     "hang": 0
   },
   "roots": {
     "count": 7,
-    "length": 0.3,
+    "length": 0.24,
     "lengthVariation": 0.3,
     "radius": 0.4,
     "angle": 10,
@@ -119,15 +131,15 @@
       },
       {
         "t": 0.12,
-        "value": "#2f5a26"
+        "value": "#4c6628"
       },
       {
         "t": 0.8,
-        "value": "#2f5a26"
+        "value": "#4c6628"
       },
       {
         "t": 0.88,
-        "value": "#5a6a2a"
+        "value": "#6c7430"
       },
       {
         "t": 1,
@@ -195,5 +207,48 @@
     "color": 0.1,
     "growth": 0.1,
     "season": 0.05
+  },
+  "crownOutline": {
+    "height": 11.7,
+    "radius": 7.5,
+    "profile": [
+      {
+        "t": 0.28,
+        "value": 0
+      },
+      {
+        "t": 0.34,
+        "value": 0.5
+      },
+      {
+        "t": 0.41,
+        "value": 0.86
+      },
+      {
+        "t": 0.49,
+        "value": 1
+      },
+      {
+        "t": 0.6,
+        "value": 1
+      },
+      {
+        "t": 0.71,
+        "value": 0.9
+      },
+      {
+        "t": 0.82,
+        "value": 0.7
+      },
+      {
+        "t": 0.93,
+        "value": 0.42
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
   }
 }

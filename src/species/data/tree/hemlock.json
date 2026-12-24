@@ -7,63 +7,83 @@
   "description": "A shade-loving evergreen conifer with short, flat needles and a gracefully nodding leader. Tiny cones hang from the tips of its drooping branches.",
   "form": "conifer",
   "trunk": {
-    "length": 8,
-    "radius": 0.26,
-    "taper": 0.12,
+    "length": 7.8,
+    "radius": 0.17,
+    "taper": 0.1,
     "lengthVariation": 0.12,
-    "bend": 0.05,
-    "gravity": -0.45,
+    "bend": 0.02,
+    "gravity": -0.12,
     "flare": 0.15,
-    "twist": 0.22,
+    "twist": 0.14,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.1,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.3,
-      "bend": 0.1,
-      "gravity": -0.18,
+      "bend": 0.05,
+      "gravity": -0.45,
       "lengthProfile": [
         {
-          "t": 0.08,
-          "value": 0.9
+          "t": 0.055,
+          "value": 0.75
         },
         {
-          "t": 0.25,
-          "value": 1.0
+          "t": 0.16,
+          "value": 1.08
         },
         {
-          "t": 0.93,
-          "value": 0.15
+          "t": 0.4,
+          "value": 0.95
         },
         {
-          "t": 1.0,
-          "value": 0.1
+          "t": 0.7,
+          "value": 0.54
+        },
+        {
+          "t": 0.9,
+          "value": 0.2
+        },
+        {
+          "t": 0.98,
+          "value": 0.12
+        },
+        {
+          "t": 1,
+          "value": 0.6
         }
       ],
       "angleProfile": [
         {
-          "t": 0.08,
-          "value": 1.05
+          "t": 0.055,
+          "value": 0.62
         },
         {
-          "t": 0.7,
-          "value": 0.95
+          "t": 0.2,
+          "value": 0.9
         },
         {
-          "t": 1.0,
-          "value": 0.65
+          "t": 0.6,
+          "value": 0.85
+        },
+        {
+          "t": 0.97,
+          "value": 0.5
+        },
+        {
+          "t": 1,
+          "value": 0.3
         }
       ],
-      "count": 20,
-      "start": 0.08,
-      "end": 0.93,
-      "angle": 86,
-      "length": 0.38,
-      "radius": 0.28,
-      "twist": 0.32,
+      "count": 30,
+      "start": 0.055,
+      "end": 0.98,
+      "angle": 72,
+      "length": 0.125,
+      "radius": 0.31,
+      "twist": 0.24,
       "twists": 2
     },
     {
@@ -72,21 +92,35 @@
       "lengthVariation": 0.15,
       "taper": 0.3,
       "bend": 0.12,
-      "gravity": -0.4,
-      "count": 3,
-      "start": 0.25,
-      "end": 1,
-      "angle": 55,
-      "length": 0.45,
+      "gravity": -0.6,
+      "count": 2,
+      "start": 0.15,
+      "end": 0.7,
+      "angle": 42,
+      "length": 0.6,
       "radius": 0.5,
       "twist": 0.2,
-      "twists": 2
+      "twists": 2,
+      "lengthProfile": [
+        {
+          "t": 0.12,
+          "value": 1.1
+        },
+        {
+          "t": 0.82,
+          "value": 0.7
+        },
+        {
+          "t": 1,
+          "value": 0.8
+        }
+      ]
     }
   ],
   "foliage": {
     "type": "needle",
     "density": 0.18,
-    "size": 0.9,
+    "size": 0.51,
     "sizeVariation": 0.2,
     "start": 0,
     "angle": 30
@@ -114,27 +148,27 @@
     "leafColor": [
       {
         "t": 0,
-        "value": "#6b9a4a"
+        "value": "#7fab46"
       },
       {
         "t": 0.25,
-        "value": "#55863e"
+        "value": "#5f8c36"
       },
       {
         "t": 0.55,
-        "value": "#55863e"
+        "value": "#5f8c36"
       },
       {
         "t": 0.75,
-        "value": "#3a6334"
+        "value": "#446c31"
       },
       {
         "t": 0.92,
-        "value": "#3a6334"
+        "value": "#446c31"
       },
       {
         "t": 1,
-        "value": "#6b9a4a"
+        "value": "#7fab46"
       }
     ],
     "leafCoverage": [

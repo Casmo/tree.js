@@ -209,7 +209,7 @@ How far a Climber's clinging leaves tilt up and away from the Host instead of ly
 _Avoid_: Leaf tilt, leaf angle
 
 **Stem**:
-One of the trunks a tree grows from the ground; most trees have a single Stem, a juniper or an olive may have several. A Shrub grows many thin Stems from a clump, with no Root Flare or Roots.
+One of the trunks a tree grows from the ground; most trees have a single Stem, a cedar or an olive may have several. A Shrub grows many thin Stems from a clump, with no Root Flare or Roots.
 _Avoid_: Trunk copy, multi-trunk, cane
 
 **Root Flare**:
@@ -263,6 +263,10 @@ _Avoid_: Curve (that is a Crown Shape curve), bend (that is Bend)
 **Follow Twist**:
 A branch level setting by which Corkscrew branches on a Corkscrew parent take the parent's Spin, pick up its spiral where they attach and bend their Twist Curve the same way, so the tree swirls as one.
 _Avoid_: Inherit twist, chain twist
+
+**Sweep**:
+The long, smooth curves a trunk or branch makes as part of a Tree's shape, as on a bonsai: a set number of them (its Sweeps, one unless set), each to about the other side, and then about halfway back. Unlike a Species' own Twist, every Style draws it.
+_Avoid_: Curve (that is a Crown Shape curve), Snake (that is a Twist Style), arc, bow, S-bend
 
 **Growth**:
 How far a tree has grown, a value from 0 (sapling) to 1 (fully grown) that the app may change at any moment to animate it.

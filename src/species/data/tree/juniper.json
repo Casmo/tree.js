@@ -4,120 +4,129 @@
   "speciesVersion": 1,
   "name": "Juniper",
   "scientificName": "Juniperus communis",
-  "description": "A low, often multi-stemmed evergreen with scale-like and prickly foliage. Its blue-black berry-like cones are used to flavour gin.",
+  "description": "A low, slow-growing evergreen with scale-like and prickly foliage. On windy rocks it grows a gnarled, winding trunk under a flat crown. Its blue-black berry-like cones are used to flavour gin.",
   "form": "conifer",
   "trunk": {
-    "length": 3.4,
-    "radius": 0.15,
-    "taper": 0.4,
-    "lengthVariation": 0.15,
-    "bend": 0.25,
-    "stems": 3,
-    "spread": 22,
-    "flare": 0.15,
-    "twist": 0.55,
-    "twists": 3
+    "length": 4.473,
+    "radius": 0.3253,
+    "taper": 0.35,
+    "lengthVariation": 0.02,
+    "bend": 0,
+    "spread": 0,
+    "gravity": 0,
+    "flare": 0.25,
+    "twist": 0.51,
+    "twists": 2,
+    "sweep": 1
   },
   "branches": [
     {
-      "angleVariation": 0.2,
-      "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.4,
-      "bend": 0.2,
-      "gravity": 0.05,
-      "lengthProfile": [
-        {
-          "t": 0.2,
-          "value": 1.0
-        },
-        {
-          "t": 0.7,
-          "value": 0.85
-        },
-        {
-          "t": 1.0,
-          "value": 0.45
-        }
-      ],
-      "count": 6,
-      "start": 0.2,
-      "end": 0.95,
-      "angle": 48,
-      "length": 0.45,
-      "radius": 0.5,
-      "twist": 0.45,
-      "twists": 2
+      "angleVariation": 0.05,
+      "spiral": 117.527,
+      "lengthVariation": 0,
+      "taper": 0.45,
+      "bend": 0.03,
+      "gravity": 0.348,
+      "count": 3,
+      "start": 0.821,
+      "end": 1,
+      "angle": 84.165,
+      "length": 0.745,
+      "radius": 0.6,
+      "sweep": 1,
+      "sweeps": 3
     },
     {
-      "angleVariation": 0.15,
-      "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.4,
-      "bend": 0.15,
-      "gravity": 0.1,
+      "angleVariation": 0.1,
+      "spiral": 152.217,
+      "lengthVariation": 0.1,
+      "taper": 0.6,
+      "bend": 0.06,
+      "gravity": 1,
       "count": 3,
-      "start": 0.25,
+      "start": 0.735,
       "end": 1,
-      "angle": 45,
-      "length": 0.5,
-      "radius": 0.5,
-      "twist": 0.3,
-      "twists": 2
+      "angle": 33.842,
+      "length": 0.082,
+      "radius": 0.55
+    },
+    {
+      "angleVariation": 0.1,
+      "spiral": 73.401,
+      "lengthVariation": 0.1,
+      "taper": 0.4,
+      "bend": 0.05,
+      "gravity": 0,
+      "lengthProfile": [
+        {
+          "t": 0.9,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.3
+        }
+      ],
+      "count": 5,
+      "start": 0.5,
+      "end": 1,
+      "angle": 90,
+      "length": 2.257,
+      "radius": 0.6
     }
   ],
   "foliage": {
     "type": "scale",
-    "density": 0.18,
-    "size": 0.7,
+    "density": 0.19,
+    "size": 0.3253,
     "sizeVariation": 0.25,
-    "start": 0.1,
-    "angle": 45
+    "start": 0.25,
+    "angle": 30
   },
   "bark": {
-    "type": "fibrous",
-    "color": "#9a8a7a"
+    "type": "furrowed",
+    "color": "#a8957a"
   },
   "fruit": {
     "type": "berry",
     "count": 0.35,
-    "size": 0.1,
+    "size": 0.1017,
     "sizeVariation": 0.2,
     "hang": 0.3
   },
   "roots": {
-    "count": 3,
-    "length": 0.1,
+    "count": 4,
+    "length": 0.13,
     "lengthVariation": 0.3,
-    "radius": 0.22,
-    "angle": 20,
-    "bend": 0.25
+    "radius": 0.26,
+    "angle": 18,
+    "bend": 0.3
   },
   "season": {
     "leafColor": [
       {
         "t": 0,
-        "value": "#6a8f62"
+        "value": "#6d8449"
       },
       {
         "t": 0.25,
-        "value": "#4f7558"
+        "value": "#526538"
       },
       {
         "t": 0.55,
-        "value": "#4f7558"
+        "value": "#526538"
       },
       {
         "t": 0.75,
-        "value": "#4a654e"
+        "value": "#495833"
       },
       {
         "t": 0.92,
-        "value": "#4a654e"
+        "value": "#495833"
       },
       {
         "t": 1,
-        "value": "#6a8f62"
+        "value": "#6d8449"
       }
     ],
     "leafCoverage": [

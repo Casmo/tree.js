@@ -15,6 +15,7 @@ import { mergeBuffers, sweepBranch } from './mesh';
 import { bakeOcclusion } from './occlusion';
 import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
+import { flareClearance, sweptSections } from './sweep';
 import { FLARE_SECTIONS } from './trunk';
 import { twistedSections } from './twist';
 import type { GrowthWindow, LeafGrowth, SkeletonBranch, SkeletonLeaf, PlantData, SkeletonOf } from './types';
@@ -81,9 +82,9 @@ export function lightDefinition<D extends BranchingDefinition>(definition: D, ov
   return extendDefinition(derived, override) as D;
 }
 
-/** The Stems and branches of a Tree or a Shrub, before Sculpts. */
-function growBranches(definition: BranchingDefinition, random: Random): SkeletonBranch[] {
-  return definition.habit === 'tree' ? growStemsAndBranches(definition, random) : growShrubBranches(definition, random);
+/** The Stems and branches of a Tree or a Shrub, before Sculpts, fitted to a Crown Outline as those of `full` are. */
+function growBranches(definition: BranchingDefinition, random: Random, full = definition): SkeletonBranch[] {
+  return definition.habit === 'tree' ? growStemsAndBranches(definition, random, stemsOf(full).branches) : growShrubBranches(definition, random);
 }
 
 /** `definition` with `stems` merged into its Stems (a Tree's trunk) and `branches` as its branch levels. */
@@ -158,7 +159,7 @@ export function generateLightPlant<D extends BranchingDefinition>(definition: D,
   // The Light skeleton: the Light shape grown on the Full sections.
   const shape = withSections(light, definition);
   const sculpts = sculptsFor(shape, seed);
-  const branches = sculptBranches(growBranches(shape, random), sculpts);
+  const branches = sculptBranches(growBranches(shape, random, definition), sculpts);
   const leaves = sculptLeaves(placeLeaves(light, branches, lightLevels, random.fork('leaves')), sculpts, seed).filter((leaf) => leafy.has(leaf.branch));
   const roots =
     light.habit === 'tree'
@@ -182,10 +183,13 @@ export function generateLightPlant<D extends BranchingDefinition>(definition: D,
   const sway = new Map([...branchSway(branches, lightLevels, shrub), ...branchSway(fullBranches, fullLevels, shrub)]);
 
   const partOf = (level: number) => (level === 0 ? lightShape.stems : lightShape.branches[level - 1]!);
-  // A twisted Stem or branch keeps the Sections its Twist needs (ADR 0015), or coarsening would straighten it again.
-  const sectionsOf = (level: number) => twistedSections(partOf(level).sections, partOf(level));
+  // A swept or twisted Stem or branch keeps the Sections its curves need (ADR 0045, 0015), or coarsening would straighten it again.
+  const sectionsOf = (level: number) => {
+    const part = partOf(level);
+    return twistedSections('fan' in part ? part.sections : sweptSections(part.sections, part, level === 0 ? 'stem' : 'branch'), part);
+  };
   // A Shrub's Stems sink into the ground like a trunk but have no Root Flare.
-  const stemSweep = light.habit === 'tree' ? { flare: light.tree.trunk.flare ?? 0, sections: light.tree.trunk.flareSections ?? FLARE_SECTIONS } : { flare: 0, sections: 0 };
+  const stemSweep = light.habit === 'tree' ? { flare: light.tree.trunk.flare ?? 0, sections: light.tree.trunk.flareSections ?? FLARE_SECTIONS, ...flareClearance(light.tree.trunk) } : { flare: 0, sections: 0 };
   const woodSeason = woodSeasonAttribute(seed, definition.variation);
   const wood = mergeBuffers([
     ...branches.map((b, i) =>

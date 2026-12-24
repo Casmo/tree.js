@@ -8,8 +8,8 @@
   "form": "broadleaf",
   "trunk": {
     "length": 8,
-    "radius": 0.2,
-    "taper": 0.3,
+    "radius": 0.18,
+    "taper": 0.25,
     "lengthVariation": 0.12,
     "bend": 0.1,
     "flare": 0.15,
@@ -22,37 +22,45 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.4,
-      "bend": 0.12,
-      "gravity": -0.1,
+      "bend": 0.16,
+      "gravity": 0.04,
       "lengthProfile": [
         {
-          "t": 0.4,
-          "value": 1.0
+          "t": 0.35,
+          "value": 0.95
         },
         {
-          "t": 0.7,
-          "value": 0.9
+          "t": 0.55,
+          "value": 1
         },
         {
-          "t": 1.0,
-          "value": 0.35
+          "t": 0.75,
+          "value": 0.7
+        },
+        {
+          "t": 1,
+          "value": 0.25
         }
       ],
       "angleProfile": [
         {
-          "t": 0.4,
-          "value": 1.4
+          "t": 0.35,
+          "value": 1.15
         },
         {
-          "t": 1.0,
-          "value": 0.6
+          "t": 0.7,
+          "value": 0.95
+        },
+        {
+          "t": 1,
+          "value": 0.7
         }
       ],
-      "count": 12,
-      "start": 0.4,
-      "end": 0.98,
-      "angle": 38,
-      "length": 0.32,
+      "count": 14,
+      "start": 0.35,
+      "end": 0.97,
+      "angle": 46,
+      "length": 0.42,
       "radius": 0.5,
       "twist": 0.32,
       "twists": 2
@@ -64,27 +72,66 @@
       "taper": 0.4,
       "bend": 0.1,
       "gravity": -1,
-      "count": 4,
-      "start": 0.3,
+      "count": 5,
+      "start": 0.38,
       "end": 1,
-      "angle": 30,
-      "length": 0.8,
+      "angle": 45,
+      "length": 0.65,
       "radius": 0.6,
       "twist": 0.2,
       "twists": 2
     }
   ],
+  "crownOutline": {
+    "height": 10.4,
+    "radius": 3.65,
+    "profile": [
+      {
+        "t": 0.1,
+        "value": 0
+      },
+      {
+        "t": 0.17,
+        "value": 0.6
+      },
+      {
+        "t": 0.3,
+        "value": 0.84
+      },
+      {
+        "t": 0.48,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 0.86
+      },
+      {
+        "t": 0.78,
+        "value": 0.56
+      },
+      {
+        "t": 0.9,
+        "value": 0.32
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.35,
-    "size": 0.45,
-    "sizeVariation": 0.25,
-    "start": 0.1,
-    "angle": 40
+    "density": 0.36,
+    "size": 0.38,
+    "sizeVariation": 0.3,
+    "start": 0.2,
+    "angle": 45
   },
   "bark": {
     "type": "papery",
-    "color": "#efece4"
+    "color": "#fffdf8"
   },
   "roots": {
     "count": 3,
@@ -102,11 +149,11 @@
       },
       {
         "t": 0.2,
-        "value": "#6a9a38"
+        "value": "#76923a"
       },
       {
         "t": 0.52,
-        "value": "#6a9a38"
+        "value": "#76923a"
       },
       {
         "t": 0.6,

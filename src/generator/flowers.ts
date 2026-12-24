@@ -5,7 +5,7 @@ import type { Random } from '../random';
 import { seedRandom } from '../random';
 import { emptyGeometry } from './fruit';
 import { branchFrames, sampleBranch } from './frames';
-import { orient, solidGeometry, type SolidTemplate } from './leaf-shapes';
+import { solidGeometry, type SolidTemplate } from './leaf-shapes';
 import type { GeometryBuffers, GrowthWindow, SkeletonBranch, SkeletonFlower, Vec3 } from './types';
 import { NO_SWAY, type PartSway } from './wind';
 import { add, cross, DEG, dot, length, normalize, perpendicular, scale } from './vec';
@@ -185,7 +185,9 @@ function flowerTemplate(type: FlowerType, coarse = false): SolidTemplate {
 
 /**
  * A solid of revolution around z whose radius dips between `petals`: rings of `sides` vertices, closed by a
- * point at each end. Normals follow the profile (so a flat dish faces along z, not sideways).
+ * point at each end. Normals follow the profile (so a flat dish faces along z, not sideways). The triangles are
+ * wound outward here, not by `orient`: the rim of a flat dish has one normal for both its sides, which says
+ * nothing about which side a triangle is on.
  */
 function petalLathe({ rings, ends, petals, depth, sides, twist = 0 }: FlowerShape): SolidTemplate {
   const positions: Vec3[] = [[0, 0, ends[0]], [0, 0, ends[1]]];
@@ -207,11 +209,11 @@ function petalLathe({ rings, ends, petals, depth, sides, twist = 0 }: FlowerShap
   });
   const at = (ring: number, s: number) => 2 + ring * sides + (s % sides);
   for (let s = 0; s < sides; s++) {
-    triangles.push([0, at(0, s), at(0, s + 1)]);
+    triangles.push([0, at(0, s + 1), at(0, s)]);
     for (let ring = 0; ring < rings.length - 1; ring++) {
-      triangles.push([at(ring, s), at(ring + 1, s), at(ring + 1, s + 1)], [at(ring, s), at(ring + 1, s + 1), at(ring, s + 1)]);
+      triangles.push([at(ring, s), at(ring + 1, s + 1), at(ring + 1, s)], [at(ring, s), at(ring, s + 1), at(ring + 1, s + 1)]);
     }
-    triangles.push([1, at(rings.length - 1, s + 1), at(rings.length - 1, s)]);
+    triangles.push([1, at(rings.length - 1, s), at(rings.length - 1, s + 1)]);
   }
-  return orient({ positions, normals, triangles });
+  return { positions, normals, triangles };
 }

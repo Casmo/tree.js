@@ -157,7 +157,7 @@ const shrub = createPlant(lowPoly.apply(boxwood), { seed: 1 });
 
 ## Cedar
 
-`cedar` · conifer · scale leaves · fibrous bark · Fruit: cone · 2 Stems · [cedar.json](../../src/species/data/tree/cedar.json)
+`cedar` · conifer · scale leaves · furrowed bark · Fruit: cone · 2 Stems · [cedar.json](../../src/species/data/tree/cedar.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -417,7 +417,7 @@ const shrub = createPlant(lowPoly.apply(hydrangea), { seed: 1 });
 
 ## Juniper
 
-`juniper` · conifer · scale leaves · fibrous bark · Fruit: berry · 3 Stems · [juniper.json](../../src/species/data/tree/juniper.json)
+`juniper` · conifer · scale leaves · furrowed bark · Fruit: berry · [juniper.json](../../src/species/data/tree/juniper.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -466,7 +466,7 @@ const shrub = createPlant(lowPoly.apply(lilac), { seed: 1 });
 
 ## Mahogany
 
-`mahogany` · broadleaf · compound leaves · plated bark · Fruit: pear · Roots · [mahogany.json](../../src/species/data/tree/mahogany.json)
+`mahogany` · broadleaf · compound leaves · furrowed bark · Fruit: pear · Roots · [mahogany.json](../../src/species/data/tree/mahogany.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -691,7 +691,7 @@ const shrub = createPlant(lowPoly.apply(rugosaRose), { seed: 1 });
 
 ## Sequoia
 
-`sequoia` · conifer · scale leaves · fibrous bark · Fruit: cone · Roots · [sequoia.json](../../src/species/data/tree/sequoia.json)
+`sequoia` · conifer · scale leaves · furrowed bark · Fruit: cone · Roots · [sequoia.json](../../src/species/data/tree/sequoia.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -723,7 +723,7 @@ const tree = createPlant(lowPoly.apply(spruce), { seed: 1 });
 
 ## Teak
 
-`teak` · broadleaf · broad leaves · fibrous bark · Roots · [teak.json](../../src/species/data/tree/teak.json)
+`teak` · broadleaf · broad leaves · furrowed bark · Roots · [teak.json](../../src/species/data/tree/teak.json)
 
 | | low-poly | stylized | realistic | painterly | whimsical | enchanted | stylized-painterly |
 | --- | --- | --- | --- | --- | --- | --- | --- |

@@ -22,6 +22,8 @@ import {
   type SeasonProfileDefinition,
 } from '../src/index';
 import { generatePlant } from '../src/generator';
+import { flowerGeometry } from '../src/generator/flowers';
+import type { SkeletonFlower } from '../src/generator/types';
 
 function fieldOf(fn: () => unknown): string | undefined {
   try {
@@ -206,6 +208,25 @@ describe('Flowers on a Tree (the Generator)', () => {
   it('gives every Flower Type a different shape', () => {
     const hashes = FLOWER_TYPES.map((type) => hashGeometry(generatePlant(flowering({ type }), 3).flowers));
     expect(new Set(hashes).size).toBe(FLOWER_TYPES.length);
+  });
+
+  it.each(FLOWER_TYPES.flatMap((type) => [[type, false], [type, true]] as const))('draws a %s (coarse: %s) as a closed solid, wound outward, so it shows from every side', (type, coarse) => {
+    const flower = { id: '0', branch: '0', index: 0, attach: 1, position: [0, 0, 0], direction: [0, 1, 0], normal: [1, 0, 0], size: 1, tint: [1, 1, 1] } as SkeletonFlower;
+    const { positions, indices } = flowerGeometry([flower], type, 1, 1, { season: 0 }, [], [], coarse);
+    const at = (i: number) => new Vector3().fromArray(positions, i * 3);
+    const edges = new Set<string>();
+    let volume = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
+      for (const edge of [`${a}-${b}`, `${b}-${c}`, `${c}-${a}`]) {
+        expect(edges.has(edge), edge).toBe(false);
+        edges.add(edge);
+      }
+      volume += at(a).dot(at(b).cross(at(c))) / 6;
+    }
+    // Every edge is run once each way: no triangle is turned inside out, and there are no holes.
+    for (const edge of edges) expect(edges.has(edge.split('-').reverse().join('-')), edge).toBe(true);
+    expect(volume).toBeGreaterThan(0);
   });
 
   it('adds nothing to wood, leaves and Fruit: a Plant without Flowers is byte-identical', () => {

@@ -75,10 +75,10 @@ export const boxwood = boxwoodData as Extract<SpeciesDefinition, { habit: 'shrub
 /** Cedar, Cedrus libani (conifer). The cedar of Lebanon: a majestic evergreen conifer with wide, flat-topped tiers of dark foliage. Its barrel-shaped cones sit upright on the branches. */
 export const cedar = cedarData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Cherry, Prunus avium (broadleaf). A wild cherry with clouds of white blossom in spring and glossy dark red cherries in early summer. Its leaves turn orange and red in autumn. */
+/** Cherry, Prunus avium (broadleaf). A wide, domed tree whose outer branches hang. White blossom covers it in spring before the leaves appear, and glossy dark red cherries follow in early summer. Its leaves turn orange and red in autumn. */
 export const cherry = cherryData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
+/** Chestnut, Castanea sativa (broadleaf). The sweet chestnut, a long-lived broadleaf with a full, broadly conical crown on a short trunk of deeply furrowed, often spiralling bark. Spiny husks hold its edible nuts in autumn. */
 export const chestnut = chestnutData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Chinese Wisteria, Wisteria sinensis (climber). A vigorous stem Twiner that winds anticlockwise round posts, wires and trellis, and flops over and sprawls where it finds nothing thin to climb. Long lilac racemes hang from its bare wood in spring, followed by velvety pods that last into winter. */
@@ -117,7 +117,7 @@ export const hickory = hickoryData as Extract<SpeciesDefinition, { habit: 'tree'
 /** Hydrangea, Hydrangea macrophylla (shrub). A rounded garden shrub with large, glossy leaves and big mophead flower balls in white, pink or blue through summer. The heads fade to papery brown and stay on the bare stems all winter. */
 export const hydrangea = hydrangeaData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
-/** Juniper, Juniperus communis (conifer). A low, often multi-stemmed evergreen with scale-like and prickly foliage. Its blue-black berry-like cones are used to flavour gin. */
+/** Juniper, Juniperus communis (conifer). A low, slow-growing evergreen with scale-like and prickly foliage. On windy rocks it grows a gnarled, winding trunk under a flat crown. Its blue-black berry-like cones are used to flavour gin. */
 export const juniper = juniperData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Lavender, Lavandula angustifolia (shrub). A low, silvery cushion of narrow evergreen leaves that sends up a halo of thin purple flower spikes in midsummer. The dried spikes are cut back in late summer. */
@@ -126,7 +126,7 @@ export const lavender = lavenderData as Extract<SpeciesDefinition, { habit: 'shr
 /** Lilac, Syringa vulgaris (shrub). A tall, upright garden shrub with heart-shaped leaves, bare at the foot and full at the top. In late spring it carries upright, scented flower clusters in lilac, purple or white. */
 export const lilac = lilacData as Extract<SpeciesDefinition, { habit: 'shrub' }>;
 
-/** Mahogany, Swietenia macrophylla (broadleaf). A tropical hardwood of Central and South America with a tall, straight trunk and a broad crown of compound leaves. Its woody, pear-shaped seed capsules split open to release winged seeds. */
+/** Mahogany, Swietenia macrophylla (broadleaf). A tropical hardwood of Central and South America with a broad, domed crown of compound leaves on a trunk that divides into rising limbs. Its woody, pear-shaped seed capsules split open to release winged seeds. */
 export const mahogany = mahoganyData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Maple, Acer saccharum (broadleaf). The sugar maple, with a dense, rounded crown of hand-shaped leaves. It is famous for its blazing autumn colours and for maple syrup. */
@@ -138,16 +138,16 @@ export const oak = oakData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 /** Olive, Olea europaea (broadleaf). An evergreen Mediterranean tree with silvery-green leaves and a gnarled, often multi-stemmed trunk. It can live for centuries and bears small olives in autumn. */
 export const olive = oliveData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Peach, Prunus persica (broadleaf). A small fruit tree with narrow leaves and bright pink blossom in early spring. Its velvety peaches ripen in summer. */
+/** Peach, Prunus persica (broadleaf). A small, low fruit tree: the trunk forks near the ground into an open vase, covered in bright pink blossom in early spring. Its velvety peaches ripen in summer. */
 export const peach = peachData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Pear, Pyrus communis (broadleaf). A fruit tree with an upright, rounded crown and white blossom in spring. Its pears ripen from green to golden yellow in late summer. */
+/** Pear, Pyrus communis (broadleaf). A fruit tree with an upright crown, taller than wide, on a crooked trunk and limbs, covered in white blossom in spring. Its pears ripen from green to golden yellow in late summer. */
 export const pear = pearData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Pine, Pinus sylvestris (conifer). The Scots pine, an evergreen conifer with long needles in pairs and orange-tinted, flaking upper bark. Mature trees lose their lower branches and carry a flat-topped crown. */
 export const pine = pineData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
-/** Plum, Prunus domestica (broadleaf). A small orchard tree covered in white blossom in early spring. Its plums ripen from green to deep purple in late summer. */
+/** Plum, Prunus domestica (broadleaf). A small orchard tree with a short trunk and a broad, open crown of rising limbs, covered in white blossom in early spring. Its plums ripen from green to blue in summer. */
 export const plum = plumData as Extract<SpeciesDefinition, { habit: 'tree' }>;
 
 /** Red Oak, Quercus rubra (broadleaf). A fast-growing North American oak with pointed, bristle-tipped lobed leaves. It is named for its brilliant red autumn foliage. */

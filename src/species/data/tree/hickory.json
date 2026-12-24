@@ -7,9 +7,9 @@
   "description": "The shagbark hickory, a tall North American broadleaf whose bark peels away in long strips. Its compound leaves turn golden in autumn, and it bears hard-shelled nuts.",
   "form": "broadleaf",
   "trunk": {
-    "length": 7,
-    "radius": 0.36,
-    "taper": 0.32,
+    "length": 8.4,
+    "radius": 0.25,
+    "taper": 0.35,
     "lengthVariation": 0.1,
     "bend": 0.1,
     "flare": 0.4,
@@ -18,37 +18,71 @@
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.08,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.1,
       "taper": 0.4,
       "bend": 0.12,
-      "gravity": 0.12,
+      "gravity": 0.05,
       "lengthProfile": [
         {
-          "t": 0.42,
+          "t": 0.18,
           "value": 0.9
         },
         {
-          "t": 0.6,
-          "value": 1.0
+          "t": 0.4,
+          "value": 1
         },
         {
-          "t": 0.85,
-          "value": 0.9
+          "t": 0.7,
+          "value": 0.8
         },
         {
-          "t": 1.0,
-          "value": 0.6
+          "t": 1,
+          "value": 0.5
         }
       ],
       "count": 11,
-      "start": 0.42,
-      "end": 0.97,
-      "angle": 30,
-      "length": 0.3,
-      "radius": 0.6,
+      "start": 0.18,
+      "end": 0.96,
+      "angle": 64,
+      "length": 0.4,
+      "radius": 0.5,
       "twist": 0.32,
+      "twists": 2,
+      "angleProfile": [
+        {
+          "t": 0.18,
+          "value": 0.8
+        },
+        {
+          "t": 0.35,
+          "value": 0.95
+        },
+        {
+          "t": 0.7,
+          "value": 0.75
+        },
+        {
+          "t": 1,
+          "value": 0.45
+        }
+      ]
+    },
+    {
+      "angleVariation": 0.15,
+      "spiral": 137.5,
+      "lengthVariation": 0.15,
+      "taper": 0.45,
+      "bend": 0.16,
+      "gravity": 0.06,
+      "count": 2,
+      "start": 0.3,
+      "end": 1,
+      "angle": 48,
+      "length": 0.55,
+      "radius": 0.6,
+      "twist": 0.2,
       "twists": 2
     },
     {
@@ -56,22 +90,63 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.12,
-      "gravity": 0.15,
-      "count": 4,
-      "start": 0.3,
+      "bend": 0.1,
+      "gravity": 0,
+      "count": 2,
+      "start": 0.4,
       "end": 1,
-      "angle": 38,
-      "length": 0.6,
-      "radius": 0.6,
-      "twist": 0.2,
-      "twists": 2
+      "angle": 42,
+      "length": 0.5,
+      "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 10.8,
+    "radius": 2.65,
+    "profile": [
+      {
+        "t": 0.09,
+        "value": 0
+      },
+      {
+        "t": 0.15,
+        "value": 0.75
+      },
+      {
+        "t": 0.26,
+        "value": 1
+      },
+      {
+        "t": 0.4,
+        "value": 0.98
+      },
+      {
+        "t": 0.55,
+        "value": 0.88
+      },
+      {
+        "t": 0.7,
+        "value": 0.8
+      },
+      {
+        "t": 0.85,
+        "value": 0.67
+      },
+      {
+        "t": 0.94,
+        "value": 0.42
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "compound",
-    "density": 0.5,
-    "size": 0.55,
+    "density": 0.55,
+    "size": 0.62,
     "sizeVariation": 0.25,
     "start": 0.15,
     "angle": 50
@@ -111,15 +186,15 @@
       },
       {
         "t": 0.6,
-        "value": "#d8ae32"
+        "value": "#dc9b2a"
       },
       {
         "t": 0.7,
-        "value": "#b07e2a"
+        "value": "#a9742a"
       },
       {
         "t": 0.97,
-        "value": "#b07e2a"
+        "value": "#a9742a"
       },
       {
         "t": 1,

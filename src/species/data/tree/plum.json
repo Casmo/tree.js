@@ -4,57 +4,81 @@
   "speciesVersion": 1,
   "name": "Plum",
   "scientificName": "Prunus domestica",
-  "description": "A small orchard tree covered in white blossom in early spring. Its plums ripen from green to deep purple in late summer.",
+  "description": "A small orchard tree with a short trunk and a broad, open crown of rising limbs, covered in white blossom in early spring. Its plums ripen from green to blue in summer.",
   "form": "broadleaf",
   "trunk": {
-    "length": 2.8,
-    "radius": 0.22,
-    "taper": 0.4,
-    "lengthVariation": 0.12,
+    "length": 3.3,
+    "radius": 0.14,
+    "taper": 0.35,
+    "lengthVariation": 0.08,
     "bend": 0.2,
     "flare": 0.4,
-    "twist": 0.3,
-    "twists": 2
+    "twist": 0.35,
+    "twists": 3
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.2,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.18,
       "taper": 0.45,
-      "bend": 0.22,
-      "gravity": 0.08,
+      "bend": 0.35,
+      "gravity": 0.12,
       "lengthProfile": [
         {
-          "t": 0.45,
-          "value": 0.9
+          "t": 0.36,
+          "value": 1
         },
         {
           "t": 0.7,
-          "value": 1.0
+          "value": 1
         },
         {
-          "t": 1.0,
-          "value": 0.7
+          "t": 1,
+          "value": 0.8
         }
       ],
       "angleProfile": [
         {
-          "t": 0.45,
-          "value": 1.3
+          "t": 0.36,
+          "value": 1
         },
         {
-          "t": 1.0,
-          "value": 0.8
+          "t": 0.6,
+          "value": 1
+        },
+        {
+          "t": 0.85,
+          "value": 0.7
+        },
+        {
+          "t": 1,
+          "value": 0.35
         }
       ],
-      "count": 5,
-      "start": 0.45,
-      "end": 0.98,
-      "angle": 36,
-      "length": 0.9,
-      "radius": 0.55,
-      "twist": 0.4,
+      "count": 9,
+      "start": 0.36,
+      "end": 1,
+      "angle": 60,
+      "length": 0.72,
+      "radius": 0.62,
+      "twist": 0.5,
+      "twists": 3
+    },
+    {
+      "angleVariation": 0.15,
+      "spiral": 137.5,
+      "lengthVariation": 0.15,
+      "taper": 0.45,
+      "bend": 0.3,
+      "gravity": 0.12,
+      "count": 2,
+      "start": 0.35,
+      "end": 1,
+      "angle": 44,
+      "length": 0.5,
+      "radius": 0.58,
+      "twist": 0.35,
       "twists": 2
     },
     {
@@ -63,55 +87,78 @@
       "lengthVariation": 0.15,
       "taper": 0.45,
       "bend": 0.25,
-      "gravity": 0.1,
-      "count": 3,
-      "start": 0.25,
+      "gravity": 0.35,
+      "count": 2,
+      "start": 0.2,
       "end": 1,
-      "angle": 45,
-      "length": 0.45,
-      "radius": 0.6,
-      "twist": 0.25,
-      "twists": 2
-    },
-    {
-      "angleVariation": 0.15,
-      "spiral": 137.5,
-      "lengthVariation": 0.15,
-      "taper": 0.45,
-      "bend": 0.25,
-      "gravity": 0.05,
-      "count": 3,
-      "start": 0.3,
-      "end": 1,
-      "angle": 48,
-      "length": 0.45,
+      "angle": 42,
+      "length": 0.85,
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 5.2,
+    "radius": 2.3,
+    "strength": 0.9,
+    "profile": [
+      {
+        "t": 0.2,
+        "value": 0
+      },
+      {
+        "t": 0.26,
+        "value": 0.65
+      },
+      {
+        "t": 0.34,
+        "value": 0.97
+      },
+      {
+        "t": 0.48,
+        "value": 1
+      },
+      {
+        "t": 0.62,
+        "value": 0.95
+      },
+      {
+        "t": 0.76,
+        "value": 0.8
+      },
+      {
+        "t": 0.88,
+        "value": 0.58
+      },
+      {
+        "t": 1,
+        "value": 0.1
+      }
+    ]
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.45,
-    "size": 0.38,
+    "density": 0.36,
+    "size": 0.235,
     "sizeVariation": 0.25,
-    "start": 0.05,
-    "angle": 45
+    "start": 0.1,
+    "angle": 50
   },
   "bark": {
     "type": "furrowed",
-    "color": "#8a766c"
+    "color": "#8f8068"
   },
   "flowers": {
     "type": "blossom",
-    "count": 4,
-    "size": 0.025,
-    "sizeVariation": 0.2
+    "count": 5,
+    "size": 0.33,
+    "sizeVariation": 0.25
   },
   "fruit": {
     "type": "round",
-    "count": 0.45,
-    "size": 0.26,
+    "count": 2,
+    "size": 0.18,
     "sizeVariation": 0.15,
-    "hang": 1
+    "hang": 0.7
   },
   "roots": {
     "count": 5,
@@ -129,11 +176,11 @@
       },
       {
         "t": 0.2,
-        "value": "#365f2a"
+        "value": "#4a7a30"
       },
       {
         "t": 0.54,
-        "value": "#365f2a"
+        "value": "#4a7a30"
       },
       {
         "t": 0.6,
@@ -154,11 +201,11 @@
         "value": 0
       },
       {
-        "t": 0.03,
+        "t": 0.09,
         "value": 0
       },
       {
-        "t": 0.15,
+        "t": 0.18,
         "value": 1
       },
       {
@@ -176,16 +223,16 @@
         "value": 0
       },
       {
-        "t": 0.01,
-        "value": 0
+        "t": 0.02,
+        "value": 0.95
       },
       {
-        "t": 0.06,
+        "t": 0.055,
         "value": 1
       },
       {
-        "t": 0.092,
-        "value": 0.9
+        "t": 0.1,
+        "value": 0.95
       },
       {
         "t": 0.14,
@@ -204,30 +251,34 @@
         "value": 0
       },
       {
-        "t": 0.32,
+        "t": 0.29,
         "value": 1
       },
       {
-        "t": 0.56,
+        "t": 0.52,
         "value": 1
       },
       {
-        "t": 0.64,
+        "t": 0.6,
         "value": 0
       }
     ],
     "fruitColor": [
       {
-        "t": 0.26,
+        "t": 0.22,
         "value": "#8db33a"
       },
       {
-        "t": 0.38,
-        "value": "#8a3a5a"
+        "t": 0.29,
+        "value": "#7a5a86"
       },
       {
-        "t": 0.48,
-        "value": "#4a2160"
+        "t": 0.36,
+        "value": "#4d4c98"
+      },
+      {
+        "t": 0.47,
+        "value": "#4d4c98"
       }
     ]
   },

@@ -7,9 +7,9 @@
   "description": "A stately European broadleaf with smooth silver-grey bark and a dense, domed crown. Its glossy leaves turn copper in autumn and often cling on through winter.",
   "form": "broadleaf",
   "trunk": {
-    "length": 3.6,
-    "radius": 0.48,
-    "taper": 0.42,
+    "length": 3.4,
+    "radius": 0.45,
+    "taper": 0.55,
     "lengthVariation": 0.1,
     "bend": 0.05,
     "flare": 0.4,
@@ -18,45 +18,49 @@
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.1,
       "spiral": 137.5,
-      "lengthVariation": 0.15,
+      "lengthVariation": 0.12,
       "taper": 0.4,
-      "bend": 0.08,
-      "gravity": 0.12,
+      "bend": 0.1,
+      "gravity": 0.1,
       "lengthProfile": [
         {
-          "t": 0.32,
-          "value": 0.95
-        },
-        {
-          "t": 0.6,
+          "t": 0.36,
           "value": 1
         },
         {
-          "t": 0.85,
-          "value": 0.8
+          "t": 0.7,
+          "value": 1
         },
         {
           "t": 1,
-          "value": 0.4
+          "value": 0.95
         }
       ],
       "angleProfile": [
         {
-          "t": 0.32,
-          "value": 1.25
+          "t": 0.36,
+          "value": 0.88
+        },
+        {
+          "t": 0.55,
+          "value": 0.84
+        },
+        {
+          "t": 0.78,
+          "value": 0.65
         },
         {
           "t": 1,
-          "value": 0.5
+          "value": 0.25
         }
       ],
-      "count": 9,
-      "start": 0.32,
-      "end": 0.95,
+      "count": 11,
+      "start": 0.36,
+      "end": 1,
       "angle": 62,
-      "length": 0.8,
+      "length": 1.5,
       "radius": 0.55,
       "twist": 0.32,
       "twists": 2
@@ -66,25 +70,82 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.08,
-      "gravity": 0.05,
-      "count": 5,
-      "start": 0.25,
+      "bend": 0.1,
+      "gravity": 0.22,
+      "count": 2,
+      "start": 0.35,
       "end": 1,
-      "angle": 45,
+      "angle": 44,
       "length": 0.5,
       "radius": 0.6,
       "twist": 0.2,
       "twists": 2
+    },
+    {
+      "angleVariation": 0.15,
+      "spiral": 137.5,
+      "lengthVariation": 0.15,
+      "taper": 0.45,
+      "bend": 0.1,
+      "gravity": 0.14,
+      "count": 2,
+      "start": 0.35,
+      "end": 1,
+      "angle": 42,
+      "length": 0.55,
+      "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 8.35,
+    "radius": 4.8,
+    "profile": [
+      {
+        "t": 0.13,
+        "value": 0
+      },
+      {
+        "t": 0.2,
+        "value": 0.7
+      },
+      {
+        "t": 0.3,
+        "value": 0.95
+      },
+      {
+        "t": 0.42,
+        "value": 1
+      },
+      {
+        "t": 0.55,
+        "value": 1
+      },
+      {
+        "t": 0.68,
+        "value": 0.9
+      },
+      {
+        "t": 0.8,
+        "value": 0.72
+      },
+      {
+        "t": 0.91,
+        "value": 0.45
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.6,
-    "size": 0.5,
+    "density": 0.595,
+    "size": 0.55,
     "sizeVariation": 0.2,
-    "start": 0.05,
-    "angle": 55
+    "start": 0.2,
+    "angle": 42
   },
   "bark": {
     "type": "smooth",
@@ -102,7 +163,11 @@
     "leafColor": [
       {
         "t": 0,
-        "value": "#b2d35c"
+        "value": "#b6c850"
+      },
+      {
+        "t": 0.1,
+        "value": "#8da63a"
       },
       {
         "t": 0.2,
@@ -126,7 +191,7 @@
       },
       {
         "t": 1,
-        "value": "#b2d35c"
+        "value": "#b6c850"
       }
     ],
     "leafCoverage": [
@@ -160,7 +225,11 @@
         "leafColor": [
           {
             "t": 0,
-            "value": "#b2d35c"
+            "value": "#b6c850"
+          },
+          {
+            "t": 0.1,
+            "value": "#8da63a"
           },
           {
             "t": 0.2,
@@ -184,7 +253,7 @@
           },
           {
             "t": 1,
-            "value": "#b2d35c"
+            "value": "#b6c850"
           }
         ],
         "accent": "#b8762e"
@@ -193,7 +262,11 @@
         "leafColor": [
           {
             "t": 0,
-            "value": "#b2d35c"
+            "value": "#b6c850"
+          },
+          {
+            "t": 0.1,
+            "value": "#8da63a"
           },
           {
             "t": 0.2,
@@ -217,7 +290,7 @@
           },
           {
             "t": 1,
-            "value": "#b2d35c"
+            "value": "#b6c850"
           }
         ],
         "accent": "#c9a035"
@@ -226,7 +299,11 @@
         "leafColor": [
           {
             "t": 0,
-            "value": "#b2d35c"
+            "value": "#b6c850"
+          },
+          {
+            "t": 0.1,
+            "value": "#8da63a"
           },
           {
             "t": 0.2,
@@ -250,7 +327,7 @@
           },
           {
             "t": 1,
-            "value": "#b2d35c"
+            "value": "#b6c850"
           }
         ],
         "accent": "#d08a30"

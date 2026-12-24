@@ -7,53 +7,67 @@
   "description": "A small Mediterranean tree that blooms pale pink before its leaves appear. Its fuzzy green fruits split open in late summer to reveal the almond nut.",
   "form": "broadleaf",
   "trunk": {
-    "length": 2.6,
+    "length": 3.1,
     "radius": 0.2,
-    "taper": 0.4,
+    "taper": 0.35,
     "lengthVariation": 0.12,
-    "bend": 0.22,
+    "bend": 0.3,
     "flare": 0.4,
-    "twist": 0.3,
+    "twist": 0.42,
     "twists": 2
   },
   "branches": [
     {
-      "angleVariation": 0.15,
+      "angleVariation": 0.2,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.2,
-      "gravity": 0.05,
+      "bend": 0.35,
+      "gravity": 0.1,
       "angleProfile": [
         {
-          "t": 0.45,
-          "value": 1.1
+          "t": 0.57,
+          "value": 0.86
         },
         {
-          "t": 1.0,
-          "value": 0.85
+          "t": 0.8,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.6
         }
       ],
-      "count": 5,
-      "start": 0.45,
-      "end": 0.95,
-      "angle": 32,
-      "length": 1.1,
-      "radius": 0.6,
-      "twist": 0.4,
-      "twists": 2
+      "count": 6,
+      "start": 0.57,
+      "end": 1,
+      "angle": 48,
+      "length": 1.4,
+      "radius": 0.62,
+      "twist": 0.5,
+      "twists": 2,
+      "lengthProfile": [
+        {
+          "t": 0.57,
+          "value": 1
+        },
+        {
+          "t": 1,
+          "value": 0.85
+        }
+      ]
     },
     {
       "angleVariation": 0.15,
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.2,
-      "gravity": 0.2,
-      "count": 3,
-      "start": 0.3,
+      "bend": 0.3,
+      "gravity": 0.12,
+      "count": 4,
+      "start": 0.45,
       "end": 1,
-      "angle": 38,
+      "angle": 40,
       "length": 0.5,
       "radius": 0.6,
       "twist": 0.25,
@@ -64,37 +78,80 @@
       "spiral": 137.5,
       "lengthVariation": 0.15,
       "taper": 0.45,
-      "bend": 0.15,
-      "gravity": 0.25,
+      "bend": 0.2,
+      "gravity": 0.05,
       "count": 3,
       "start": 0.3,
       "end": 1,
-      "angle": 35,
-      "length": 0.45,
+      "angle": 42,
+      "length": 0.55,
       "radius": 0.6
     }
   ],
+  "crownOutline": {
+    "height": 6.1,
+    "radius": 3.05,
+    "profile": [
+      {
+        "t": 0.24,
+        "value": 0
+      },
+      {
+        "t": 0.3,
+        "value": 0.5
+      },
+      {
+        "t": 0.38,
+        "value": 0.78
+      },
+      {
+        "t": 0.5,
+        "value": 0.95
+      },
+      {
+        "t": 0.65,
+        "value": 1
+      },
+      {
+        "t": 0.78,
+        "value": 0.92
+      },
+      {
+        "t": 0.88,
+        "value": 0.7
+      },
+      {
+        "t": 0.95,
+        "value": 0.45
+      },
+      {
+        "t": 1,
+        "value": 0
+      }
+    ],
+    "strength": 0.9
+  },
   "foliage": {
     "type": "broad",
-    "density": 0.45,
-    "size": 0.4,
-    "sizeVariation": 0.25,
-    "start": 0.1,
-    "angle": 50
+    "density": 0.3,
+    "size": 0.27,
+    "sizeVariation": 0.1,
+    "start": 0.6,
+    "angle": 32
   },
   "bark": {
     "type": "furrowed",
-    "color": "#7a6e64"
+    "color": "#5f534b"
   },
   "flowers": {
     "type": "blossom",
-    "count": 3,
-    "size": 0.04,
-    "sizeVariation": 0.2
+    "count": 4,
+    "size": 0.3,
+    "sizeVariation": 0.3
   },
   "fruit": {
     "type": "nut",
-    "count": 0.4,
+    "count": 0.3,
     "size": 0.3,
     "sizeVariation": 0.15,
     "hang": 0.5
@@ -140,11 +197,11 @@
         "value": 0
       },
       {
-        "t": 0.06,
+        "t": 0.11,
         "value": 0
       },
       {
-        "t": 0.17,
+        "t": 0.2,
         "value": 1
       },
       {
@@ -162,26 +219,26 @@
         "value": 0
       },
       {
-        "t": 0.005,
-        "value": 0
+        "t": 0.02,
+        "value": 0.95
       },
       {
-        "t": 0.05,
+        "t": 0.055,
         "value": 1
       },
       {
-        "t": 0.082,
-        "value": 0.9
+        "t": 0.1,
+        "value": 0.95
       },
       {
-        "t": 0.13,
+        "t": 0.14,
         "value": 0
       }
     ],
     "flowerColor": [
       {
         "t": 0,
-        "value": "#f8dbe4"
+        "value": "#f0b4c8"
       }
     ],
     "fruit": [

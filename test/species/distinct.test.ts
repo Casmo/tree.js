@@ -33,6 +33,9 @@ function measure(tree: BranchingData) {
   return { height, width, ratio: width / height, trunk: tree.skeleton.branches[0]!.points[0]!.radius };
 }
 
+/** Height of a Tree's lowest leaf, as a part of the tree's height: how far up the trunk is bare. */
+const lowestLeaf = (tree: BranchingData) => Math.min(...tree.skeleton.leaves.map((l) => l.position[1])) / measure(tree).height;
+
 /** Mean measurements over the test Seeds (low-poly; the skeleton is the same shape in every Style). */
 const crowns = (tipBranches: boolean) =>
   Object.fromEntries(
@@ -52,9 +55,7 @@ const crown = crowns(true);
  * decides. Shipped (low-poly, mean of the Seeds; height, then width / height), and without Tip Branches:
  * - almond 7.01 m, 0.99 vs cherry 6.92 m, 1.02: same height (1% apart) and shape (0.03). Without: 6.00 m, 1.08 vs 6.71 m, 0.96.
  * - beech 5.92 m, 1.23 vs peach 5.64 m, 1.21 (5%, 0.02). Without: 5.71 m, 1.23 vs 4.49 m, 1.43.
- * - oak 7.75 m, 1.36; red oak 10.03 m, 0.94; white oak 8.54 m, 1.52: white oak only 0.16 broader than oak
- *   (wants 0.25) and no longer the lowest (red oak 1.17× its height, wants 1.2). Without: 7.17 m, 1.37;
- *   9.84 m, 0.91; 6.49 m, 1.72.
+ * - oak 8.01 m, 1.45; red oak 10.45 m, 0.91; white oak 8.15 m, 1.21. Without: 7.91 m, 1.50; 10.28 m, 0.94; 8.12 m, 1.24.
  */
 const stumpCrown = crowns(false);
 const ALIKE_WITH_TIP_BRANCHES = ['almond/cherry', 'beech/peach'];
@@ -93,11 +94,13 @@ describe('every Species is its own tree', () => {
 });
 
 describe('the near-duplicates differ measurably', () => {
-  it('the three oaks: Red Oak a tall, round crown; Oak broad; White Oak the widest and lowest', () => {
+  it('the three oaks: Oak the broadest, wider than White Oak; Red Oak a tall, round crown, narrower than Oak and taller than both others', () => {
     // Without Tip Branches: see stumpCrown.
+    // The reference photos show Oak as the widest of the three (about 1.5 times as wide as high), White Oak at about
+    // 1.2 and Red Oak the narrowest at about 0.95. Oak (#260) and White Oak (#271) are rebuilt from them.
     const [oak, red, white] = [stumpCrown.oak, stumpCrown['red-oak'], stumpCrown['white-oak']];
+    expect(oak.ratio - white.ratio).toBeGreaterThan(0.2);
     expect(oak.ratio - red.ratio).toBeGreaterThan(0.3);
-    expect(white.ratio - oak.ratio).toBeGreaterThan(0.25);
     expect(red.height).toBeGreaterThan(oak.height * 1.2);
     expect(red.height).toBeGreaterThan(white.height * 1.2);
   });
@@ -109,12 +112,17 @@ describe('the near-duplicates differ measurably', () => {
     expect(sequoia.trunk).toBeGreaterThan(redwood.trunk * 1.8);
   });
 
-  it('Spruce is the narrowest cone, Douglas Fir the tallest, Hemlock the broadest of the three', () => {
+  // As in the owner's reference photos (issues #269, #255 and #253).
+  it('Spruce is a broad, dense cone, Hemlock a slim one, both clothed low; Douglas Fir the tallest, narrow on a bare lower trunk', () => {
     const [fir, spruce, hemlock] = [crown['douglas-fir'], crown.spruce, crown.hemlock];
-    expect(fir.ratio - spruce.ratio).toBeGreaterThan(0.1);
-    expect(hemlock.ratio - spruce.ratio).toBeGreaterThan(0.1);
+    expect(spruce.ratio - hemlock.ratio).toBeGreaterThan(0.1);
     expect(fir.height).toBeGreaterThan(hemlock.height * 1.15);
     expect(fir.height).toBeGreaterThan(spruce.height * 1.15);
+    expect(spruce.ratio - fir.ratio).toBeGreaterThan(0.1);
+    for (const seed of SEEDS) {
+      expect(lowestLeaf(grow('douglas-fir', seed)), `douglas-fir, Seed ${seed}`).toBeGreaterThan(0.25);
+      for (const id of ['spruce', 'hemlock'] as const) expect(lowestLeaf(grow(id, seed)), `${id}, Seed ${seed}`).toBeLessThan(0.15);
+    }
   });
 
   it('conifers have dense crowns: at least as many twigs as the generic conifer, and more than one branch level', () => {

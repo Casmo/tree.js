@@ -9,6 +9,7 @@ import { placeLeaves } from './leaves';
 import { growRoots, rootSides } from './roots';
 import { sculptBranches, sculptLeaves, sculptsFor } from './sculpt';
 import { FLARE_SECTIONS } from './trunk';
+import { flareClearance } from './sweep';
 import { branchSway, fruitSways, leafSways } from './wind';
 import type { SkeletonBranch, TreeSkeleton } from './types';
 
@@ -43,7 +44,7 @@ export function buildTreeSkeleton(definition: TreeDefinition, seed: number): Hab
     roots: roots.map(() => ({ start: 0, end: 0 })),
   };
   const sidesOf = (level: number) => (level === 0 ? trunk.sides : levels[level - 1]!.sides);
-  const stem = { flare: trunk.flare ?? 0, sections: trunk.flareSections ?? FLARE_SECTIONS };
+  const stem = { flare: trunk.flare ?? 0, sections: trunk.flareSections ?? FLARE_SECTIONS, ...flareClearance(trunk) };
   // Only branches sway; a Root gets no branch sway and no flutter.
   const sway = branchSway(branches, levels.length);
   // Roots come after every branch, so the rest of the wood buffer is the same with or without them.

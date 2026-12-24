@@ -13,6 +13,11 @@ export interface StemSweep {
   flare: number;
   /** Extra rings in the flare zone (`trunk.flareSections`). */
   sections: number;
+  /**
+   * An extra ring closer than this fraction of the length to a skeleton point is left out: two rings that close, tilted
+   * differently where the Stem curves, would cut through each other. Absent = only a ring on the point itself.
+   */
+  clear?: number;
 }
 
 /** One ring of a sweep: where it sits, its radius and frame, `along` (0..1, for UVs and aAlong) and the radius slope for its normals. */
@@ -97,7 +102,7 @@ function plainRings(branch: SkeletonBranch): Ring[] {
  * eases from 1 at the top of the zone to 1 + {@link FLARE_WIDTH} × flare at the base (quadratic, so
  * the flare leaves the trunk without a crease). Normals follow the flared surface.
  */
-function flaredRings(branch: SkeletonBranch, { flare, sections }: StemSweep): Ring[] {
+function flaredRings(branch: SkeletonBranch, { flare, sections, clear = 1e-6 }: StemSweep): Ring[] {
   const pts = branch.points;
   const total = Math.max(pathLength(branch), 1e-6);
   const zone = FLARE_ZONE * total;
@@ -113,7 +118,7 @@ function flaredRings(branch: SkeletonBranch, { flare, sections }: StemSweep): Ri
     if (i === pts.length - 1) break;
     const b = pts[i + 1]!;
     const segment = length(sub(b.position, a.position));
-    const gap = 1e-6 * total; // an extra ring on (or next to) a skeleton point is left out
+    const gap = clear * total; // an extra ring on (or next to) a skeleton point is left out
     for (const d of extra) {
       if (d > walked + gap && d < walked + segment - gap) {
         const f = (d - walked) / segment;
