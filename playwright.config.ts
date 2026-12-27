@@ -26,7 +26,10 @@ export default defineConfig({
         viewport: { width: 640, height: 480 },
         launchOptions: {
           // Headless WebGPU via SwiftShader (CPU) so it also runs on CI machines without a GPU.
-          args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--ignore-gpu-blocklist'],
+          // `--use-vulkan=swiftshader` puts Chrome's own compositor on SwiftShader too. Without it Chrome takes
+          // the system's Vulkan driver; on the CI runners that is Mesa's lavapipe, which cannot share the
+          // WebGPU canvas with SwiftShader: every WebGPU canvas stays blank or loses its device.
+          args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader', '--ignore-gpu-blocklist'],
         },
       },
     },
