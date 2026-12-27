@@ -48,6 +48,35 @@ test('the Showcase is ready with a mixed-Species forest of all three Habits in t
   expect(shot.byteLength).toBeGreaterThan(20_000);
 });
 
+test('the Growth and Season sliders change the forest live, stop auto-cycling and survive a Style switch', async ({ page }) => {
+  const workers: string[] = [];
+  page.on('worker', (worker) => workers.push(worker.url())); // it ends by itself once idle
+  await openShowcase(page, '?style=low-poly');
+  // The Variant trees were generated in the Worker, not on the page's own thread.
+  expect(workers.some((url) => /variant\.worker/.test(url))).toBe(true);
+  const time = () => page.evaluate(() => (({ growth, season, autoCycling }) => ({ growth, season, autoCycling }))((window.treeSite as HomeHandle).showcase));
+  const growth = page.getByRole('slider', { name: 'Growth' });
+  const season = page.getByRole('slider', { name: 'Season' });
+  expect(await time()).toEqual({ growth: 1, season: 0.4, autoCycling: true });
+  await expect(season).toHaveAttribute('aria-valuetext', 'Summer');
+  await page.keyboard.press('Shift'); // no more drift: only the sliders change the picture
+  const canvas = page.locator('.showcase canvas');
+  const summer = await canvas.screenshot();
+  await season.focus();
+  await page.keyboard.press('End');
+  await expect(season).toHaveAttribute('aria-valuetext', 'Winter');
+  await page.waitForTimeout(500);
+  const winter = await canvas.screenshot();
+  expect(winter.equals(summer)).toBe(false);
+  await growth.fill('0.3');
+  await expect(growth).toHaveAttribute('aria-valuetext', '30% grown');
+  await page.waitForTimeout(500);
+  expect((await canvas.screenshot()).equals(winter)).toBe(false);
+  await strip(page).getByRole('button', { name: 'Stylized', exact: true }).click();
+  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'stylized', null, { timeout: 120_000 });
+  expect(await time()).toEqual({ growth: 0.3, season: 1, autoCycling: false });
+});
+
 test('the Style strip switches the forest, stops auto-cycling and becomes the remembered Style', async ({ page }) => {
   await openShowcase(page);
   await strip(page).getByRole('button', { name: 'Whimsical' }).click();

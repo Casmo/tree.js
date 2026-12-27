@@ -31,6 +31,12 @@
   like dark stars. No extra triangles.
 - **Drooping twigs** in Low-poly, Stylized and Painterly slant instead of folding down (ADR 0044): they are drawn as one straight
   piece, which now gets half the Species' downward gravity. Birch and Elm change most; the others with drooping twigs a little.
+- **`forest.prepare(renderer, camera)`**: builds a Forest's Detail Levels and bakes its Impostors before the first render, one
+  Variant per frame, instead of all at once right after it. With `createForestAsync` and `compileAsync`, a Forest appears without
+  a long frame (ADR 0046).
+- **`ScenePipeline.compileAsync()`**: compiles the scene's shaders for the pipeline in slices, before the first `render()`.
+- Fix: `createForestAsync` no longer stalls in a hidden tab or behind slow frames: it waits at most 100 ms for a frame between steps.
+- Tree Site: the forest on the home page has Growth and Season sliders, and loads without freezing the page.
 - The Tree Site shows 2.x; the 1.x site moves to `/v1/`.
 - Eight new Shrubs: Lavender, Boxwood, Lilac, Forsythia, Hazel, Rhododendron, Elderberry and Red Osier Dogwood.
 

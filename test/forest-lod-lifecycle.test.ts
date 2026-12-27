@@ -236,3 +236,45 @@ describe('Detail Levels through the Forest lifecycle', () => {
     expect(levelMeshes(forest)).toEqual([]);
   });
 });
+
+describe('Forest.prepare', () => {
+  const prepared = (renderer: object) => Object.assign(renderer, { initialized: true }) as never;
+
+  it('builds the Detail Levels and bakes the Impostors before the first render', async () => {
+    const renderer = bakingRenderer();
+    const forest = createForest(definition, placements, options);
+    await forest.prepare(prepared(renderer));
+    expect(forest.lodActive).toBe(true);
+    expect(forest.storageMatrices).toBe(true);
+    // The first render finds everything there: the same forest as one that was only drawn, baked once.
+    const bakes = renderer.render.mock.calls.length;
+    expect(bakes).toBeGreaterThan(0);
+    expect(gpuForest(await drawing(forest))).toEqual(await plantedWith(placements));
+    expect(renderer.render.mock.calls.length).toBe(bakes);
+    await forest.prepare(prepared(renderer));
+    expect(renderer.render.mock.calls.length).toBe(bakes);
+  });
+
+  it('bakes one Variant per task, and stops when the Forest is disposed', async () => {
+    const whole = bakingRenderer();
+    await createForest(definition, placements, options).prepare(prepared(whole));
+    const perVariant = whole.render.mock.calls.length / options.variants;
+
+    const renderer = bakingRenderer();
+    const forest = createForest(definition, placements, options);
+    const done = forest.prepare(prepared(renderer));
+    await vi.waitFor(() => expect(renderer.render).toHaveBeenCalled(), { interval: 0 });
+    expect(renderer.render).toHaveBeenCalledTimes(perVariant);
+    forest.dispose();
+    await done;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(renderer.render).toHaveBeenCalledTimes(perVariant);
+  });
+
+  it('resolves without lod, and rejects for a renderer that is not initialized', async () => {
+    const forest = createForest(definition, placements, { variants: 2 });
+    await forest.prepare(prepared(bakingRenderer()));
+    expect(forest.lodActive).toBe(false);
+    await expect(createForest(definition, []).prepare(bakingRenderer() as never)).rejects.toThrow(/init/);
+  });
+});

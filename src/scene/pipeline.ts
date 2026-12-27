@@ -230,6 +230,20 @@ export class ScenePipeline {
     else this.pipeline.render();
   }
 
+  /**
+   * Compiles the shaders the scene needs in this pipeline (the scene pass and, with AO, its pre-pass) in slices,
+   * so the page stays responsive; the next {@link render} then draws without a long stall. Call it after adding
+   * plants or after {@link set}, and don't render until it resolves (a render compiles what is missing at once).
+   */
+  async compileAsync(): Promise<void> {
+    if (this.passThrough) return void (await this.renderer.compileAsync(this.scene, this.camera));
+    const ao = this.graph?.ao;
+    const { pass } = this.scenePass;
+    if (!ao) return pass.compileAsync(this.renderer);
+    await ao.prePass.compileAsync(this.renderer);
+    await ao.whileHeld(() => pass.compileAsync(this.renderer));
+  }
+
   dispose(): void {
     this.restoreFog();
     this.disposeGraph();

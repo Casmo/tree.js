@@ -7,11 +7,18 @@ export interface VariantGenerator {
   generate(job: VariantJob, signal: AbortSignal): Promise<VariantTree>;
 }
 
-/** Resolves on the next frame in a browser, on the next task elsewhere (Node, tests). */
+/** The longest {@link nextTask} waits for a frame, milliseconds: a slow GPU or a hidden tab may not draw one for long. */
+const FRAME_WAIT_MS = 100;
+
+/** Resolves on the next frame in a browser (or after {@link FRAME_WAIT_MS} without one), on the next task elsewhere (Node, tests). */
 export function nextTask(): Promise<void> {
   return new Promise((resolve) => {
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
-    else setTimeout(resolve, 0);
+    if (typeof requestAnimationFrame !== 'function') return void setTimeout(resolve, 0);
+    const timer = setTimeout(resolve, FRAME_WAIT_MS);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      resolve();
+    });
   });
 }
 

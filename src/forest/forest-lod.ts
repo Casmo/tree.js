@@ -7,6 +7,7 @@ import type { MaterialFeatureNodes } from '../materials/material-features';
 import { webgpuRenderer } from '../renderer';
 import type { ForestVariant } from './Forest';
 import { LevelSelection, type DetailLevelUniforms } from './levels';
+import { nextTask } from './variant-generator';
 import { checkDetailLevelDistances, DetailLevel, resolveCull, type DetailLevelDistances, type ForestLodSettings, type ForestLodUpdate } from './lod';
 
 /** What the Detail Levels need from their Forest. */
@@ -108,7 +109,32 @@ export class ForestLod {
    */
   detect(renderer: Renderer, scene: Scene | null, camera: Camera | null): void {
     this.selection.observe(scene, camera);
-    if (this.backend !== 'unknown') return;
+    if (!this.findBackend(renderer)) return;
+    // Not now: the meshes cannot join a frame whose render list is already made.
+    queueMicrotask(() => {
+      if (this.disposed) return this.resolveReady();
+      this.enable();
+      void this.bake(renderer);
+    });
+  }
+
+  /**
+   * As {@link detect} between frames instead of in the first one: the Detail Level meshes are there from the
+   * first render on, and the Impostors are baked one Variant per frame. `camera` picks the levels when a shadow map is
+   * the first to draw them. Resolves as `ready`.
+   */
+  prepare(renderer: Renderer, camera: Camera | null): Promise<void> {
+    this.selection.observe(null, camera);
+    if (!this.disposed && this.findBackend(renderer)) {
+      this.enable();
+      void this.bake(renderer, nextTask);
+    }
+    return this.ready;
+  }
+
+  /** Finds the backend, once: true when it was just found to be WebGPU, so the Detail Levels are to be built. */
+  private findBackend(renderer: Renderer): boolean {
+    if (this.backend !== 'unknown') return false;
     const backend: object | undefined = renderer.backend;
     if (backend && 'isWebGLBackend' in backend && backend.isWebGLBackend === true) {
       this.backend = 'webgl';
@@ -116,14 +142,10 @@ export class ForestLod {
         'tree.js: Forest Detail Levels (lod) need WebGPU; on WebGPURenderer\'s WebGL2 fallback this Forest ignores lod and draws every tree in full.',
       );
       this.resolveReady();
-    } else {
-      this.backend = 'webgpu';
-      queueMicrotask(() => {
-        if (this.disposed) return this.resolveReady();
-        this.enable();
-        void this.bake(renderer);
-      });
+      return false;
     }
+    this.backend = 'webgpu';
+    return true;
   }
 
   /**
@@ -173,13 +195,17 @@ export class ForestLod {
   /**
    * Bakes every Variant's Impostor with the app's renderer (after the textures have loaded), then lets
    * far trees draw as Impostors and resolves `ready`. Until then they draw Light. If the bake fails,
-   * they keep drawing Light (one console error) and `ready` still resolves.
+   * they keep drawing Light (one console error) and `ready` still resolves. `pause` is awaited before each
+   * Variant's bake ({@link prepare}: a frame); without it they are all baked at once.
    */
-  private async bake(renderer: Renderer): Promise<void> {
+  private async bake(renderer: Renderer, pause?: () => Promise<void>): Promise<void> {
     try {
       await this.host.texturesReady.catch(() => {}); // a texture that failed to load bakes as without it
-      if (this.disposed) return;
-      for (const variant of this.host.variants) variant.impostor!.bake(renderer);
+      for (const variant of this.host.variants) {
+        if (pause) await pause();
+        if (this.disposed) return;
+        variant.impostor!.bake(renderer);
+      }
       this.uniforms.farthest.value = DetailLevel.Impostor;
       this.baked = true;
     } catch (error) {

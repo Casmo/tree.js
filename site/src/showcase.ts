@@ -1,14 +1,16 @@
 // The Showcase: a live grove that mixes the Showcase Species in one Style, drawn with Forests
-// (createForest, one per Species, with Detail Levels / Impostors) through the Scene Pipeline (fog,
+// (createForestAsync, one per Species, with Detail Levels / Impostors) through the Scene Pipeline (fog,
 // AO, bloom, god rays, the Style's Tree Effects plus the Highlight). All three Habits show (ADR 0034):
 // some tree Species have Variants dressed with a Climber, and a Shrub Forest fills the gaps between
 // the trees. The visitor orbits it; hovering a plant Highlights it and clicking it calls `onOpen` with
 // its Species, picked with the part and Habit at the pixel (pickPart), so a riding Climber, which shares
 // its Host Tree's Plant ID (ADR 0036), opens its own Species.
+// Nothing it builds blocks the page: the trees are generated in a Worker, each Forest is prepared over a few
+// frames (forest.prepare), and the shaders are compiled in slices before the grove is drawn.
 // What it draws comes from site/src/showcase-plan.ts; how much from the ShowcaseTier it is given.
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createForest, loadStyle, type Habit, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
+import { createForestAsync, loadStyle, type Habit, type Forest, type ForestPlant, type StyleName, type Plant } from '@casmo/tree.js';
 import { SUGGESTED_PLANT_EFFECTS, type PlantPart } from '@casmo/tree.js/effects';
 import { createScenePipeline, type ScenePipeline } from '@casmo/tree.js/scene';
 import { loadSpecies, type SpeciesName } from '@casmo/tree.js/species';
@@ -31,6 +33,10 @@ import {
 export interface ShowcaseOptions {
   style: StyleName;
   tier: ShowcaseTier;
+  /** Every plant's Growth, 0..1. */
+  growth: number;
+  /** Every plant's Season, 0..1. */
+  season: number;
   /** Force WebGPURenderer's WebGL2 fallback. */
   forceWebGL?: boolean;
   /** A plant was clicked (not dragged): open its Species (a riding Climber's own, not its Host Tree's). */
@@ -52,6 +58,9 @@ export interface Showcase {
   readonly dressed: number;
   /** Whether the camera still drifts (auto-rotates). */
   readonly drifting: boolean;
+  /** Every plant's Growth and Season, 0..1 (each keeps its own small shift): live, and kept when the Style changes. */
+  growth: number;
+  season: number;
   /** Stops the slow camera drift for good (the visitor has taken over). */
   stopDrift(): void;
   /** Shows the forest in `style`; resolves once it is drawn. The last call wins. */
@@ -95,22 +104,23 @@ interface Grove {
 
 /** Variants per Species: enough variety for a few trees each, little to generate. */
 const VARIANTS = 2;
-/** Late summer: full crowns, ripe Fruit. */
-const SEASON = 0.4;
 /** The grove's camera, in tree heights: how far out and how high it orbits. */
 const VIEW = { distance: 5.2, height: 1.1, target: 0.42 };
 /** A pointer that moves less than this (CSS pixels) between down and up clicks; more is an orbit. */
 const CLICK_SLOP = 6;
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-const yieldToPage = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** The top of a Variant's crown (metres above its base). */
 function crownTop(forest: Forest): number {
   return Math.max(...forest.variants.map((v) => v.data.crown.center[1] + v.data.crown.radii[1]));
 }
 
-async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () => boolean): Promise<Grove | null> {
+/**
+ * Builds a Style's grove without blocking the page: one Forest after another, its trees generated in a Worker and
+ * its Detail Levels built over a few frames. Rejects once `signal` aborts (another Style is wanted).
+ */
+async function buildGrove(style: StyleName, tier: ShowcaseTier, renderer: THREE.WebGPURenderer, camera: THREE.Camera, signal: AbortSignal): Promise<Grove> {
   const climberIds = [...new Set(Object.values(SHOWCASE_DRESSING))];
   const [loaded, species, shrubSpecies, climbers] = await Promise.all([
     loadStyle(style),
@@ -118,29 +128,26 @@ async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () =>
     Promise.all(SHOWCASE_SHRUBS.map((id) => loadSpecies(id))),
     Promise.all(climberIds.map((id) => loadSpecies(id))),
   ]);
+  signal.throwIfAborted();
   const trees: Forest[] = [];
   const shrubs: Forest[] = [];
   const dispose = () => [...trees, ...shrubs].forEach((forest) => forest.dispose());
   // Detail Levels: the distances are set once the trees' height is known (below); a uniform update.
   const lod = tier.detailLevels ? { light: 1e4, impostor: 2e4, impostorAtlas: { frames: 8, size: 1024 } } : undefined;
-  const forestOf = async (definition: (typeof species)[number] | (typeof shrubSpecies)[number], climber?: SpeciesName): Promise<Forest | null> => {
-    if (!isCurrent()) return null;
-    // Generating a Species' Variants takes a moment: let the page breathe in between.
-    await yieldToPage();
-    const plant = loaded.apply(definition);
+  const addForest = async (to: Forest[], definition: (typeof species)[number] | (typeof shrubSpecies)[number], climber?: SpeciesName): Promise<void> => {
     // A Dressed Variant's Climber draws with the Forest's Style (ADR 0036).
     const dress = climber ? { climber: loaded.apply(climbers[climberIds.indexOf(climber)]!), share: SHOWCASE_DRESSED_SHARE } : undefined;
-    return createForest(plant, [], { variants: VARIANTS, seed: SHOWCASE_SEED, season: SEASON, lod, dress });
+    const forest = await createForestAsync(loaded.apply(definition), [], { variants: VARIANTS, seed: SHOWCASE_SEED, lod, dress, signal });
+    to.push(forest);
+    await forest.prepare(renderer, camera);
+    signal.throwIfAborted();
   };
-  for (const [i, definition] of species.entries()) {
-    const forest = await forestOf(definition, SHOWCASE_DRESSING[SHOWCASE_SPECIES[i]!]);
-    if (!forest) return (dispose(), null);
-    trees.push(forest);
-  }
-  for (const definition of shrubSpecies) {
-    const forest = await forestOf(definition);
-    if (!forest) return (dispose(), null);
-    shrubs.push(forest);
+  try {
+    for (const [i, definition] of species.entries()) await addForest(trees, definition, SHOWCASE_DRESSING[SHOWCASE_SPECIES[i]!]);
+    for (const definition of shrubSpecies) await addForest(shrubs, definition);
+  } catch (error) {
+    dispose();
+    throw error;
   }
   const heights = trees.map(crownTop).sort((a, b) => a - b);
   const height = heights[Math.floor(heights.length / 2)]!;
@@ -154,8 +161,6 @@ async function buildGrove(style: StyleName, tier: ShowcaseTier, isCurrent: () =>
   };
   for (const spot of showcaseLayout({ trees: tier.trees })) place(trees[SHOWCASE_SPECIES.indexOf(spot.species)]!, spot);
   for (const spot of showcaseShrubLayout({ shrubs: tier.shrubs, trees: tier.trees })) place(shrubs[SHOWCASE_SHRUBS.indexOf(spot.species)]!, spot);
-  await Promise.all(forests.map((forest) => forest.ready));
-  if (!isCurrent()) return (dispose(), null);
   const group = new THREE.Group();
   group.name = `Showcase ${style}`;
   for (const forest of forests) {
@@ -248,7 +253,19 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
   resize();
 
   let grove: Grove | null = null;
-  let wanted: StyleName = options.style;
+  let { growth, season } = options;
+  /** The Style being built, its promise and how to give up on it. */
+  let building: { style: StyleName; done: Promise<void>; abort: AbortController } | null = null;
+  /** A new grove's shaders are being compiled: the canvas keeps its last picture until they are there. */
+  let compiling = false;
+  /** Growth and Season are plain per-plant state: no rebuild, no recompile. */
+  const applyTime = (target: Grove) => {
+    for (const forest of target.forests) {
+      forest.growth = growth;
+      forest.season = season;
+    }
+    dirty = true;
+  };
   let highlightedSpecies: SpeciesName | null = null;
 
   /** Puts a freshly built grove on show: scene, lights, camera scale and Scene Effects for its Style. */
@@ -282,9 +299,7 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     setHighlight(null);
     highlightedSpecies = null;
     grove = next;
-    dirty = true;
-    // The Impostors are baked a moment later: draw the far trees again with them.
-    void Promise.all(next.forests.map((forest) => forest.lodReady)).then(() => (dirty = true));
+    applyTime(next);
     if (previous) {
       scene.remove(previous.group);
       previous.forests.forEach((forest) => forest.dispose());
@@ -293,29 +308,51 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
 
   /** Draws a frame when the camera moved (orbit, drift, damping) or something else changed; a still Showcase costs nothing. */
   const render = () => {
+    if (compiling) return;
     if (controls.update() || dirty) {
       dirty = false;
       pipeline.render();
     }
   };
 
-  const setStyle = async (style: StyleName): Promise<void> => {
-    wanted = style;
-    if (grove?.style === style) return;
-    const next = await buildGrove(style, tier, () => wanted === style);
-    if (!next) return;
-    show(next);
-    // Two frames: the first compiles the new materials and effects.
-    for (let i = 0; i < 2; i++) {
+  /** Builds a Style's grove, puts it on show and draws it. */
+  const build = async (style: StyleName, signal: AbortSignal): Promise<void> => {
+    const next = await buildGrove(style, tier, renderer, camera, signal);
+    // The compile of the grove before this one still uses its Forests: never replace them under it.
+    while (compiling) await nextFrame();
+    if (signal.aborted) return next.forests.forEach((forest) => forest.dispose());
+    compiling = true;
+    try {
+      show(next);
+      await pipeline.compileAsync();
+    } finally {
+      compiling = false;
       dirty = true;
-      render();
-      await nextFrame();
     }
+    render();
+    await nextFrame();
+  };
+
+  const setStyle = (style: StyleName): Promise<void> => {
+    if (building?.style === style) return building.done;
+    building?.abort.abort();
+    building = null;
+    if (grove?.style === style) return Promise.resolve();
+    const abort = new AbortController();
+    const done = build(style, abort.signal)
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) throw error; // else another Style took over: nothing went wrong
+      })
+      .finally(() => {
+        if (building?.abort === abort) building = null;
+      });
+    building = { style, done, abort };
+    return done;
   };
 
   /** The plant at a point, with what a click there opens: a riding Climber's pixels pick its Host Tree (one Plant ID) but open the Climber. */
   const pickTree = async (x: number, y: number): Promise<{ tree: ForestPlant; species: SpeciesName; part: PlantPart; habit: Habit } | null> => {
-    if (!grove) return null;
+    if (!grove || compiling) return null;
     const found = await pipeline.pickPart(x, y);
     if (!found || !('key' in found.plant)) return null;
     const spot = grove.spots.get(found.plant.key);
@@ -458,12 +495,29 @@ export async function createShowcase(host: HTMLElement, options: ShowcaseOptions
     get drifting() {
       return controls.autoRotate;
     },
+    get growth() {
+      return growth;
+    },
+    set growth(value) {
+      if (value === growth) return;
+      growth = value;
+      if (grove) applyTime(grove);
+    },
+    get season() {
+      return season;
+    },
+    set season(value) {
+      if (value === season) return;
+      season = value;
+      if (grove) applyTime(grove);
+    },
     setStyle,
     stopDrift: () => void (controls.autoRotate = false),
     speciesAt: async (x, y) => (await pickTree(x, y))?.species ?? null,
     findTree: () => findPlant('tree'),
     findPlant,
     dispose() {
+      building?.abort.abort();
       renderer.setAnimationLoop(null);
       visibility.disconnect();
       resizeObserver.disconnect();

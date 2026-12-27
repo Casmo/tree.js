@@ -65,6 +65,18 @@ export function liveSceneAO(scene: Scene, camera: Camera, options: SceneAOOption
     node,
     context,
     update,
+    /**
+     * Runs `compile` without drawing the AO: a compile over several frames would otherwise draw the pre-pass and the
+     * AO again in each of them, since the scene pass's materials read it.
+     */
+    async whileHeld(compile: () => Promise<void>): Promise<void> {
+      node.updateBefore = () => undefined;
+      try {
+        await compile();
+      } finally {
+        delete (node as Partial<GTAONode>).updateBefore; // the class's own again
+      }
+    },
     dispose(): void {
       node.dispose();
       prePass.dispose();

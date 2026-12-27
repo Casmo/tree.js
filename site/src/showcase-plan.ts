@@ -107,6 +107,9 @@ export const SHOWCASE_DRESSING: Readonly<Partial<Record<SpeciesName, SpeciesName
 /** The share of a dressed Species' Variants that carry its Climber. */
 export const SHOWCASE_DRESSED_SHARE = 0.5;
 
+/** The Growth and Season the Showcase starts at: fully grown in late summer, with full crowns and ripe Fruit. */
+export const SHOWCASE_START = { growth: 1, season: 0.4 } as const;
+
 /** The forest seed (every tree's look comes from it and the tree's id). */
 export const SHOWCASE_SEED = 7;
 

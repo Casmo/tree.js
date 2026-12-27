@@ -26,7 +26,7 @@ import { createBarkMaterial, createFlowerMaterial, createFruitMaterial, createLe
 import { applyInnerGlow, innerGlowOf, innerGlowUniforms, type InnerGlowUniforms } from '../materials/enchanted';
 import { LiveMaterialFeatures, type MaterialFeatureNodes, type MaterialFeatureTarget } from '../materials/material-features';
 import { LiveShaderHooks, partHookTarget, ShaderHookedGroup, type ShaderHookTarget, type PlantShaderHooks } from '../materials/shader-hooks';
-import { webgpuRenderer } from '../renderer';
+import { assertWebGPURenderer, webgpuRenderer } from '../renderer';
 import { applySeasonToLeafMaterial, createFlowerSeasonNodes, createFruitSeasonNodes, createSeasonNodes, definitionForSeed, pickLeafPalette } from '../season';
 import { checkedSeason } from '../season/check';
 import { clampGrowth } from '../growth';
@@ -734,11 +734,31 @@ export class Forest extends ShaderHookedGroup {
    * backend for the Detail Levels (see `ForestLod`).
    */
   beforeInstancedRender(renderer: Renderer, scene: Scene | null = null, camera: Camera | null = null): void {
-    if (!this.matricesInStorage && isWebGPUBackend(renderer)) {
-      this.matricesInStorage = true;
-      for (const variant of this.variants) variant.useStorageMatrices();
-    }
+    this.moveMatrices(renderer);
     this.detailLevels?.detect(renderer, scene, camera);
+  }
+
+  /** On WebGPU: moves the Variants' instance matrices into storage buffers (once). */
+  private moveMatrices(renderer: Renderer): void {
+    if (this.matricesInStorage || !isWebGPUBackend(renderer)) return;
+    this.matricesInStorage = true;
+    for (const variant of this.variants) variant.useStorageMatrices();
+  }
+
+  /**
+   * Does the work a Forest otherwise does in and right after its first render, before it and spread over frames:
+   * with `lod`, builds the Detail Level meshes and bakes the Impostors, one Variant per frame. Resolves once the
+   * textures have loaded and the Impostors are baked (as `ready` and `lodReady`), or on dispose. Call it before
+   * the first render, on an initialized renderer (`await renderer.init()`); then warm the shaders with
+   * `renderer.compileAsync` for a first frame without a stall. Optional, and safe to call twice.
+   * `camera` is the one that will draw the Forest: it picks the first frame's Detail Levels when a shadow map is
+   * drawn before the scene.
+   */
+  async prepare(renderer: Renderer, camera: Camera | null = null): Promise<void> {
+    assertWebGPURenderer(renderer);
+    if (!(renderer as { initialized?: boolean }).initialized) throw new Error('Forest.prepare needs an initialized renderer: await renderer.init() first');
+    this.moveMatrices(renderer);
+    await Promise.all([this.ready, this.detailLevels?.prepare(renderer, camera)]);
   }
 
   /**

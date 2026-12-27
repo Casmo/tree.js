@@ -1,6 +1,6 @@
 // Home page: forwards old Tree Editor links (/?start=…) to editor/, otherwise boots the page and its
 // Showcase: the live grove, the Style strip over it (auto-cycling until the first interaction) and
-// click-through to Species Pages. Test handle: `window.treeSite.showcase`.
+// click-through to Species Pages, and the Growth and Season sliders. Test handle: `window.treeSite.showcase`.
 // How much it draws depends on the device (showcaseTier: a lighter tier on phones and weak devices,
 // no auto-cycling or drift with reduced motion); without WebGPU or WebGL2 the promo video plays instead.
 import type { StyleName } from '@casmo/tree.js';
@@ -11,8 +11,9 @@ import { featuredThumbnail } from './home-content';
 import { browserStorage, linkStyle, startPage, type TreeSiteHandle } from './page';
 import { rememberedStyle } from './remembered-style';
 import { startAutoCycle, watchFirstInteraction, type AutoCycle } from './showcase-cycle';
-import { showcaseTier, showcaseTreeHref, type ShowcaseTier } from './showcase-plan';
+import { SHOWCASE_START, showcaseTier, showcaseTreeHref, type ShowcaseTier } from './showcase-plan';
 import type { Showcase, ShowcaseFound, ShowcaseTarget } from './showcase';
+import { growthLabel, seasonLabel } from './viewer-state';
 import './home.css';
 import promoPoster from '../promo/showcase-poster.jpg';
 import promoWebm from '../promo/showcase-loop.webm';
@@ -29,6 +30,9 @@ export interface ShowcaseHandle {
   /** The tier drawn (ShowcaseTier.name). */
   tier: string;
   backend?: string;
+  /** The forest's Growth and Season (the sliders), 0..1. */
+  readonly growth: number;
+  readonly season: number;
   /** Whether the camera still drifts by itself. */
   readonly drifting: boolean;
   /** Trees on show. */
@@ -104,6 +108,8 @@ function startHome(tier: ShowcaseTier): void {
   let cycle: AutoCycle | null = null;
   /** The Style picked or cycled to (it may still be being built). */
   let target = site.style;
+  /** What the sliders say; they work while the forest is still being built, too. */
+  const time: { growth: number; season: number } = { ...SHOWCASE_START };
 
   const handle: ShowcaseHandle = {
     status: 'loading',
@@ -112,6 +118,12 @@ function startHome(tier: ShowcaseTier): void {
     },
     autoCycling: tier.autoCycle,
     tier: tier.name,
+    get growth() {
+      return time.growth;
+    },
+    get season() {
+      return time.season;
+    },
     get drifting() {
       return showcase?.drifting ?? false;
     },
@@ -168,6 +180,24 @@ function startHome(tier: ShowcaseTier): void {
       void showStyle(style);
     });
   }
+  for (const [name, label] of [
+    ['growth', growthLabel],
+    ['season', seasonLabel],
+  ] as const) {
+    const input = document.querySelector<HTMLInputElement>(`#showcase-${name}`)!;
+    const output = document.querySelector<HTMLOutputElement>(`output[for="showcase-${name}"]`)!;
+    const update = () => {
+      output.textContent = label(time[name]);
+      input.setAttribute('aria-valuetext', label(time[name]));
+    };
+    input.valueAsNumber = time[name];
+    update();
+    input.addEventListener('input', () => {
+      time[name] = input.valueAsNumber;
+      if (showcase) showcase[name] = time[name];
+      update();
+    });
+  }
   for (const { id, img } of thumbs) img.src = featuredThumbnail(id, site.style);
   press(site.style);
 
@@ -182,18 +212,20 @@ function startHome(tier: ShowcaseTier): void {
   if (!supports3D()) return fallBack('unsupported');
 
   status.textContent = 'Growing the forest…';
-  // The forest grows on the main thread: start once the page has loaded and painted.
+  // Start once the page has loaded and painted, so the forest never competes with it.
   afterLoad()
     .then(() => import('./showcase'))
     .then(({ createShowcase }) =>
       createShowcase(stage, {
         style: target,
         tier,
+        ...time,
         onOpen: (species) => location.assign(new URL(showcaseTreeHref(species, handle.style), location.href)),
       }),
     )
     .then(async (created) => {
       showcase = created;
+      Object.assign(created, time); // the sliders may have moved meanwhile
       if (!handle.autoCycling) created.stopDrift();
       // A Style picked while the first forest grew.
       if (target !== created.style) await created.setStyle(target);

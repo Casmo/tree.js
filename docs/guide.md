@@ -1248,6 +1248,19 @@ scene.add(forest);
 - Aborting `signal` rejects the promise with its reason, and no Forest is made.
 - Invalid input rejects before anything is generated.
 
+The first render of a Forest is long too: it compiles the shaders, and with `lod` every Impostor is baked right after it.
+`forest.prepare(renderer, camera)` does that `lod` work beforehand, one Variant per frame, and `compileAsync` compiles in slices:
+
+```ts
+await renderer.init();
+await forest.prepare(renderer, camera); // Detail Levels and Impostors; also waits for the textures
+scene.add(forest);
+await renderer.compileAsync(scene, camera); // with a Scene Pipeline: await pipeline.compileAsync()
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+```
+
+Don't render the scene while it compiles: a render compiles whatever is still missing at once.
+
 The Worker ships as `dist/assets/variant.worker-<hash>.js` and is found like the Re-route Worker (see
 [Climbers](#climbers)). One Worker serves every Forest and ends after 10 s idle.
 
