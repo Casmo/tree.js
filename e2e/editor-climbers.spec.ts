@@ -6,13 +6,14 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { parseDefinition } from '../src/index';
 import type { EditorState } from '../editor/src/store';
+import { slow } from './slow';
 
 /** Waits until the preview shows the latest state (no Host loading, no Climber routing, no Re-route playing). */
 async function waitForEditor(page: Page) {
   const settled = () => window.treeEditor?.status !== 'loading' && window.treeEditor?.preview?.routing !== true;
-  await page.waitForFunction(settled, null, { timeout: 60_000 });
+  await page.waitForFunction(settled, null, { timeout: slow(60_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(settled, null, { timeout: 60_000 });
+  await page.waitForFunction(settled, null, { timeout: slow(60_000) });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
     const plant = preview?.plant;
@@ -58,7 +59,7 @@ function wallGltf(): Buffer {
 }
 
 test('Common Ivy re-grows on each Preview Host: Wall, Trellis, Tree, None and an own glTF', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   await page.goto('/editor/?start=common-ivy/low-poly&seed=1');
   const wall = await waitForEditor(page);
   expect(wall.status).toBe('rendered');
@@ -75,7 +76,7 @@ test('Common Ivy re-grows on each Preview Host: Wall, Trellis, Tree, None and an
   /** Switches the Preview Host and returns what the preview shows once the Climber has re-grown. */
   const switchTo = async (kind: string) => {
     await hostPicker.selectOption(kind);
-    await expect.poll(async () => (await waitForEditor(page)).host, { timeout: 60_000 }).toBe(kind);
+    await expect.poll(async () => (await waitForEditor(page)).host, { timeout: slow(60_000) }).toBe(kind);
     const shown = await waitForEditor(page);
     expect(shown.status).toBe('rendered');
     expect(shown.state?.previewHost).toBe(kind);
@@ -99,7 +100,7 @@ test('Common Ivy re-grows on each Preview Host: Wall, Trellis, Tree, None and an
   expect(none.top).toBeLessThan(0.3);
   // An own glTF, kept in IndexedDB, with its attach_* empty as an Attachment Point.
   await page.locator('#preview-host-file').setInputFiles({ name: 'my-wall.gltf', mimeType: 'model/gltf+json', buffer: wallGltf() });
-  await expect.poll(async () => (await waitForEditor(page)).host, { timeout: 60_000 }).toBe('gltf');
+  await expect.poll(async () => (await waitForEditor(page)).host, { timeout: slow(60_000) }).toBe('gltf');
   const own = await waitForEditor(page);
   expect(own).toMatchObject({ hostKind: 'objects', groundCover: false });
   expect(seen).not.toContain(own.shape);
@@ -120,7 +121,7 @@ test('an own glTF Preview Host that is gone falls back to the Wall', async ({ pa
     localStorage.setItem('tree-editor:autosave', JSON.stringify({ version: 2, state: { definition, seed: 1, source: 'ivy.plant.json', previewHost: 'gltf' } }));
   });
   await page.goto('/editor/');
-  await expect.poll(async () => (await waitForEditor(page)).host, { timeout: 60_000 }).toBe('wall');
+  await expect.poll(async () => (await waitForEditor(page)).host, { timeout: slow(60_000) }).toBe('wall');
   expect((await waitForEditor(page)).state?.previewHost).toBe('wall');
   await expect(page.locator('#status')).toContainText('the Wall stands in');
 });
@@ -140,7 +141,7 @@ test('a Climber field edit shows "routing…" with the old Climber on show, then
   await expect(badge).toHaveText('routing…');
   // The old Climber stays on show meanwhile.
   expect(await page.evaluate(() => window.treeEditor.preview!.plant!.uuid)).toBe(before.uuid);
-  await expect(badge).toBeHidden({ timeout: 60_000 });
+  await expect(badge).toBeHidden({ timeout: slow(60_000) });
   const after = await waitForEditor(page);
   expect(after.state?.definition).toMatchObject({ climber: { density: 0.2 } });
   expect(after.uuid).not.toBe(before.uuid);

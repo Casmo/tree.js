@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Tree Shader Hooks on a Forest (#99, ADR 0010 / 0012) in examples/forest: a magenta hook visibly changes
 // near trees and far ones, which with `lod=40,60` (WebGPU) are Impostors that apply it at draw time, so a
@@ -6,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 // gives back today's picture. On WebGPURenderer's WebGL2 fallback (ADR 0002) the forest draws every tree
 // in full (lod is ignored there), and the hook reaches near and far trees just the same.
 
-const settled = (page: Page) => page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 90_000 });
+const settled = (page: Page) => page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(90_000) });
 
 /** How many pixels changed (any channel by more than 8) in the top `far` and bottom `near` share of the rows. */
 async function changedRows(page: Page, a: Buffer, b: Buffer): Promise<{ far: number; near: number; all: number }> {

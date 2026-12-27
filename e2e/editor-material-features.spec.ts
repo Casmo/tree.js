@@ -3,11 +3,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { parseDefinition, type PlantDefinition } from '../src/index';
+import { slow } from './slow';
 
 async function waitForEditor(page: Page) {
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
     const tree = preview!.branching!;
@@ -62,7 +63,7 @@ function difference(a: number[], b: number[]): number {
 }
 
 test('each feature toggle and slider changes the tree; the sliders without a new tree', async ({ page }) => {
-  test.setTimeout(120_000); // many renders on the CPU (SwiftShader)
+  test.setTimeout(slow(120_000)); // many renders on the CPU (SwiftShader)
   await page.goto('/editor/?start=oak/stylized&seed=1');
   // A start has its Style's suggestion: begin with everything off.
   expect(features((await waitForEditor(page)).definition)).toEqual(STYLIZED);

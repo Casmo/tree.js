@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Tree Effects and interaction on Forest trees at every Detail Level (ADR 0009, ADR 0010), in the
 // effects example: `?lod=full|light|impostor` puts f0 and f1 at that level (and a tree in the first slot,
@@ -18,7 +19,7 @@ const example = (page: Page) => page.evaluate(() => (window as unknown as { effe
 /** Loads the effects example and returns a screenshot of the canvas (status text hidden). */
 async function shot(page: Page, query: string): Promise<Buffer> {
   await page.goto(`/examples/effects/?${query}`);
-  await page.waitForFunction(() => (window as unknown as { effectsExample?: EffectsExample }).effectsExample?.status !== 'loading', null, { timeout: 60_000 });
+  await page.waitForFunction(() => (window as unknown as { effectsExample?: EffectsExample }).effectsExample?.status !== 'loading', null, { timeout: slow(60_000) });
   expect(await example(page)).toMatchObject({ status: 'rendered' });
   await page.addStyleTag({ content: '#status { display: none; }' });
   return page.locator('canvas').screenshot();

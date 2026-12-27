@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 async function render(page: Page, query: string) {
   await page.goto(`/examples/vanilla/?seed=1&${query}`);
-  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: slow(30_000) });
   return page.evaluate(() => window.treeExample);
 }
 

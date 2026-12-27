@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Wind Bursts on a Forest (examples/forest): the camera is at (0, 22, 46) looking down -z over a
 // 400-tree grid about 60 m across, so trees left of x = 0 are in the left half of the canvas. A burst
@@ -7,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** Loads the forest with a pinned, calm Wind and returns a screenshot of the canvas. */
 async function load(page: Page, query: string) {
   await page.goto(`/examples/forest/?trees=400&variants=2&windTime=10${query}`);
-  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 90_000 });
+  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(90_000) });
   const result = await page.evaluate(() => window.forestExample);
   expect(result.status).toBe('rendered');
   await page.addStyleTag({ content: '#status { display: none; }' });

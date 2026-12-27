@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // The production build of the bundled examples (`npm run build:examples` -> examples/dist) runs as a
 // static site: same page hooks as the dev-server specs, served without Vite.
@@ -26,7 +27,7 @@ for (const { name, path, hook } of pages) {
     const requested = await serveStatic(page, { [SITE]: dist });
     await page.goto(SITE + path);
     await page.waitForFunction((key) => (window as unknown as Record<string, { status?: string }>)[key]?.status !== 'loading', hook, {
-      timeout: 30_000,
+      timeout: slow(30_000),
     });
     const result = await page.evaluate((key) => (window as unknown as Record<string, unknown>)[key], hook);
     expect(result).toMatchObject({ status: 'rendered' });

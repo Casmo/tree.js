@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { slow } from './e2e/slow';
 
 // A dedicated port (not Vite's default 5173) so tests never hit some other dev server.
 const PORT = Number(process.env.E2E_PORT ?? 5199);
@@ -8,9 +9,13 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // One test at a time on CI: software rendering already uses every core. CI splits the suite over jobs instead.
+  workers: process.env.CI ? 1 : undefined,
+  timeout: slow(30_000),
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
   expect: {
+    timeout: slow(5_000),
     // Software rendering differs slightly between machines; compare loosely.
     toHaveScreenshot: { maxDiffPixelRatio: 0.02, threshold: 0.2 },
   },

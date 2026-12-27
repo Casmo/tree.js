@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Structural Occlusion (#55): `materials.occlusion` darkens the ambient light deep in the crown and on
 // the trunk under it. Off is today's look; on (here at full strength, so it shows clearly) only adds the
@@ -6,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function renderTree(page: Page, query: string) {
   await page.goto(`/examples/vanilla/?${query}`);
-  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: slow(30_000) });
   expect(await page.evaluate(() => window.treeExample)).toMatchObject({ status: 'rendered', backend: 'webgpu' });
 }
 
@@ -36,7 +37,7 @@ test('a Forest with Structural Occlusion: every Variant has its own bake', async
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto('/examples/forest/?trees=100&style=stylized&occlusion=1');
-  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(60_000) });
   // The stylized broadleaf blossoms (ADR 0026): wood, leaves and Flowers per Variant.
   expect(await page.evaluate(() => window.forestExample)).toMatchObject({ status: 'rendered', backend: 'webgpu', drawCalls: 4 * 3 + 2 });
   expect(errors).toEqual([]);

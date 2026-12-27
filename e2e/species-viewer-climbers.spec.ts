@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // Climbers in the Species Page Viewer (ADR 0034), in the built Pages artefact (`npm run build:pages` -> site/dist):
 // a Climber grows over the stone Wall Demo Host by default; the Host picker re-grows it on the Trellis or a
@@ -10,7 +11,7 @@ const dist = resolve(import.meta.dirname, '../site/dist');
 const SITE = 'https://example.test/tree.js/';
 
 test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: slow(120_000) });
 
 async function openViewer(page: Page, path: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -20,7 +21,7 @@ async function openViewer(page: Page, path: string) {
   await ready(page);
 }
 
-const ready = (page: Page) => page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: 90_000 });
+const ready = (page: Page) => page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: slow(90_000) });
 const viewer = (page: Page) => page.evaluate(() => window.treeSite!.viewer!);
 const query = (page: Page) => new URL(page.url()).search;
 const canvas = (page: Page) => page.locator('#species-stage canvas').screenshot();
@@ -31,7 +32,7 @@ const modePicker = (page: Page) => page.getByRole('combobox', { name: 'Climber M
 async function regrown(page: Page, act: () => Promise<unknown>) {
   const before = (await viewer(page)).generations;
   await act();
-  await expect.poll(async () => (await viewer(page)).generations, { timeout: 90_000 }).toBe(before + 1);
+  await expect.poll(async () => (await viewer(page)).generations, { timeout: slow(90_000) }).toBe(before + 1);
   await ready(page);
   return viewer(page);
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SnowExampleOptions } from '../examples/snow';
+import { slow } from './slow';
 
 // Snow Cover (#100, ADR 0012): the ready-made Tree Shader Hook from `@casmo/tree.js/weather` whitens the
 // pixels of surfaces that face up and leaves undersides bare, on a near Tree (examples/vanilla) and on far
@@ -8,7 +9,7 @@ import type { SnowExampleOptions } from '../examples/snow';
 // paints them by the same world normal (examples/snow.ts). With the amount at 0, a part's strength at 0 or
 // the hook removed, the picture is today's.
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: slow(180_000) });
 
 type Shots = { plain: Buffer; facing: Buffer; snow: Buffer };
 type Region = { up: number; down: number; upChanged: number; downChanged: number; whiter: number };
@@ -87,7 +88,7 @@ async function open(page: Page, url: string, key: Example, errors: string[]) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(url);
-  await page.waitForFunction((k) => (window as unknown as Record<string, { status?: string }>)[k]?.status !== 'loading', key, { timeout: 90_000 });
+  await page.waitForFunction((k) => (window as unknown as Record<string, { status?: string }>)[k]?.status !== 'loading', key, { timeout: slow(90_000) });
   await page.addStyleTag({ content: '#status { display: none; }' });
 }
 

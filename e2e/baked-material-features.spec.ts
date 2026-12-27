@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Baked Tree glTF export of Material Features (#59): the tree exported with exportBakedPlant and loaded
 // back with three's own GLTFLoader, as another engine gets it. With the features on, the crown is lit as
@@ -6,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function renderTree(page: Page, query: string) {
   await page.goto(`/examples/vanilla/?${query}`);
-  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: slow(30_000) });
   expect(await page.evaluate(() => window.treeExample)).toMatchObject({ status: 'rendered', backend: 'webgpu' });
 }
 

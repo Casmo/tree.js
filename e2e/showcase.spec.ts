@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { HomeHandle } from '../site/src/home';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // The home page's Showcase (a live mixed-Species Forest through the Scene Pipeline) in the Pages
 // artefact (`npm run build:pages` -> site/dist), served statically under a /tree.js/ sub-path.
@@ -11,7 +12,7 @@ const STYLES = ['low-poly', 'stylized', 'realistic', 'painterly', 'whimsical', '
 
 test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
 // Building and drawing the grove on a software GPU takes a while.
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: slow(180_000) });
 test.use({ viewport: { width: 1024, height: 700 } });
 
 async function openShowcase(page: Page, query = '') {
@@ -19,7 +20,7 @@ async function openShowcase(page: Page, query = '') {
   page.on('pageerror', (error) => errors.push(error.message));
   await serveStatic(page, { [SITE]: dist });
   await page.goto(SITE + query);
-  await page.waitForFunction(() => (window.treeSite as HomeHandle | undefined)?.showcase?.status !== 'loading', null, { timeout: 120_000 });
+  await page.waitForFunction(() => (window.treeSite as HomeHandle | undefined)?.showcase?.status !== 'loading', null, { timeout: slow(120_000) });
   const showcase = await page.evaluate(() => ({ ...(window.treeSite as HomeHandle).showcase }));
   expect(showcase.error, 'showcase error').toBeUndefined();
   expect(errors).toEqual([]);
@@ -73,7 +74,7 @@ test('the Growth and Season sliders change the forest live, stop auto-cycling an
   await page.waitForTimeout(500);
   expect((await canvas.screenshot()).equals(winter)).toBe(false);
   await strip(page).getByRole('button', { name: 'Stylized', exact: true }).click();
-  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'stylized', null, { timeout: 120_000 });
+  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'stylized', null, { timeout: slow(120_000) });
   expect(await time()).toEqual({ growth: 0.3, season: 1, autoCycling: false });
 });
 
@@ -81,7 +82,7 @@ test('the Style strip switches the forest, stops auto-cycling and becomes the re
   await openShowcase(page);
   await strip(page).getByRole('button', { name: 'Whimsical' }).click();
   await expect(strip(page).getByRole('button', { name: 'Whimsical' })).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'whimsical', null, { timeout: 120_000 });
+  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'whimsical', null, { timeout: slow(120_000) });
   expect(await showcaseState(page)).toMatchObject({ autoCycling: false, style: 'whimsical' });
   expect(await page.evaluate(() => window.treeSite!.style)).toBe('whimsical');
   await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=whimsical');
@@ -94,7 +95,7 @@ test('the Style strip switches the forest, stops auto-cycling and becomes the re
 
 test('auto-cycling moves on to the next Style by itself, and stops for good on the first interaction', async ({ page }) => {
   await openShowcase(page);
-  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'painterly', null, { timeout: 120_000 });
+  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'painterly', null, { timeout: slow(120_000) });
   await expect(strip(page).getByRole('button', { name: 'Painterly', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect((await showcaseState(page)).autoCycling).toBe(true);
 
@@ -125,9 +126,9 @@ test('hovering a tree Highlights it, and clicking it opens its Species Page in t
   const tree = await page.evaluate(() => (window.treeSite as HomeHandle).showcase.findTree());
   expect(tree, 'a tree to click').not.toBeNull();
   await page.mouse.move(tree!.x, tree!.y);
-  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, tree!.species, { timeout: 30_000 });
+  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, tree!.species, { timeout: slow(30_000) });
   await page.mouse.click(tree!.x, tree!.y);
-  await page.waitForURL(`${SITE}plants/${tree!.species}/?style=low-poly`, { timeout: 30_000 });
+  await page.waitForURL(`${SITE}plants/${tree!.species}/?style=low-poly`, { timeout: slow(30_000) });
   await expect(page.locator('main.species')).toHaveAttribute('data-species', tree!.species);
 });
 
@@ -142,9 +143,9 @@ test('clicking a riding Climber opens the Climber’s Species Page, not its Host
   expect(climber!.habit).toBe('climber');
   expect(['common-ivy', 'boston-ivy', 'virginia-creeper', 'climbing-rose']).toContain(climber!.species);
   await page.mouse.move(climber!.x, climber!.y);
-  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, climber!.species, { timeout: 30_000 });
+  await page.waitForFunction((species) => (window.treeSite as HomeHandle).showcase.highlighted === species, climber!.species, { timeout: slow(30_000) });
   await page.mouse.click(climber!.x, climber!.y);
-  await page.waitForURL(`${SITE}plants/${climber!.species}/?style=low-poly`, { timeout: 30_000 });
+  await page.waitForURL(`${SITE}plants/${climber!.species}/?style=low-poly`, { timeout: slow(30_000) });
   await expect(page.locator('main.species')).toHaveAttribute('data-species', climber!.species);
   await expect(page.locator('.species-viewer')).toHaveAttribute('data-habit', 'climber');
 });
@@ -157,7 +158,7 @@ test('clicking the trunk of a tree that wears a Climber opens the Tree’s Speci
   expect(trunk).toMatchObject({ habit: 'tree', part: 'bark' });
   expect(['oak', 'birch', 'spruce', 'apple']).toContain(trunk!.species);
   await page.mouse.click(trunk!.x, trunk!.y);
-  await page.waitForURL(`${SITE}plants/${trunk!.species}/?style=low-poly`, { timeout: 30_000 });
+  await page.waitForURL(`${SITE}plants/${trunk!.species}/?style=low-poly`, { timeout: slow(30_000) });
   await expect(page.locator('main.species')).toHaveAttribute('data-species', trunk!.species);
   await expect(page.locator('.species-viewer')).toHaveAttribute('data-habit', 'tree');
 });
@@ -169,7 +170,7 @@ test('clicking a Shrub opens its Species Page', async ({ page }) => {
   expect(shrub, 'a Shrub to click').not.toBeNull();
   expect(['hydrangea', 'rugosa-rose']).toContain(shrub!.species);
   await page.mouse.click(shrub!.x, shrub!.y);
-  await page.waitForURL(`${SITE}plants/${shrub!.species}/?style=low-poly`, { timeout: 30_000 });
+  await page.waitForURL(`${SITE}plants/${shrub!.species}/?style=low-poly`, { timeout: slow(30_000) });
   await expect(page.locator('.species-viewer')).toHaveAttribute('data-habit', 'shrub');
 });
 
@@ -223,7 +224,7 @@ test.describe('with reduced motion', () => {
     await page.goto(SITE);
     await page.waitForFunction(() => (window.treeSite as HomeHandle | undefined)?.showcase !== undefined);
     expect(await page.evaluate(() => (window.treeSite as HomeHandle).showcase.autoCycling)).toBe(false);
-    await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.status !== 'loading', null, { timeout: 120_000 });
+    await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.status !== 'loading', null, { timeout: slow(120_000) });
     const showcase = await page.evaluate(() => ({ ...(window.treeSite as HomeHandle).showcase }));
     expect(showcase).toMatchObject({ status: 'ready', tier: 'full', autoCycling: false, drifting: false, style: 'realistic' });
     // Well past a cycle interval, untouched: still the same Style.

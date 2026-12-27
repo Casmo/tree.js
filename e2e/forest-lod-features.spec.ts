@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Material Features on Impostors (#77, ADR 0008 / 0010) in examples/forest: with `lod=0,0,0` every tree
 // is an Impostor. Each feature the Definition sets changes the Impostors, and tuning the Forest's live
@@ -10,7 +11,7 @@ async function render(page: Page, query: string) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(`/examples/forest/?${query}`);
-  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(60_000) });
   return { result: await page.evaluate(() => window.forestExample), errors };
 }
 
@@ -48,7 +49,7 @@ async function impostors(page: Page, features: string): Promise<number[]> {
 }
 
 test('each Material Feature visibly applies to Impostors', async ({ page }) => {
-  test.setTimeout(120_000); // four forests, each baked on the CPU (SwiftShader)
+  test.setTimeout(slow(120_000)); // four forests, each baked on the CPU (SwiftShader)
   const plain = await impostors(page, 'features=off');
   for (const features of ['crownNormals=1', 'translucency=1,1,1', 'occlusion=1']) {
     // The trees cover about a third of the view: each feature changes a good part of them.
@@ -62,7 +63,7 @@ test('Impostors with every Material Feature', async ({ page }) => {
 });
 
 test('tuning the live Material Features reaches the Impostors without a rebake', async ({ page }) => {
-  test.setTimeout(120_000); // two forests, each baked on the CPU (SwiftShader)
+  test.setTimeout(slow(120_000)); // two forests, each baked on the CPU (SwiftShader)
   const built = await impostors(page, 'crownNormals=0.3&translucency=0.2,0.5,0.4&occlusion=0.4');
   await expect(page.locator('canvas')).toHaveScreenshot('forest-lod-impostor-features-tuned-webgpu.png', mask(page));
 

@@ -2,12 +2,13 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
 import type { TreeEditorState } from './editor-state';
+import { slow } from './slow';
 
 // A deep link (`?start=`, e.g. from a Species Page) never silently replaces edited work: the Tree
 // Editor asks first. Each test has a fresh browser context, so the autosave starts empty.
 
 async function editorState(page: Page) {
-  await page.waitForFunction(() => window.treeEditor?.store !== undefined, null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.store !== undefined, null, { timeout: slow(30_000) });
   return page.evaluate(() => window.treeEditor.store!.state as TreeEditorState);
 }
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 type RendererState = { toneMapping: number; outputColorSpace: string; shadowMap: { enabled: boolean; type: number } };
 type SceneExample = {
@@ -14,11 +15,9 @@ type SceneExample = {
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 /** Loads the Scene Pipeline example and returns its status and a screenshot of the canvas (status text hidden). */
-async function load(page: Page, query: string): Promise<{ example: SceneExample; image: Buffer }> {
+async function load(page: Page, query: string, timeout = 60_000): Promise<{ example: SceneExample; image: Buffer }> {
   await page.goto(`/examples/scene-pipeline/?${query}`);
-  await page.waitForFunction(() => (window as unknown as { scenePipelineExample?: SceneExample }).scenePipelineExample?.status !== 'loading', null, {
-    timeout: 60_000,
-  });
+  await page.waitForFunction(() => (window as unknown as { scenePipelineExample?: SceneExample }).scenePipelineExample?.status !== 'loading', null, { timeout: slow(timeout) });
   const example = await page.evaluate(() => (window as unknown as { scenePipelineExample: SceneExample }).scenePipelineExample);
   expect(example).toMatchObject({ status: 'rendered' });
   await page.addStyleTag({ content: '#status { display: none; }' });
@@ -257,14 +256,14 @@ test.describe('TRAA (temporal anti-aliasing with Wind-aware velocity)', () => {
   ];
   for (const { name, query } of cases) {
     test(`renders without errors and settles to a stable image (${name})`, async ({ page }) => {
-      test.setTimeout(180_000);
+      test.setTimeout(slow(480_000)); // up to 96 frames with every effect on, on the CPU (SwiftShader)
       const errors: string[] = [];
       page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
       page.on('pageerror', (error) => errors.push(error.message));
       const plain = await load(page, `style=realistic&scene=plain&${wind}`);
       // TRAA jitters the camera through a cycle of 32 offsets: compare the same offset a cycle apart.
-      const settled = await load(page, `${query}&frames=64`);
-      const later = await load(page, `${query}&frames=96`);
+      const settled = await load(page, `${query}&frames=64`, 180_000);
+      const later = await load(page, `${query}&frames=96`, 180_000);
       expect(errors).toEqual([]);
       expect((await difference(page, plain.image, settled.image)).changed, 'TRAA changes the frame').toBeGreaterThan(500);
       const { changed, maxDiff } = await difference(page, settled.image, later.image);

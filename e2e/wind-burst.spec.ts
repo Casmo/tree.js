@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 /** Loads the two-tree example with a pinned, calm Wind and returns a screenshot of the canvas. */
 async function load(page: Page, query: string): Promise<Buffer> {
   await page.goto(`/examples/vanilla/?burst=1&windTime=10${query}`);
-  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: slow(30_000) });
   expect(await page.evaluate(() => window.treeExample.status)).toBe('rendered');
   await page.addStyleTag({ content: '#status { display: none; }' });
   return shot(page);

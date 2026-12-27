@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // #106: Tree Shader Hooks, Snow Cover, Wetness, Wind Bursts and custom Tree Effects through
 // `@casmo/tree.js/react` (examples/react/?scene=weather): two low-poly trees, the left one in front and
 // the right one behind, with the props and components toggled through React state. Each runs on WebGPU and
 // on WebGPURenderer's WebGL2 fallback (ADR 0002).
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: slow(180_000) });
 
 type Weather = { snow?: number; wetness?: number; tint?: boolean; effect?: number };
 type Example = {
@@ -20,7 +21,7 @@ type Example = {
 
 async function load(page: Page, query: string): Promise<void> {
   await page.goto(`/examples/react/?scene=weather&windTime=10${query}`);
-  await page.waitForFunction(() => (window as unknown as { reactExample?: Example }).reactExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as unknown as { reactExample?: Example }).reactExample?.status !== 'loading', null, { timeout: slow(30_000) });
   expect(await page.evaluate(() => (window as unknown as { reactExample: Example }).reactExample)).toMatchObject({ status: 'rendered' });
   await page.addStyleTag({ content: '#status { display: none; }' });
 }

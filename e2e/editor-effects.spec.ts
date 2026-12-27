@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 /** Waits until the preview has drawn the latest change, then screenshots the canvas. */
 async function shot(page: Page): Promise<Buffer> {
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   expect(await page.evaluate(() => window.treeEditor.status)).toBe('rendered');
   return page.locator('#preview canvas').screenshot();
 }
@@ -61,7 +62,7 @@ async function changedIn(page: Page, a: Buffer, b: Buffer, rect: [number, number
 /** Waits for `frames` more preview frames (also while the Wind keeps it drawing), then screenshots the canvas. */
 async function shotAfter(page: Page, frames: number): Promise<Buffer> {
   const start = await page.evaluate(() => window.treeEditor.preview!.renders);
-  await page.waitForFunction((n) => window.treeEditor.preview!.renders >= n, start + frames, { timeout: 60_000 });
+  await page.waitForFunction((n) => window.treeEditor.preview!.renders >= n, start + frames, { timeout: slow(60_000) });
   return page.locator('#preview canvas').screenshot();
 }
 

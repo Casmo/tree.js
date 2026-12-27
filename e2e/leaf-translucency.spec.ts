@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Leaf Translucency (#56, a Material Feature): the same back-lit scene per Style with the feature off
 // and on. On, leaves seen against the low sun glow in their own Season colour (more at the crown's thin
 // edge); leaves in shadow stay dark. Off must look like today.
 async function waitForExample(page: Page) {
-  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: slow(30_000) });
   return page.evaluate(() => window.treeExample);
 }
 

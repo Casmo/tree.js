@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Wetness (#101, ADR 0012) in the vanilla example, as the scene-wide default hooks: at amount 0 the tree
 // looks exactly as with no hook; wet, it is darker, in every Style; its settings (darkening, sheen) take
@@ -6,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Options = { amount?: number; hooks?: boolean; settings?: { darkening?: number; sheen?: number } };
 
-const settled = (page: Page) => page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: 60_000 });
+const settled = (page: Page) => page.waitForFunction(() => window.treeExample?.status !== 'loading', null, { timeout: slow(60_000) });
 
 async function shot(page: Page, options?: Options): Promise<Buffer> {
   if (options) await page.evaluate((o) => window.treeExample.setWetness!(o), options);

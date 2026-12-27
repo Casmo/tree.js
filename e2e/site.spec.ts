@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // The single GitHub Pages artefact (`npm run build:pages` -> site/dist): the Tree Site at the root and
 // the Tree Editor at editor/ (ADR 0022), served statically under a /tree.js/ sub-path like Pages does.
@@ -56,7 +57,7 @@ test('every nav link resolves inside the artefact under the sub-path', async ({ 
 test('the Tree Editor runs at /editor/ in the artefact', async ({ page }) => {
   await serveStatic(page, { [SITE]: dist });
   await page.goto(`${SITE}editor/?start=oak/realistic&seed=1`);
-  await page.waitForFunction(() => window.treeEditor?.status !== undefined && window.treeEditor.status !== 'loading', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== undefined && window.treeEditor.status !== 'loading', null, { timeout: slow(60_000) });
   expect(await page.evaluate(() => window.treeEditor.status)).toBe('rendered');
 });
 

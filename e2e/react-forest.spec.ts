@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Forest } from '../src/index';
+import { slow } from './slow';
 
 type ReactExample = {
   status: string;
@@ -12,7 +13,7 @@ type ReactExample = {
 type W = { reactExample?: ReactExample };
 
 async function waitForExample(page: Page) {
-  await page.waitForFunction(() => (window as unknown as W).reactExample?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => (window as unknown as W).reactExample?.status !== 'loading', null, { timeout: slow(30_000) });
   await page.waitForFunction(() => (window as unknown as W).reactExample?.forest !== undefined);
   return page.evaluate(() => {
     const { status, backend, error } = (window as unknown as W).reactExample!;

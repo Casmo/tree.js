@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // The Fantasy Styles at every Detail Level (#142, ADR 0010 / 0017) in examples/forest: a Whimsical and an
 // Enchanted forest look alike drawn all Full (`lod=1000,1000`), all Light (`lod=0,1000,0`) and all as
@@ -6,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Glow, so trees don't pop as they change level; at night (`night=1`, no light at all) the Impostors glow.
 // Enchanted shots pin the Wind clock (`windTime=0`): the Inner Glow pulses with it.
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: slow(180_000) });
 
 async function render(page: Page, query: string) {
   const errors: string[] = [];
@@ -14,7 +15,7 @@ async function render(page: Page, query: string) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(`/examples/forest/?${query}`);
-  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 120_000 });
+  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(120_000) });
   await page.addStyleTag({ content: '#status { display: none; }' });
   return { result: await page.evaluate(() => window.forestExample), errors };
 }

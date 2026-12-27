@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // examples/large-forest: a Forest with Detail Levels on or off, measured over a fixed number of frames.
 // SwiftShader is slow, so the tests use fewer trees and frames than the example's defaults (10,000 / 120),
@@ -10,14 +11,14 @@ async function open(page: Page, query: string) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(`/examples/large-forest/?${query}`);
-  await page.waitForFunction(() => window.largeForestExample?.status !== 'loading', null, { timeout: 120_000 });
+  await page.waitForFunction(() => window.largeForestExample?.status !== 'loading', null, { timeout: slow(120_000) });
   return { result: await page.evaluate(() => window.largeForestExample), errors };
 }
 
 const QUERY = 'trees=2000&frames=5&orbit=30';
 
 test('draws a large forest by Detail Level and reports the run', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   const { result, errors } = await open(page, QUERY);
   expect(errors).toEqual([]);
   expect(result).toMatchObject({ status: 'rendered', backend: 'webgpu', trees: 2000, lod: true });
@@ -40,7 +41,7 @@ test('draws a large forest by Detail Level and reports the run', async ({ page }
 });
 
 test('rebuilding without Detail Levels draws every tree in full, with more triangles', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   const { errors } = await open(page, QUERY);
   await page.evaluate(() => window.largeForestExample.setLod!(false));
   const result = await page.evaluate(() => window.largeForestExample);
@@ -57,13 +58,13 @@ test('rebuilding without Detail Levels draws every tree in full, with more trian
 });
 
 test('?lod=0 starts without Detail Levels; the toggle button rebuilds with them', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   const { result, errors } = await open(page, `${QUERY}&lod=0`);
   expect(result).toMatchObject({ status: 'rendered', lod: false });
   expect(result.runs!.on).toBeUndefined();
   await page.locator('#toggle').click();
   await page.waitForFunction(() => window.largeForestExample.status === 'rendered' && window.largeForestExample.lod === true, null, {
-    timeout: 120_000,
+    timeout: slow(120_000),
   });
   const after = await page.evaluate(() => window.largeForestExample);
   expect(errors).toEqual([]);

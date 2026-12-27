@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Suggested Material Features (#57): per Style the same back-lit tree off and on with that Style's
 // full SUGGESTED_MATERIAL_FEATURES (applied with withMaterialFeatures), the side-by-side example and a
@@ -12,7 +13,7 @@ async function render(page: Page, path: string, hook: string) {
   });
   await page.goto(`/examples/${path}`);
   await page.waitForFunction((h) => (window as unknown as Record<string, { status: string }>)[h]?.status !== 'loading', hook, {
-    timeout: 60_000,
+    timeout: slow(60_000),
   });
   const result = await page.evaluate((h) => (window as unknown as Record<string, unknown>)[h], hook);
   return { result, errors };

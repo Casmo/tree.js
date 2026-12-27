@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'vite';
 import { requireBuild } from './static-site';
+import { slow } from './slow';
 
 // The Species collection, `@casmo/tree.js/species`: from the built package (dist/, `npm run build`)
 // as an app or a no-bundler page would use it, and rendered in the examples.
@@ -91,7 +92,7 @@ test.describe('the built @casmo/tree.js/species package', () => {
 /** Waits for one of the examples' status hooks to leave 'loading'. */
 async function rendered(page: Page, hook: string) {
   await page.waitForFunction((key) => (window as unknown as Record<string, { status?: string }>)[key]?.status !== 'loading', hook, {
-    timeout: 30_000,
+    timeout: slow(30_000),
   });
   return page.evaluate((key) => (window as unknown as Record<string, unknown>)[key], hook);
 }
@@ -150,14 +151,14 @@ test.describe('examples/species: a Species x Style picker', () => {
   });
 
   test('every Species grows in Painterly, with the painted shading (#115)', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(slow(180_000));
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/examples/species/?species=oak&style=painterly');
     expect(await rendered(page, 'speciesExample')).toMatchObject({ status: 'rendered', species: 'oak', style: 'painterly', shading: 'painted' });
     for (const id of standalone.filter((id) => id !== 'oak')) {
       await page.getByLabel('Species').selectOption(id);
-      await expect.poll(() => rendered(page, 'speciesExample'), { message: id, timeout: 30_000 }).toMatchObject({ status: 'rendered', species: id, style: 'painterly', shading: 'painted', trees: 1 });
+      await expect.poll(() => rendered(page, 'speciesExample'), { message: id, timeout: slow(30_000) }).toMatchObject({ status: 'rendered', species: id, style: 'painterly', shading: 'painted', trees: 1 });
     }
     expect(errors).toEqual([]);
   });

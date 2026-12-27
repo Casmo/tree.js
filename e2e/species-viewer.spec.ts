@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // The Viewer on a Species Page (/plants/<species-id>/) in the built Pages artefact (`npm run build:pages`
 // -> site/dist), served statically under /tree.js/ like GitHub Pages. Drawn with SwiftShader WebGPU.
@@ -8,14 +9,14 @@ const dist = resolve(import.meta.dirname, '../site/dist');
 const SITE = 'https://example.test/tree.js/';
 
 test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: slow(90_000) });
 
 /** Opens a Species Page and waits for its Viewer to reach `status` (default 'ready'). */
 async function openViewer(page: Page, path: string, status = 'ready') {
   await serveStatic(page, { [SITE]: dist });
   const response = await page.goto(`${SITE}plants/${path}`);
   expect(response?.status()).toBe(200);
-  await page.waitForFunction((status) => window.treeSite?.viewer?.status === status, status, { timeout: 60_000 });
+  await page.waitForFunction((status) => window.treeSite?.viewer?.status === status, status, { timeout: slow(60_000) });
 }
 
 const viewer = (page: Page) => page.evaluate(() => window.treeSite!.viewer!);
@@ -163,7 +164,7 @@ test('the Wind toggle, the Snow Cover slider and the Fruit toggle update the tre
   await expect(wind(page)).not.toBeChecked();
   await expect(fruit(page)).not.toBeChecked();
   await page.getByRole('combobox', { name: 'Style' }).selectOption('painterly');
-  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready' && window.treeSite.viewer.state.style === 'painterly', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready' && window.treeSite.viewer.state.style === 'painterly', null, { timeout: slow(60_000) });
   expect((await viewer(page)).fruitVisible).toBe(false);
 });
 
@@ -172,7 +173,7 @@ test('New Seed grows another tree and puts its Seed in the URL and the snippet',
   const before = await viewer(page);
   await page.getByRole('button', { name: 'New Seed' }).click();
   await page.waitForFunction((seed) => window.treeSite?.viewer?.status === 'ready' && window.treeSite.viewer.state.seed !== seed, before.state.seed, {
-    timeout: 60_000,
+    timeout: slow(60_000),
   });
   const after = await viewer(page);
   expect(after.generations).toBe(before.generations + 1);
@@ -187,7 +188,7 @@ test('the Style switch regenerates the tree and becomes the remembered Style', a
   await openViewer(page, 'oak/?season=0.6');
   const before = await viewer(page);
   await page.getByRole('combobox', { name: 'Style' }).selectOption('low-poly');
-  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready' && window.treeSite.viewer.state.style === 'low-poly', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready' && window.treeSite.viewer.state.style === 'low-poly', null, { timeout: slow(60_000) });
   expect((await viewer(page)).generations).toBe(before.generations + 1);
   await expect.poll(() => query(page)).toBe('?style=low-poly&season=0.6');
   expect(await page.evaluate(() => localStorage.getItem('tree-site:style'))).toBe('low-poly');
@@ -220,7 +221,7 @@ test('when the Viewer fails after it started, the page shows the image and says 
   // The Painterly Style's code fails to download: the next tree cannot be generated.
   await page.route(/\/assets\/painterly-[^/]*\.js$/, (route) => route.fulfill({ status: 404, body: '' }));
   await page.getByRole('combobox', { name: 'Style' }).selectOption('painterly');
-  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'error', undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'error', undefined, { timeout: slow(30_000) });
   await expect(page.locator('.species-image')).toBeVisible();
   await expect(page.locator('.species-image')).toHaveAttribute('src', '../thumbnails/oak-painterly.jpg');
   await expect(page.getByText(/live 3D Viewer stopped working/)).toBeVisible();

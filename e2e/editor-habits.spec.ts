@@ -6,12 +6,13 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { createPlant, CURRENT_SCHEMA_VERSION, parseDefinition } from '../src/index';
 import type { EditorState } from '../editor/src/store';
+import { slow } from './slow';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
     return {

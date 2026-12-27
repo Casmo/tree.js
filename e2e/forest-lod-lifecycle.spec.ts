@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Detail Levels through the Forest lifecycle (ADR 0010) in examples/forest: trees cut or planted while the
 // forest draws by Detail Level (swap-remove, capacity growth on the GPU) leave the other trees as they were.
@@ -10,7 +11,7 @@ async function render(page: Page, query: string) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(`/examples/forest/?${query}`);
-  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(60_000) });
   return { result: await page.evaluate(() => window.forestExample), errors };
 }
 

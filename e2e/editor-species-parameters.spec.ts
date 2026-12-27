@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { validateBytes } from 'gltf-validator';
 import { DEFAULT_FRUIT, DEFAULT_ROOTS, parseDefinition, type TreeDefinition } from '../src/index';
+import { slow } from './slow';
 
 async function waitForEditor(page: Page) {
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
     return {

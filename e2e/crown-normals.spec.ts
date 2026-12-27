@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Crown Normals (#54): `materials.leaf.crownNormals` lights the crown as one rounded volume.
 // Off/on per Style (the off shots are the plain Style trees), plus a partial amount, Growth, Wind,
@@ -12,7 +13,7 @@ async function render(page: Page, path: string, global: 'treeExample' | 'forestE
   });
   await page.goto(`/examples/${path}/?${query}`);
   await page.waitForFunction((g) => (window as unknown as Record<string, { status: string }>)[g]?.status !== 'loading', global, {
-    timeout: 60_000,
+    timeout: slow(60_000),
   });
   const result = await page.evaluate((g) => (window as unknown as Record<string, unknown>)[g], global);
   return { result, errors };

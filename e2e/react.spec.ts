@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 type ReactExample = { status: string; backend?: string; error?: string; setGrowth?: (g: number) => void };
 const example = (page: Page) => page.evaluate(() => (window as unknown as { reactExample: ReactExample }).reactExample);
 
 async function waitForExample(page: Page) {
   await page.waitForFunction(() => (window as unknown as { reactExample?: ReactExample }).reactExample?.status !== 'loading', null, {
-    timeout: 30_000,
+    timeout: slow(30_000),
   });
   return example(page);
 }
@@ -55,6 +56,6 @@ test('React Three Fiber: <ScenePipeline style="stylized"> renders the stylized s
   await expect(page.locator('canvas')).toHaveScreenshot('react-scene-pipeline-stylized-webgpu.png', {
     mask: [page.locator('#status')],
     // The pipeline (GTAO, bloom, SMAA) is slow on SwiftShader: give the frames time to settle.
-    timeout: 20_000,
+    timeout: slow(20_000),
   });
 });

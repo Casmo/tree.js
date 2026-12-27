@@ -21,16 +21,38 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:editor
+      - run: npm run build:pages
+      - run: npm run build:examples
+
+  # The browser tests draw on the CPU (no GPU on the runners), so they are split over parallel jobs.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Always test against the current three release (peer dependency).
+      - run: npm install --no-save three@latest @types/three@latest
+      # The CDN example's e2e test needs dist/.
+      - run: npm run build
       # The Pages artefact (Tree Site + Tree Editor at editor/); its e2e test serves site/dist.
       - run: npm run build:pages
-      # The bundled examples build like an app would; the CDN example's e2e test needs dist/ (npm run build).
+      # The bundled examples build like an app would.
       - run: npm run build:examples
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Tree Shader Hook on a single Tree (#98, ADR 0012): in the vanilla example a hook that tints a part
 // magenta changes that part's pixels only, and removing it gives back today's picture, on WebGPU and on
@@ -12,7 +13,7 @@ type Example = {
 };
 
 const settled = (page: Page) =>
-  page.waitForFunction(() => (window as unknown as { treeExample?: Example }).treeExample?.status !== 'loading', null, { timeout: 60_000 });
+  page.waitForFunction(() => (window as unknown as { treeExample?: Example }).treeExample?.status !== 'loading', null, { timeout: slow(60_000) });
 
 async function shot(page: Page, change?: string): Promise<Buffer> {
   if (change) {

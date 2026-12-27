@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 // Forest Detail Levels (ADR 0010) in examples/forest: `?lod=<light>,<impostor>[,<fade>]`. The camera is at
 // (0, 22, 46) over a 400-tree grid about 60 m across, so trees are 30 to 85 m away: with light = 55 the
@@ -12,7 +13,7 @@ async function render(page: Page, query: string) {
     if (m.type() === 'warning' && m.text().includes('tree.js')) warnings.push(m.text());
   });
   await page.goto(`/examples/forest/?${query}`);
-  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.forestExample?.status !== 'loading', null, { timeout: slow(60_000) });
   return { result: await page.evaluate(() => window.forestExample), errors, warnings };
 }
 

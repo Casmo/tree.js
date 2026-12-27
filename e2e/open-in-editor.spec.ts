@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // "Open in Editor" from the Tree Site: the Species Page button, the E key and the Catalogue card
 // shortcut open the Tree Editor in the same tab with the same Species, Style, Seed, Growth and Season.
@@ -9,7 +10,7 @@ const dist = resolve(import.meta.dirname, '../site/dist');
 const SITE = 'https://example.test/tree.js/';
 
 test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: slow(90_000) });
 
 async function open(page: Page, path: string) {
   await serveStatic(page, { [SITE]: dist });
@@ -20,13 +21,13 @@ async function open(page: Page, path: string) {
 /** Opens a Species Page and waits for its Viewer to be drawn. */
 async function openViewer(page: Page, path: string) {
   await open(page, `plants/${path}`);
-  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: slow(60_000) });
 }
 
 /** Waits for the Tree Editor (same tab) and returns what it loaded. */
 async function editorState(page: Page) {
   await page.waitForURL(`${SITE}editor/**`);
-  await page.waitForFunction(() => window.treeEditor?.store !== undefined, null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.treeEditor?.store !== undefined, null, { timeout: slow(60_000) });
   const state = await page.evaluate(() => window.treeEditor.store!.state);
   return { source: state.source, species: state.definition.species, seed: state.seed, growth: state.growth, season: state.season };
 }
@@ -45,7 +46,7 @@ test('the E key on a Species Page opens the Tree Editor, after a Style change an
   await openViewer(page, 'oak/');
   await page.getByRole('combobox', { name: 'Style' }).selectOption('painterly');
   await page.getByRole('button', { name: 'New Seed' }).click();
-  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: 60_000 });
+  await page.waitForFunction(() => window.treeSite?.viewer?.status === 'ready', null, { timeout: slow(60_000) });
   const { seed } = await page.evaluate(() => window.treeSite!.viewer!.state);
   expect(seed).not.toBe(1);
   await page.locator('h1').click(); // focus out of the controls

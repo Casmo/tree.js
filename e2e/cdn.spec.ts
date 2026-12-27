@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { requireBuild, serveStatic } from './static-site';
+import { slow } from './slow';
 
 // The import map example (examples/cdn/index.html) runs untouched, without Vite: the page is served
 // as a plain file and the CDN URLs in its import map are answered with the local three.js and the
@@ -37,7 +38,7 @@ test('the import map (CDN) example runs the built ES modules without a bundler',
   });
 
   await page.goto(SITE);
-  await page.waitForFunction(() => document.body.dataset.status !== undefined, null, { timeout: 30_000 });
+  await page.waitForFunction(() => document.body.dataset.status !== undefined, null, { timeout: slow(30_000) });
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.body.dataset.status)).toBe('rendered');
 

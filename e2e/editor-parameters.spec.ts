@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { branchLevelFields, PARAMETER_GROUPS, type Field } from '../editor/src/panels/fields';
 import type { TreeDefinition } from '../src/index';
+import { slow } from './slow';
 
 /** Waits until the preview has drawn the latest change, then returns the editor's state. */
 async function waitForEditor(page: Page) {
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.treeEditor?.status !== 'loading', null, { timeout: slow(30_000) });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
     return { status, error, definition: store!.state.definition as TreeDefinition, plantId: preview?.branching?.id };
@@ -58,7 +59,7 @@ const expected = (field: Field, value: string): unknown => {
 };
 
 test('every Definition field can be edited and the preview regenerates', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(slow(120_000));
   await page.goto('/editor/?start=low-poly/broadleaf&seed=1');
   let { definition, plantId } = await waitForEditor(page);
   const fields = [

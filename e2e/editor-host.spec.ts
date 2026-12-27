@@ -6,6 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { ClimberSkeleton } from '../src/index';
 import type { EditorState } from '../editor/src/store';
+import { slow } from './slow';
 
 test.use({ viewport: { width: 1100, height: 760 } });
 
@@ -13,9 +14,9 @@ test.use({ viewport: { width: 1100, height: 760 } });
 async function waitForEditor(page: Page) {
   const settled = () =>
     window.treeEditor?.status !== 'loading' && window.treeEditor?.preview?.routing !== true && window.treeEditor?.preview?.rerouting !== true;
-  await page.waitForFunction(settled, null, { timeout: 60_000 });
+  await page.waitForFunction(settled, null, { timeout: slow(60_000) });
   await page.evaluate(() => new Promise(requestAnimationFrame));
-  await page.waitForFunction(settled, null, { timeout: 60_000 });
+  await page.waitForFunction(settled, null, { timeout: slow(60_000) });
   return page.evaluate(() => {
     const { status, error, store, preview } = window.treeEditor;
     const skeleton = preview?.plant?.data.skeleton as ClimberSkeleton | undefined;
@@ -44,7 +45,7 @@ async function watchReroutes(page: Page) {
   return {
     /** Waits for one more Re-route than `before` and returns whether every one so far played a transition. */
     next: async (before: number) => {
-      await page.waitForFunction((n) => (window as unknown as { reroutes: boolean[] }).reroutes.length > n, before, { timeout: 60_000 });
+      await page.waitForFunction((n) => (window as unknown as { reroutes: boolean[] }).reroutes.length > n, before, { timeout: slow(60_000) });
       return page.evaluate(() => (window as unknown as { reroutes: boolean[] }).reroutes);
     },
   };
@@ -86,7 +87,7 @@ function wallGltf(): Buffer {
 }
 
 test('Attachment Points: presets, a click on the Host and in the air, a name, the gizmo, removal; each a Re-route with a transition', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   await page.goto('/editor/?start=common-ivy/low-poly&seed=1');
   const start = await waitForEditor(page);
   expect(start.status).toBe('rendered');
@@ -168,7 +169,7 @@ test('Attachment Points: presets, a click on the Host and in the air, a name, th
 });
 
 test('Clear Zones: add, size, move and remove a box; the Climber stops at it; Settle now skips the transition', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   await page.goto('/editor/?start=common-ivy/low-poly&seed=1');
   const start = await waitForEditor(page);
   const reroutes = await watchReroutes(page);
@@ -222,7 +223,7 @@ test('Clear Zones: add, size, move and remove a box; the Climber stops at it; Se
 });
 
 test('points and Clear Zones survive a reload and are in the exported host snippet; an own glTF brings its attach_* points', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   await page.goto('/editor/?start=common-ivy/low-poly&seed=2');
   await waitForEditor(page);
   await page.getByRole('button', { name: 'Remove Attachment Point top-3' }).click();
@@ -250,7 +251,7 @@ test('points and Clear Zones survive a reload and are in the exported host snipp
 
   // An own glTF: its attach_* empties come in as named points (the Wall's are gone), written as the helper call.
   await page.locator('#preview-host-file').setInputFiles({ name: 'my-wall.gltf', mimeType: 'model/gltf+json', buffer: wallGltf() });
-  await expect.poll(async () => (await waitForEditor(page)).state.previewHost, { timeout: 60_000 }).toBe('gltf');
+  await expect.poll(async () => (await waitForEditor(page)).state.previewHost, { timeout: slow(60_000) }).toBe('gltf');
   await expect.poll(async () => (await waitForEditor(page)).points).toEqual([
     { name: 'top', position: [0.4, 2, -0.1] },
     { name: 'Left', position: [-1, 1.2, -0.1] },
@@ -265,7 +266,7 @@ test('points and Clear Zones survive a reload and are in the exported host snipp
 });
 
 test('Climber Sculpts: Cut, Leaves and Move on a Strand; a Dormant Sculpt shows greyed out and can be removed', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   await page.goto('/editor/?start=common-ivy/low-poly&seed=1');
   await waitForEditor(page);
   await expect(page.locator('#panel-sculpt')).toBeVisible();

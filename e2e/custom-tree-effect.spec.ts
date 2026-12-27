@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { slow } from './slow';
 
 type CustomEffectExample = { status: string; backend?: string; error?: string };
 
@@ -6,7 +7,7 @@ type CustomEffectExample = { status: string; backend?: string; error?: string };
 async function load(page: Page, query: string): Promise<{ example: CustomEffectExample; image: Buffer }> {
   await page.goto(`/examples/custom-effect/?${query}`);
   await page.waitForFunction(() => (window as unknown as { customEffectExample?: CustomEffectExample }).customEffectExample?.status !== 'loading', null, {
-    timeout: 60_000,
+    timeout: slow(60_000),
   });
   const example = await page.evaluate(() => (window as unknown as { customEffectExample: CustomEffectExample }).customEffectExample);
   expect(example).toMatchObject({ status: 'rendered' });
