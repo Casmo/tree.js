@@ -22,11 +22,11 @@ describe('remembered Style', () => {
 
   it('remembers a Style the visitor picks on the page, ignoring storage that throws', () => {
     const storage = memoryStorage();
-    rememberStyle('whimsical', storage);
-    expect(rememberedStyle('', storage)).toBe('whimsical');
+    rememberStyle('painterly', storage);
+    expect(rememberedStyle('', storage)).toBe('painterly');
     const broken = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
-    expect(() => rememberStyle('whimsical', broken)).not.toThrow();
-    expect(() => rememberStyle('whimsical', null)).not.toThrow();
+    expect(() => rememberStyle('painterly', broken)).not.toThrow();
+    expect(() => rememberStyle('painterly', null)).not.toThrow();
   });
 
   it('keeps the remembered Style on a page without ?style=', () => {
@@ -36,7 +36,7 @@ describe('remembered Style', () => {
   it('ignores an unknown ?style= and an unknown stored value', () => {
     const storage = memoryStorage({ [STYLE_STORAGE_KEY]: 'neon' });
     expect(rememberedStyle('?style=neon', storage)).toBe('realistic');
-    expect(rememberedStyle('?style=bogus', memoryStorage({ [STYLE_STORAGE_KEY]: 'whimsical' }))).toBe('whimsical');
+    expect(rememberedStyle('?style=bogus', memoryStorage({ [STYLE_STORAGE_KEY]: 'painterly' }))).toBe('painterly');
   });
 
   it('still works when browser storage is unavailable or throws', () => {

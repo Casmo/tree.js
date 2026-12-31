@@ -20,7 +20,6 @@ import { loadSpecies, oak, speciesNames } from '../../src/species';
 /** The Twist recipe here is a Tree's (trunk, Roots, Root Flare); Shrubs get theirs with the Styles' per-Habit detail. */
 const SPECIES_NAMES = speciesNames('tree');
 import stylized from '../../src/styles/stylized';
-import whimsical from '../../src/styles/whimsical';
 
 const enchanted = await import('../../src/styles/enchanted');
 
@@ -89,8 +88,9 @@ describe('enchanted.apply: the Snake Twist recipe (ADR 0017)', () => {
     if (species.roots) expect(definition.tree.roots).toMatchObject(species.roots);
   });
 
-  it('overwrites a source Twist (a Whimsical Corkscrew becomes the Snake recipe)', () => {
-    expect(enchanted.default.apply(whimsical.apply(oak)).tree.trunk).toMatchObject({ twist: 0.5, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0 });
+  it('overwrites a source Twist (a Corkscrew becomes the Snake recipe)', () => {
+    const corkscrew = extendDefinition(stylized.apply(oak), { tree: { trunk: { twist: 0.3, twists: 2, twistStyle: 'corkscrew', spin: 'clockwise', twistCurve: 0.35 } } });
+    expect(enchanted.default.apply(corkscrew).tree.trunk).toMatchObject({ twist: 0.5, twists: 3, twistStyle: 'snake', spin: 'random', twistCurve: 0 });
   });
 
   it('the same Definition and Seed always grow the same tree; other Seeds snake differently', () => {
@@ -211,16 +211,6 @@ describe('re-styling an Enchanted Definition (ADR 0017)', () => {
     expect(stylized.apply(drawn).leaves.size).toBeCloseTo(stylized.apply(oak).leaves.size, 9);
   });
 
-  it('switching to Whimsical replaces its Twist, palettes and glow (Whimsical has no Inner Glow)', () => {
-    const drawn = extendDefinition(enchanted.default.apply(oak), { tree: { trunk: { twist: 0.9 } } });
-    expect(roughly(whimsical.apply(drawn))).toEqual(roughly(whimsical.apply(oak)));
-    expect(whimsical.apply(drawn).materials.innerGlow).toBeUndefined();
-  });
-
-  it('switching from Whimsical to Enchanted replaces them with the Enchanted ones', () => {
-    expect(roughly(enchanted.default.apply(whimsical.apply(oak)))).toEqual(roughly(enchanted.default.apply(oak)));
-  });
-
   it('a conifer Definition gets the milder conifer recipe (recognised by its Leaf Type)', async () => {
     const fir = await loadSpecies('douglas-fir');
     const realistic = await loadStyle('realistic');
@@ -297,7 +287,7 @@ describe('the Enchanted suggestions', () => {
   it('Scene Effects: a strong, low-threshold bloom and a violet ground mist', async () => {
     const { SUGGESTED_SCENE_EFFECTS } = await import('../../src/scene');
     const { bloom, fog } = SUGGESTED_SCENE_EFFECTS.enchanted;
-    for (const style of ['stylized', 'realistic', 'whimsical'] as const) {
+    for (const style of ['stylized', 'realistic'] as const) {
       expect(bloom!.strength!).toBeGreaterThan(SUGGESTED_SCENE_EFFECTS[style].bloom!.strength! * 3);
       expect(bloom!.threshold!).toBeLessThan(SUGGESTED_SCENE_EFFECTS[style].bloom!.threshold!);
     }

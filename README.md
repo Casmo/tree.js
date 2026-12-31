@@ -15,7 +15,7 @@ Seed, and get a unique plant that grows, changes through the seasons and sways i
 - 🌳 **Trees**: 29 real Species, from oak and birch to redwood and baobab, plus generic broadleaf and conifer.
 - 🌸 **Shrubs**: 10 Species, from lavender and boxwood to lilac and hazel, flowering and fruiting through the year.
 - 🌿 **Climbers**: ivy, Boston ivy, Virginia creeper, wisteria, clematis and climbing rose, growing over *your* meshes.
-- 🎨 **7 Styles**: low-poly, stylized, realistic, painterly, whimsical, enchanted and stylized painterly.
+- 🎨 **6 Styles**: low-poly, stylized, realistic, painterly, enchanted and stylized painterly.
 - ⚡ **Fast**: Growth, Season and Wind are GPU uniforms, and Forests draw thousands of plants instanced.
 
 > **You are looking at 2.x, in beta** (`npm install @casmo/tree.js@beta`). The stable 1.x lives on the
@@ -200,7 +200,7 @@ windows free, and `mode: 'trail'` for plants that hang from a balcony.
 
 ## Styles
 
-![Low-poly, stylized, realistic, painterly, whimsical and enchanted Styles, a broadleaf and a conifer each](docs/images/styles.png)
+![Low-poly, stylized, realistic, painterly and enchanted Styles, a broadleaf and a conifer each](docs/images/styles.png)
 
 | Style | Look |
 | --- | --- |
@@ -208,11 +208,10 @@ windows free, and `mode: 'trail'` for plants that hang from a balcony.
 | `stylized` | soft toon shading, round leaf puffs |
 | `realistic` | textured bark and leaf cards |
 | `painterly` | hand-painted, made for top-down and tycoon cameras |
-| `whimsical` | corkscrew trunks and candy-coloured pom-poms |
 | `enchanted` | sinuous dark trees with glowing leaves, made for night |
 | `stylized-painterly` | enchanted's shapes in painterly's paint |
 
-![A Whimsical grove by day and an Enchanted Forest glowing at night](docs/images/fantasy.png)
+![An Enchanted Forest glowing at night](docs/images/fantasy.png)
 
 Every Style draws trees, shrubs and climbers. Import one statically (`@casmo/tree.js/styles/stylized`) or load it
 on demand with `loadStyle('stylized')`. Need smaller trees for a strategy game? Pass a Target Height:
@@ -446,7 +445,7 @@ Every query option is listed in the [guide's Examples table](docs/guide.md#examp
 | Import | What |
 | --- | --- |
 | `@casmo/tree.js` | `createPlant` (`createTree`), `createForest`, Wind, glTF export, `loadStyle`, ... |
-| `@casmo/tree.js/styles/<name>` | one Style: `low-poly`, `stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`, `stylized-painterly` |
+| `@casmo/tree.js/styles/<name>` | one Style: `low-poly`, `stylized`, `realistic`, `painterly`, `enchanted`, `stylized-painterly` |
 | `@casmo/tree.js/species` | the 45 Species and `loadSpecies` |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing on plants) |
 | `@casmo/tree.js/scene` | the Scene Pipeline |

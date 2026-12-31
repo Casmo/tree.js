@@ -73,7 +73,7 @@ describe('Inner Glow on Impostors', () => {
     // Another shading ignores the field: nothing more is baked.
     const realistic = { ...enchanted, materials: { ...enchanted.materials, shading: 'standard' as const } };
     expect(atlases((await baked(realistic)).renderer).flat()).not.toContain('glow');
-    expect(atlases((await baked({ ...base, materials: { shading: 'whimsical' } })).renderer).flat()).not.toContain('glow');
+    expect(atlases((await baked({ ...base, materials: { shading: 'toon' } })).renderer).flat()).not.toContain('glow');
   });
 
   it("gives the card the Inner Glow as its emissive, with the Variant's own strengths, pulsing with the Wind clock", async () => {
@@ -91,7 +91,7 @@ describe('Inner Glow on Impostors', () => {
   });
 
   it('leaves cards of other shadings without an emissive', async () => {
-    const { forest } = await baked({ ...base, materials: { shading: 'whimsical' } });
+    const { forest } = await baked({ ...base, materials: { shading: 'toon' } });
     for (const card of cards(forest)) expect(card.emissiveNode).toBeNull();
     forest.dispose();
   });

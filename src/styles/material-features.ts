@@ -9,7 +9,7 @@ import type { StyleName } from './names';
  * `broadleaf` and `conifer`; pass other features (or `{}` for none) to {@link withMaterialFeatures} to change that.
  *
  * Bough Shading is for the Styles that draw loose leaves, clumps or puffs in the Species' own colours; the painted
- * Styles paint their Leaf Masses already, and the Fantasy Styles keep their even candy colours and glow.
+ * Styles paint their Leaf Masses already, and Enchanted keeps its even colours and glow.
  *
  * Tuned against the e2e screenshots (e2e/material-features.spec.ts). Structural Occlusion only darkens
  * ambient light, so it is set high; translucency stays low enough that a crown against the sun keeps its shape.
@@ -42,12 +42,6 @@ export const SUGGESTED_MATERIAL_FEATURES: Record<StyleName, MaterialFeatures> = 
     crownNormals: 0.3,
     translucency: { strength: 0.3, edge: 0.8, ambient: 0.15 },
     occlusion: { strength: 0.35 },
-  },
-  // Each pom-pom lit as one smooth ball, so the toon bands run round the whole puff; occlusion keeps the
-  // inner puffs a little darker. No translucency: the rim light does the edges.
-  whimsical: {
-    crownNormals: 1,
-    occlusion: { strength: 0.7 },
   },
   // Painterly's paint on Enchanted's shapes: Painterly's features.
   'stylized-painterly': {

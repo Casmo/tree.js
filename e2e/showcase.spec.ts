@@ -7,7 +7,7 @@ import { requireBuild, serveStatic } from './static-site';
 // artefact (`npm run build:pages` -> site/dist), served statically under a /tree.js/ sub-path.
 const dist = resolve(import.meta.dirname, '../site/dist');
 const SITE = 'https://example.test/tree.js/';
-const STYLES = ['low-poly', 'stylized', 'realistic', 'painterly', 'whimsical', 'enchanted', 'stylized-painterly'];
+const STYLES = ['low-poly', 'stylized', 'realistic', 'painterly', 'enchanted', 'stylized-painterly'];
 
 test.beforeEach(() => requireBuild(resolve(dist, 'editor/index.html'), 'npm run build:pages'));
 // Building and drawing the grove on a software GPU takes a while.
@@ -40,7 +40,7 @@ test('the Showcase is ready with a mixed-Species forest of all three Habits in t
   expect(showcase.dressed).toBeGreaterThan(0);
   expect(showcase.dressed).toBeLessThan(48);
   await expect(page.locator('.showcase canvas')).toBeVisible();
-  await expect(strip(page).getByRole('button')).toHaveText(['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Whimsical', 'Enchanted', 'Stylized Painterly']);
+  await expect(strip(page).getByRole('button')).toHaveText(['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Enchanted', 'Stylized Painterly']);
   await expect(strip(page).getByRole('button', { name: 'Realistic' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Shift'); // hold the Style still
   // The canvas shows a picture, not a blank clear colour.
@@ -79,17 +79,17 @@ test('the Growth and Season sliders change the forest live, stop auto-cycling an
 
 test('the Style strip switches the forest, stops auto-cycling and becomes the remembered Style', async ({ page }) => {
   await openShowcase(page);
-  await strip(page).getByRole('button', { name: 'Whimsical' }).click();
-  await expect(strip(page).getByRole('button', { name: 'Whimsical' })).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'whimsical', null, { timeout: 120_000 });
-  expect(await showcaseState(page)).toMatchObject({ autoCycling: false, style: 'whimsical' });
-  expect(await page.evaluate(() => window.treeSite!.style)).toBe('whimsical');
-  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=whimsical');
-  await expect(page.locator('.featured-species img').first()).toHaveAttribute('src', 'plants/thumbnails/oak-whimsical.jpg');
+  await strip(page).getByRole('button', { name: 'Enchanted' }).click();
+  await expect(strip(page).getByRole('button', { name: 'Enchanted' })).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForFunction(() => (window.treeSite as HomeHandle).showcase.style === 'enchanted', null, { timeout: 120_000 });
+  expect(await showcaseState(page)).toMatchObject({ autoCycling: false, style: 'enchanted' });
+  expect(await page.evaluate(() => window.treeSite!.style)).toBe('enchanted');
+  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=enchanted');
+  await expect(page.locator('.featured-species img').first()).toHaveAttribute('src', 'plants/thumbnails/oak-enchanted.jpg');
   // Remembered across the site.
   await page.goto(`${SITE}plants/`);
   await page.waitForFunction(() => window.treeSite?.status === 'ready');
-  expect(await page.evaluate(() => window.treeSite!.style)).toBe('whimsical');
+  expect(await page.evaluate(() => window.treeSite!.style)).toBe('enchanted');
 });
 
 test('auto-cycling moves on to the next Style by itself, and stops for good on the first interaction', async ({ page }) => {
@@ -243,7 +243,7 @@ test('without WebGPU or WebGL2 the promo video and its poster show instead of th
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const requested = await serveStatic(page, { [SITE]: dist });
-  await page.goto(`${SITE}?style=whimsical`);
+  await page.goto(`${SITE}?style=enchanted`);
   await page.waitForFunction(() => (window.treeSite as HomeHandle | undefined)?.showcase?.status === 'unsupported');
   expect(errors).toEqual([]);
   // No broken canvas, and the 3D module is never fetched.
@@ -264,7 +264,7 @@ test('without WebGPU or WebGL2 the promo video and its poster show instead of th
   // No promise of orbiting or clicking trees in a video.
   await expect(page.getByText(/Drag to look around/)).toBeHidden();
   // The rest of the home page: the remembered Style, the CTAs and the featured Species.
-  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=whimsical');
+  await expect(page.getByRole('link', { name: 'Browse plants' })).toHaveAttribute('href', 'plants/?style=enchanted');
   await page.locator('.featured-species .card-link').first().click();
-  await page.waitForURL(`${SITE}plants/oak/?style=whimsical`);
+  await page.waitForURL(`${SITE}plants/oak/?style=enchanted`);
 });

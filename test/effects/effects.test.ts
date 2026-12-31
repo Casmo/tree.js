@@ -50,7 +50,7 @@ function perObject(output: Node, object: Object3D, material: Material): unknown 
 
 describe('Tree Effects', () => {
   it('suggests a combination of effects for each built-in Style', () => {
-    expect(Object.keys(SUGGESTED_PLANT_EFFECTS).sort()).toEqual(['enchanted', 'low-poly', 'painterly', 'realistic', 'stylized', 'stylized-painterly', 'whimsical']);
+    expect(Object.keys(SUGGESTED_PLANT_EFFECTS).sort()).toEqual(['enchanted', 'low-poly', 'painterly', 'realistic', 'stylized', 'stylized-painterly']);
     for (const settings of Object.values(SUGGESTED_PLANT_EFFECTS)) {
       expect(Object.keys(settings).length).toBeGreaterThan(0);
     }

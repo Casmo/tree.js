@@ -2,16 +2,13 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  DataTexture,
   DoubleSide,
   FrontSide,
   Group,
   type Material,
   Mesh,
   MeshStandardMaterial,
-  RepeatWrapping,
   Source,
-  SRGBColorSpace,
   type Texture,
   Vector3,
 } from 'three/webgpu';
@@ -21,12 +18,11 @@ import { crownDistance, crownNormal, type CrownVolume, type GeometryBuffers } fr
 import { clampGrowth, growPositions, growthOptionsOf, rideGrowPositions, treeScale } from '../growth';
 import { groundTintAmount, groundTintOf } from '../materials/ground-tint';
 import { BARK_REPEAT } from '../materials/maps';
-import { pow, smoothstep } from '../math';
+import { pow } from '../math';
 import { paintsLeafMasses } from '../materials';
 import { BEND, bendToMass, GAP_DARK, LEAF_SHADOW, leafMassPoint, paintLeafColor, SPRAY_STRENGTH, SUNLIT, WARM, WRAP, wrapLight } from '../materials/painted';
 import { isFlatShading } from '../materials/shading';
 import { crownEdgeGlowAt, INNER_GLOW_PERIOD, LEAF_GAIN, PULSE_LOW, STEADY_PULSE, VEIN_GAIN } from '../materials/enchanted';
-import { accentOf, STRIPE_EDGE, STRIPE_TURNS, STRIPE_WIDTH, STRIPES } from '../materials/whimsical';
 import { youngLeafColorAt } from '../materials/young-leaves';
 import { definitionForSeed, evaluateSeason, flowerSeason, fruitSeason, hexToLinear, leafSeason, partSeasonAt, wrapSeason } from '../season';
 import { srgbToLinear } from '../season/profile';
@@ -53,8 +49,7 @@ import { VERSION } from '../version';
  * The Fantasy Styles (#142): an Enchanted tree's Inner Glow is baked as a steady emissive (no Wind clock to
  * pulse with: the pulse's mean), leaves in their own colour with the card as the emissive texture, bark in the
  * Season leaf colour through a vein texture from the bark map's alpha, with `KHR_materials_emissive_strength`
- * where it is brighter than 1; the settings go in `treejs.innerGlow` (see {@link InnerGlowExtras}). Whimsical's
- * candy stripes are baked into a bark map (its toon lighting and rim light are not carried).
+ * where it is brighter than 1; the settings go in `treejs.innerGlow` (see {@link InnerGlowExtras}).
  */
 
 /** What to bake: Growth and Season (each defaults to what the Plant shows now) and what to carry. */
@@ -346,10 +341,9 @@ function bakeWood(definition: PlantDefinition, wood: GeometryBuffers, at: BakedG
   const positions = at.grow(wood);
   let colors: Float32Array | null = null;
   if (!flat || groundTint) {
-    // Same as the bark colorNode: mix(base * 0.75, base, sqrt(clamp(uv.y))), then the Ground Tint. Whimsical:
-    // the striped colour is the map's, so the shade (and the tint) only.
+    // Same as the bark colorNode: mix(base * 0.75, base, sqrt(clamp(uv.y))), then the Ground Tint.
     colors = new Float32Array(wood.positions.length);
-    const bark = groundTint && !stripesBark(definition) ? hexToLinear(color) : [1, 1, 1];
+    const bark = groundTint ? hexToLinear(color) : [1, 1, 1];
     const tint = groundTint ? hexToLinear(groundTint.color) : [1, 1, 1];
     for (let v = 0; v < colors.length / 3; v++) {
       const shade = flat ? 1 : 0.75 + 0.25 * Math.sqrt(Math.min(Math.max(wood.uvs[v * 2 + 1]!, 0), 1));
@@ -663,15 +657,14 @@ function bakeOne(tree: Plant, options: BakeOptions, hostGrowth: number | null, b
 
   const woodGeometry = bakeWood(definition, data.wood, at, occlusion);
   if (woodGeometry) {
-    const stripes = stripesBark(definition) ? candyStripesMap(definition) : null;
     const material = new MeshStandardMaterial({
       name: 'bark',
-      color: new Color(groundTintOf(definition) || stripes ? 0xffffff : bark.color),
+      color: new Color(groundTintOf(definition) ? 0xffffff : bark.color),
       roughness: bark.roughness,
       metalness: 0,
       vertexColors: woodGeometry.hasAttribute('color'),
       flatShading: flat,
-      map: stripes ?? bakedMap(source.map, BARK_REPEAT),
+      map: bakedMap(source.map, BARK_REPEAT),
       normalMap: bakedMap(source.normalMap, BARK_REPEAT),
     });
     // The veins glow in the Season leaf colour (unshifted, as the live bark), where the bark map's alpha marks them.
@@ -845,39 +838,6 @@ function veinMap(texture: Texture | null | undefined): Texture | null {
   const map = texture.clone();
   map.source = new Source(writePixels(out, width, height, texture.image as TexImage));
   map.repeat.set(...BARK_REPEAT);
-  map.needsUpdate = true;
-  return map;
-}
-
-/** Whether the bark is drawn with Whimsical's candy stripes (baked into a map). */
-const stripesBark = (definition: PlantDefinition) => definition.materials.shading === 'whimsical';
-
-/** Texels across the candy stripe map (one tile: the stripes repeat in whole periods across uv 0..1). */
-const STRIPE_MAP_SIZE = 64;
-
-/**
- * Whimsical's candy stripes as a bark map (sRGB, repeating): the bark colour with stripes in the tree's accent
- * colour, laid out over uv exactly as `candyStripes` draws them (`uv.x` round the branch, `uv.y` along it).
- */
-function candyStripesMap(definition: PlantDefinition): DataTexture {
-  const base = hexToLinear(definition.materials.bark.color);
-  const accent = hexToLinear(accentOf(definition));
-  const n = STRIPE_MAP_SIZE;
-  const data = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const u = (x + 0.5) / n;
-      const v = (y + 0.5) / n;
-      const along = ((u + v * STRIPE_TURNS) * STRIPES) % 1;
-      const stripe = smoothstep(0, STRIPE_EDGE, along) * (1 - smoothstep(STRIPE_WIDTH, STRIPE_WIDTH + STRIPE_EDGE, along));
-      const i = (y * n + x) * 4;
-      for (let c = 0; c < 3; c++) data[i + c] = Math.round(linearToSrgb(base[c]! + (accent[c]! - base[c]!) * stripe) * 255);
-      data[i + 3] = 255;
-    }
-  }
-  const map = new DataTexture(data, n, n);
-  map.colorSpace = SRGBColorSpace;
-  map.wrapS = map.wrapT = RepeatWrapping;
   map.needsUpdate = true;
   return map;
 }

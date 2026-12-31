@@ -3,7 +3,7 @@
 [![tree.js: every Species in the collection in the realistic Style growing up and going through a year, behind the install command npm install @casmo/tree.js three](images/hero.webp)](images/hero.mp4)
 
 Procedural trees for [three.js](https://threejs.org): one Tree Definition and a Seed grow a unique tree, in a
-low-poly, stylized, realistic or painterly Style, one of the two [Fantasy Styles](#fantasy-styles), whimsical and
+low-poly, stylized, realistic or painterly Style, the [Fantasy Style](#fantasy-styles)
 enchanted, or [stylized painterly](#stylized-painterly) (Enchanted's shapes in Painterly's paint). Trees grow (Growth), change through the year (Season) and sway in the
 Wind, all on the GPU through TSL node materials, so animating them never regenerates geometry. Place
 thousands at once as an instanced Forest, add opt-in Tree Effects, or design your own trees in the
@@ -49,7 +49,7 @@ npm install @casmo/tree.js three
 | Import | What |
 | --- | --- |
 | `@casmo/tree.js` | `createPlant` (`createTree` for short), `createForest`, Definitions, Wind, Baked Plant export, `loadStyle`, ... |
-| `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `whimsical`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
+| `@casmo/tree.js/styles/low-poly` (`stylized`, `realistic`, `painterly`, `enchanted`) | a built-in Style: one Tree Definition per Form (a few kB of data) |
 | `@casmo/tree.js/species` | the 45 Species (`oak`, `douglasFir`, `hydrangea`, `commonIvy`, `chineseWisteria`, ...), `loadSpecies`, `SPECIES_NAMES`, `speciesNames(habit)`; JSON files |
 | `@casmo/tree.js/effects` | Tree Effects (post-processing) |
 | `@casmo/tree.js/scene` | Scene Pipeline: the Style's suggested Tree Effects and Scene Effects (tone mapping, SMAA/FXAA, fog, ...) in one opt-in pipeline |
@@ -116,9 +116,9 @@ The rest of your scene can keep any materials; only the trees need the node rend
 
 ## Styles
 
-![Low-poly, stylized, realistic, painterly, whimsical and enchanted Styles, a broadleaf and a conifer each](images/styles.png)
+![Low-poly, stylized, realistic, painterly and enchanted Styles, a broadleaf and a conifer each](images/styles.png)
 
-*`low-poly`, `stylized`, `realistic`, `painterly`, `whimsical` and `enchanted`: a broadleaf and a conifer each (shown at one height).*
+*`low-poly`, `stylized`, `realistic`, `painterly` and `enchanted`: a broadleaf and a conifer each (shown at one height).*
 
 A Style is a ready-made look with one Tree Definition per Form (`broadleaf`, `conifer`):
 
@@ -128,7 +128,6 @@ A Style is a ready-made look with one Tree Definition per Form (`broadleaf`, `co
 | `stylized` | soft two-tone (toon) shading, round leaf puffs, pink blossom in early spring |
 | `realistic` | textured bark (with normal map) and leaf cards |
 | `painterly` | hand-painted: soft wrapped light, crowns of clumped painted Leaf Masses with a dark-to-sunlit gradient, painted bark; made for top-down and tycoon cameras |
-| `whimsical` | a [Fantasy Style](#fantasy-styles): every tree swirls as one Corkscrew, crisp toon bands with a coloured rim light, big round pom-pom puffs in candy colours (a Leaf Palette per tree), cream bark with a candy stripe |
 | `enchanted` | a [Fantasy Style](#fantasy-styles): sinuous Snake trunks and branches, deep blue-violet bark with glowing veins, sparse glowing leaf cards (teal, magenta in autumn) with an Inner Glow; cool light, made for dark and night scenes |
 | `stylized-painterly` | [Enchanted's shapes in Painterly's paint](#stylized-painterly): sinuous Snake trunks and boughs with Enchanted's twists, spin and gravity, drawn with Painterly's painted light, painted bark and Leaf Masses in the Species' own colours; real sizes |
 
@@ -154,19 +153,18 @@ the lowest Tree, so it keeps its size next to the Trees (a 1.5 m rose is never d
 Climber's Reach, Strand thickness and spacings scale with it, its Flowers, Fruit and Twist per metre inversely.
 
 Every Style draws Trees, [Shrubs](#shrubs) and [Climbers](#climbers) (ADR 0028): its shading, bark, leaf, Flower and
-Fruit looks and (Fantasy Styles) colours and Inner Glow apply to every Habit, and each Habit gets its own detail.
-A Shrub's Stems take the first branch level's detail (low-poly, stylized and whimsical draw its clumps and puffs
+Fruit looks and (a Fantasy Style) colours and Inner Glow apply to every Habit, and each Habit gets its own detail.
+A Shrub's Stems take the first branch level's detail (low-poly and stylized draw its clumps and puffs
 a little smaller, so its Flowers show). A Climber gets the Style's Strand detail (`climber.sides` and
 `climber.sections` per metre; Side Strands one face fewer and half the Sections) and the Style's own leaf look,
-counted per metre of Strand: low-poly clumps and stylized and whimsical puffs sit half sunk against the Host,
+counted per metre of Strand: low-poly clumps and stylized puffs sit half sunk against the Host,
 realistic and enchanted cards lie nearly flat, and in Painterly and Stylized Painterly the Leaf Masses become
 flattened cushions that hug the Host (their light bent out from it), narrow and drooping where Strands hang
-free. The Fantasy Styles and Stylized Painterly also Twist a Climber, but cling wins: free parts (Curtains,
+free. Enchanted and Stylized Painterly also Twist a Climber, but cling wins: free parts (Curtains,
 Strands strung between Attachment Points, loose shoots) twist fully, while a clinging Strand stays on its surface
-(an Enchanted Snake wanders sideways along it, a Whimsical Corkscrew lies straight), so Whimsical ivy hangs in
-corkscrew curls. Each Style also decides how it draws each Flower Type and the `pod` and `seedhead` Fruit
-Types (`flowers.coarse`, `fruit.sides`): low-poly draws every Flower coarse; stylized, painterly, whimsical and
-stylized painterly draw racemes, spikes and heads as one soft shape, and the painted Styles and whimsical a
+(an Enchanted Snake wanders sideways along it), so Enchanted ivy snakes through the air. Each Style also decides how it draws each Flower Type and the `pod` and `seedhead` Fruit
+Types (`flowers.coarse`, `fruit.sides`): low-poly draws every Flower coarse; stylized, painterly and
+stylized painterly draw racemes, spikes and heads as one soft shape, and the painted Styles a
 clematis seedhead as a lumpy ball.
 
 Painterly's own `broadleaf` and `conifer` are hand-sized at 3 m and 3.5 m. Painterly's crowns are drawn to read from above as well as from the side
@@ -223,25 +221,18 @@ Its suggested Material Features, Tree Effects and Scene Effects are Painterly's.
 
 ## Fantasy Styles
 
-![A Whimsical grove by day: corkscrewing trees with candy-striped trunks and round pom-poms in pink, mint and orange; and an Enchanted Forest at night: sinuous dark trees whose teal leaves glow, with bloom and a violet ground mist](images/fantasy.png)
+![An Enchanted Forest at night: sinuous dark trees whose teal leaves glow, with bloom and a violet ground mist](images/fantasy.png)
 
-*Left: a Whimsical grove by day, through `createScenePipeline(renderer, scene, camera, { style: 'whimsical' })`
-(its suggested Tree Effects and Scene Effects). Right: an Enchanted Forest at night (no sun), through
+*An Enchanted Forest at night (no sun), through
 `createScenePipeline(renderer, scene, camera, { style: 'enchanted' })`: its bloom makes the Inner Glow shine.*
 
-`whimsical` and `enchanted` are the two **Fantasy Styles**: they draw trees as no real tree looks. Like
-every Style they apply to any Species or Definition, keeping its Crown Shape, branch counts, Fruit and Roots
-(an Oak in Whimsical is still an Oak), and they bring their own shading, colours and leaves. Unlike the
-others they also wring every tree they draw with their own Twist recipe on the trunk and every branch level,
+`enchanted` is a **Fantasy Style**: it draws trees as no real tree looks. Like
+every Style it applies to any Species or Definition, keeping its Crown Shape, branch counts, Fruit and Roots
+(an Oak in Enchanted is still an Oak), and it brings its own shading, colours and leaves. Unlike the
+others it also wrings every tree it draws with its own Twist recipe on the trunk and every branch level,
 overwriting any Twist the source had ([ADR 0017](adr/0017-fantasy-styles-set-twist.md)); conifers
 twist more mildly, so a Douglas Fir still reads as a fir.
 
-- **Whimsical** is built on [Corkscrew](#tree-definitions-and-seeds): every tree swirls as one around a single Spin (Follow Twist
-  on every level, a strong Twist Curve), in candy colours. Its `whimsical` shading draws crisp, bright toon
-  bands with a coloured rim light; leaves are big round pom-pom puffs at the tips; the cream bark has a candy
-  stripe in the tree's accent colour that winds with the Corkscrew. It writes five candy
-  [Leaf Palettes](#leaf-palettes) (bubblegum, mint, lemon, lilac, tangerine): the Seed picks one per tree,
-  so a Forest of one Species becomes a colourful mix. Pastel in spring, full colour in summer, warmer in autumn.
 - **Enchanted** is built on Snake: long, sinuous trunks and boughs with deep blue-violet bark and sparse,
   alpha-cut leaf cards with glowing textures. Its `enchanted` shading lights them cool and dark and adds an
   **Inner Glow**: the leaves and veins in the bark give off light of their own, so the trees shine with no
@@ -249,25 +240,23 @@ twist more mildly, so a Douglas Fir still reads as a fir.
   on the shared Wind clock). Leaves are teal, cyan or blue (three close Leaf Palettes), turning magenta or
   violet in autumn; evergreens stay teal all year. Made for dark and night scenes.
 
-Both keep the source's Season timing (leaf-out, leaf drop, Flowers, Fruit) and use their own colours. Each
+It keeps the source's Season timing (leaf-out, leaf drop, Flowers, Fruit) and uses its own colours. It
 also ships a generic `broadleaf` and `conifer` that go fully overboard. Trees keep real-world sizes.
 
 ```ts
 import { createForest, createPlant, loadStyle, type ForestPlacement } from '@casmo/tree.js';
 import { createScenePipeline } from '@casmo/tree.js/scene';
 import { oak } from '@casmo/tree.js/species';
-import whimsical from '@casmo/tree.js/styles/whimsical';
 
 declare const placements: ForestPlacement[];
 
-const candyOak = createPlant(whimsical.apply(oak), { seed: 7 }); // an Oak, wrung into a Corkscrew
-const lollipop = createPlant(whimsical.broadleaf, { seed: 2 }); // the Style's own showpiece
-candyOak.leafPalette; // the Leaf Palette its Seed picked: { leafColor, accent }
-
 const enchanted = await loadStyle('enchanted'); // dynamic import of '@casmo/tree.js/styles/enchanted'
+const wrungOak = createPlant(enchanted.apply(oak), { seed: 7 }); // an Oak, wrung into a Snake
+const showpiece = createPlant(enchanted.broadleaf, { seed: 2 }); // the Style's own showpiece
+wrungOak.leafPalette; // the Leaf Palette its Seed picked: { leafColor, accent }
 const grove = createForest(enchanted.apply(oak), placements, { variants: 6, seed: 1 });
-await grove.ready; // its glowing leaf cards and veined bark textures
-scene.add(candyOak, lollipop, grove);
+await Promise.all([wrungOak.ready, showpiece.ready, grove.ready]); // its glowing leaf cards and veined bark textures
+scene.add(wrungOak, showpiece, grove);
 
 // The suggested Scene Effects (strong bloom, violet mist) make the Inner Glow shine at night.
 const pipeline = createScenePipeline(renderer, scene, camera, { style: 'enchanted' });
@@ -295,19 +284,19 @@ const strengths = tree.innerGlow; // { leaf: 1.5, veins: 2 }
 The glow pulses with the Wind clock, so pin `sceneWind.time` for reproducible screenshots (the vanilla and
 forest examples take `?windTime=0`, and `?night=1` for a scene with no light at all).
 
-Re-styling keeps what a Fantasy Style wrote: applying another Style to a whimsical or enchanted Definition
+Re-styling keeps what a Fantasy Style wrote: applying another Style to an enchanted Definition
 keeps its Twist, Leaf Palettes, leaf and bark colours and Inner Glow (as switching away from Painterly keeps
-its size); applying the other Fantasy Style replaces them with its own. To get the real Species back, apply a
-Style to the Species again. Both Fantasy Styles are drawn in their own way by [Snow Cover](#snow-cover) and
+its size). To get the real Species back, apply a
+Style to the Species again. Enchanted is drawn in its own way by [Snow Cover](#snow-cover) and
 [Wetness](#wetness), keep their look (glow included) at every [Detail Level](#detail-levels), and bake to
-glTF ([Fantasy Baked Trees](#fantasy-baked-trees)). Every Species in both is in the
+glTF ([Fantasy Baked Trees](#fantasy-baked-trees)). Every Species in it is in the
 [Species gallery](species/README.md).
 
 ## Species
 
-[![All 31 Species, each in the low-poly, stylized, realistic, painterly, whimsical and enchanted Styles](species/contact-sheet.jpg)](species/README.md)
+[![All 31 Species, each in the low-poly, stylized, realistic, painterly and enchanted Styles](species/contact-sheet.jpg)](species/README.md)
 
-*Every Species in `low-poly`, `stylized`, `realistic`, `painterly`, `whimsical` and `enchanted`; the [Species gallery](species/README.md) has larger
+*Every Species in `low-poly`, `stylized`, `realistic`, `painterly` and `enchanted`; the [Species gallery](species/README.md) has larger
 images (with Fruit or in autumn), a code example and the JSON of each.*
 
 29 real trees and 2 Shrubs ship with the library, each described once by its shape (Stems, Crown Shape), Leaf Type, Bark
@@ -778,7 +767,7 @@ tree gets its own. The Tree Editor has a Tip Branches slider in each branch leve
 
 The trunk and every branch level can also **Twist**: its Stems or branches make smooth twists and turns
 along their length (unlike bark that spirals round a branch, a Twist moves where the branch goes). All the
-Twist fields are optional; absent, a tree does not Twist (the [Fantasy Styles](#fantasy-styles) write their own):
+Twist fields are optional; absent, a tree does not Twist (a [Fantasy Style](#fantasy-styles) writes its own):
 
 | Field | Values | Absent | On |
 | --- | --- | --- | --- |
@@ -1080,8 +1069,8 @@ per Flower or Fruit by its Seed), never before their twig is fully grown. At Gro
 ### Leaf Palettes
 
 The optional `season.leafPalettes` gives one Definition several sets of leaf colours: each Leaf Palette is
-a full `leafColor` track across Season plus an `accent` colour (for the bark; the `whimsical` candy stripe
-uses it, other shadings ignore it). The Seed picks one per tree (from its own random stream, so nothing else
+a full `leafColor` track across Season plus an `accent` colour that goes with it (the built-in shadings
+don't draw it; a Shader Hook can). The Seed picks one per tree (from its own random stream, so nothing else
 about the tree changes), and the palette's colours replace `leafColor`; coverage, Flower and Fruit timing
 stay. So a Forest of one Definition comes in several colours, one per Variant. Absent = every tree draws
 `leafColor`, as before.
@@ -1421,7 +1410,7 @@ four, each an optional field in the Definition's `materials` section:
 `broadleaf` and `conifer`. In the Definition absent still means off, so a saved Plant Definition keeps the look it was
 saved with. **They are pass-free**: a feature only changes the tree's own node materials: your renderer, scene, lights and
 post-processing are left alone, and there is no extra render pass, only some shader math per pixel. They
-work in every Style (flat, standard, toon, painted, whimsical and enchanted shading), with Growth and Wind, and in Forests.
+work in every Style (flat, standard, toon, painted and enchanted shading), with Growth and Wind, and in Forests.
 
 To change or drop them, `withMaterialFeatures(definition, features)` returns a new Definition whose Material Features are exactly `features` (a feature you leave out is off,
 `{}` turns them all off) and leaves its input unchanged:
@@ -1448,7 +1437,6 @@ Style's; features you changed or switched off stay as they are.
 | `stylized` | 1 | 0.7 | `{ strength: 0.3, edge: 0.8, ambient: 0.2 }` | `{ strength: 0.9 }` |
 | `realistic` | 0.6 | 0.8 | `{ strength: 0.45, edge: 0.7, ambient: 0.25 }` | `{ strength: 0.9 }` |
 | `painterly` | 0.3 (on top of its own Leaf Mass normals) | (off: painted already) | `{ strength: 0.3, edge: 0.8, ambient: 0.15 }` | `{ strength: 0.35 }` (it paints its own depth) |
-| `whimsical` | 1 (each pom-pom lit as one ball) | (off) | (off: the rim light does the edges) | `{ strength: 0.7 }` |
 | `enchanted` | 0.4 | (off) | `{ strength: 0.6, edge: 0.8, ambient: 0.2 }` (backlit edges glow on top of the Inner Glow) | `{ strength: 0.8 }` |
 
 The fields are plain numbers, so they are saved in the Definition JSON (the Tree Editor exports them) and
@@ -1517,7 +1505,7 @@ roughness:
 | `surfaceNormal` | As `normal`, without Crown Normals: which way the leaf, puff or bark itself faces. Snow Cover and Wetness read this one |
 | `position`, `plantPosition` | The fragment's world position, and where the plant roots (the foot of a Tree's trunk, a Shrub's clump centre, a Climber's Rooting Point, also when it Rides a Tree) |
 | `season`, `growth` | The Season and Growth (0..1) the plant is drawn with: a riding Climber's Season is its Host Tree's unless overridden, its Growth capped by the Host's |
-| `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'`, `'whimsical'` or `'enchanted'`) |
+| `part`, `shading` | The plant part, and the Style's shading (`'flat'`, `'toon'`, `'standard'`, `'painted'` or `'enchanted'`) |
 | `habit` | The plant's Habit: `'tree'`, `'climber'` or `'shrub'`. A plain string, not a node: branch on it in the hook |
 
 A Climber's Strands are `bark` and its leaves `leaves`, as a Tree's, so one scene-wide hook shades both; branch
@@ -1642,8 +1630,7 @@ snow.set({
 ```
 
 It draws to suit the Style: hard flat caps on low-poly, toon bands on stylized, soft lit snow with a slight
-sparkle on realistic, brushed snow with a ragged edge on painterly, sugar frosting (a thick cap whose crisp
-edge runs down in drips, sparkling with sugar) on whimsical, and faintly glowing frost on enchanted (pale
+sparkle on realistic, brushed snow with a ragged edge on painterly, and faintly glowing frost on enchanted (pale
 rime that glitters; frosted leaves and Flowers keep glowing faintly through it, also at night). Snow is read from the `normal` after Wind, so it sways with the branches, lies on bare
 winter branches when the leaves are gone, and undersides stay bare. It stacks like any hooks and always runs
 before your own. At amount 0, or without the hooks set, trees look exactly as before.
@@ -1688,8 +1675,7 @@ sides and undersides, so Wetness's `slope` goes up to 180 (Snow Cover's to 90).
 
 It draws to suit the Style: smooth on realistic, whole facets on low-poly, toon bands with a light
 glint band on top on stylized (toon lighting has no highlights for the sheen to show in), deeper paint with a
-brushed sheen on painterly, a candy glaze on whimsical (deeper, more saturated colour with a glossy highlight
-on top), and a dark, glossy, starry sheen on enchanted (tiny drops glint like stars and glow at night). At amount 0, or
+brushed sheen on painterly, and a dark, glossy, starry sheen on enchanted (tiny drops glint like stars and glow at night). At amount 0, or
 without the hooks set, trees look exactly as before. `wetnessHooks({ wetness })` follows another `Wetness`
 than `sceneWetness`. For a look of your own, write your own hook instead, using this one as a model.
 
@@ -1716,8 +1702,7 @@ Each Style has a suggested combination (`SUGGESTED_PLANT_EFFECTS`): `low-poly` h
 [Inner Lines](#inner-lines) and a dark outline that is also drawn [between overlapping trees](#outline-between-overlapping-trees);
 `stylized` has a warm grade, a leaf glow, soft Inner Lines and a soft outline; `realistic` only a gentle
 grade and a faint leaf glow (no ink); `painterly` only a gentle warm grade: it is complete in its own
-materials, so an outline, Inner Lines or the Highlight are yours to add. `whimsical` has a saturation boost,
-soft plum Inner Lines and a plum (not black) cartoon outline; `enchanted` a cool blue-violet grade and a teal
+materials, so an outline, Inner Lines or the Highlight are yours to add. `enchanted` has a cool blue-violet grade and a teal
 leaf glow over its glowing crowns, and no ink (it would cut the glow).
 
 > **Changed in this release:** the `low-poly` and `stylized` suggestions now include Inner Lines, and
@@ -2036,7 +2021,6 @@ forest (trees 10-30 m away); scale it up for large worlds:
 | `stylized` | AgX | SMAA | yes | soft | distance + low mist | - |
 | `realistic` | AgX | SMAA | yes | subtle | distance + mist + far haze | yes (needs `sun`) |
 | `painterly` | - (the renderer's own; keeps the painted colours) | SMAA | light | - | distance | - |
-| `whimsical` | Neutral (keeps the candy colours saturated) | SMAA | light | faint | far distance, light pastel pink | - |
 | `enchanted` | AgX | SMAA | yes | strong, low threshold (the Inner Glow blooms) | distance + low mist, violet | - |
 
 SMAA is in every suggestion because the [Tree ID](#tree-id) channel turns MSAA off. TRAA and motion
@@ -2525,10 +2509,6 @@ Wind clock to pulse with), at the pulse's mean brightness:
   pulse the live tree has go in `extras.treejs.innerGlow`: `{ leaf, veins, pulse: { period, low, baked } }`, for
   engines that animate it themselves. The cool Enchanted lighting is not carried.
 
-A Whimsical tree (`shading: 'whimsical'`) bakes its candy stripes into the bark map (bark colour with stripes in
-its accent colour, laid out over the bark's UVs as live, so they wind with a Corkscrew). Its toon bands and rim
-light are not carried: in a standard material it looks smoother and plainer than live.
-
 ## Textures
 
 ![The realistic Style up close: textured bark and leaf cards on a broadleaf, needle cards on a conifer](images/textures.png)
@@ -2543,8 +2523,7 @@ draws every Leaf Type as Leaf Masses of a painted spray card (`painterly/spray-<
 crowns in 12 flat, layered masses) and paints each Bark Type smooth (`painterly/bark-<BarkType>.png`, no
 normal map). `enchanted.apply` picks a glowing leaf card per Leaf Type (`enchanted/leaf-<LeafType>.png`: the
 realistic shapes with bright veins and edge and a dark centre; grey = how bright it glows) and draws every
-Bark Type with one veined bark (`enchanted/bark-veins.png`, its alpha channel = the glowing veins). Whimsical
-needs no textures. All are made by
+Bark Type with one veined bark (`enchanted/bark-veins.png`, its alpha channel = the glowing veins). All are made by
 `scripts/generate-textures.mjs` (MIT, reproducible):
 
 ```ts
@@ -2615,7 +2594,7 @@ It is published on GitHub Pages
 | [`examples/effects`](../examples/effects/main.ts) | `/examples/effects/` | Tree Effects per Style; `?style=stylized&effects=outline` | <img src="images/example-effects.png" alt="examples/effects" width="160"> |
 | [`examples/custom-effect`](../examples/custom-effect/main.ts) | `/examples/custom-effect/` | a foliage-only [custom Tree Effect](#custom-tree-effects) (the bare setup); `?effect=on\|pass-through\|off&effects=style&view=mask&backend=webgl` | <img src="images/example-custom-effect.png" alt="examples/custom-effect" width="160"> |
 | [`examples/material-features`](../examples/material-features/main.ts) | `/examples/material-features/` | the same tree with Material Features off and on (`SUGGESTED_MATERIAL_FEATURES`); `?style=realistic&species=oak` | <img src="images/example-material-features.png" alt="examples/material-features" width="160"> |
-| [`examples/scene-pipeline`](../examples/scene-pipeline/main.ts) | `/examples/scene-pipeline/` | the opt-in [Scene Pipeline](#scene-pipeline) (`createScenePipeline`) per Style: `?style=low-poly\|stylized\|realistic\|painterly\|whimsical\|enchanted`; one Scene Effect alone through its builder: `?scene=tone-mapping\|smaa\|fxaa\|traa\|gtao\|bloom\|fog\|godrays\|motion-blur` (`&sun=back` for light shafts); `?scene=none` (adds nothing) or `plain` (`renderer.render`); the Wind-aware velocity channel: `?scene=velocity&wind=1.5&windTime=3`; motion blur: `?scene=motion-blur&wind=3&windTime=3&cameraStep=0.5`; `?backend=webgl` | <img src="images/example-scene-pipeline.png" alt="examples/scene-pipeline" width="160"> |
+| [`examples/scene-pipeline`](../examples/scene-pipeline/main.ts) | `/examples/scene-pipeline/` | the opt-in [Scene Pipeline](#scene-pipeline) (`createScenePipeline`) per Style: `?style=low-poly\|stylized\|realistic\|painterly\|enchanted`; one Scene Effect alone through its builder: `?scene=tone-mapping\|smaa\|fxaa\|traa\|gtao\|bloom\|fog\|godrays\|motion-blur` (`&sun=back` for light shafts); `?scene=none` (adds nothing) or `plain` (`renderer.render`); the Wind-aware velocity channel: `?scene=velocity&wind=1.5&windTime=3`; motion blur: `?scene=motion-blur&wind=3&windTime=3&cameraStep=0.5`; `?backend=webgl` | <img src="images/example-scene-pipeline.png" alt="examples/scene-pipeline" width="160"> |
 | [`examples/species`](../examples/species/main.ts) | `/examples/species/` | a Species x Style picker over the whole collection; `?species=douglas-fir&style=realistic` | <img src="images/example-species.png" alt="examples/species" width="160"> |
 
 ```sh

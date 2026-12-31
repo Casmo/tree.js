@@ -6,7 +6,7 @@ async function waitForExample(page: Page) {
 }
 
 // Reference screenshots for every built-in Style x Form, on both backends of WebGPURenderer.
-const styles = ['low-poly', 'stylized', 'realistic', 'whimsical', 'enchanted', 'stylized-painterly'];
+const styles = ['low-poly', 'stylized', 'realistic', 'enchanted', 'stylized-painterly'];
 // The Enchanted Inner Glow pulses with the Wind clock: pin it so its screenshots are the same every run.
 const pinned = (style: string) => (style === 'enchanted' ? '&windTime=0' : '');
 const forms = ['broadleaf', 'conifer'];
@@ -104,8 +104,6 @@ const painterlyStates = [
   { form: 'broadleaf', name: 'cherry-blossom', query: '&species=cherry&season=0.06' },
   { form: 'broadleaf', name: 'apple-fruit', query: '&species=apple&season=0.5' },
 ];
-// Whimsical (#140): its pastel spring colours too.
-const whimsicalStates = [{ form: 'broadleaf', name: 'spring', query: '&season=0.04' }];
 // Enchanted (#141): at night with no light at all, only the Inner Glow shows (leaves strongest at the crown's
 // thin edge, the bark veins), in summer teal and autumn magenta; and at the low point of its pulse.
 const enchantedStates = [
@@ -123,7 +121,6 @@ const shots = [
   ...styles.flatMap((style) => forms.flatMap((form) => states.map((state) => ({ style, form, ...state })))),
   ...stylizedStates.map((state) => ({ style: 'stylized', ...state })),
   ...painterlyStates.map((state) => ({ style: 'painterly', ...state })),
-  ...whimsicalStates.map((state) => ({ style: 'whimsical', ...state })),
   ...enchantedStates.map((state) => ({ style: 'enchanted', ...state })),
   ...stylizedPainterlyStates.map((state) => ({ style: 'stylized-painterly', ...state })),
 ];

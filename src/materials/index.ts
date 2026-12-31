@@ -8,13 +8,11 @@ import { applyGroundTint, groundTintOf } from './ground-tint';
 import { applyBarkMaps, applyLeafMap } from './maps';
 import { PaintedNodeMaterial, paintLeafMasses } from './painted';
 import { createShadedMaterial, isFlatShading } from './shading';
-import { candyStripes } from './whimsical';
 
 export { createShadedMaterial } from './shading';
 export { applyCrownNormals } from './crown-normals';
 export { crownNodes, type CrownNodes } from './crown-nodes';
 export { PaintedNodeMaterial } from './painted';
-export { WhimsicalNodeMaterial } from './whimsical';
 export { EnchantedNodeMaterial } from './enchanted';
 
 /**
@@ -34,9 +32,7 @@ export function createBarkMaterial(
   material.name = 'tree.js bark';
   material.userData.plantPart = 'bark'; // Tree Effects (`/effects`) find tree pixels by it, and the part and Habit at a pixel
   material.userData.plantHabit = definition.habit;
-  // Whimsical bark: candy stripes in the tree's accent colour, winding with a Corkscrew (pass the per-tree Definition).
-  const plain = color(definition.materials.bark.color);
-  const base = definition.materials.shading === 'whimsical' ? candyStripes(plain, definition) : plain;
+  const base = color(definition.materials.bark.color);
   // Slightly darker towards the base for a little depth, purely in TSL (flat colour for flat shading).
   const shaded = isFlatShading(definition.materials.shading)
     ? base

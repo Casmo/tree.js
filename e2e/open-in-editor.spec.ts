@@ -69,12 +69,12 @@ test('without 3D the button opens the Species, Style and Seed from the URL', asy
       return type === 'webgl2' || type === 'webgl' || type === 'webgpu' ? null : getContext.call(this, type as '2d', ...(rest as []));
     } as typeof getContext;
   });
-  await open(page, 'plants/birch/?style=whimsical&seed=7&growth=0.25');
+  await open(page, 'plants/birch/?style=enchanted&seed=7&growth=0.25');
   await page.waitForFunction(() => window.treeSite?.viewer?.status === 'unsupported');
   // The Tree Editor cannot draw here either, so check the page it was asked for.
   const request = page.waitForRequest((request) => new URL(request.url()).pathname === '/tree.js/editor/');
   await page.getByRole('link', { name: 'Open in Editor' }).click();
-  expect(new URL((await request).url()).search).toBe('?start=birch/whimsical&seed=7&growth=0.25&season=0.37');
+  expect(new URL((await request).url()).search).toBe('?start=birch/enchanted&seed=7&growth=0.25&season=0.37');
 });
 
 test('a Catalogue card opens its Species in the Tree Editor in the current Style', async ({ page }) => {

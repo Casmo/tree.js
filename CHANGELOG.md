@@ -5,6 +5,10 @@
 2.x is developed on `main`; 1.x lives on `release/v1`. So far nothing in the 1.x API is renamed or removed; what changes is marked **Breaking**. The plan:
 [docs/plan-2.0.md](docs/plan-2.0.md).
 
+- **Breaking: the Whimsical Style is removed**: its `@casmo/tree.js/styles/whimsical` entry point, the `whimsical`
+  shading value, its lighting, candy-stripe bark, Snow Cover and Wetness looks and suggested Tree and Scene Effects.
+  Six Styles remain; Enchanted is the one Fantasy Style. Definitions saved with `materials.shading: 'whimsical'` no
+  longer parse: re-style them in another Style.
 - **Bough Shading** (`materials.leaf.boughShading`, 0..1), a new Material Feature: crowns read as separate boughs, at no
   shader cost, at every Detail Level and in Baked Plants (ADR 0040). `SUGGESTED_MATERIAL_FEATURES` includes it for
   low-poly, stylized and realistic.
@@ -13,8 +17,8 @@
 - **Breaking (looks): every Style sets its suggested Material Features** (ADR 0042). `withMaterialFeatures(definition, {})`
   gives the look without them. Saved Plant Definitions keep their look.
 - **Leaner Low-poly and Stylized**: the leaves of Trees are 14 to 22% smaller, so trunks and branches show. Shrubs keep their size.
-- **`surfaceNormal`** in Shader Hooks: which way a leaf or puff itself faces, without Crown Normals. Snow Cover, Wetness and
-  the whimsical rim light read it, so they still follow each leaf.
+- **`surfaceNormal`** in Shader Hooks: which way a leaf or puff itself faces, without Crown Normals. Snow Cover and Wetness
+  read it, so they still follow each leaf.
 - **Crown Outline** (`tree.crownOutline`, a Species' `crownOutline`): one shape the whole crown grows out to (ADR 0043).
 - **28 Trees rebuilt from reference photos**: every Tree Species but the Walnut, which came first, has a new shape, bark and leaves, so it
   is recognisable from a distance. The same Seed grows a different tree than before, and some sizes changed (the Ash is now about 17 m).

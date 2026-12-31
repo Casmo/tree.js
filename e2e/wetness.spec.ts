@@ -39,7 +39,7 @@ async function compare(page: Page, a: Buffer, b: Buffer): Promise<{ changed: num
   );
 }
 
-const STYLES = ['low-poly', 'stylized', 'realistic', 'painterly', 'whimsical', 'enchanted', 'stylized-painterly'] as const;
+const STYLES = ['low-poly', 'stylized', 'realistic', 'painterly', 'enchanted', 'stylized-painterly'] as const;
 const cases = [...STYLES.map((style) => ({ style, backend: 'webgpu' as const })), ...STYLES.map((style) => ({ style, backend: 'webgl' as const }))];
 
 for (const { style, backend } of cases) {
@@ -78,12 +78,9 @@ for (const { style, backend } of cases) {
   });
 }
 
-// The Fantasy Styles' own Wetness (#142): a candy glaze on Whimsical (deeper, more saturated colour and a
-// glossy highlight on top), a dark, glossy, starry sheen on Enchanted (tiny glints that glow at night).
+// The Fantasy Style's own Wetness (#142): a dark, glossy, starry sheen on Enchanted (tiny glints that glow at night).
 // Enchanted shots pin the Wind clock (`windTime=0`): the Inner Glow pulses with it.
 const fantasy = [
-  ['whimsical', 'broadleaf', ''],
-  ['whimsical', 'conifer', ''],
   ['enchanted', 'broadleaf', '&windTime=0'],
   ['enchanted', 'conifer', '&windTime=0'],
   ['enchanted', 'broadleaf', '&windTime=0&night=1'],

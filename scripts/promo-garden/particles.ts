@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { createRandom } from '@casmo/tree.js';
 import { smoothstep, type Key } from '../promo-video/timeline';
 
-export type ParticleKind = 'pollen' | 'petals' | 'leaves' | 'rain' | 'snow' | 'confetti' | 'fireflies' | 'motes';
+export type ParticleKind = 'pollen' | 'petals' | 'leaves' | 'rain' | 'snow' | 'fireflies' | 'motes';
 
 export interface ParticleSpec {
   kind: ParticleKind;
@@ -23,7 +23,6 @@ const PALETTES: Record<ParticleKind, string[]> = {
   leaves: ['#d8762a', '#b8401f', '#e8a83a', '#9c2a1a'],
   rain: ['#c8d6e6'],
   snow: ['#ffffff'],
-  confetti: ['#ff8fc7', '#7fe0c0', '#ffe066', '#c9a2ff', '#ffab5e'],
   fireflies: ['#59ffe4', '#ff5ce0', '#8aa8ff', '#c6ff6b'],
   motes: ['#ffd9a8', '#fff0d0'],
 };
@@ -32,9 +31,9 @@ const PALETTES: Record<ParticleKind, string[]> = {
 const GLOW: Partial<Record<ParticleKind, number>> = { fireflies: 7, pollen: 2.2, motes: 2.5 };
 
 /** Metres per second they fall at (0: they float). */
-const FALL: Record<ParticleKind, number> = { pollen: 0, petals: 0.8, leaves: 1.3, rain: 16, snow: 1.0, confetti: 1.7, fireflies: 0, motes: 0 };
+const FALL: Record<ParticleKind, number> = { pollen: 0, petals: 0.8, leaves: 1.3, rain: 16, snow: 1.0, fireflies: 0, motes: 0 };
 
-const COUNT: Record<ParticleKind, number> = { pollen: 260, petals: 420, leaves: 460, rain: 1400, snow: 1100, confetti: 520, fireflies: 160, motes: 240 };
+const COUNT: Record<ParticleKind, number> = { pollen: 260, petals: 420, leaves: 460, rain: 1400, snow: 1100, fireflies: 160, motes: 240 };
 
 export function createParticles(spec: ParticleSpec, group: THREE.Object3D, top: number): Particles {
   const { kind } = spec;
@@ -52,8 +51,8 @@ export function createParticles(spec: ParticleSpec, group: THREE.Object3D, top: 
     geometry = new THREE.IcosahedronGeometry(kind === 'fireflies' ? 0.035 : 0.018, 1);
     material = new THREE.MeshBasicNodeMaterial();
   } else {
-    const w = kind === 'confetti' ? 0.12 : kind === 'leaves' ? 0.11 : 0.08;
-    geometry = new THREE.PlaneGeometry(w, w * (kind === 'confetti' ? 0.5 : 0.7));
+    const w = kind === 'leaves' ? 0.11 : 0.08;
+    geometry = new THREE.PlaneGeometry(w, w * 0.7);
     material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   }
   const mesh = new THREE.InstancedMesh(geometry, material, count);

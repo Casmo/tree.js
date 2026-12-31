@@ -102,7 +102,7 @@ The usual pattern: `Tree` becomes `Plant` and `tree` becomes `plant` (`createTre
 | `TreeEffectsChoice` | `PlantEffectsChoice` | |
 | `TreeEffectsOptions` | `PlantEffectsOptions` | Option `treeId` → `plantId`. |
 
-`/scene`, `/weather`, `/species` and the seven `/styles/*` entry points removed no export. Their tree-named
+`/scene`, `/weather`, `/species` and the six `/styles/*` entry points removed no export. Their tree-named
 members and options are in the next table.
 
 ### Members, options and fields

@@ -5,7 +5,7 @@ describe('prerendered content pages', () => {
   it('fills the Styles page with a section per Style', () => {
     const html = prerenderContent('styles/index.html', '<main><!-- style-sections --></main>');
     expect(html).not.toContain('<!-- style-sections -->');
-    expect(html.match(/<section class="style-section"/g)).toHaveLength(7);
+    expect(html.match(/<section class="style-section"/g)).toHaveLength(6);
   });
 
   it('shows the first-tree example (the typechecked first-tree.example.ts) on Getting started, escaped', () => {
@@ -19,7 +19,7 @@ describe('prerendered content pages', () => {
 
   it('fills the home page’s Style strip and featured Species', () => {
     const html = prerenderContent('/index.html', '<div><!-- showcase-strip --></div><ul><!-- featured-species --></ul>');
-    expect(html.match(/<button[^>]*class="strip-style"/g)).toHaveLength(7);
+    expect(html.match(/<button[^>]*class="strip-style"/g)).toHaveLength(6);
     expect(html).toContain('href="plants/oak/"');
   });
 

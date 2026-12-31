@@ -1,5 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`the Whimsical showpieces > broadleaf: matches the golden geometry hash (determinism across releases) 1`] = `"dc62d8eb"`;
-
-exports[`the Whimsical showpieces > conifer: matches the golden geometry hash (determinism across releases) 1`] = `"e37c0b86"`;

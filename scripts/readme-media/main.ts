@@ -3,7 +3,6 @@
 //   ?shot=<name>  which scene (see SHOTS below)
 //   ?backend=webgl  force WebGPURenderer's WebGL2 fallback
 //   ?effects=0|1  the 'effects' shot without / with the Style's suggested Tree Effects
-//   ?part=day|night  the 'fantasy' shot: a Whimsical grove by day / an Enchanted Forest at night
 // The page exposes window.readmeShot: once status is 'ready', `frames` is the number of frames and
 // `show(i)` sets up and draws frame i (a still has one frame).
 import * as THREE from 'three/webgpu';
@@ -27,7 +26,6 @@ import lowPoly from '@casmo/tree.js/styles/low-poly';
 import stylized from '@casmo/tree.js/styles/stylized';
 import realistic from '@casmo/tree.js/styles/realistic';
 import painterly from '@casmo/tree.js/styles/painterly';
-import whimsical from '@casmo/tree.js/styles/whimsical';
 import enchanted from '@casmo/tree.js/styles/enchanted';
 import {
   ash,
@@ -283,9 +281,9 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
     return { frames: 1 };
   },
 
-  /** Styles: all six, broadleaf and conifer each (scaled to one height). The Wind clock is pinned (Inner Glow pulse). */
+  /** Styles: the built-in Styles, broadleaf and conifer each (scaled to one height). The Wind clock is pinned (Inner Glow pulse). */
   async styles({ scene, camera }) {
-    const styles = [lowPoly, stylized, realistic, painterly, whimsical, enchanted];
+    const styles = [lowPoly, stylized, realistic, painterly, enchanted];
     const trees = styles.flatMap((style) => [createTree(style.broadleaf, { seed: 1, season: 0.37 }), createTree(style.conifer, { seed: 1, season: 0.37 })]);
     await Promise.all(trees.map((tree) => tree.ready));
     scene.add(...trees);
@@ -296,39 +294,29 @@ const SHOTS: Record<string, (stage: Stage) => Promise<Shot>> = {
   },
 
   /**
-   * Fantasy Styles (captured twice, side by side): a Whimsical grove by day (?part=day) through the Scene Pipeline
-   * with its suggested Tree Effects and Scene Effects, and an Enchanted Forest
-   * at night (?part=night: no sun, a faint cool sky light) through the Scene Pipeline with its suggested Tree
-   * Effects and Scene Effects (the bloom makes the Inner Glow shine). The Wind clock stays at 0 (pulse pinned).
+   * The Fantasy Style: an Enchanted Forest at night (no sun, a faint cool sky light) through the Scene Pipeline
+   * with its suggested Tree Effects and Scene Effects (the bloom makes the Inner Glow shine). The Wind clock
+   * stays at 0 (pulse pinned).
    */
   async fantasy({ scene, camera, renderer }) {
-    const night = params.get('part') === 'night';
-    const style = night ? enchanted : whimsical;
-    const placements = grid(night ? 36 : 25, night ? 11 : 7, night ? 11 : 5);
+    const placements = grid(36, 11, 11);
     const forests = [
-      createForest(style.broadleaf, placements.filter((_, i) => i % 3 !== 0), { variants: 5, seed: 1, season: 0.37 }),
-      createForest(style.conifer, placements.filter((_, i) => i % 3 === 0), { variants: 3, seed: 2, season: 0.37 }),
+      createForest(enchanted.broadleaf, placements.filter((_, i) => i % 3 !== 0), { variants: 5, seed: 1, season: 0.37 }),
+      createForest(enchanted.conifer, placements.filter((_, i) => i % 3 === 0), { variants: 3, seed: 2, season: 0.37 }),
     ];
     await Promise.all(forests.map((forest) => forest.ready));
     scene.add(...forests);
-    const plane = new THREE.Mesh(
-      new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardNodeMaterial({ color: night ? '#1c2030' : '#9ccf72' }),
-    );
+    const plane = new THREE.Mesh(new THREE.CircleGeometry(160, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#1c2030' }));
     scene.add(plane);
-    if (night) {
-      scene.background = new THREE.Color('#0b0a1c');
-      for (const light of scene.children.filter((child) => child instanceof THREE.Light)) {
-        (light as THREE.Light).intensity = light instanceof THREE.HemisphereLight ? 0.12 : 0;
-      }
-    } else {
-      scene.background = new THREE.Color('#9fd8f2');
+    scene.background = new THREE.Color('#0b0a1c');
+    for (const light of scene.children.filter((child) => child instanceof THREE.Light)) {
+      (light as THREE.Light).intensity = light instanceof THREE.HemisphereLight ? 0.12 : 0;
     }
     camera.far = 400;
-    camera.position.set(night ? -8 : -4, night ? 4 : 3.5, night ? 46 : 28);
-    camera.lookAt(0, night ? 7 : 5, 0);
+    camera.position.set(-8, 4, 46);
+    camera.lookAt(0, 7, 0);
     camera.updateProjectionMatrix();
-    const pipeline = createScenePipeline(renderer, scene, camera, { style: night ? 'enchanted' : 'whimsical' });
+    const pipeline = createScenePipeline(renderer, scene, camera, { style: 'enchanted' });
     return {
       frames: 1,
       async render() {
