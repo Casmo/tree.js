@@ -77,10 +77,6 @@ export interface WetnessHooks {
 
 /** How much more saturated soaked paint is on `'painted'` (painterly). */
 const PAINTED_SATURATION = 0.25;
-/** Whimsical candy glaze: how much more saturated, and the glossy highlight's colour (× the tint) and strength. */
-const CANDY_SATURATION = 0.5;
-const GLAZE_COLOR = [1, 0.92, 0.97] as const;
-const GLAZE = 0.6;
 /** Enchanted: soaked surfaces are darker by this much more than the darkening, and their stars' colour and strength. */
 const ENCHANTED_DARKER = 0.35;
 const STAR_COLOR = [0.8, 0.84, 1] as const;
@@ -100,8 +96,7 @@ const DEFAULTS: WetnessLook = {
  * `wetness` (default {@link sceneWetness}), most on surfaces that face up, drawn to suit the Style:
  * smooth on `'standard'` (realistic), whole facets on `'flat'` (low-poly), and in toon bands with a light
  * glint band on top on `'toon'` (stylized; its lighting has no specular), and deeper, more saturated
- * paint with a soft brushed sheen on what faces up on `'painted'` (painterly; no specular either), a candy
- * glaze on `'whimsical'` (deep, saturated colour with a crisp glossy highlight on top; no specular either),
+ * paint with a soft brushed sheen on what faces up on `'painted'` (painterly; no specular either),
  * and a dark, glossy, starry sheen on `'enchanted'` (darker still, with tiny glints that twinkle as the view
  * moves; on leaves they glow with the Inner Glow). With the amount at 0 the trees look as without the hooks. They run before the app's own hooks in every stack.
  */
@@ -142,13 +137,6 @@ export function wetnessHooks(settings: WetnessSettings & { wetness?: Wetness } =
       const strokes = paintStrokes(position).mul(0.5).add(0.5);
       const glint = smoothstep(0.65, 0.95, normal.y).mul(smoothstep(0.45, 0.8, strokes)).mul(u.sheen).mul(w).mul(0.2);
       wetColor = wetColor.add(tint.mul(glint));
-    } else if (shading === 'whimsical') {
-      // Whimsical: a candy glaze. Wet sugar is deeper and more saturated, and the glaze has a crisp glossy
-      // highlight on what faces up: whimsical lighting draws no specular, so it is painted in.
-      const luma = dot(wetColor, vec3(...LUMINANCE));
-      wetColor = mix(wetColor, mix(vec3(luma), wetColor, 1 + CANDY_SATURATION), w);
-      const glaze = smoothstep(0.8, 0.84, normal.y).mul(u.sheen).mul(w).mul(GLAZE);
-      wetColor = mix(wetColor, tint.mul(vec3(...GLAZE_COLOR)), glaze);
     } else if (shading === 'enchanted') {
       // Enchanted: a dark, starry sheen. Besides the gloss (its lighting has specular), a few tiny drops
       // catch the light like stars, twinkling as the view moves (on leaves they glow with the Inner Glow).

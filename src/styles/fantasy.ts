@@ -1,4 +1,4 @@
-// Fantasy Styles (ADR 0017): what Whimsical and Enchanted add on top of the look `draw` gives a tree.
+// Fantasy Styles (ADR 0017): what Enchanted adds on top of the look `draw` gives a tree.
 // A Fantasy Style writes its own Twist recipe onto the trunk and every branch level (overwriting any
 // Twist in the source, keeping every other shape field), its own bark colour, and its own Leaf Palettes
 // and Season leaf colours, re-timed to the source's leaf coverage so the Species keeps its Season timing.
@@ -58,7 +58,7 @@ export interface FantasyPalette {
   summer: HexColor;
   /** While the leaves fall, held until the end of winter. */
   autumn: HexColor;
-  /** The Leaf Palette's accent colour (e.g. the `whimsical` bark stripe). */
+  /** The Leaf Palette's accent colour. */
   accent: HexColor;
 }
 
@@ -134,7 +134,7 @@ export function fantasySeason(recipe: FantasyRecipe, season: PlantDefinition['se
 /**
  * Writes a Fantasy Style's recipe onto a Definition drawn in its look: the Twist per depth for the tree's
  * Form, the bark colour, the Season leaf colours and Leaf Palettes, and the Inner Glow (dropped when the
- * Style has none, so switching Enchanted -> Whimsical leaves no glow behind). Every other field is kept. Pure.
+ * Style has none, so switching away from Enchanted leaves no glow behind). Every other field is kept. Pure.
  */
 export function applyFantasy<D extends PlantDefinition>(recipe: FantasyRecipe, definition: D, form: TreeForm): D {
   const materials = { ...definition.materials };

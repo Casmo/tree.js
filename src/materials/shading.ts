@@ -3,7 +3,6 @@ import { isPaintedShading, type Shading } from '../definition';
 import { PaintedNodeMaterial } from './painted';
 import { SoftToonNodeMaterial } from './toon';
 import { EnchantedNodeMaterial } from './enchanted';
-import { WhimsicalNodeMaterial } from './whimsical';
 
 /**
  * The Style layer of the tree materials: the base node material for a Definition's
@@ -19,8 +18,6 @@ import { WhimsicalNodeMaterial } from './whimsical';
  * - `painted` (painterly): soft, warm wrap lighting without bands or specular (`PaintedNodeMaterial`);
  *   a Leaf Mass crown is painted onto its gradient (`paintLeafMasses`).
  * - `stylized-painted` (stylized painterly): the same as `painted`.
- * - `whimsical` (whimsical): three crisp toon tones and a coloured rim light (`WhimsicalNodeMaterial`);
- *   the bark gets candy stripes in the tree's accent colour (`createBarkMaterial`).
  * - `enchanted` (enchanted): dim, cool physical lighting (`EnchantedNodeMaterial`); a Tree or Forest adds
  *   the Inner Glow as its emissive (`applyInnerGlow`).
  */
@@ -30,11 +27,9 @@ export function createShadedMaterial(shading: Shading): MeshStandardNodeMaterial
       ? new SoftToonNodeMaterial()
       : isPaintedShading(shading)
         ? new PaintedNodeMaterial()
-        : shading === 'whimsical'
-          ? new WhimsicalNodeMaterial()
-          : shading === 'enchanted'
-            ? new EnchantedNodeMaterial()
-            : new MeshStandardNodeMaterial();
+        : shading === 'enchanted'
+          ? new EnchantedNodeMaterial()
+          : new MeshStandardNodeMaterial();
   material.flatShading = shading === 'flat';
   return material;
 }

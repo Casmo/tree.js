@@ -12,7 +12,6 @@ import { twistStrand } from '../../src/generator/strand-twist';
 import { hostContext } from '../../src/host/surface';
 import { SPECIES_BY_NAME, commonIvy, hydrangea, speciesNames } from '../../src/species';
 import { loadStyle, STYLE_NAMES } from '../../src/styles/registry';
-import { WHIMSICAL } from '../../src/styles/whimsical/recipe';
 import { ENCHANTED } from '../../src/styles/enchanted/recipe';
 import type { StyleName } from '../../src/styles/names';
 
@@ -35,7 +34,7 @@ const strandsOf = (wood: readonly unknown[]) => wood.filter((part): part is Stra
 
 describe('every shipped Species, of every Habit, in every Style', () => {
   for (const id of speciesNames()) {
-    it(`${id} applies and generates in all seven Styles, the same per Seed`, async () => {
+    it(`${id} applies and generates in all six Styles, the same per Seed`, async () => {
       const species = SPECIES_BY_NAME[id];
       for (const name of STYLE_NAMES) {
         const definition = await apply(name, species);
@@ -61,7 +60,6 @@ describe('a Climber has one Strand entry per Style', () => {
       stylized: [4, 8],
       realistic: [5, 20],
       painterly: [4, 8],
-      whimsical: [4, 8],
       enchanted: [4, 10],
       'stylized-painterly': [4, 8],
     });
@@ -162,17 +160,16 @@ describe('a Species\' own Twist (its natural curves)', () => {
 });
 
 describe('Twist on Climbers: cling wins (ADR 0028)', () => {
-  it('only the Fantasy Styles and Stylized Painterly twist a Climber\'s Strands', async () => {
+  it('only the Fantasy Style and Stylized Painterly twist a Climber\'s Strands', async () => {
     for (const name of STYLE_NAMES) {
       const { climber } = (await apply(name, commonIvy)) as ClimberDefinition;
-      const twisted = ['whimsical', 'enchanted', 'stylized-painterly'].includes(name);
+      const twisted = ['enchanted', 'stylized-painterly'].includes(name);
       expect((climber.twist ?? 0) > 0, name).toBe(twisted);
     }
-    expect(((await apply('whimsical', commonIvy)) as ClimberDefinition).climber).toMatchObject({ twistStyle: 'corkscrew', twist: WHIMSICAL.twist.broadleaf.strand.twist });
     expect(((await apply('enchanted', commonIvy)) as ClimberDefinition).climber).toMatchObject({ twistStyle: 'snake', twist: ENCHANTED.twist.broadleaf.strand.twist });
   });
 
-  for (const name of ['whimsical', 'enchanted', 'stylized-painterly'] as const) {
+  for (const name of ['enchanted', 'stylized-painterly'] as const) {
     it(`${name}: clinging parts stay on the Host, free parts twist away from their course`, async () => {
       const ivy = (await apply(name, { ...commonIvy, climber: { ...commonIvy.climber, reach: [5, 6] as [number, number] } })) as ClimberDefinition;
       const { skeleton, wood } = built(ivy);
@@ -269,14 +266,11 @@ describe('Painterly Leaf Masses on a Climber hug the Host (ADR 0028)', () => {
 });
 
 describe('a Style\'s shared look on every Habit', () => {
-  it('a Fantasy Style writes its bark colour, Leaf Palettes and (Enchanted) Inner Glow onto Climbers and Shrubs', async () => {
+  it('a Fantasy Style writes its bark colour, Leaf Palettes and Inner Glow onto Climbers and Shrubs', async () => {
     for (const species of [commonIvy, hydrangea]) {
-      const whimsical = await apply('whimsical', species);
-      expect(whimsical.materials.bark.color).toBe(WHIMSICAL.barkColor);
-      expect(whimsical.season.leafPalettes?.length).toBeGreaterThan(1);
-      expect(whimsical.materials.innerGlow).toBeUndefined();
       const enchanted = await apply('enchanted', species);
       expect(enchanted.materials.bark.color).toBe(ENCHANTED.barkColor);
+      expect(enchanted.season.leafPalettes?.length).toBeGreaterThan(1);
       expect(enchanted.materials.innerGlow).toEqual(ENCHANTED.innerGlow);
     }
   });
@@ -289,7 +283,7 @@ describe('a Style\'s shared look on every Habit', () => {
       expect(await coarse('low-poly', type), type).toBe(true);
       expect(await coarse('realistic', type), type).toBe(false);
       expect(await coarse('enchanted', type), type).toBe(false);
-      for (const name of ['stylized', 'painterly', 'whimsical', 'stylized-painterly'] as const) expect(await coarse(name, type), `${name} ${type}`).toBe(many);
+      for (const name of ['stylized', 'painterly', 'stylized-painterly'] as const) expect(await coarse(name, type), `${name} ${type}`).toBe(many);
     }
     // Re-styling drops a coarse look the new Style does not use.
     expect((await loadStyle('realistic')).apply(await apply('low-poly', SPECIES_BY_NAME.cherry)).flowers!.coarse).toBeUndefined();
@@ -305,9 +299,9 @@ describe('a Style\'s shared look on every Habit', () => {
     expect(perFlower(low!)).toBeLessThan(perFlower(real!));
   });
 
-  it('each Style decides on the pod and seedhead: the painted Styles and Whimsical simplify the seedhead to a lumpy ball', async () => {
+  it('each Style decides on the pod and seedhead: the painted Styles simplify the seedhead to a lumpy ball', async () => {
     const sides = async (name: StyleName, id: 'chinese-wisteria' | 'clematis-montana') => (await apply(name, SPECIES_BY_NAME[id])).fruit!.sides;
-    for (const name of ['painterly', 'whimsical', 'stylized-painterly', 'low-poly'] as const) expect(await sides(name, 'clematis-montana'), name).toBeLessThanOrEqual(5);
+    for (const name of ['painterly', 'stylized-painterly', 'low-poly'] as const) expect(await sides(name, 'clematis-montana'), name).toBeLessThanOrEqual(5);
     for (const name of ['stylized', 'realistic', 'enchanted'] as const) expect(await sides(name, 'clematis-montana'), name).toBeGreaterThan(5);
     for (const name of STYLE_NAMES) expect(await sides(name, 'chinese-wisteria'), name).toBe(name === 'low-poly' ? 4 : (await apply(name, SPECIES_BY_NAME.apple)).fruit!.sides);
   });
@@ -342,7 +336,7 @@ describe('a Style\'s shared look on every Habit', () => {
 
 describe('Target Height on Climbers and Shrubs', () => {
   it('scales a Climber\'s Reach and Strand thickness (and its Twist per metre inversely)', async () => {
-    const style = await loadStyle('whimsical');
+    const style = await loadStyle('enchanted');
     const full = style.apply(commonIvy);
     const half = style.apply(commonIvy, undefined, { targetHeight: { scale: 0.5 } });
     expect(half.climber.reach).toEqual(full.climber.reach.map((r) => r * 0.5));

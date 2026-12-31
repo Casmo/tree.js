@@ -1,19 +1,17 @@
-// Snow Cover and Wetness on the Fantasy Styles (#142, GLOSSARY: "drawn to suit the tree's Style"): sugar
-// frosting and a candy glaze on `whimsical`, faintly glowing frost and a dark, starry sheen on `enchanted`,
-// each its own drawing (not another Style's), reaching every part of real Whimsical and Enchanted trees, and
-// with the amount at 0 the trees as without the hooks. Pixels are checked in e2e/snow-cover.spec.ts and
-// e2e/wetness.spec.ts (screenshots of both Styles, Enchanted at night too).
+// Snow Cover and Wetness on the Fantasy Style (#142, GLOSSARY: "drawn to suit the tree's Style"): faintly
+// glowing frost and a dark, starry sheen on `enchanted`, its own drawing (not another Style's), reaching every
+// part of a real Enchanted tree, and with the amount at 0 the tree as without the hooks. Pixels are checked in
+// e2e/snow-cover.spec.ts and e2e/wetness.spec.ts (Enchanted at night too).
 import { afterEach, describe, expect, it } from 'vitest';
 import { float, vec3 } from 'three/tsl';
 import type { MeshStandardNodeMaterial, Node } from 'three/webgpu';
 import { createTree, setSceneShaderHooks, type Shading, type PlantShaderInput, type PlantShaderOutput } from '../../src/index';
 import enchanted from '../../src/styles/enchanted';
-import whimsical from '../../src/styles/whimsical';
 import { sceneSnow, sceneWetness, snowCoverHooks, wetnessHooks } from '../../src/weather';
 
 afterEach(() => setSceneShaderHooks({}));
 
-const SHADINGS: Shading[] = ['flat', 'toon', 'standard', 'painted', 'whimsical', 'enchanted'];
+const SHADINGS: Shading[] = ['flat', 'toon', 'standard', 'painted', 'enchanted'];
 
 /** Every node reachable from `root`. */
 function nodesOf(root: Node): Set<Node> {
@@ -50,8 +48,8 @@ const input = (shading: Shading): PlantShaderInput => ({
   growth: float(1),
 });
 
-describe('Snow Cover and Wetness on the Fantasy Styles', () => {
-  it('draw whimsical and enchanted trees each in their own way, not as another Style', () => {
+describe('Snow Cover and Wetness on the Fantasy Style', () => {
+  it('draw enchanted trees in their own way, not as another Style', () => {
     for (const [name, hooks] of [['Snow Cover', snowCoverHooks()], ['Wetness', wetnessHooks()]] as const) {
       const shapes = SHADINGS.map((shading) => shape(hooks.leaves(input(shading))));
       expect(new Set(shapes).size, name).toBe(SHADINGS.length);
@@ -72,8 +70,8 @@ describe('Snow Cover and Wetness on the Fantasy Styles', () => {
     expect(frost('fruit')).toBe(frost('bark'));
   });
 
-  it('reach every part of a Whimsical and an Enchanted tree, and at amount 0 change nothing there', () => {
-    for (const style of [whimsical, enchanted]) {
+  it('reach every part of an Enchanted tree, and at amount 0 change nothing there', () => {
+    for (const style of [enchanted]) {
       const tree = createTree(style.broadleaf, { seed: 1 });
       const parts = () => [tree.wood, tree.leaves].map((mesh) => (mesh.material as MeshStandardNodeMaterial).colorNode as Node);
       const plain = parts();

@@ -16,4 +16,4 @@ Measured on an RTX 2080 at 1920 x 1080: 0.4 to 1.9 ms per frame more for 5,000 t
 
 Trees look different after upgrading to 2.0. Painterly's Impostors bake one more render target per Variant by default, and Baked Plants carry the features' glTF channels unless they are turned off.
 
-Crown Normals bend the normal a leaf is lit with. Now that they are on by default, whatever follows the shape of a leaf or puff itself reads the normal without them: Snow Cover, Wetness, the whimsical rim light, and your own Shader Hooks through `surfaceNormal`.
+Crown Normals bend the normal a leaf is lit with. Now that they are on by default, whatever follows the shape of a leaf or puff itself reads the normal without them: Snow Cover, Wetness and your own Shader Hooks through `surfaceNormal`.

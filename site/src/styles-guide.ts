@@ -40,10 +40,6 @@ const GUIDE: Record<StyleName, { summary: string; examples: string[] }> = {
     summary: 'Hand-painted: soft wrapped light, crowns of clumped Leaf Masses from a dark core to a sunlit edge, and painted bark. Made for top-down and tycoon cameras; ask for a Target Height of [2, 4] to keep trees small.',
     examples: ['beech', 'cedar', 'apple', 'baobab'],
   },
-  whimsical: {
-    summary: 'A Fantasy Style: every tree swirls as one Corkscrew, with crisp toon bands, round pom-pom puffs in candy colours and cream bark with a candy stripe. An Oak is still an Oak, just a lot happier.',
-    examples: ['oak', 'juniper', 'cherry', 'maple'],
-  },
   enchanted: {
     summary: 'A Fantasy Style: long, sinuous Snake trunks and boughs with deep blue-violet bark, sparse leaves and an Inner Glow that shines in the dark. Made for night scenes.',
     examples: ['birch', 'hemlock', 'olive', 'sequoia'],

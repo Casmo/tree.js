@@ -51,7 +51,6 @@ const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
   stylized: () => import('@casmo/tree.js/styles/stylized'),
   realistic: () => import('@casmo/tree.js/styles/realistic'),
   painterly: () => import('@casmo/tree.js/styles/painterly'),
-  whimsical: () => import('@casmo/tree.js/styles/whimsical'),
   enchanted: () => import('@casmo/tree.js/styles/enchanted'),
   'stylized-painterly': () => import('@casmo/tree.js/styles/stylized-painterly'),
 };

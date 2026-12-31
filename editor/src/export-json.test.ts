@@ -13,7 +13,7 @@ describe('JSON export', () => {
   });
 
   it('writes a fantasy tree (Twist, Leaf Palettes, Inner Glow) the library loads back unchanged', async () => {
-    for (const id of ['oak/whimsical', 'pine/enchanted']) {
+    for (const id of ['oak/enchanted', 'pine/enchanted']) {
       const definition = extendDefinition(await loadStart(id), {
         season: { leafPalettes: [{ leafColor: [{ t: 0, value: '#22aa88' }, { t: 0.8, value: '#cc3399' }], accent: '#ffee55' }] },
         ...(id.endsWith('enchanted') ? { materials: { innerGlow: { leaf: 3.1, veins: 0 } } } : {}),

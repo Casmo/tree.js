@@ -57,7 +57,7 @@ try {
 
     if (stills) {
       for (const t of stills) {
-        // Frames in order up to t (Wind Bursts depend on it) would be slow: a still only shows the frame.
+        // Every frame is a pure function of its time: a still only shows that frame.
         await page.evaluate((frame) => window.promo.show(frame), Math.round(t * state.fps));
         const file = resolve(root, name === 'landscape' ? `promo-${t}.png` : `promo-${name}-${t}.png`);
         await page.screenshot({ path: file });

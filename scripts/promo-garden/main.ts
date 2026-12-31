@@ -11,8 +11,8 @@
 //    5 - 16  build: the Climbers climb, the Shrubs fill in, spring to high summer, wisteria and roses bloom
 //   16 - 24  first peak: autumn, the creepers turn crimson, Wind Bursts, falling leaves, a rain storm (Wetness)
 //   24 - 29  breather: snow falls, Snow Cover, the wind drops, the camera slows
-//   29 - 41  rising: the garden regrows through Styles, faster and faster: low-poly, stylized, whimsical
-//   41 - 52  climax: night, Enchanted, the Inner Glow and bloom rise, fireflies, lanterns, a crane up
+//   29 - 39  rising: the garden regrows through Styles, faster and faster: low-poly, stylized
+//   39 - 52  climax: night, Enchanted, the Inner Glow and bloom rise, fireflies, lanterns, a crane up
 //   52 - 60  resolve: Stylized Painterly at dawn with the package name, then everything sinks back into the
 //            ground for the opening shot (the loop is seamless).
 // Query parameters: ?live=1 plays in real time (loops); ?t=<s> shows one moment (a still); ?cam=x,y,z,tx,ty,tz
@@ -59,7 +59,6 @@ import {
 import lowPoly from '@casmo/tree.js/styles/low-poly';
 import stylized from '@casmo/tree.js/styles/stylized';
 import realistic from '@casmo/tree.js/styles/realistic';
-import whimsical from '@casmo/tree.js/styles/whimsical';
 import enchanted from '@casmo/tree.js/styles/enchanted';
 import stylizedPainterly from '@casmo/tree.js/styles/stylized-painterly';
 import { sceneSnow, sceneWetness, snowCoverHooks, wetnessHooks } from '@casmo/tree.js/weather';
@@ -162,7 +161,7 @@ const SHRUBS: { species: 'hydrangea' | 'rugosaRose'; at: [number, number, number
  * The Styles whose hero tree carries riding ivy. A Climber riding a Stylized Painterly Tree draws its leaves with
  * more vertex attributes than WebGPU allows (16: aMass and aPaint get locations 16 and 17), so there it is left out.
  */
-const RIDES: StyleName[] = ['realistic', 'low-poly', 'stylized', 'whimsical', 'enchanted'];
+const RIDES: StyleName[] = ['realistic', 'low-poly', 'stylized', 'enchanted'];
 
 /** The Seed each Climber grows from (picked once, see createGarden). */
 const chosenSeeds = new Map<ClimberSpec, number>();
@@ -220,10 +219,10 @@ const ACTS: GardenAct[] = [
     heroSeed: 3,
     from: 29.1,
     grow: 28.9,
-    build: 2.2,
-    shrink: 32.4,
+    build: 2.6,
+    shrink: 33.8,
     shrinkTime: 0.9,
-    season: [{ t: 28.9, value: 0.05 }, { t: 33.3, value: 0.14 }],
+    season: [{ t: 28.9, value: 0.05 }, { t: 34.7, value: 0.14 }],
     forest: { species: [lowPoly.apply(oak, undefined, { targetHeight: FOREST_HEIGHT }), lowPoly.apply(pine, undefined, { targetHeight: FOREST_HEIGHT })], seed: 3 },
   },
   {
@@ -231,39 +230,26 @@ const ACTS: GardenAct[] = [
     styleOf: stylized,
     hero: (style) => style.apply(maple, undefined, { targetHeight: HERO_HEIGHT }),
     heroSeed: 5,
-    from: 33.25,
-    grow: 33.05,
-    build: 2.0,
-    shrink: 36.35,
+    from: 34.65,
+    grow: 34.45,
+    build: 2.2,
+    shrink: 38.2,
     shrinkTime: 0.85,
-    season: [{ t: 33, value: 0.28 }, { t: 37.2, value: 0.36 }],
+    season: [{ t: 34.45, value: 0.28 }, { t: 39.05, value: 0.36 }],
     forest: { species: [stylized.broadleaf, stylized.conifer].map((d) => stylized.apply(d, undefined, { targetHeight: FOREST_HEIGHT })), seed: 1 },
-  },
-  {
-    style: 'whimsical',
-    styleOf: whimsical,
-    hero: (style) => style.apply(style.broadleaf, undefined, { targetHeight: HERO_HEIGHT }),
-    heroSeed: 2,
-    from: 37.15,
-    grow: 36.95,
-    build: 1.9,
-    shrink: 40.4,
-    shrinkTime: 0.9,
-    season: [{ t: 37, value: 0.08 }, { t: 41.3, value: 0.3 }],
-    forest: { species: [whimsical.broadleaf, whimsical.conifer].map((d) => whimsical.apply(d, undefined, { targetHeight: FOREST_HEIGHT })), seed: 14 },
   },
   {
     style: 'enchanted',
     styleOf: enchanted,
     hero: (style) => style.apply(style.broadleaf, undefined, { targetHeight: HERO_HEIGHT }),
     heroSeed: 1,
-    from: 41.25,
-    grow: 41.05,
-    build: 4.5,
+    from: 39.0,
+    grow: 38.8,
+    build: 5.0,
     shrink: 51.0,
     shrinkTime: 1.2,
-    season: [{ t: 41, value: 0.3 }, { t: 46, value: 0.42 }, { t: 51, value: 0.62 }],
-    glow: [{ t: 41, value: 0.2 }, { t: 45, value: 1.0 }, { t: 49.5, value: 2.6 }, { t: 51.2, value: 1.4 }],
+    season: [{ t: 38.8, value: 0.3 }, { t: 44.5, value: 0.42 }, { t: 51, value: 0.62 }],
+    glow: [{ t: 38.8, value: 0.2 }, { t: 44, value: 1.0 }, { t: 49.5, value: 2.6 }, { t: 51.2, value: 1.4 }],
     forest: { species: [oak, enchanted.conifer].map((d) => enchanted.apply(d, { materials: { innerGlow: { leaf: 0.35, veins: 0.4 } } }, { targetHeight: FOREST_HEIGHT })), seed: 5 },
   },
   {
@@ -288,81 +274,77 @@ const ENV = {
   horizon: [
     { t: 0, value: '#f2cfa8' }, { t: 4, value: '#e8dcc4' }, { t: 9, value: '#cfe2ee' }, { t: 15, value: '#cfe4f2' },
     { t: 18.5, value: '#e8d2a8' }, { t: 21.3, value: '#a9aeb2' }, { t: 24.2, value: '#b8c2cc' }, { t: 26, value: '#e4eaf0' },
-    { t: 28.6, value: '#e4eaf0' }, { t: 29.4, value: '#d4ecf8' }, { t: 32.6, value: '#d4ecf8' }, { t: 33.4, value: '#fbe6c2' },
-    { t: 36.4, value: '#fbe6c2' }, { t: 37.3, value: '#ffe0f0' }, { t: 40.4, value: '#ffe8d8' }, { t: 41.6, value: '#3c2a5e' },
-    { t: 43, value: '#2a1d4a' }, { t: 50.6, value: '#2a1d4a' }, { t: 52.4, value: '#f6b98e' }, { t: 56, value: '#f8d2a8' },
+    { t: 28.6, value: '#e4eaf0' }, { t: 29.4, value: '#d4ecf8' }, { t: 34.0, value: '#d4ecf8' }, { t: 34.8, value: '#fbe6c2' },
+    { t: 38.2, value: '#fbe6c2' }, { t: 39.4, value: '#3c2a5e' }, { t: 41, value: '#2a1d4a' }, { t: 50.6, value: '#2a1d4a' }, { t: 52.4, value: '#f6b98e' }, { t: 56, value: '#f8d2a8' },
     { t: 59.2, value: '#f2cfa8' },
   ],
   zenith: [
     { t: 0, value: '#7aa6d6' }, { t: 9, value: '#5c9ad8' }, { t: 15, value: '#4f90d6' }, { t: 18.5, value: '#7d9ac0' },
     { t: 21.3, value: '#5d6670' }, { t: 24.2, value: '#8796a6' }, { t: 26, value: '#a8bccf' }, { t: 28.6, value: '#a8bccf' },
-    { t: 29.4, value: '#5fb2ea' }, { t: 32.6, value: '#5fb2ea' }, { t: 33.4, value: '#7ab4e0' }, { t: 36.4, value: '#7ab4e0' },
-    { t: 37.3, value: '#b9a6f0' }, { t: 40.4, value: '#c6b2f2' }, { t: 41.6, value: '#120c2a' }, { t: 43, value: '#070514' },
+    { t: 29.4, value: '#5fb2ea' }, { t: 34.0, value: '#5fb2ea' }, { t: 34.8, value: '#7ab4e0' }, { t: 38.2, value: '#7ab4e0' },
+    { t: 39.4, value: '#120c2a' }, { t: 41, value: '#070514' },
     { t: 50.6, value: '#070514' }, { t: 52.4, value: '#6f86c0' }, { t: 56, value: '#7fa0d0' }, { t: 59.2, value: '#7aa6d6' },
   ],
   ground: [
     { t: 0, value: '#6f8f4a' }, { t: 10, value: '#5f8f3e' }, { t: 16, value: '#6a8a3a' }, { t: 19.5, value: '#8a7a3e' },
     { t: 23, value: '#6c5a34' }, { t: 25.6, value: '#e8eef4' }, { t: 28.6, value: '#e8eef4' }, { t: 29.6, value: '#7cb850' },
-    { t: 32.6, value: '#7cb850' }, { t: 33.4, value: '#78a84c' }, { t: 36.4, value: '#78a84c' }, { t: 37.3, value: '#a6d67c' },
-    { t: 40.4, value: '#a6d67c' }, { t: 41.8, value: '#1e2236' }, { t: 50.6, value: '#1e2236' }, { t: 52.6, value: '#7f9a56' },
+    { t: 34.0, value: '#7cb850' }, { t: 34.8, value: '#78a84c' }, { t: 38.2, value: '#78a84c' },
+    { t: 39.6, value: '#1e2236' }, { t: 50.6, value: '#1e2236' }, { t: 52.6, value: '#7f9a56' },
     { t: 59.2, value: '#6f8f4a' },
   ],
   sunColor: [
     { t: 0, value: '#ffc68a' }, { t: 5, value: '#ffe4c0' }, { t: 12, value: '#fff4e4' }, { t: 18.5, value: '#ffcf8a' },
-    { t: 21.3, value: '#c8d0d8' }, { t: 25, value: '#e8f0ff' }, { t: 29.4, value: '#ffffff' }, { t: 37.3, value: '#fff0f6' },
-    { t: 40.4, value: '#ffe8e0' }, { t: 41.8, value: '#8fa0ff' }, { t: 50.6, value: '#8fa0ff' }, { t: 52.4, value: '#ffb27a' },
+    { t: 21.3, value: '#c8d0d8' }, { t: 25, value: '#e8f0ff' }, { t: 29.4, value: '#ffffff' }, { t: 38.2, value: '#fff4ec' },
+    { t: 39.6, value: '#8fa0ff' }, { t: 50.6, value: '#8fa0ff' }, { t: 52.4, value: '#ffb27a' },
     { t: 59.2, value: '#ffc68a' },
   ],
   sun: [
     { t: 0, value: 2.2 }, { t: 6, value: 3.0 }, { t: 18.5, value: 3.0 }, { t: 21.3, value: 0.9 }, { t: 23.8, value: 1.0 },
-    { t: 25.5, value: 2.2 }, { t: 28.6, value: 2.2 }, { t: 29.4, value: 3.1 }, { t: 40.4, value: 3.0 }, { t: 41.8, value: 0.3 },
+    { t: 25.5, value: 2.2 }, { t: 28.6, value: 2.2 }, { t: 29.4, value: 3.1 }, { t: 38.2, value: 3.0 }, { t: 39.6, value: 0.3 },
     { t: 50.6, value: 0.3 }, { t: 52.6, value: 2.4 }, { t: 59.2, value: 2.2 },
   ],
   /** Sun height (elevation, radians) and direction (azimuth, radians): low at dawn for long shadows. */
   sunElevation: [
     { t: 0, value: 0.32 }, { t: 8, value: 0.75 }, { t: 15, value: 0.95 }, { t: 19, value: 0.55 }, { t: 26, value: 0.45 },
-    { t: 30, value: 0.85 }, { t: 40, value: 0.85 }, { t: 42, value: 0.7 }, { t: 51, value: 0.7 }, { t: 52.6, value: 0.3 },
+    { t: 30, value: 0.85 }, { t: 38, value: 0.85 }, { t: 40, value: 0.7 }, { t: 51, value: 0.7 }, { t: 52.6, value: 0.3 },
     { t: 59.2, value: 0.32 },
   ],
-  sunAzimuth: [{ t: 0, value: -0.9 }, { t: 18, value: 0.4 }, { t: 29, value: 0.9 }, { t: 41, value: 1.6 }, { t: 51, value: 2.0 }, { t: 52.6, value: -1.1 }, { t: 59.2, value: -0.9 }],
+  sunAzimuth: [{ t: 0, value: -0.9 }, { t: 18, value: 0.4 }, { t: 29, value: 0.9 }, { t: 39, value: 1.6 }, { t: 51, value: 2.0 }, { t: 52.6, value: -1.1 }, { t: 59.2, value: -0.9 }],
   hemi: [
     { t: 0, value: 1.1 }, { t: 6, value: 1.4 }, { t: 21.3, value: 1.2 }, { t: 25.5, value: 1.6 }, { t: 29.4, value: 1.5 },
-    { t: 40.4, value: 1.6 }, { t: 41.8, value: 0.14 }, { t: 50.6, value: 0.14 }, { t: 52.6, value: 1.2 }, { t: 59.2, value: 1.1 },
+    { t: 38.2, value: 1.6 }, { t: 39.6, value: 0.14 }, { t: 50.6, value: 0.14 }, { t: 52.6, value: 1.2 }, { t: 59.2, value: 1.1 },
   ],
   wind: [
     { t: 0, value: 0.12 }, { t: 12, value: 0.25 }, { t: 17, value: 0.5 }, { t: 20, value: 0.8 }, { t: 23.5, value: 0.6 },
-    { t: 25.5, value: 0.15 }, { t: 29, value: 0.15 }, { t: 37, value: 0.4 }, { t: 39.5, value: 0.75 }, { t: 41, value: 0.25 },
+    { t: 25.5, value: 0.15 }, { t: 29, value: 0.15 }, { t: 39, value: 0.25 },
     { t: 50, value: 0.3 }, { t: 53, value: 0.2 }, { t: 59.2, value: 0.12 },
   ],
   wetness: [{ t: 20.6, value: 0 }, { t: 22.2, value: 0.9 }, { t: 24.2, value: 0.75 }, { t: 25.6, value: 0 }],
   snow: [{ t: 24.4, value: 0 }, { t: 26.4, value: 0.95 }, { t: 28.4, value: 0.95 }, { t: 29.2, value: 0 }],
   /** Lantern light at night. */
-  lanterns: [{ t: 40.8, value: 0 }, { t: 42.4, value: 1 }, { t: 51.2, value: 1 }, { t: 52.6, value: 0 }],
+  lanterns: [{ t: 38.8, value: 0 }, { t: 40.4, value: 1 }, { t: 51.2, value: 1 }, { t: 52.6, value: 0 }],
   /** Enchanted bloom, rising to the climax. */
-  bloom: [{ t: 41, value: 0.35 }, { t: 45, value: 0.6 }, { t: 49.5, value: 1.05 }, { t: 51.2, value: 0.7 }],
+  bloom: [{ t: 39, value: 0.35 }, { t: 44, value: 0.6 }, { t: 49.5, value: 1.05 }, { t: 51.2, value: 0.7 }],
   /** Fog distances (the far fog thickens in the storm and the snow). */
-  fogFar: [{ t: 0, value: 85 }, { t: 9, value: 120 }, { t: 19, value: 110 }, { t: 22, value: 70 }, { t: 26, value: 80 }, { t: 29.4, value: 120 }, { t: 41.5, value: 90 }, { t: 52.6, value: 100 }, { t: 59.2, value: 85 }],
-  mist: [{ t: 0, value: 0.75 }, { t: 6, value: 0.4 }, { t: 12, value: 0.2 }, { t: 21, value: 0.45 }, { t: 25, value: 0.3 }, { t: 29.4, value: 0.15 }, { t: 41.5, value: 0.6 }, { t: 51, value: 0.6 }, { t: 53, value: 0.5 }, { t: 59.2, value: 0.75 }],
+  fogFar: [{ t: 0, value: 85 }, { t: 9, value: 120 }, { t: 19, value: 110 }, { t: 22, value: 70 }, { t: 26, value: 80 }, { t: 29.4, value: 120 }, { t: 39.5, value: 90 }, { t: 52.6, value: 100 }, { t: 59.2, value: 85 }],
+  mist: [{ t: 0, value: 0.75 }, { t: 6, value: 0.4 }, { t: 12, value: 0.2 }, { t: 21, value: 0.45 }, { t: 25, value: 0.3 }, { t: 29.4, value: 0.15 }, { t: 39.5, value: 0.6 }, { t: 51, value: 0.6 }, { t: 53, value: 0.5 }, { t: 59.2, value: 0.75 }],
 } satisfies Record<string, Key<number>[] | Key<string>[]>;
 
 const PARTICLES: ParticleSpec[] = [
   { kind: 'pollen', keys: [{ t: 0, value: 0.5 }, { t: 3, value: 0.8 }, { t: 12, value: 0.6 }, { t: 15.5, value: 0 }, { t: 57.5, value: 0 }, { t: 59.9, value: 0.5 }] },
-  { kind: 'petals', keys: [{ t: 6.5, value: 0 }, { t: 8.5, value: 0.9 }, { t: 12.5, value: 0.6 }, { t: 14, value: 0 }, { t: 29.6, value: 0 }, { t: 30.6, value: 0.8 }, { t: 32.4, value: 0.5 }, { t: 33, value: 0 }] },
+  { kind: 'petals', keys: [{ t: 6.5, value: 0 }, { t: 8.5, value: 0.9 }, { t: 12.5, value: 0.6 }, { t: 14, value: 0 }, { t: 29.6, value: 0 }, { t: 30.8, value: 0.8 }, { t: 33.6, value: 0.5 }, { t: 34.4, value: 0 }] },
   { kind: 'leaves', keys: [{ t: 17.5, value: 0 }, { t: 19, value: 1 }, { t: 22.5, value: 0.9 }, { t: 24.2, value: 0 }] },
   { kind: 'rain', keys: [{ t: 20.6, value: 0 }, { t: 21.4, value: 1 }, { t: 23.6, value: 1 }, { t: 24.4, value: 0 }] },
   { kind: 'snow', keys: [{ t: 24.2, value: 0 }, { t: 25.2, value: 1 }, { t: 28.4, value: 1 }, { t: 29.1, value: 0 }] },
-  { kind: 'confetti', keys: [{ t: 38.2, value: 0 }, { t: 38.8, value: 1 }, { t: 40, value: 0.7 }, { t: 40.8, value: 0 }] },
-  { kind: 'fireflies', keys: [{ t: 41.6, value: 0 }, { t: 43.5, value: 1 }, { t: 50.8, value: 1 }, { t: 52.2, value: 0 }] },
+  { kind: 'fireflies', keys: [{ t: 39.6, value: 0 }, { t: 41.5, value: 1 }, { t: 50.8, value: 1 }, { t: 52.2, value: 0 }] },
   { kind: 'motes', keys: [{ t: 52, value: 0 }, { t: 53.5, value: 0.9 }, { t: 56.5, value: 0.7 }, { t: 58.4, value: 0 }] },
 ];
 
-/** Wind Bursts (Wind time = video time): the autumn storm and the whimsical gusts. */
+/** Wind Bursts (Wind time = video time): the autumn storm. */
 const BURSTS = [
   { t: 18.4, x: -4, z: 2, strength: 1.2 },
   { t: 19.8, x: 4, z: -2, strength: 1.5 },
   { t: 21.2, x: 0, z: 4, strength: 1.3 },
-  { t: 38.3, x: -3, z: 2, strength: 1.4 },
-  { t: 39.3, x: 3, z: -1, strength: 1.4 },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -577,7 +559,6 @@ function sceneEffectsAt(style: StyleName, t: number): SceneEffectsSettings {
     // Fog the colour of the horizon (set per frame below) and a brighter neutral curve for the dawn opening.
     return { ...suggested, fog: { ...fog, color: undefined } };
   }
-  if (style === 'whimsical') return { ...suggested, fog: { ...fog, near: 30, far: far + 40, color: '#fdf0f8' } };
   return { ...suggested, fog: { ...fog, color: undefined } };
 }
 
@@ -719,7 +700,7 @@ async function main(): Promise<void> {
   const tint = new THREE.Color();
   const white = new THREE.Color('#ffffff');
   const lookAt = new THREE.Vector3();
-  const grassTint = [{ t: 0, value: '#d8f0b0' }, { t: 12, value: '#ffffff' }, { t: 18, value: '#ffffff' }, { t: 22, value: '#e8c890' }, { t: 25.6, value: '#f4f8ff' }, { t: 28.6, value: '#f4f8ff' }, { t: 29.6, value: '#ffffff' }, { t: 37.2, value: '#ffffff' }, { t: 37.6, value: '#d8ffb0' }, { t: 40.6, value: '#d8ffb0' }, { t: 41.6, value: '#9aa0d8' }, { t: 51, value: '#9aa0d8' }, { t: 52.6, value: '#ffe8c0' }, { t: 59.2, value: '#d8f0b0' }];
+  const grassTint = [{ t: 0, value: '#d8f0b0' }, { t: 12, value: '#ffffff' }, { t: 18, value: '#ffffff' }, { t: 22, value: '#e8c890' }, { t: 25.6, value: '#f4f8ff' }, { t: 28.6, value: '#f4f8ff' }, { t: 29.6, value: '#ffffff' }, { t: 38.2, value: '#ffffff' }, { t: 39.6, value: '#9aa0d8' }, { t: 51, value: '#9aa0d8' }, { t: 52.6, value: '#ffe8c0' }, { t: 59.2, value: '#d8f0b0' }];
 
   /** Sets every uniform, visibility and transform for time t (seconds in the loop). */
   function setUp(time: number): void {
@@ -804,7 +785,7 @@ async function main(): Promise<void> {
   }
 
   // Compile everything once (every act's pipeline and materials) before the first real frame.
-  for (const time of [2, 10, 22, 27, 31, 35, 39, 46, 54, 59]) {
+  for (const time of [2, 10, 22, 27, 31, 37, 46, 54, 59]) {
     setUp(time);
     pipeline.render();
     await new Promise(requestAnimationFrame);

@@ -20,7 +20,7 @@ export interface PlantStyle {
    * a height range such as `[2, 4]` (the catalogue's real heights map into it linearly, keeping their order,
    * for top-down and tycoon games) or `{ scale }`. The Plant is scaled uniformly and the scaled lengths are
    * written into the Definition (applying a Target Height again scales again).
-   * A Fantasy Style (Whimsical or Enchanted) also writes its own Twist recipe onto the trunk and every branch level
+   * A Fantasy Style (Enchanted) also writes its own Twist recipe onto the trunk and every branch level
    * (milder for conifers), its bark colour, Season leaf colours and Leaf Palettes, keeping the source's
    * Season timing (ADR 0017). The other Styles keep what a Fantasy Style wrote.
    * Stylized Painterly writes Enchanted's Twist recipe only, keeping the source's colours (ADR 0018).

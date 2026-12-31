@@ -1,4 +1,4 @@
-// Fantasy Styles (#143) in the Tree Editor: the Whimsical and Enchanted starts and shadings, the Leaf
+// The Fantasy Style (#143) in the Tree Editor: the Enchanted starts and shading, the Leaf
 // Palettes editor, the Inner Glow sliders (enchanted shading only, retuning the tree live) and the
 // Style switch rules of ADR 0017. Enchanted previews pin the Wind clock: the glow pulses with it.
 import { readFile } from 'node:fs/promises';
@@ -54,29 +54,25 @@ async function brightness(page: Page): Promise<number> {
   }, png.toString('base64'));
 }
 
-test('the Fantasy starts load from the picker and the Shading field offers both new shadings', async ({ page }) => {
+test('the Fantasy starts load from the picker and the Shading field offers the enchanted shading', async ({ page }) => {
   await page.goto('/editor/?start=oak/realistic&seed=1');
   await waitForEditor(page);
   const shading = byId(page, 'materials.shading');
-  await expect(shading.locator('option')).toHaveText(['standard', 'flat', 'toon', 'painted', 'whimsical', 'enchanted', 'stylized-painted']);
+  await expect(shading.locator('option')).toHaveText(['standard', 'flat', 'toon', 'painted', 'enchanted', 'stylized-painted']);
   const style = page.getByLabel('Style', { exact: true });
-  await expect(style.locator('option')).toContainText(['Whimsical', 'Enchanted']);
+  await expect(style.locator('option')).toContainText(['Enchanted']);
 
   await page.getByLabel('Species', { exact: true }).selectOption('pine');
-  await style.selectOption('whimsical');
-  await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('pine/whimsical');
+  await style.selectOption('enchanted');
+  await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('pine/enchanted');
   const species = page.getByLabel('Species', { exact: true });
   await species.selectOption('oak');
-  await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('oak/whimsical');
-  const whimsical = await waitForEditor(page);
-  expect(whimsical.status).toBe('rendered');
-  expect(whimsical.state.definition).toMatchObject({ species: 'oak', materials: { shading: 'whimsical' } });
-  await expect(shading).toHaveValue('whimsical');
-
-  await shading.selectOption('enchanted');
+  await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('oak/enchanted');
   const enchanted = await waitForEditor(page);
+  expect(enchanted.status).toBe('rendered');
   expect(enchanted.error).toBeUndefined();
-  expect(enchanted.state.definition.materials.shading).toBe('enchanted');
+  expect(enchanted.state.definition).toMatchObject({ species: 'oak', materials: { shading: 'enchanted' } });
+  await expect(shading).toHaveValue('enchanted');
 });
 
 test('Inner Glow sliders show only for the enchanted shading and retune the tree live; undo restores', async ({ page }) => {
@@ -197,7 +193,7 @@ test('Leaf Palettes: add, edit keyframes and accent, remove, with the tree updat
   await expect(byId(page, 'leaf-palette-1')).toBeVisible();
 });
 
-test('the Style switch keeps a fantasy tree\'s Twist, palettes and Inner Glow; Whimsical and Enchanted replace them', async ({ page }) => {
+test('the Style switch keeps a fantasy tree\'s Twist, palettes and Inner Glow; Enchanted replaces them', async ({ page }) => {
   await page.goto('/editor/?start=oak/enchanted&seed=1');
   await waitForEditor(page);
   await fill(page, 'materials.innerGlow.leaf', '2.5');
@@ -215,12 +211,6 @@ test('the Style switch keeps a fantasy tree\'s Twist, palettes and Inner Glow; W
   });
   await expect(page.getByLabel('Inner Glow', { exact: true })).toBeHidden();
   await expect(byId(page, 'leaf-palette-0')).toBeVisible();
-
-  await style.selectOption('whimsical');
-  await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('oak/whimsical');
-  const whimsical = (await waitForEditor(page)).state.definition;
-  expect(whimsical.materials).not.toHaveProperty('innerGlow');
-  expect(whimsical.season.leafPalettes).not.toEqual(enchanted.season.leafPalettes);
 
   await style.selectOption('enchanted');
   await expect.poll(async () => (await waitForEditor(page)).state.source).toBe('oak/enchanted');

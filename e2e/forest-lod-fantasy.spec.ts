@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The Fantasy Styles at every Detail Level (#142, ADR 0010 / 0017) in examples/forest: a Whimsical and an
-// Enchanted forest look alike drawn all Full (`lod=1000,1000`), all Light (`lod=0,1000,0`) and all as
-// Impostors (`lod=0,0,0`), with their Leaf Palettes per tree, Whimsical's candy stripes and Enchanted's Inner
-// Glow, so trees don't pop as they change level; at night (`night=1`, no light at all) the Impostors glow.
+// The Fantasy Style at every Detail Level (#142, ADR 0010 / 0017) in examples/forest: an Enchanted forest
+// looks alike drawn all Full (`lod=1000,1000`), all Light (`lod=0,1000,0`) and all as Impostors
+// (`lod=0,0,0`), with its Leaf Palettes per tree and its Inner Glow, so trees don't pop as they change
+// level; at night (`night=1`, no light at all) the Impostors glow.
 // Enchanted shots pin the Wind clock (`windTime=0`): the Inner Glow pulses with it.
 
 test.describe.configure({ timeout: 180_000 });
@@ -44,9 +44,9 @@ async function treePixels(page: Page): Promise<{ count: number; mean: [number, n
 
 const LEVELS = { full: 'lod=1000,1000', light: 'lod=0,1000,0', impostor: 'lod=0,0,0' } as const;
 
-for (const [style, pinned] of [['whimsical', ''], ['enchanted', '&windTime=0']] as const) {
-  for (const night of style === 'enchanted' ? ['', '&night=1'] : ['']) {
-    const label = `${style === 'enchanted' ? 'an' : 'a'} ${style} forest${night ? ' at night' : ''}`;
+for (const [style, pinned] of [['enchanted', '&windTime=0']] as const) {
+  for (const night of ['', '&night=1']) {
+    const label = `an ${style} forest${night ? ' at night' : ''}`;
     test(`${label} looks alike at every Detail Level: no pop`, async ({ page }) => {
       const seen: Record<string, { count: number; mean: [number, number, number] }> = {};
       for (const [level, lod] of Object.entries(LEVELS)) {
@@ -71,13 +71,6 @@ for (const [style, pinned] of [['whimsical', ''], ['enchanted', '&windTime=0']] 
     });
   }
 }
-
-test('Impostors of Whimsical trees keep their Leaf Palettes and candy stripes', async ({ page }) => {
-  const { result, errors } = await render(page, 'style=whimsical&trees=100&lod=0,0,0');
-  expect(errors).toEqual([]);
-  expect(result.levels!.impostor).toBe(100);
-  await expect(page.locator('canvas')).toHaveScreenshot('forest-lod-whimsical-impostor-webgpu.png');
-});
 
 for (const night of ['', '&night=1']) {
   test(`Impostors of Enchanted trees glow${night ? ' at night' : ''}`, async ({ page }) => {

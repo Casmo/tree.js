@@ -38,7 +38,7 @@ export interface PlantShaderInput {
   habit: Habit;
   /**
    * The tree's shading model (its Style): 'flat' (low-poly), 'toon' (stylized), 'standard' (realistic),
-   * 'painted' (painterly), 'whimsical' (whimsical), 'enchanted' (enchanted) or 'stylized-painted' (stylized
+   * 'painted' (painterly), 'enchanted' (enchanted) or 'stylized-painted' (stylized
    * painterly, drawn like 'painted': see `isPaintedShading`). The ready-made weather hooks draw each in its own way.
    */
   shading: Shading;

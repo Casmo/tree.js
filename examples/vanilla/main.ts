@@ -7,7 +7,7 @@
 //   ?season=<0..1>  Season (default 0.37, summer)
 //   ?form=conifer  an evergreen conifer instead of the deciduous broadleaf
 //   ?fruit=round|pear|nut|cone|berry  add Fruit of that Fruit Type (sets in late spring, ripens green -> red, drops in autumn)
-//   ?style=low-poly|stylized|realistic|painterly|whimsical|enchanted  grow that built-in Style's Definition for the form (loaded with a dynamic import)
+//   ?style=low-poly|stylized|realistic|painterly|enchanted  grow that built-in Style's Definition for the form (loaded with a dynamic import)
 //   ?species=<id>  grow that Species (loadSpecies, e.g. oak) in the ?style (default low-poly)
 //   ?host=wall|trellis  a Climber's Demo Host (default: a trellis for a Twiner, else a 1.8 m wall it spills over)
 //   ?points=1  with a Climber: the Demo Host's Attachment Points along the top of the wall (the Tree Site's look)
@@ -77,7 +77,6 @@ const styles: Record<string, () => Promise<{ default: PlantStyle }>> = {
   stylized: () => import("@casmo/tree.js/styles/stylized"),
   realistic: () => import("@casmo/tree.js/styles/realistic"),
   painterly: () => import("@casmo/tree.js/styles/painterly"),
-  whimsical: () => import("@casmo/tree.js/styles/whimsical"),
   enchanted: () => import("@casmo/tree.js/styles/enchanted"),
   "stylized-painterly": () => import("@casmo/tree.js/styles/stylized-painterly"),
 };

@@ -274,13 +274,11 @@ export interface ShowcaseBackdrop {
 
 const DAY: ShowcaseBackdrop = { sky: '#b9d2e6', ground: '#5f7f45', ambient: 1.6, sun: 3.2, sunColor: '#fff1d6' };
 
-/** The backdrop: a soft day sky, warmer for the painted Styles, pastel for Whimsical and night for Enchanted (its Inner Glow shines in the dark). */
+/** The backdrop: a soft day sky, warmer for the painted Styles and night for Enchanted (its Inner Glow shines in the dark). */
 export function showcaseBackdrop(style: StyleName): ShowcaseBackdrop {
   switch (style) {
     case 'enchanted':
       return { sky: '#2e2152', ground: '#1d1a33', ambient: 0.35, sun: 0.6, sunColor: '#9aa6ff' };
-    case 'whimsical':
-      return { ...DAY, sky: '#f6e3f1', ground: '#9fd38a' };
     case 'painterly':
     case 'stylized-painterly':
       return { ...DAY, sky: '#d9e4dc', ground: '#7d9a55', sunColor: '#ffe8c2' };

@@ -35,7 +35,6 @@ import { BARK_TEXTURES, LEAF_TEXTURES } from './realistic/textures';
 import { COARSE_SIDES } from '../generator/fruit';
 import { applyTargetHeight, type TargetHeight } from './target-height';
 import { applyFantasy, applyTwist, type FantasyRecipe, type FantasyTwistRecipe } from './fantasy';
-import { WHIMSICAL } from './whimsical/recipe';
 import { ENCHANTED } from './enchanted/recipe';
 import { BARK_TEXTURE as VEINED_BARK, LEAF_TEXTURES as GLOWING_LEAVES } from './enchanted/textures';
 import { BARK_TEXTURES as PAINTED_BARK, LEAF_TEXTURES as SPRAY_TEXTURES } from './painterly/textures';
@@ -213,23 +212,6 @@ const LOOKS = {
     strand: { sides: 4, sections: 8 },
     straight: true,
     leaf: paintedLeaf,
-  },
-  // Stylized's detail (one side fewer on the first branch level: a Corkscrew needs 6 Sections per Twists,
-  // ADR 0016); fewer, bigger pom-pom puffs (about half the count at 1.6× the size), smaller and
-  // denser for needle / scale foliage. Its Twist recipe and colours: ./whimsical/recipe.ts.
-  whimsical: {
-    trunk: { sides: 10, sections: 8, flareSections: 3 },
-    branches: [{ sides: 5, sections: 3 }, { sides: 4, sections: 1 }, { sides: 3, sections: 1 }],
-    bark: untexturedBark,
-    fruitSides: ballSeedheads(6),
-    coarseFlower: softFlowers,
-    roots: { sides: 6, sections: 4 },
-    strand: { sides: 4, sections: 8 },
-    fantasy: WHIMSICAL,
-    leaf: (type) =>
-      isNeedleLike(type)
-        ? { shape: 'puff', perDensity: 6, sizeScale: 2, material: untexturedLeaf, climber: { size: 1.8, spacing: 1.8 } }
-        : { shape: 'puff', perDensity: 2, sizeScale: 5, material: untexturedLeaf, climber: { size: 2.6, spacing: 2.6 }, shrub: 0.5 },
   },
   // Stylized's detail (one side fewer on the first branch level: its Snake adds 3 Sections per Twists,
   // ADR 0015); sparse glowing cards, far fewer than Realistic's so the sinuous branches show through, a

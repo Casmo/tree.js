@@ -11,8 +11,8 @@ const SPECIES_IDS = SPECIES_NAMES.map((name) => SPECIES_BY_NAME[name].id);
 describe('the Styles page', () => {
   it('has one section per Style, in the library order, each with its label and an explanation', () => {
     const sections = styleSections();
-    expect(sections.map((section) => section.style)).toEqual(['low-poly', 'stylized', 'realistic', 'painterly', 'whimsical', 'enchanted', 'stylized-painterly']);
-    expect(sections.map((section) => section.label)).toEqual(['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Whimsical', 'Enchanted', 'Stylized Painterly']);
+    expect(sections.map((section) => section.style)).toEqual(['low-poly', 'stylized', 'realistic', 'painterly', 'enchanted', 'stylized-painterly']);
+    expect(sections.map((section) => section.label)).toEqual(['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Enchanted', 'Stylized Painterly']);
     for (const section of sections) expect(section.summary.length).toBeGreaterThan(60);
   });
 

@@ -22,7 +22,7 @@ describe('the Showcase auto-cycle', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(shown).toEqual(['painterly']);
     await vi.advanceTimersByTimeAsync(8000 * 2);
-    expect(shown).toEqual(['painterly', 'whimsical', 'enchanted']);
+    expect(shown).toEqual(['painterly', 'enchanted', 'stylized-painterly']);
   });
 
   it('counts the interval from when a Style is on show, so a slow switch never piles up', async () => {

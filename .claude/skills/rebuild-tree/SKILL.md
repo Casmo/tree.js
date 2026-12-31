@@ -97,9 +97,8 @@ autumn and winter, every Leaf Palette, and every Style. Then edit only `src/spec
    what the Species had (the script prints them).
 6. **The other Styles**: low-poly and stylized draw one large puff per group of leaves. Check that the trunk and some
    branches show, that the outline survives, and that no bare leader or twigs stick out of the top.
-   `--style=low-poly` shows three Seeds of another Style. Look at whimsical too: many limbs with large leaves melt into one
-   blob there; some trunk should show, unless
-   the tree is clothed to the ground.
+   `--style=low-poly` shows three Seeds of another Style. Many limbs with large leaves can melt into one blob there;
+   some trunk should show, unless the tree is clothed to the ground.
 
 A negative crown base or lowest leaf means leaves below the ground: aim the lowest limbs up (`angleProfile`).
 
@@ -108,11 +107,10 @@ Some limits don't name the Species: `habits.test.ts` wants olive and juniper to 
 After each round that changes `branches` or `foliage`, check the triangle budgets and that the tree isn't too much like
 another (`npx vitest run test/species/distinct.test.ts`, which measures the low-poly branches, 1 to 1.5 m lower than the sheet), which takes seconds:
 `npx vitest run test/species/collection.test.ts -t "Species <id> .*(budget|costs about|recognisable)|tier"`. Each Style draws
-round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized
-and 2 in whimsical, so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between,
-and whimsical has no leaves below 0.25. A conifer also needs a minimum leaf
-area for its height (`distinct.test.ts`). Conifers have finer steps: 14, 8 and 6 (the triangles jump at
-0.179 in low-poly and 0.188 in stylized); low-poly and whimsical are their tightest budgets. Painterly may cost at most 1.3 times
+round(`density` x `perDensity`) leaves per twig (`src/styles/apply.ts`). For broadleaves that is 4 in low-poly and stylized,
+so there `density` works in steps: the triangles jump at 0.375 and 0.625, nothing changes in between. A conifer also needs a minimum leaf
+area for its height (`distinct.test.ts`). Conifers have finer steps: 14 and 8 (the triangles jump at
+0.179 in low-poly and 0.188 in stylized); low-poly is their tightest budget. Painterly may cost at most 1.3 times
 stylized, which can limit `density` between those steps too (chestnut: 0.56 fits, 0.62 doesn't). The other budgets leave out Tip Branches, so more limbs with fewer side branches give more leafy twigs for the
 same count. The script's trunk width is that of one Stem.
 

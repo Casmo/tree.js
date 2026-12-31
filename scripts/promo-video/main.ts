@@ -1,20 +1,19 @@
 // The promo video: a 30 second loop at 60 fps (1920x1080, or the viewport's size and aspect ratio), captured frame by frame by
 // scripts/promo-video/capture.mjs (or played live in a browser).
 // One hero tree in the centre on a turntable, a fixed camera, and a backdrop that only sets the mood
-// (a ring of Forest trees, a ground disc, weather particles). Six acts, each a Style with its own
+// (a ring of Forest trees, a ground disc, weather particles). Five acts, each a Style with its own
 // Scene Pipeline, light and weather; the hero tree and the ring shrink back and the next ones grow in.
 //   0.0 -  7.2  Stylized: blossom in spring, grows up, summer (petals)
 //   6.9 - 13.1  Realistic: an autumn maple in the rain (Wetness, god rays), leaves fall, snow (Snow Cover)
-//  12.7 - 17.3  Low-poly: rapid fire through Species (cherry, pine, apple, birch, fir, oak), outlines
-//  17.0 - 21.1  Whimsical: a candy Corkscrew, Wind Bursts, confetti, pastel sky
-//  20.8 - 26.6  Enchanted: night falls, the Inner Glow and bloom rise, teal turns magenta (fireflies)
+//  12.7 - 19.2  Low-poly: rapid fire through Species (cherry, pine, apple, birch, fir, maple, spruce, oak), outlines
+//  18.9 - 26.6  Enchanted: night falls, the Inner Glow and bloom rise, teal turns magenta (fireflies)
 //  26.3 - 29.5  Stylized painterly at dawn, then everything shrinks away; the last 0.5 s is the empty stage of
 //               frame 0 (Stylized look, spring sky), so the loop is seamless.
 // Query parameters:
 //   ?live=1      play in real time (loops)
 //   ?t=<s>       show one moment (a still)
 // The page exposes window.promo: once status is 'ready', `frames` is the frame count and `show(i)`
-// sets up and draws frame i. Frames must be shown in order (Wind Bursts start at the Wind time).
+// sets up and draws frame i (each frame is a pure function of its time, so in any order).
 import * as THREE from 'three/webgpu';
 import { float, mix, positionLocal, uniform } from 'three/tsl';
 import {
@@ -38,7 +37,6 @@ import lowPoly from '@casmo/tree.js/styles/low-poly';
 import stylized from '@casmo/tree.js/styles/stylized';
 import realistic from '@casmo/tree.js/styles/realistic';
 import painterly from '@casmo/tree.js/styles/painterly';
-import whimsical from '@casmo/tree.js/styles/whimsical';
 import enchanted from '@casmo/tree.js/styles/enchanted';
 import stylizedPainterly from '@casmo/tree.js/styles/stylized-painterly';
 import { sceneSnow, sceneWetness, snowCoverHooks, wetnessHooks } from '@casmo/tree.js/weather';
@@ -101,9 +99,8 @@ function dim(definition: PlantDefinition): PlantDefinition {
 const ACTS: Act[] = [
   { style: 'stylized', from: 0, ring: { definitions: [stylized.broadleaf, stylized.conifer], seed: 1, season: 0.3, grow: 0.0, shrink: 6.3 } },
   { style: 'realistic', from: 7.05, ring: { definitions: [realistic.apply(birch), realistic.apply(spruce)], seed: 2, season: 0.6, grow: 6.7, shrink: 12.2 } },
-  { style: 'low-poly', from: 12.85, ring: { definitions: [lowPoly.apply(oak), lowPoly.conifer], seed: 3, season: 0.25, grow: 12.5, shrink: 16.4 } },
-  { style: 'whimsical', from: 17.1, ring: { definitions: [whimsical.broadleaf, whimsical.conifer], seed: 14, season: 0.35, grow: 16.7, shrink: 20.0 } },
-  { style: 'enchanted', from: 20.95, ring: { definitions: [dim(enchanted.apply(oak)), dim(enchanted.conifer)], seed: 5, season: 0.4, grow: 20.6, shrink: 25.7 } },
+  { style: 'low-poly', from: 12.85, ring: { definitions: [lowPoly.apply(oak), lowPoly.conifer], seed: 3, season: 0.25, grow: 12.5, shrink: 18.3 } },
+  { style: 'enchanted', from: 19.0, ring: { definitions: [dim(enchanted.apply(oak)), dim(enchanted.conifer)], seed: 5, season: 0.4, grow: 18.7, shrink: 25.7 } },
   { style: 'stylized-painterly', from: 26.45, ring: { definitions: [painterly.apply(maple), painterly.conifer], seed: 6, season: 0.42, grow: 26.0, shrink: 28.3 } },
   // The last half second is an empty stage in the first act's look, so frame 1800 is frame 0 again.
   { style: 'stylized', from: 29.55, ring: { definitions: [], seed: 7, season: 0, grow: 40, shrink: 40 } },
@@ -116,6 +113,8 @@ const RAPID = [
   { definition: lowPoly.apply(apple), seed: 4, season: 0.5 },
   { definition: lowPoly.apply(birch), seed: 6, season: 0.6 },
   { definition: lowPoly.apply(douglasFir), seed: 1, season: 0.3 },
+  { definition: lowPoly.apply(maple), seed: 5, season: 0.62 },
+  { definition: lowPoly.apply(spruce), seed: 7, season: 0.3 },
   { definition: lowPoly.broadleaf, seed: 8, season: 0.66 },
 ];
 
@@ -144,26 +143,18 @@ const HEROES: HeroSpec[] = [
       definition: tree.definition,
       seed: tree.seed,
       grow: [start, start + 0.55],
-      shrink: last ? [16.55, 17.25] : [start + 0.72, start + 0.98],
-      season: [{ t: 0, value: tree.season }, { t: 17.3, value: tree.season + (last ? 0.06 : 0.02) }],
+      shrink: last ? [18.45, 19.15] : [start + 0.72, start + 0.98],
+      season: [{ t: 0, value: tree.season }, { t: 19.2, value: tree.season + (last ? 0.06 : 0.02) }],
     };
   }),
-  // Whimsical: the Style's own candy Corkscrew, in a gusty wind.
-  {
-    definition: whimsical.broadleaf,
-    seed: 2,
-    grow: [16.95, 18.7],
-    shrink: [20.4, 21.15],
-    season: [{ t: 17, value: 0.04 }, { t: 18.6, value: 0.12 }, { t: 21, value: 0.5 }],
-  },
   // Enchanted: grows in the dark, glows brighter and brighter, turns magenta.
   {
     definition: enchanted.broadleaf,
     seed: 1,
-    grow: [20.8, 23.2],
+    grow: [18.85, 21.8],
     shrink: [25.95, 26.65],
-    season: [{ t: 20.8, value: 0.35 }, { t: 23.2, value: 0.45 }, { t: 25.8, value: 0.66 }],
-    glow: [{ t: 20.8, value: 0.3 }, { t: 23, value: 1.2 }, { t: 25.2, value: 2.4 }],
+    season: [{ t: 18.85, value: 0.35 }, { t: 21.8, value: 0.45 }, { t: 25.8, value: 0.66 }],
+    glow: [{ t: 18.85, value: 0.3 }, { t: 22, value: 1.2 }, { t: 25.2, value: 2.4 }],
   },
   // Stylized painterly at dawn, then back to nothing for the loop.
   {
@@ -179,37 +170,36 @@ const HEROES: HeroSpec[] = [
 const ENV = {
   sky: [
     { t: 0, value: '#a9d3ef' }, { t: 6.4, value: '#b9dcf0' }, { t: 7.4, value: '#c8c4b6' }, { t: 10.3, value: '#d6c2a3' },
-    { t: 11.6, value: '#cfd8e2' }, { t: 12.6, value: '#dfe7ef' }, { t: 13.2, value: '#a9d8f0' }, { t: 16.5, value: '#b2dcf2' },
-    { t: 17.3, value: '#ffd6ea' }, { t: 20.2, value: '#ffe2c9' }, { t: 21.4, value: '#1a1636' }, { t: 22.5, value: '#0b0a1c' },
+    { t: 11.6, value: '#cfd8e2' }, { t: 12.6, value: '#dfe7ef' }, { t: 13.2, value: '#a9d8f0' }, { t: 18.4, value: '#b2dcf2' },
+    { t: 19.6, value: '#1a1636' }, { t: 20.8, value: '#0b0a1c' },
     { t: 25.9, value: '#0b0a1c' }, { t: 26.8, value: '#f3c3a3' }, { t: 28.2, value: '#f6dcc0' }, { t: 29.3, value: '#a9d3ef' }, { t: 29.9, value: '#a9d3ef' },
   ],
   ground: [
     { t: 0, value: '#7da05a' }, { t: 6.4, value: '#6f9a4a' }, { t: 7.6, value: '#8a7a42' }, { t: 10.3, value: '#9a6a36' },
-    { t: 11.8, value: '#e6ecf2' }, { t: 12.7, value: '#e6ecf2' }, { t: 13.4, value: '#86b85a' }, { t: 16.6, value: '#86b85a' },
-    { t: 17.4, value: '#a6d67c' }, { t: 20.4, value: '#a6d67c' }, { t: 21.6, value: '#1c2030' }, { t: 25.9, value: '#1c2030' },
+    { t: 11.8, value: '#e6ecf2' }, { t: 12.7, value: '#e6ecf2' }, { t: 13.4, value: '#86b85a' }, { t: 18.4, value: '#86b85a' },
+    { t: 19.8, value: '#1c2030' }, { t: 25.9, value: '#1c2030' },
     { t: 26.9, value: '#7f9a56' }, { t: 29.3, value: '#7da05a' }, { t: 29.9, value: '#7da05a' },
   ],
   sunColor: [
     { t: 0, value: '#fff4e0' }, { t: 7.2, value: '#ffd9a0' }, { t: 10.5, value: '#ffcf8a' }, { t: 11.8, value: '#e8f0ff' },
-    { t: 13.2, value: '#ffffff' }, { t: 17.2, value: '#fff0f6' }, { t: 21.5, value: '#8fa0ff' }, { t: 26.4, value: '#ffb27a' },
+    { t: 13.2, value: '#ffffff' }, { t: 18.4, value: '#ffffff' }, { t: 19.7, value: '#8fa0ff' }, { t: 26.4, value: '#ffb27a' },
     { t: 29.9, value: '#fff4e0' },
   ],
   sun: [
     { t: 0, value: 3.0 }, { t: 7.4, value: 2.2 }, { t: 9.8, value: 3.2 }, { t: 11.8, value: 2.2 }, { t: 13.2, value: 3.2 },
-    { t: 20.3, value: 3.0 }, { t: 21.6, value: 0.25 }, { t: 25.9, value: 0.25 }, { t: 27.0, value: 2.6 }, { t: 29.9, value: 3.0 },
+    { t: 18.5, value: 3.0 }, { t: 19.8, value: 0.25 }, { t: 25.9, value: 0.25 }, { t: 27.0, value: 2.6 }, { t: 29.9, value: 3.0 },
   ],
   hemi: [
-    { t: 0, value: 1.4 }, { t: 7.4, value: 1.1 }, { t: 11.8, value: 1.6 }, { t: 13.2, value: 1.5 }, { t: 20.3, value: 1.6 },
-    { t: 21.6, value: 0.12 }, { t: 25.9, value: 0.12 }, { t: 27.0, value: 1.3 }, { t: 29.9, value: 1.4 },
+    { t: 0, value: 1.4 }, { t: 7.4, value: 1.1 }, { t: 11.8, value: 1.6 }, { t: 13.2, value: 1.5 }, { t: 18.5, value: 1.6 },
+    { t: 19.8, value: 0.12 }, { t: 25.9, value: 0.12 }, { t: 27.0, value: 1.3 }, { t: 29.9, value: 1.4 },
   ],
   wind: [
-    { t: 0, value: 0.15 }, { t: 7.2, value: 0.45 }, { t: 10.3, value: 0.55 }, { t: 12.4, value: 0.2 }, { t: 17.2, value: 0.35 },
-    { t: 19.5, value: 0.7 }, { t: 21, value: 0.25 }, { t: 26, value: 0.2 }, { t: 29.9, value: 0.15 },
+    { t: 0, value: 0.15 }, { t: 7.2, value: 0.45 }, { t: 10.3, value: 0.55 }, { t: 12.4, value: 0.2 }, { t: 21, value: 0.25 }, { t: 26, value: 0.2 }, { t: 29.9, value: 0.15 },
   ],
   wetness: [{ t: 7.0, value: 0 }, { t: 8.4, value: 0.85 }, { t: 10.2, value: 0.7 }, { t: 11.4, value: 0 }],
   snow: [{ t: 10.6, value: 0 }, { t: 12.2, value: 0.95 }, { t: 12.9, value: 0.95 }, { t: 13.4, value: 0 }],
   /** Enchanted bloom, rising to the climax. */
-  bloom: [{ t: 21, value: 0.35 }, { t: 23, value: 0.6 }, { t: 25.4, value: 1.0 }],
+  bloom: [{ t: 19.2, value: 0.35 }, { t: 22, value: 0.6 }, { t: 25.4, value: 1.0 }],
 } satisfies Record<string, Key<number>[] | Key<string>[]>;
 
 /** Weather particles: how many of each are in the air over time (0..1). */
@@ -218,19 +208,11 @@ const PARTICLES = {
   rain: { color: '#c8d6e6', keys: [{ t: 7.2, value: 0 }, { t: 7.9, value: 1 }, { t: 9.6, value: 1 }, { t: 10.4, value: 0 }] },
   leaves: { color: '#d8762a', keys: [{ t: 9.2, value: 0 }, { t: 10.0, value: 1 }, { t: 11.2, value: 0.8 }, { t: 11.9, value: 0 }] },
   snow: { color: '#ffffff', keys: [{ t: 10.6, value: 0 }, { t: 11.6, value: 1 }, { t: 12.7, value: 1 }, { t: 13.3, value: 0 }] },
-  confetti: { color: '#ffffff', keys: [{ t: 18.6, value: 0 }, { t: 19.0, value: 1 }, { t: 20.2, value: 0.6 }, { t: 20.8, value: 0 }] },
-  fireflies: { color: '#7ff0e0', keys: [{ t: 21.4, value: 0 }, { t: 22.8, value: 1 }, { t: 25.6, value: 1 }, { t: 26.4, value: 0 }] },
+  fireflies: { color: '#7ff0e0', keys: [{ t: 19.6, value: 0 }, { t: 21.4, value: 1 }, { t: 25.6, value: 1 }, { t: 26.4, value: 0 }] },
 };
 
-/** Wind Bursts (Wind time = video time): the Whimsical tree is blown about. */
-const BURSTS = [
-  { t: 18.9, x: -3, z: 2, strength: 1.4 },
-  { t: 19.7, x: 3, z: -1, strength: 1.4 },
-  { t: 20.15, x: 0, z: 3, strength: 1 },
-];
-
 /** Turntable speed: steady, faster in the rapid fire and the climax (one turn per loop in total). */
-const angleAt = turntable((t) => 1 + 0.5 * Math.exp(-(((t - 15) / 1.6) ** 2)) + 0.9 * Math.exp(-(((t - 23.5) / 2.2) ** 2)) - 0.3 * Math.exp(-(((t - 3) / 2) ** 2)));
+const angleAt = turntable((t) => 1 + 0.5 * Math.exp(-(((t - 16) / 2) ** 2)) + 0.9 * Math.exp(-(((t - 23.5) / 2.2) ** 2)) - 0.3 * Math.exp(-(((t - 3) / 2) ** 2)));
 
 // ---------------------------------------------------------------------------------------------
 // The stage.
@@ -306,14 +288,14 @@ function createParticles(kind: keyof typeof PARTICLES, group: THREE.Group, top: 
     // White base: the instance colours (HDR, see below) make them bright enough for the Enchanted bloom.
     material = new THREE.MeshBasicNodeMaterial();
   } else {
-    geometry = new THREE.PlaneGeometry(kind === 'confetti' ? 0.12 : 0.1, kind === 'confetti' ? 0.06 : 0.07);
-    // Unlit: petals, leaves and confetti read as flecks of colour against the sky from any side.
+    geometry = new THREE.PlaneGeometry(0.1, 0.07);
+    // Unlit: petals and leaves read as flecks of colour against the sky from any side.
     material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   }
   const mesh = new THREE.InstancedMesh(geometry, material, count);
   mesh.frustumCulled = false;
   mesh.castShadow = false;
-  const palette = kind === 'confetti' ? ['#ff8fc7', '#7fe0c0', '#ffe066', '#c9a2ff', '#ffab5e'] : kind === 'leaves' ? ['#d8762a', '#b8401f', '#e8a83a'] : kind === 'fireflies' ? ['#59ffe4', '#ff5ce0', '#8aa8ff'] : [spec.color];
+  const palette = kind === 'leaves' ? ['#d8762a', '#b8401f', '#e8a83a'] : kind === 'fireflies' ? ['#59ffe4', '#ff5ce0', '#8aa8ff'] : [spec.color];
   const seeds = Array.from({ length: count }, (_, i) => {
     const c = new THREE.Color(palette[i % palette.length]!);
     if (kind === 'fireflies') c.multiplyScalar(6);
@@ -332,7 +314,7 @@ function createParticles(kind: keyof typeof PARTICLES, group: THREE.Group, top: 
   const position = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
   const scale = new THREE.Vector3();
-  const fall = { petals: 0.9, rain: 16, leaves: 1.3, snow: 1.1, confetti: 1.6, fireflies: 0 }[kind];
+  const fall = { petals: 0.9, rain: 16, leaves: 1.3, snow: 1.1, fireflies: 0 }[kind];
   group.add(mesh);
   return {
     mesh,
@@ -382,7 +364,6 @@ function sceneEffectsAt(style: StyleName, t: number) {
   if (style === 'stylized') {
     return { ...suggested, toneMapping: { mapping: 'neutral' as const, exposure: 1.05 }, fog: { ...fog, mist: { ...suggested.fog!.mist!, strength: 0.2 } } };
   }
-  if (style === 'whimsical') return { ...suggested, fog: { ...fog, near: 30, far: 130 } };
   return { ...suggested, fog };
 }
 
@@ -454,7 +435,7 @@ async function main(): Promise<void> {
     world.add(tree);
     return { spec, tree };
   });
-  // The backdrop sways with a Wind of its own that has no Wind Bursts (those are for the hero).
+  // The backdrop sways with a Wind of its own.
   const ringWind = new Wind();
   const rings = ACTS.map((act) => createRing(act, world, ringWind));
   const particles = (Object.keys(PARTICLES) as (keyof typeof PARTICLES)[]).map((kind) => createParticles(kind, world, frame.particleTop));
@@ -463,12 +444,6 @@ async function main(): Promise<void> {
   const pipeline: ScenePipeline = createScenePipeline(renderer, scene, camera, { style: 'stylized', sun });
   let currentStyle: StyleName | null = null;
 
-  // Wind Bursts are started up front at their own Wind time, so they replay on every loop (a burst
-  // only shows from its start time on). The first burst also builds the trees' burst nodes once.
-  for (const burst of BURSTS) {
-    sceneWind.time = burst.t;
-    sceneWind.burst({ x: burst.x, z: burst.z, strength: burst.strength });
-  }
   sceneWind.set({ direction: [1, 0, -0.35] });
   ringWind.set({ direction: [1, 0, -0.35] });
 
@@ -529,7 +504,7 @@ async function main(): Promise<void> {
   }
 
   // Compile everything once (every act's pipeline and materials) before the first real frame.
-  for (const time of [0.3, 3, 8.5, 12, 13.2, 18.5, 23, 27.5]) {
+  for (const time of [0.3, 3, 8.5, 12, 13.2, 17.5, 23, 27.5]) {
     setUp(time);
     pipeline.render();
     await new Promise(requestAnimationFrame);

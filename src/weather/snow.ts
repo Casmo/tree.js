@@ -1,5 +1,5 @@
 import { Color, type ColorRepresentation, type Node } from 'three/webgpu';
-import { dot, float, mix, mx_noise_float, smoothstep, step, uniform, vec3 } from 'three/tsl';
+import { dot, float, mix, smoothstep, step, uniform, vec3 } from 'three/tsl';
 import { PLANT_PARTS, type PlantPart } from '../effects/mask';
 import { readyMadeShaderHook, type PlantShaderHook, type PlantShaderInput, type PlantShaderOutput } from '../materials/shader-hooks';
 import { isPaintedShading } from '../definition';
@@ -80,8 +80,7 @@ const DEFAULTS: SnowCoverLook = {
  * `snow` (default {@link sceneSnow}), drawn to suit the tree's Style: hard flat caps on `'flat'`
  * (low-poly), toon bands on `'toon'` (stylized), soft lit snow with a slight sparkle on `'standard'`
  * (realistic), brushed snow with a ragged edge, cool where thin and warm where thick, on `'painted'`
- * (painterly), sugar frosting (a thick cap whose crisp edge runs down in rounded drips, sparkling with sugar)
- * on `'whimsical'`, and faintly glowing frost (pale blue rime that glitters; on leaves and Flowers no brighter than the
+ * (painterly), and faintly glowing frost (pale blue rime that glitters; on leaves and Flowers no brighter than the
  * leaf's own glowing card, so their Inner Glow shines through it faintly) on `'enchanted'`. Snow is read from the world normal after Wind, so it follows swaying branches and lies on
  * bare winter branches when the leaves are gone; undersides stay bare. With the amount at 0 the trees look
  * exactly as without the hooks. They run before the app's own hooks in every stack. A game that wants its
@@ -151,9 +150,6 @@ const SNOW_ROUGHNESS = 0.75;
 /** Painted snow's tint (times its colour) where it thins out (cool, as in shade) and where it lies thick (warm). */
 const PAINTED_SNOW_THIN = [0.6, 0.7, 0.92] as const;
 const PAINTED_SNOW_THICK = [0.9, 0.88, 0.82] as const;
-/** Whimsical sugar frosting: a faint pink in the white, and how far its edge runs down in drips. */
-const SUGAR_TINT = [1, 0.94, 0.97] as const;
-const SUGAR_DRIPS = 0.25;
 /** Enchanted frost: pale blue-violet rime; on leaves its brightness follows the leaf's own (× this, within the range). */
 const FROST_TINT = [0.84, 0.9, 1] as const;
 const FROST_LEAF_GAIN = 2.2;
@@ -188,12 +184,6 @@ export function snowCoverShading(input: PlantShaderInput, settings: SnowCoverSha
     cover = thick.mul(amount);
     const tint = mix(vec3(...PAINTED_SNOW_THIN), vec3(...PAINTED_SNOW_THICK), smoothstep(0.5, 1, lies.add(strokes.mul(0.2))));
     snow = snow.mul(tint).mul(strokes.mul(0.04).add(1));
-  } else if (shading === 'whimsical') {
-    // Whimsical: sugar frosting. A thick cap with a crisp, candy-like edge that runs down in rounded drips
-    // (smooth noise across the ground plane, the same all the way down), pinkish sugar-white with sparkles.
-    const drips = mx_noise_float(position.mul(vec3(9, 0, 9))) as unknown as Node<'float'>;
-    cover = smoothstep(0.4, 0.48, lies.add(drips.mul(SUGAR_DRIPS))).mul(amount);
-    snow = snow.mul(vec3(...SUGAR_TINT)).mul(glints(position, 45, 0.97).mul(0.25).add(1));
   } else if (shading === 'enchanted') {
     // Enchanted: frost. Pale blue-violet rime with a soft edge that glitters. A leaf's Inner Glow is its
     // own colour, so frosted leaves glow in the frost's: their frost keeps the leaf's brightness (its dark

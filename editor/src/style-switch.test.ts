@@ -121,26 +121,4 @@ describe('Style switch', () => {
       expect(definition.materials.innerGlow).toEqual({ leaf: 2.2, veins: 1 });
     }
   });
-
-  it('between Whimsical and Enchanted replaces the Twist, Leaf Palettes and Inner Glow with the new Style\'s', async () => {
-    const { store, history } = await editor('oak/whimsical');
-    const whimsical = store.state.definition;
-    expect(whimsical.materials).not.toHaveProperty('innerGlow');
-
-    await switchStyle(store, 'enchanted');
-    const enchanted = store.state.definition;
-    const own = await loadStart('oak/enchanted');
-    expect(enchanted.materials).toMatchObject({ shading: 'enchanted', innerGlow: own.materials.innerGlow });
-    expect(enchanted.season.leafPalettes).toEqual(own.season.leafPalettes);
-    expect(enchanted.season.leafPalettes).not.toEqual(whimsical.season.leafPalettes);
-    expect(treeOf(enchanted).trunk.twistStyle).toBe(treeOf(own).trunk.twistStyle);
-
-    await switchStyle(store, 'whimsical');
-    expect(store.state.definition.materials).not.toHaveProperty('innerGlow');
-    expect(store.state.definition.season.leafPalettes).toEqual(whimsical.season.leafPalettes);
-    expect(treeOf(store.state.definition).trunk).toEqual(treeOf(whimsical).trunk);
-
-    history.undo();
-    expect(store.state.definition).toEqual(enchanted);
-  });
 });

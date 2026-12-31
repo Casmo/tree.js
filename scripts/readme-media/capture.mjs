@@ -29,8 +29,8 @@ const JOBS = {
   climbers: { ...shot('climbers', 720, 400), gif: { fps: 12, colors: 128 } },
   renderer: { side: [shot('renderer', 480, 320), shot('renderer', 480, 320, '&backend=webgl')] },
   styles: shot('styles', 1600, 320),
-  // Fantasy Styles (#144): a Whimsical grove by day next to an Enchanted Forest at night with bloom.
-  fantasy: { side: ['day', 'night'].map((part) => shot('fantasy', 640, 400, `&part=${part}`)) },
+  // The Fantasy Style (#144): an Enchanted Forest at night with bloom.
+  fantasy: shot('fantasy', 1280, 400),
   seeds: shot('seeds', 960, 320),
   // Painterly from above (#122): a Forest from a tycoon camera (about 55°) and one tree straight down.
   'painterly-views': {

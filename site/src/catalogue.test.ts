@@ -103,7 +103,7 @@ describe('the Catalogue filters in the URL', () => {
   it('reads them back', () => {
     const filters: CatalogueFilters = { habits: ['climber', 'shrub'], leafTypes: ['lobed', 'compound'], bearsFruit: true, query: 'oak', style: 'enchanted' };
     expect(filtersFromSearch(filtersToSearch(filters), 'realistic')).toEqual({ ...filters, leafTypes: ['lobed', 'compound'] });
-    expect(filtersFromSearch('?leaf=needle&q=pine', 'whimsical')).toEqual({ habits: [], leafTypes: ['needle'], bearsFruit: false, query: 'pine', style: 'whimsical' });
+    expect(filtersFromSearch('?leaf=needle&q=pine', 'painterly')).toEqual({ habits: [], leafTypes: ['needle'], bearsFruit: false, query: 'pine', style: 'painterly' });
   });
 
   it('ignores unknown values: no filters and the given Style', () => {

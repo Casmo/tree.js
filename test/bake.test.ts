@@ -9,7 +9,6 @@ import realisticStyle from '../src/styles/realistic';
 import stylizedStyle from '../src/styles/stylized';
 import painterlyStyle from '../src/styles/painterly';
 import enchantedStyle from '../src/styles/enchanted';
-import whimsicalStyle from '../src/styles/whimsical';
 import { definitionForSeed, evaluateSeason } from '../src/season';
 import { generatePlant } from '../src/generator';
 import { growPositions } from '../src/growth';
@@ -23,7 +22,6 @@ const realistic = plainStyle(realisticStyle);
 const stylized = plainStyle(stylizedStyle);
 const painterly = plainStyle(painterlyStyle);
 const enchanted = plainStyle(enchantedStyle);
-const whimsical = plainStyle(whimsicalStyle);
 
 // GLTFExporter writes its buffers through FileReader, which plain Node lacks (browsers have it).
 beforeAll(() => {
@@ -589,8 +587,7 @@ describe('Baked Tree: Painterly (#120), an approximation of the painted shading'
 });
 
 // The Fantasy Styles (#142, ADR 0017): an Enchanted tree's Inner Glow exported as a steady emissive (glTF
-// emissive, KHR_materials_emissive_strength), and Whimsical's candy stripes as a bark map. Exported with a
-// stand-in canvas for the images (test/fixtures/node-gltf.ts) and checked with the glTF validator.
+// emissive, KHR_materials_emissive_strength). Exported with a stand-in canvas for the images (test/fixtures/node-gltf.ts) and checked with the glTF validator.
 describe('Baked Tree: the Fantasy Styles', () => {
   let uninstall: () => void;
   beforeAll(() => (uninstall = installGltfExporterGlobals()));
@@ -719,39 +716,10 @@ describe('Baked Tree: the Fantasy Styles', () => {
       tree.dispose();
     });
   });
-
-  describe('Baked Tree: Whimsical candy stripes (#142)', () => {
-    it('bakes the candy stripes into a bark map: the bark colour with stripes in the accent colour', async () => {
-      const tree = createTree(whimsical.broadleaf, { seed: 2 });
-      const definition = definitionForSeed(tree.definition, tree.seed);
-      const accent = definition.season.leafPalettes![0]!.accent;
-      const bark = part(bakePlant(tree), 'bark');
-      expect(bark.color.getHex()).toBe(0xffffff); // the colour is all in the map (and the vertex shade)
-      const { data, width, height } = bark.map!.image as { data: Uint8Array; width: number; height: number };
-      const texels = Array.from({ length: width * height }, (_, i) => new Color().setRGB(data[i * 4]! / 255, data[i * 4 + 1]! / 255, data[i * 4 + 2]! / 255, SRGBColorSpace).getHexString());
-      const share = (hex: string) => texels.filter((t) => t === hex.slice(1)).length / texels.length;
-      expect(share(accent)).toBeGreaterThan(0.3);
-      expect(share(accent)).toBeLessThan(0.45);
-      expect(share(definition.materials.bark.color)).toBeGreaterThan(0.5);
-      expect(bark.map!.wrapS).toBe(RepeatWrapping);
-      const report = await validate(await exportBakedPlant(tree));
-      expect(report.numErrors, JSON.stringify(report.messages.slice(0, 5))).toBe(0);
-      tree.dispose();
-    });
-
-    it('winds the stripes as the live bark does: a stripe runs on round the branch and along it (uv.x + uv.y)', () => {
-      const tree = createTree(whimsical.broadleaf, { seed: 2 });
-      const { data, width } = part(bakePlant(tree), 'bark').map!.image as { data: Uint8Array; width: number };
-      const at = (x: number, y: number) => data[(y * width + x) * 4]!;
-      // One step round and one step back along lands on the same colour.
-      for (let y = 1; y < width; y++) for (let x = 0; x < width - 1; x++) expect(Math.abs(at(x + 1, y - 1) - at(x, y))).toBeLessThanOrEqual(1);
-      tree.dispose();
-    });
-  });
 });
 
 describe('the default look of the Styles', () => {
-  it.each([lowPolyStyle, stylizedStyle, realisticStyle, whimsicalStyle])('bakes vertex colours glTF allows: Bough Shading brightens none past 1 (%#)', (style) => {
+  it.each([lowPolyStyle, stylizedStyle, realisticStyle])('bakes vertex colours glTF allows: Bough Shading brightens none past 1 (%#)', (style) => {
     for (const definition of [style.broadleaf, style.apply(oak)]) {
       const baked = bakePlant(createTree(definition, { seed: 3 }), { growth: 0.9, season: 0.62 });
       for (const mesh of baked.children as Mesh[]) {

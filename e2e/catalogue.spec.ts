@@ -210,8 +210,8 @@ test.describe('the old /trees/ URLs', () => {
 
   test('every old Species Page forwards to its /plants/ page, keeping the query and hash', async ({ page }) => {
     await serveStatic(page, { [SITE]: dist });
-    await page.goto(`${SITE}trees/birch/?style=whimsical&seed=7#viewer`);
-    await page.waitForURL(`${SITE}plants/birch/?style=whimsical&seed=7#viewer`);
+    await page.goto(`${SITE}trees/birch/?style=enchanted&seed=7#viewer`);
+    await page.waitForURL(`${SITE}plants/birch/?style=enchanted&seed=7#viewer`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Birch');
     for (const id of speciesIds()) {
       await page.goto(`${SITE}trees/${id}/`, { waitUntil: 'commit' });

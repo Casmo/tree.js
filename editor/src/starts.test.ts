@@ -86,10 +86,10 @@ describe('starting points', () => {
     },
   );
 
-  it('the Fantasy Styles are in the picker and every Species has a Whimsical and an Enchanted start', async () => {
-    expect(STYLE_CHOICES).toEqual(expect.arrayContaining([{ id: 'whimsical', label: 'Whimsical' }, { id: 'enchanted', label: 'Enchanted' }]));
-    expect(STARTS.map((start) => start.id)).toEqual(expect.arrayContaining(['oak/whimsical', 'pine/enchanted', 'conifer/whimsical']));
-    expect(await loadStart('oak/whimsical')).toMatchObject({ species: 'oak', materials: { shading: 'whimsical' } });
+  it('the Fantasy Style is in the picker and every Species has an Enchanted start', async () => {
+    expect(STYLE_CHOICES).toEqual(expect.arrayContaining([{ id: 'enchanted', label: 'Enchanted' }]));
+    expect(STARTS.map((start) => start.id)).toEqual(expect.arrayContaining(['oak/enchanted', 'pine/enchanted', 'conifer/enchanted']));
+    expect(await loadStart('oak/enchanted')).toMatchObject({ species: 'oak', materials: { shading: 'enchanted' } });
     const pine = await loadStart('pine/enchanted');
     expect(pine).toMatchObject({ species: 'pine', materials: { shading: 'enchanted', innerGlow: { leaf: 1, veins: 1 } } });
     expect(pine.season.leafPalettes?.length).toBeGreaterThan(0);

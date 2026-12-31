@@ -7,7 +7,7 @@ import { requireBuild, serveStatic } from './static-site';
 // served under a /tree.js/ sub-path like GitHub Pages does.
 const dist = resolve(import.meta.dirname, '../site/dist');
 const SITE = 'https://example.test/tree.js/';
-const STYLES = ['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Whimsical', 'Enchanted', 'Stylized Painterly'];
+const STYLES = ['Low-poly', 'Stylized', 'Realistic', 'Painterly', 'Enchanted', 'Stylized Painterly'];
 
 async function open(page: Page, path: string) {
   await serveStatic(page, { [SITE]: dist });
@@ -21,7 +21,7 @@ test.describe('Styles page', () => {
   test('has a section per Style with an explanation and Species images linking to their Species Page in that Style', async ({ page }) => {
     await open(page, 'styles/');
     const sections = page.locator('section.style-section');
-    await expect(sections).toHaveCount(7);
+    await expect(sections).toHaveCount(6);
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(STYLES);
     for (const [index, label] of STYLES.entries()) {
       const section = page.getByRole('region', { name: label, exact: true });
@@ -41,9 +41,9 @@ test.describe('Styles page', () => {
   });
 
   test('the Species links keep their own Style, not the remembered one', async ({ page }) => {
-    await open(page, 'styles/?style=whimsical');
+    await open(page, 'styles/?style=enchanted');
     await expect(page.getByRole('region', { name: 'Low-poly', exact: true }).getByRole('link').first()).toHaveAttribute('href', '../plants/oak/?style=low-poly');
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Plants', exact: true })).toHaveAttribute('href', '../plants/?style=whimsical');
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Plants', exact: true })).toHaveAttribute('href', '../plants/?style=enchanted');
   });
 
   test('the Style index jumps to a section', async ({ page }) => {

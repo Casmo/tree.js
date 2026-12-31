@@ -44,10 +44,9 @@ for (const form of ['broadleaf', 'conifer']) {
   });
 }
 
-// The Fantasy Styles' Baked Trees (#142), loaded back with GLTFLoader: Whimsical with its candy stripes in a
-// bark map, Enchanted with its Inner Glow as a steady emissive, which at night (no light at all) is all that
+// The Fantasy Style's Baked Trees (#142), loaded back with GLTFLoader: Enchanted with its Inner Glow as a steady emissive, which at night (no light at all) is all that
 // shows. Enchanted pins the Wind clock (`windTime=0`) only so the live tree it is baked from is the same.
-for (const [style, extra] of [['whimsical', ''], ['enchanted', '&windTime=0'], ['enchanted', '&windTime=0&night=1']] as const) {
+for (const [style, extra] of [['enchanted', '&windTime=0'], ['enchanted', '&windTime=0&night=1']] as const) {
   const night = extra.includes('night');
   test(`${style === 'enchanted' ? 'an' : 'a'} ${style} Baked Tree${night ? ' at night' : ''}, loaded back with GLTFLoader`, async ({ page }) => {
     const errors: string[] = [];

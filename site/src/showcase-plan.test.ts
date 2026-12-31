@@ -120,7 +120,6 @@ describe('the Showcase Scene Effects', () => {
 
   it('gives a coloured fog the sky colour, so the ground melts into the sky', () => {
     expect(showcaseSceneEffects('enchanted', FULL_TIER, 4).fog!.color).toBe(showcaseBackdrop('enchanted').sky);
-    expect(showcaseSceneEffects('whimsical', FULL_TIER, 4).fog!.color).toBe(showcaseBackdrop('whimsical').sky);
     expect(showcaseSceneEffects('realistic', FULL_TIER, 4).fog!.color).toBeUndefined();
   });
 
@@ -142,7 +141,7 @@ describe('the Showcase backdrop', () => {
 
 describe('a tree’s link', () => {
   it('is its Species Page in the current Style, relative to the home page', () => {
-    expect(showcaseTreeHref('douglas-fir', 'whimsical')).toBe('plants/douglas-fir/?style=whimsical');
+    expect(showcaseTreeHref('douglas-fir', 'painterly')).toBe('plants/douglas-fir/?style=painterly');
   });
 });
 

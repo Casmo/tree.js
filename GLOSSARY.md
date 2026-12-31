@@ -137,16 +137,12 @@ A number that, combined with a Plant Definition, picks one specific individual P
 _Avoid_: Random, variation id
 
 **Style**:
-A visual look shipped with the library, such as low-poly, stylized, realistic, painterly, whimsical, enchanted or stylized painterly, that can be applied to any Species whose Habit it supports (every Style supports Tree, Climber and Shrub; a later Habit may fall back to Realistic until a Style supports it): it sets how the Plant is drawn (shading, leaf shape, textures, polygon detail) and may set its Twist (a Fantasy Style, or Stylized Painterly), but never its size or anything else about what shape it grows (ADR 0028).
+A visual look shipped with the library, such as low-poly, stylized, realistic, painterly, enchanted or stylized painterly, that can be applied to any Species whose Habit it supports (every Style supports Tree, Climber and Shrub; a later Habit may fall back to Realistic until a Style supports it): it sets how the Plant is drawn (shading, leaf shape, textures, polygon detail) and may set its Twist (a Fantasy Style, or Stylized Painterly), but never its size or anything else about what shape it grows (ADR 0028).
 _Avoid_: Theme, type, kind
 
 **Fantasy Style**:
-A Style that draws Plants as no real plant looks and wrings every Plant it draws with its own Twist (on a Climber only where its strands hang free), keeping the Species' Crown Shape, branches and Fruit: Whimsical or Enchanted.
+A Style that draws Plants as no real plant looks and wrings every Plant it draws with its own Twist (on a Climber only where its strands hang free), keeping the Species' Crown Shape, branches and Fruit: Enchanted.
 _Avoid_: Twisted style, fantasy preset
-
-**Whimsical**:
-The Fantasy Style built on Corkscrew: every tree swirls as one around a single Spin, in candy-bright colours with round puffs of leaves at its tips.
-_Avoid_: Seuss, cartoon, Truffula
 
 **Enchanted**:
 The Fantasy Style built on Snake: long, sinuous trunks and branches with deep blue-violet bark, sparse leaves and an Inner Glow, made for dark scenes.
@@ -281,7 +277,7 @@ The point in the yearly cycle, a value from 0 (first day of spring) to 1 (last d
 _Avoid_: Weather, time of year
 
 **Leaf Palette**:
-One of several alternative sets of leaf colours across Season in a Plant Definition, with a matching accent colour for the bark; the Seed picks one per tree, so a Forest of one Definition can come in many colours.
+One of several alternative sets of leaf colours across Season in a Plant Definition, with a matching accent colour; the Seed picks one per tree, so a Forest of one Definition can come in many colours.
 _Avoid_: Colour scheme, theme, colour variant
 
 **Season Profile**:

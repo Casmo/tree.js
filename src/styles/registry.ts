@@ -13,7 +13,6 @@ const STYLE_LOADERS: Record<StyleName, () => Promise<{ default: PlantStyle }>> =
   stylized: () => import('./stylized'),
   realistic: () => import('./realistic'),
   painterly: () => import('./painterly'),
-  whimsical: () => import('./whimsical'),
   enchanted: () => import('./enchanted'),
   'stylized-painterly': () => import('./stylized-painterly'),
 };
