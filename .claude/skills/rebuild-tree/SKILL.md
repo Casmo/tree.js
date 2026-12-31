@@ -159,14 +159,14 @@ Then, at the same time: `npx vitest run --shard=1/2`, `npx vitest run --shard=2/
   `src/growth/growth.test.ts`; a test stops at its first wrong hash, so there can be more): renew them only when
   the test's subject is unchanged and just the tree differs, and list them in the PR.
 
-Run the e2e specs that draw this Species (`grep -liwE "<id>|<name>" e2e/*.spec.ts`), after the four builds of `ci.yml`
+Run the e2e specs that draw this Species (`grep -liwE "<id>|<name>" e2e/*.spec.ts`), after the four builds that `ci.yml` runs
 have finished (running builds break them), with their full paths (`e2e/<name>.spec.ts`: a filter matches your folder's name too):
 `E2E_PORT=<a free port> env -u DISPLAY npx playwright test <specs> --workers=3 --update-snapshots=changed`. Look at each renewed screenshot.
 A Species in `FEATURED` also needs `e2e/site.spec.ts`, whatever other specs name it.
 If no spec names the Species, run `species`, `catalogue` and `species-page`; and `site` for a Species
 in `FEATURED` (`site/src/home-content.ts`).
 Run a test that timed out again on its own before you call it a failure.
-In CI the e2e step fails on GitHub's runners whatever the change; the steps before it have to pass.
+In CI (run by hand) the e2e step fails on GitHub's runners whatever the change; the steps before it have to pass.
 
 ### 5. Open the PR
 

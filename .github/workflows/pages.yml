@@ -1,14 +1,18 @@
 name: Deploy Tree Site to GitHub Pages
 
 # The root shows 2.x (main); v1/ shows the stable 1.x (branch release/v1), each a whole site of its own.
-# After a change on release/v1, run this workflow by hand (Actions -> Run workflow) from main to publish it.
+# Runs only after a release: when "Publish to npm" (publish.yml) has finished successfully, for a 2.x or a
+# 1.x release alike. To publish the site without a release, run this workflow by hand (Actions -> Run workflow).
+# A workflow_run run always uses main (the default branch), so the github-pages environment's
+# "main only" deployment rule keeps working, and the site is built from main, not from the release tag.
 #
 # One artefact (ADR 0022): the Tree Site (site/) at the root and the Tree Editor (editor/) at /editor/,
-# both static, rebuilt from the library sources on every push to main (`npm run build:pages` -> site/dist).
+# both static, rebuilt from the library sources (`npm run build:pages` -> site/dist).
 # One-time repo setting: Settings -> Pages -> Source: "GitHub Actions".
 on:
-  push:
-    branches: [main]
+  workflow_run:
+    workflows: [Publish to npm]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +26,8 @@ concurrency:
 
 jobs:
   build:
+    # Not after a failed (or cancelled) publish.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

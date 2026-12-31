@@ -6,7 +6,7 @@
 export type NavSection = '' | 'plants' | 'styles' | 'getting-started' | 'editor';
 
 export const GITHUB_URL = 'https://github.com/Casmo/tree.js';
-/** The Tree Site of the stable 1.x: the deploy workflow puts it next to this one (.github/workflows/pages.yml), so it only exists online. */
+/** The Tree Site of the stable 1.x: the deploy workflow puts it next to this one (.github/workflows/pages.yml, after each release), so it only exists online. */
 export const V1_URL = 'https://casmo.github.io/tree.js/v1/';
 export const NPM_URL = 'https://www.npmjs.com/package/@casmo/tree.js';
 
